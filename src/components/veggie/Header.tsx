@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Search, ShoppingBasket, Sparkles, Heart, User } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { searchProducts } from "@/lib/veggie-data";
 
 export function Header() {
@@ -8,7 +8,11 @@ export function Header() {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
-  const results = q.trim() ? searchProducts(q) : [];
+  const deferredQ = useDeferredValue(q);
+  const results = useMemo(
+    () => (deferredQ.trim() ? searchProducts(deferredQ) : []),
+    [deferredQ],
+  );
 
   useEffect(() => {
     function onClick(e: MouseEvent) {
