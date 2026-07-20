@@ -416,9 +416,19 @@ export function priceFor(product: Product, grams: number): number {
 export function searchProducts(query: string): Product[] {
   const q = query.trim().toLowerCase();
   if (!q) return [];
-  return PRODUCTS.filter((p) =>
-    p.name.toLowerCase().includes(q) ||
-    p.tagline.toLowerCase().includes(q) ||
-    p.category.includes(q)
-  ).slice(0, 8);
+  const out: Product[] = [];
+  for (let i = 0; i < SEARCH_INDEX.length && out.length < 8; i++) {
+    if (SEARCH_INDEX[i].haystack.includes(q)) out.push(SEARCH_INDEX[i].product);
+  }
+  return out;
 }
+
+// Precomputed lowercase haystack per product to avoid re-lowercasing on every keystroke.
+const SEARCH_INDEX: { product: Product; haystack: string }[] = PRODUCTS.map((p) => ({
+  product: p,
+  haystack: `${p.name} ${p.tagline} ${p.category}`.toLowerCase(),
+}));
+
+// Precomputed homepage slices — avoid re-filtering PRODUCTS on every render.
+export const BESTSELLERS: Product[] = PRODUCTS.filter((p) => p.bestSeller).slice(0, 8);
+export const SEASONAL_PICKS: Product[] = PRODUCTS.filter((p) => p.seasonal).slice(0, 4);

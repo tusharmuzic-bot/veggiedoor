@@ -1,10 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { Star, Plus, Heart } from "lucide-react";
 import { motion } from "framer-motion";
+import { memo } from "react";
 import type { Product } from "@/lib/veggie-data";
 import { formatWeight } from "@/lib/veggie-data";
 
-export function ProductCard({ product, index = 0 }: { product: Product; index?: number }) {
+function ProductCardImpl({ product, index = 0 }: { product: Product; index?: number }) {
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -25,6 +26,7 @@ export function ProductCard({ product, index = 0 }: { product: Product; index?: 
             width={800}
             height={800}
             loading="lazy"
+            decoding="async"
             className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
           />
           <div className="absolute left-3 top-3 flex gap-1.5">
@@ -71,3 +73,5 @@ export function ProductCard({ product, index = 0 }: { product: Product; index?: 
     </motion.div>
   );
 }
+
+export const ProductCard = memo(ProductCardImpl);

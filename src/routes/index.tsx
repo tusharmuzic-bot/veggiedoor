@@ -1,12 +1,12 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Clock, Leaf, Search, ShieldCheck, Sparkles, Star, Truck, Salad, Carrot, Sprout, Grape, Apple, Flower2, Wheat } from "lucide-react";
 import { motion } from "framer-motion";
-import { useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 import heroImage from "@/assets/hero-harvest.jpg";
 import { Header } from "@/components/veggie/Header";
 import { Footer } from "@/components/veggie/Footer";
 import { ProductCard } from "@/components/veggie/ProductCard";
-import { CATEGORIES, PRODUCTS, searchProducts } from "@/lib/veggie-data";
+import { BESTSELLERS, CATEGORIES, SEASONAL_PICKS, searchProducts } from "@/lib/veggie-data";
 
 const CATEGORY_ICONS: Record<string, React.ComponentType<React.SVGProps<SVGSVGElement>>> = {
   leafy: Salad,
@@ -27,6 +27,7 @@ export const Route = createFileRoute("/")({
     ],
     links: [
       { rel: "canonical", href: "https://hello-world-hug-3012.lovable.app/" },
+      { rel: "preload", as: "image", href: heroImage, fetchpriority: "high" },
     ],
     scripts: [
       {
@@ -67,11 +68,15 @@ const FAQS = [
 ];
 
 function Home() {
-  const featured = PRODUCTS.filter((p) => p.bestSeller).slice(0, 8);
-  const seasonal = PRODUCTS.filter((p) => p.seasonal).slice(0, 4);
+  const featured = BESTSELLERS;
+  const seasonal = SEASONAL_PICKS;
   const [q, setQ] = useState("");
   const navigate = useNavigate();
-  const suggestions = q.trim() ? searchProducts(q) : [];
+  const deferredQ = useDeferredValue(q);
+  const suggestions = useMemo(
+    () => (deferredQ.trim() ? searchProducts(deferredQ) : []),
+    [deferredQ],
+  );
 
   function submitSearch() {
     const hit = suggestions[0];
@@ -169,6 +174,7 @@ function Home() {
                 width={1600}
                 height={1200}
                 fetchPriority="high"
+                decoding="async"
                 className="h-full w-full object-cover"
               />
             </div>
