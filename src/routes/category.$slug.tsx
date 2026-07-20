@@ -1,11 +1,16 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { ArrowLeft, SlidersHorizontal } from "lucide-react";
+import { ArrowLeft, SlidersHorizontal, Salad, Carrot, Sprout, Grape, Apple, Flower2, Wheat, Leaf } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Header } from "@/components/veggie/Header";
 import { Footer } from "@/components/veggie/Footer";
 import { ProductCard } from "@/components/veggie/ProductCard";
 import type { Product } from "@/lib/veggie-data";
 import { CATEGORIES, getCategory, PRODUCTS, productsByCategory } from "@/lib/veggie-data";
+
+const CATEGORY_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  leafy: Salad, root: Carrot, seasonal: Wheat, organic: Sprout,
+  exotic: Grape, fruits: Apple, herbs: Leaf, essentials: Flower2,
+};
 
 export const Route = createFileRoute("/category/$slug")({
   loader: ({ params }) => {
@@ -54,6 +59,7 @@ type SortKey = "featured" | "price-asc" | "price-desc" | "rating";
 
 function CategoryPage() {
   const { category, items } = Route.useLoaderData();
+  const Icon = CATEGORY_ICONS[category.slug] ?? Leaf;
   const [organicOnly, setOrganicOnly] = useState(false);
   const [inSeason, setInSeason] = useState(false);
   const [sort, setSort] = useState<SortKey>("featured");
@@ -79,13 +85,15 @@ function CategoryPage() {
           <ArrowLeft className="size-4" /> Back
         </Link>
         <div className={`mt-6 rounded-3xl bg-gradient-to-br ${category.gradient} p-8 md:p-12 ring-1 ring-border/70`}>
-          <div className="flex items-start justify-between gap-6 flex-wrap">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-widest text-primary">Category</p>
-              <h1 className="mt-2 font-serif text-4xl md:text-5xl font-semibold text-foreground">{category.name}</h1>
-              <p className="mt-3 max-w-xl text-muted-foreground">{category.short}</p>
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-6">
+            <div className="min-w-0">
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Category</p>
+              <h1 className="mt-2 font-serif text-4xl md:text-6xl font-black text-foreground tracking-tight">{category.name}</h1>
+              <p className="mt-3 max-w-xl text-muted-foreground text-base">{category.short}</p>
             </div>
-            <div className="text-7xl md:text-8xl" aria-hidden>{category.emoji}</div>
+            <div className="shrink-0 grid size-20 md:size-28 place-items-center rounded-3xl bg-background/60 backdrop-blur ring-1 ring-border/60">
+              <Icon className="size-10 md:size-14 text-primary" aria-hidden />
+            </div>
           </div>
         </div>
 
