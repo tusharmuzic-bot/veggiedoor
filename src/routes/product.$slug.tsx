@@ -41,7 +41,7 @@ export const Route = createFileRoute("/product/$slug")({
   notFoundComponent: () => (
     <div className="min-h-screen grid place-items-center p-6 text-center">
       <div>
-        <h1 className="font-[Fraunces] text-3xl">Product not found</h1>
+        <h1 className="font-serif text-3xl">Product not found</h1>
         <Link to="/" className="mt-4 inline-block text-primary underline">Back to market</Link>
       </div>
     </div>
@@ -67,11 +67,9 @@ function ProductPage() {
         <div className="mt-6 grid gap-12 lg:grid-cols-12">
           {/* Gallery */}
           <div className="lg:col-span-7">
-            <div className={`relative aspect-[4/3] overflow-hidden rounded-3xl bg-gradient-to-br ${product.color} ring-1 ring-border/70`}
+            <div className="relative aspect-[4/3] overflow-hidden rounded-3xl bg-muted ring-1 ring-border/70"
               style={{ boxShadow: "var(--shadow-card)" }}>
-              <div className="absolute inset-0 grid place-items-center text-[15rem] leading-none">
-                <span aria-hidden>{product.emoji}</span>
-              </div>
+              <img src={product.image} alt={product.name} className="h-full w-full object-cover" />
               <div className="absolute left-4 top-4 flex gap-2">
                 {product.organic && <Tag>Organic</Tag>}
                 {product.bestSeller && <Tag primary>Bestseller</Tag>}
@@ -80,8 +78,13 @@ function ProductPage() {
             </div>
             <div className="mt-4 grid grid-cols-3 gap-4">
               {[0, 1, 2].map((i) => (
-                <div key={i} className={`aspect-square rounded-2xl bg-gradient-to-br ${product.color} ring-1 ring-border/70 grid place-items-center text-5xl opacity-${80 - i * 15}`}>
-                  <span aria-hidden>{product.emoji}</span>
+                <div key={i} className="aspect-square overflow-hidden rounded-2xl ring-1 ring-border/70 bg-muted">
+                  <img
+                    src={product.image}
+                    alt=""
+                    className="h-full w-full object-cover"
+                    style={{ transform: `scale(${1 + i * 0.15})` }}
+                  />
                 </div>
               ))}
             </div>
@@ -90,7 +93,7 @@ function ProductPage() {
           {/* Info */}
           <div className="lg:col-span-5">
             <p className="text-xs font-semibold uppercase tracking-widest text-primary">{product.category}</p>
-            <h1 className="mt-2 font-[Fraunces] text-4xl md:text-5xl font-semibold leading-tight text-foreground text-balance">{product.name}</h1>
+            <h1 className="mt-2 font-serif text-4xl md:text-5xl font-semibold leading-tight text-foreground text-balance">{product.name}</h1>
             <p className="mt-3 text-muted-foreground text-pretty">{product.description}</p>
 
             <div className="mt-5 flex items-center gap-4 text-sm">
@@ -167,9 +170,9 @@ function ProductPage() {
         {/* Related */}
         {related.length > 0 && (
           <div className="mt-24">
-            <h2 className="font-[Fraunces] text-3xl font-semibold text-foreground mb-6">You might also like</h2>
+            <h2 className="font-serif text-3xl font-semibold text-foreground mb-6">You might also like</h2>
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-              {related.map((p: Product) => <ProductCard key={p.slug} product={p} />)}
+              {related.map((p: Product, i: number) => <ProductCard key={p.slug} product={p} index={i} />)}
             </div>
           </div>
         )}
@@ -255,7 +258,7 @@ function AiNutritionChat({ productName, grams, context }: { productName: string;
         </span>
         <div>
           <p className="text-xs font-semibold uppercase tracking-widest text-primary">AI Nutrition Assistant</p>
-          <h3 className="mt-1 font-[Fraunces] text-2xl md:text-3xl font-semibold text-foreground">Ask anything about {productName}</h3>
+          <h3 className="mt-1 font-serif text-2xl md:text-3xl font-semibold text-foreground">Ask anything about {productName}</h3>
           <p className="mt-1 text-sm text-muted-foreground">Answers scale to your selected weight ({formatWeight(grams)}). Ask about calories, vitamins, health conditions, or recipes.</p>
         </div>
       </div>

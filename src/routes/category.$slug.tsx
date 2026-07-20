@@ -1,5 +1,6 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, SlidersHorizontal } from "lucide-react";
+import { useMemo, useState } from "react";
 import { Header } from "@/components/veggie/Header";
 import { Footer } from "@/components/veggie/Footer";
 import { ProductCard } from "@/components/veggie/ProductCard";
@@ -38,15 +39,33 @@ export const Route = createFileRoute("/category/$slug")({
   notFoundComponent: () => (
     <div className="min-h-screen grid place-items-center p-6 text-center">
       <div>
-        <h1 className="font-[Fraunces] text-3xl">Category not found</h1>
+        <h1 className="font-serif text-3xl">Category not found</h1>
         <Link to="/" className="mt-4 inline-block text-primary underline">Back to market</Link>
       </div>
     </div>
   ),
 });
 
+type SortKey = "featured" | "price-asc" | "price-desc" | "rating";
+
 function CategoryPage() {
   const { category, items } = Route.useLoaderData();
+  const [organicOnly, setOrganicOnly] = useState(false);
+  const [inSeason, setInSeason] = useState(false);
+  const [sort, setSort] = useState<SortKey>("featured");
+
+  const filtered = useMemo(() => {
+    let list = items.slice();
+    if (organicOnly) list = list.filter((p: Product) => p.organic);
+    if (inSeason) list = list.filter((p: Product) => p.seasonal);
+    switch (sort) {
+      case "price-asc": list.sort((a: Product, b: Product) => a.price - b.price); break;
+      case "price-desc": list.sort((a: Product, b: Product) => b.price - a.price); break;
+      case "rating": list.sort((a: Product, b: Product) => b.rating - a.rating); break;
+    }
+    return list;
+  }, [items, organicOnly, inSeason, sort]);
+
   return (
     <div className="min-h-screen bg-background">
       <Header />
@@ -58,16 +77,14 @@ function CategoryPage() {
           <div className="flex items-start justify-between gap-6 flex-wrap">
             <div>
               <p className="text-xs font-semibold uppercase tracking-widest text-primary">Category</p>
-              <h1 className="mt-2 font-[Fraunces] text-4xl md:text-5xl font-semibold text-foreground">{category.name}</h1>
+              <h1 className="mt-2 font-serif text-4xl md:text-5xl font-semibold text-foreground">{category.name}</h1>
               <p className="mt-3 max-w-xl text-muted-foreground">{category.short}</p>
             </div>
             <div className="text-7xl md:text-8xl" aria-hidden>{category.emoji}</div>
           </div>
         </div>
 
-        <div className="mt-10 flex items-center justify-between">
-          <p className="text-sm text-muted-foreground">{items.length} products</p>
-          <div className="flex gap-2 overflow-x-auto">
+        <div className="mt-10 flex gap-2 overflow-x-auto scrollbar-hide">
             {CATEGORIES.map((c) => (
               <Link
                 key={c.slug}
@@ -82,14 +99,50 @@ function CategoryPage() {
                 {c.name}
               </Link>
             ))}
+        </div>
+
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border/60 bg-card p-4">
+          <div className="flex items-center gap-2 text-sm">
+            <SlidersHorizontal className="size-4 text-muted-foreground" />
+            <span className="text-muted-foreground">{filtered.length} products</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <FilterChip active={organicOnly} onClick={() => setOrganicOnly((v) => !v)}>Organic only</FilterChip>
+            <FilterChip active={inSeason} onClick={() => setInSeason((v) => !v)}>In season</FilterChip>
+            <select
+              value={sort}
+              onChange={(e) => setSort(e.target.value as SortKey)}
+              className="rounded-full border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground outline-none focus:ring-2 focus:ring-primary/20"
+            >
+              <option value="featured">Featured</option>
+              <option value="price-asc">Price: Low → High</option>
+              <option value="price-desc">Price: High → Low</option>
+              <option value="rating">Top rated</option>
+            </select>
           </div>
         </div>
 
         <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {items.map((p: Product) => <ProductCard key={p.slug} product={p} />)}
+          {filtered.map((p: Product, i: number) => <ProductCard key={p.slug} product={p} index={i} />)}
         </div>
+        {filtered.length === 0 && (
+          <p className="mt-12 text-center text-sm text-muted-foreground">No products match these filters.</p>
+        )}
       </section>
       <Footer />
     </div>
+  );
+}
+
+function FilterChip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      onClick={onClick}
+      className={`rounded-full px-3 py-1.5 text-xs font-medium ring-1 transition-colors ${
+        active ? "bg-primary text-primary-foreground ring-primary" : "bg-background text-foreground ring-border hover:ring-primary/40"
+      }`}
+    >
+      {children}
+    </button>
   );
 }
