@@ -10,6 +10,28 @@ import { CATEGORIES, PRODUCTS, searchProducts } from "@/lib/veggie-data";
 
 export const Route = createFileRoute("/")({
   component: Home,
+  head: () => ({
+    meta: [
+      { property: "og:url", content: "https://hello-world-hug-3012.lovable.app/" },
+    ],
+    links: [
+      { rel: "canonical", href: "https://hello-world-hug-3012.lovable.app/" },
+    ],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: FAQS.map((f) => ({
+            "@type": "Question",
+            name: f.q,
+            acceptedAnswer: { "@type": "Answer", text: f.a },
+          })),
+        }),
+      },
+    ],
+  }),
 });
 
 const TRUST = [
@@ -48,7 +70,7 @@ function Home() {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-
+      <main>
       {/* Hero */}
       <section className="relative overflow-hidden">
         <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-2">
@@ -132,6 +154,7 @@ function Home() {
                 alt="Overhead shot of fresh vegetables and fruits"
                 width={1600}
                 height={1200}
+                fetchPriority="high"
                 className="h-full w-full object-cover"
               />
             </div>
@@ -311,7 +334,7 @@ function Home() {
           ))}
         </div>
       </section>
-
+      </main>
       <Footer />
     </div>
   );
