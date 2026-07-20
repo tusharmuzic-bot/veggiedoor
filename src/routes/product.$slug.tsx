@@ -22,9 +22,41 @@ export const Route = createFileRoute("/product/$slug")({
     meta: loaderData
       ? [
           { title: `${loaderData.product.name} — VeggieDoor` },
-          { name: "description", content: loaderData.product.tagline },
+          { name: "description", content: `${loaderData.product.name} — ${loaderData.product.tagline}. ${loaderData.product.description}`.slice(0, 158) },
           { property: "og:title", content: `${loaderData.product.name} — VeggieDoor` },
-          { property: "og:description", content: loaderData.product.tagline },
+          { property: "og:description", content: `${loaderData.product.tagline}. ${loaderData.product.description}`.slice(0, 200) },
+          { property: "og:url", content: `https://hello-world-hug-3012.lovable.app/product/${loaderData.product.slug}` },
+          { property: "og:type", content: "product" },
+        ]
+      : [],
+    links: loaderData
+      ? [{ rel: "canonical", href: `https://hello-world-hug-3012.lovable.app/product/${loaderData.product.slug}` }]
+      : [],
+    scripts: loaderData
+      ? [
+          {
+            type: "application/ld+json",
+            children: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "Product",
+              name: loaderData.product.name,
+              description: loaderData.product.description,
+              image: `https://hello-world-hug-3012.lovable.app${loaderData.product.image}`,
+              category: loaderData.product.category,
+              aggregateRating: {
+                "@type": "AggregateRating",
+                ratingValue: loaderData.product.rating,
+                reviewCount: loaderData.product.reviews,
+              },
+              offers: {
+                "@type": "Offer",
+                price: loaderData.product.price.toFixed(2),
+                priceCurrency: "USD",
+                availability: "https://schema.org/InStock",
+                url: `https://hello-world-hug-3012.lovable.app/product/${loaderData.product.slug}`,
+              },
+            }),
+          },
         ]
       : [],
   }),
@@ -59,6 +91,7 @@ function ProductPage() {
   return (
     <div className="min-h-screen bg-background">
       <Header />
+      <main>
       <section className="mx-auto max-w-7xl px-4 sm:px-6 py-8">
         <Link to="/category/$slug" params={{ slug: product.category }} className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="size-4" /> Back to category
@@ -177,6 +210,7 @@ function ProductPage() {
           </div>
         )}
       </section>
+      </main>
       <Footer />
     </div>
   );

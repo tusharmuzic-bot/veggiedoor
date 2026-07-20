@@ -20,10 +20,14 @@ export const Route = createFileRoute("/category/$slug")({
     meta: loaderData
       ? [
           { title: `${loaderData.category.name} — VeggieDoor` },
-          { name: "description", content: `Shop ${loaderData.category.name.toLowerCase()} — ${loaderData.category.short}. Farm-fresh, same-day delivery.` },
+          { name: "description", content: `Shop ${loaderData.category.name.toLowerCase()} at VeggieDoor — ${loaderData.category.short}. Farm-fresh, hand-picked from certified growers with same-day delivery and an AI nutrition assistant on every product.` },
           { property: "og:title", content: `${loaderData.category.name} — VeggieDoor` },
-          { property: "og:description", content: loaderData.category.short },
+          { property: "og:description", content: `${loaderData.category.short} Browse ${loaderData.items.length} farm-fresh picks in the ${loaderData.category.name} collection with same-day delivery from VeggieDoor.` },
+          { property: "og:url", content: `https://hello-world-hug-3012.lovable.app/category/${loaderData.category.slug}` },
         ]
+      : [],
+    links: loaderData
+      ? [{ rel: "canonical", href: `https://hello-world-hug-3012.lovable.app/category/${loaderData.category.slug}` }]
       : [],
   }),
   component: CategoryPage,
@@ -69,6 +73,7 @@ function CategoryPage() {
   return (
     <div className="min-h-screen bg-background">
       <Header />
+      <main>
       <section className="mx-auto max-w-7xl px-4 sm:px-6 py-12">
         <Link to="/" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="size-4" /> Back
@@ -129,6 +134,7 @@ function CategoryPage() {
           <p className="mt-12 text-center text-sm text-muted-foreground">No products match these filters.</p>
         )}
       </section>
+      </main>
       <Footer />
     </div>
   );
