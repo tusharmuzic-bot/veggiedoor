@@ -10,7 +10,7 @@ export function Footer() {
               <span className="grid size-8 place-items-center rounded-xl bg-gradient-to-br from-primary to-primary-glow text-primary-foreground">
                 <Sparkles className="size-4" />
               </span>
-              <span className="font-[Fraunces] text-xl font-semibold text-primary">VeggieDoor</span>
+              <span className="font-serif text-xl font-black text-primary tracking-tight">VeggieDoor</span>
             </div>
             <p className="mt-4 text-sm text-muted-foreground leading-relaxed">
               Farm-fresh vegetables, fruits and herbs — sourced from growers in your region, delivered the same day, guided by an AI nutrition assistant.
@@ -22,10 +22,10 @@ export function Footer() {
             { title: "Support", links: ["Help Center", "Delivery Areas", "Privacy", "Terms"] },
           ].map((col) => (
             <div key={col.title}>
-              <h4 className="text-xs font-semibold uppercase tracking-widest text-foreground mb-4">{col.title}</h4>
+              <h4 className="text-xs font-bold uppercase tracking-[0.2em] text-foreground mb-4">{col.title}</h4>
               <ul className="space-y-3 text-sm text-muted-foreground">
                 {col.links.map((l) => (
-                  <li key={l}><a href="#" className="hover:text-primary transition-colors">{l}</a></li>
+                  <li key={l}><a href="#" className="hover:text-primary transition-colors focus-visible:text-primary">{l}</a></li>
                 ))}
               </ul>
             </div>
