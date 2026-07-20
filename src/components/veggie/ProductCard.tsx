@@ -16,7 +16,7 @@ function ProductCardImpl({ product, index = 0 }: { product: Product; index?: num
   const handleAdd = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    addToCart({ slug: product.slug, weightGrams: product.defaultWeight, qty: 1 });
+    addToCart(product.slug, product.defaultWeight, 1);
     setAdded(true);
     toast.success(`${product.name} added to basket`);
     setTimeout(() => setAdded(false), 1400);
