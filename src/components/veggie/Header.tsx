@@ -69,7 +69,7 @@ export function Header() {
       : PRODUCTS.slice(0, 6);
     return list.map((p) => ({
       name: p.name,
-      meta: `$${p.price.toFixed(2)} · ${p.tagline}`,
+      meta: `${formatINR(basePriceINR(p))} · ${p.tagline}`,
       avatar: p.image,
       href: `/product/${p.slug}`,
       category: p.category,
@@ -82,7 +82,7 @@ export function Header() {
     () =>
       BESTSELLERS.slice(0, 4).map((p) => ({
         name: p.name,
-        meta: `$${p.price.toFixed(2)} · ${p.tagline}`,
+        meta: `${formatINR(basePriceINR(p))} · ${p.tagline}`,
         avatar: p.image,
         href: `/product/${p.slug}`,
         category: p.category,
