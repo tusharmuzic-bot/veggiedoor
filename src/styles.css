@@ -250,6 +250,16 @@
   .ambient-depth::after { animation: none; }
 }
 
+/* Hide the "Edit with Lovable" badge on published deployments */
+#lovable-badge,
+[id^="lovable-badge"],
+a[href*="lovable.dev"][target="_blank"] {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
 /* Soft depth-shadow utility for premium cards */
 @utility card-lift {
   box-shadow:
