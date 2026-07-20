@@ -2,7 +2,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { ShoppingBasket, Sparkles, Heart, User, Search } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Sparkle, Plus, FileArrowDown } from "@phosphor-icons/react";
-import { searchProductsRanked, getProduct, BESTSELLERS } from "@/lib/veggie-data";
+import { searchProductsRanked, getProduct, BESTSELLERS, formatINR, basePriceINR } from "@/lib/veggie-data";
 import { CATEGORIES, PRODUCTS } from "@/lib/veggie-data";
 import { GooeySearch } from "./GooeySearch";
 import { SearchModal, type SearchResult, type RecentQuery } from "./SearchModal";
