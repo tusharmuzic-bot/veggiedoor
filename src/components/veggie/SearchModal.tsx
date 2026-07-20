@@ -18,6 +18,8 @@ import {
   Trash,
   ArrowUUpLeft,
   Users,
+  TrendUp,
+  Compass,
   X,
 } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
@@ -38,6 +40,8 @@ export interface SearchResult {
   meta?: string;
   avatar?: string;
   href?: string;
+  /** Category slug — used by in-modal category-filter chips to narrow results. */
+  category?: string;
   actions?: SearchResultAction[];
 }
 
@@ -61,6 +65,12 @@ export interface RecentQuery {
   at?: number;
 }
 
+export interface CategoryFilter {
+  label: string;
+  slug: string;
+  icon?: React.ReactNode;
+}
+
 export interface SearchModalProps {
   placeholder?: string;
   tags?: SearchTag[];
@@ -71,6 +81,16 @@ export interface SearchModalProps {
   onSelectRecent?: (query: string) => void;
   onClearRecent?: () => void;
   onSubmitQuery?: (query: string) => void;
+  /** Toggleable category chips shown above the result list. When provided,
+   *  the legacy "I'm looking for..." tag row is replaced with these chips. */
+  categoryFilters?: CategoryFilter[];
+  /** Curated fallback results shown in the empty state as "closest matches". */
+  fallbackResults?: SearchResult[];
+  /** Trending queries rendered as clickable chips in the empty state. */
+  trendingQueries?: string[];
+  /** LocalStorage key used to persist the highlighted-item index across
+   *  modal open/close cycles (and page reloads). Omit to disable. */
+  persistHighlightKey?: string;
   defaultQuery?: string;
   onQueryChange?: (query: string) => void;
   onSelectResult?: (result: SearchResult, index: number) => void;
@@ -164,6 +184,10 @@ export function SearchModal({
   onSelectRecent,
   onClearRecent,
   onSubmitQuery,
+  categoryFilters,
+  fallbackResults = [],
+  trendingQueries = [],
+  persistHighlightKey,
   defaultQuery = "",
   onQueryChange,
   onSelectResult,
@@ -178,7 +202,16 @@ export function SearchModal({
 }: SearchModalProps) {
   const [query, setQuery] = useState(defaultQuery);
   const [activeTags, setActiveTags] = useState<SearchTag[]>(tags);
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [activeCategories, setActiveCategories] = useState<Set<string>>(new Set());
+  // Persisted across modal open/close (and reloads when persistHighlightKey is set)
+  // so keyboard users pick back up on the row they last highlighted.
+  const [activeIndex, setActiveIndex] = useState<number>(() => {
+    if (typeof window === "undefined" || !persistHighlightKey) return 0;
+    const raw = window.localStorage.getItem(persistHighlightKey);
+    const parsed = raw ? Number.parseInt(raw, 10) : 0;
+    return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+  });
+  const lastQueryRef = useRef(defaultQuery);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -224,11 +257,26 @@ export function SearchModal({
     }
   }, [modal, actualOpen]);
 
-  // Results are now curated by the parent from the shared product index,
-  // so we render them as-is without a second in-modal filter pass.
-  const filteredResults = results;
+  // Narrow the parent-supplied results with any active category chips.
+  const filteredResults = useMemo(() => {
+    if (activeCategories.size === 0) return results;
+    return results.filter((r) => (r.category ? activeCategories.has(r.category) : false));
+  }, [results, activeCategories]);
 
   const showRecent = !query.trim() && recent.length > 0;
+  const showEmptyState =
+    query.trim().length > 0 && filteredResults.length === 0;
+  const emptyStateItems = showEmptyState ? fallbackResults : [];
+
+  const toggleCategory = (slug: string) => {
+    setActiveCategories((prev) => {
+      const next = new Set(prev);
+      if (next.has(slug)) next.delete(slug);
+      else next.add(slug);
+      return next;
+    });
+  };
+  const clearCategories = () => setActiveCategories(new Set());
 
   // Flat, order-preserving list of every keyboard-navigable row. Keeping this
   // as a single indexed array is what makes ArrowUp/Down/Enter feel native
@@ -236,6 +284,7 @@ export function SearchModal({
   type NavItem =
     | { kind: "recent"; index: number; run: () => void; id: string }
     | { kind: "result"; index: number; run: () => void; id: string }
+    | { kind: "empty"; index: number; run: () => void; id: string }
     | { kind: "quick"; index: number; run: () => void; id: string }
     | { kind: "file"; index: number; run: () => void; id: string };
 
@@ -259,6 +308,14 @@ export function SearchModal({
         run: () => onSelectResult?.(r, i),
       }),
     );
+    emptyStateItems.forEach((r, i) =>
+      items.push({
+        kind: "empty",
+        index: i,
+        id: `${listboxId}-empty-${i}`,
+        run: () => onSelectResult?.(r, i),
+      }),
+    );
     quickActions.forEach((a, i) =>
       items.push({
         kind: "quick",
@@ -276,7 +333,7 @@ export function SearchModal({
       }),
     );
     return items;
-  }, [showRecent, recent, filteredResults, quickActions, files, listboxId, onSelectRecent, onSelectResult]);
+  }, [showRecent, recent, filteredResults, emptyStateItems, quickActions, files, listboxId, onSelectRecent, onSelectResult]);
 
   // Clamp the highlight whenever the underlying list length changes.
   useEffect(() => {
@@ -287,16 +344,37 @@ export function SearchModal({
     });
   }, [navItems.length]);
 
-  // Reset highlight to the top when the query changes so the first match is preselected.
+  // Reset highlight to the top only on real query edits — not on the no-op
+  // "same query, modal reopened" case. That's what keeps the highlight
+  // resumable across open/close cycles.
   useEffect(() => {
-    setActiveIndex(0);
+    if (query !== lastQueryRef.current) {
+      lastQueryRef.current = query;
+      setActiveIndex(0);
+    }
   }, [query]);
+
+  // Persist highlight index so it survives full reloads too, not just re-opens.
+  useEffect(() => {
+    if (typeof window === "undefined" || !persistHighlightKey) return;
+    try {
+      window.localStorage.setItem(persistHighlightKey, String(activeIndex));
+    } catch {
+      /* storage unavailable — silent */
+    }
+  }, [activeIndex, persistHighlightKey]);
 
   const activeDescendantId = navItems[activeIndex]?.id;
 
   const handleQuery = (value: string) => {
     setQuery(value);
     onQueryChange?.(value);
+  };
+
+  const clearQuery = () => {
+    handleQuery("");
+    clearCategories();
+    inputRef.current?.focus();
   };
 
   const removeTag = (index: number) =>
