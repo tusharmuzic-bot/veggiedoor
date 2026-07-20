@@ -14,7 +14,10 @@ export function Logo({ className, compact = false }: { className?: string; compa
       aria-label="VeggieDoor home"
       className={cn("group inline-flex items-center gap-2.5 shrink-0", className)}
     >
-      <span className="relative grid size-9 place-items-center rounded-2xl bg-gradient-to-br from-primary via-primary to-primary-glow text-primary-foreground shadow-[0_8px_24px_-8px_hsl(var(--primary)/0.5)] ring-1 ring-primary/20 transition-transform group-hover:-translate-y-0.5 group-hover:rotate-[-4deg]">
+      <span
+        className="relative grid size-9 place-items-center rounded-2xl bg-gradient-to-br from-primary via-primary to-primary-glow text-primary-foreground ring-1 ring-primary/20 transition-transform group-hover:-translate-y-0.5 group-hover:rotate-[-4deg]"
+        style={{ boxShadow: "var(--shadow-soft)" }}
+      >
         <svg viewBox="0 0 24 24" className="size-5" aria-hidden="true">
           <path
             d="M4 5 L12 20 L20 5"
@@ -31,7 +34,7 @@ export function Logo({ className, compact = false }: { className?: string; compa
           />
           <circle cx="12" cy="4.5" r="0.9" fill="currentColor" />
         </svg>
-        <span className="pointer-events-none absolute -right-1 -top-1 size-2 rounded-full bg-accent-warm shadow-[0_0_10px_hsl(var(--accent-warm)/0.9)]" />
+        <span className="pointer-events-none absolute -right-1 -top-1 size-2 rounded-full bg-accent-warm ring-2 ring-background" />
       </span>
       {!compact && (
         <span className="flex items-baseline font-serif text-2xl leading-none tracking-[-0.02em] text-foreground">
