@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Sparkle, Plus, FileArrowDown } from "@phosphor-icons/react";
 import { searchProductsRanked, getProduct, BESTSELLERS, formatINR, basePriceINR } from "@/lib/veggie-data";
 import { CATEGORIES, PRODUCTS } from "@/lib/veggie-data";
-import { GooeySearch } from "./GooeySearch";
 import { SearchModal, type SearchResult, type RecentQuery } from "./SearchModal";
 import { ThemeToggle } from "./ThemeToggle";
 import { CartSheet } from "./CartSheet";
@@ -124,16 +123,6 @@ export function Header() {
             <Link to="/category/$slug" params={{ slug: "fruits" }} className="hover:text-foreground transition-colors">Fruits</Link>
             <Link to="/category/$slug" params={{ slug: "exotic" }} className="hover:text-foreground transition-colors">Exotic</Link>
           </nav>
-        </div>
-        <div className="hidden lg:flex items-center">
-          <GooeySearch
-            placeholder="Search kale, mango…"
-            buttonLabel="Search"
-            onSearch={(q) => searchProductsRanked(q, 5).map((h) => h.product.name)}
-            onSelect={(name) => {
-              if (goToProductByName(name)) pushRecent(name);
-            }}
-          />
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <button
