@@ -1,3 +1,28 @@
+import tuscanKaleImg from "@/assets/products/tuscan-kale.jpg";
+import heirloomTomatoesImg from "@/assets/products/heirloom-tomatoes.jpg";
+import rainbowCarrotsImg from "@/assets/products/rainbow-carrots.jpg";
+import hassAvocadoImg from "@/assets/products/hass-avocado.jpg";
+import wildStrawberriesImg from "@/assets/products/wild-strawberries.jpg";
+import sweetBasilImg from "@/assets/products/sweet-basil.jpg";
+import redRadishImg from "@/assets/products/red-radish.jpg";
+import purpleBroccoliImg from "@/assets/products/purple-broccoli.jpg";
+import babySpinachImg from "@/assets/products/baby-spinach.jpg";
+import romaineLettuceImg from "@/assets/products/romaine-lettuce.jpg";
+import goldenBeetrootImg from "@/assets/products/golden-beetroot.jpg";
+import butternutSquashImg from "@/assets/products/butternut-squash.jpg";
+import sweetCornImg from "@/assets/products/sweet-corn.jpg";
+import organicCauliflowerImg from "@/assets/products/organic-cauliflower.jpg";
+import organicCucumberImg from "@/assets/products/organic-cucumber.jpg";
+import dragonFruitImg from "@/assets/products/dragon-fruit.jpg";
+import artichokeImg from "@/assets/products/artichoke.jpg";
+import blueberriesImg from "@/assets/products/blueberries.jpg";
+import alphonsoMangoImg from "@/assets/products/alphonso-mango.jpg";
+import freshMintImg from "@/assets/products/fresh-mint.jpg";
+import rosemaryImg from "@/assets/products/rosemary.jpg";
+import redOnionImg from "@/assets/products/red-onion.jpg";
+import garlicBulbImg from "@/assets/products/garlic-bulb.jpg";
+import gingerRootImg from "@/assets/products/ginger-root.jpg";
+
 export type Nutrient = { label: string; value: number; unit: string };
 
 export type Product = {
@@ -11,6 +36,7 @@ export type Product = {
   weights: number[]; // grams
   unit?: string; // e.g. "bunch", "pack"
   emoji: string;
+  image: string;
   color: string; // tailwind bg
   origin: string;
   shelfLife: string;
