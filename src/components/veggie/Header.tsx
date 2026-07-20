@@ -1,11 +1,14 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ShoppingBasket, Sparkles, Heart, User, Search } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Leaf, Sparkle, Carrot, Plus, FileArrowDown } from "@phosphor-icons/react";
+import { Sparkle, Plus, FileArrowDown } from "@phosphor-icons/react";
 import { searchProductsRanked, getProduct, BESTSELLERS } from "@/lib/veggie-data";
 import { CATEGORIES, PRODUCTS } from "@/lib/veggie-data";
 import { GooeySearch } from "./GooeySearch";
 import { SearchModal, type SearchResult, type RecentQuery } from "./SearchModal";
+import { ThemeToggle } from "./ThemeToggle";
+import { CartSheet } from "./CartSheet";
+import { useCart } from "@/lib/store";
 
 const RECENT_KEY = "veggiedoor:recent-searches";
 const RECENT_LIMIT = 6;
@@ -25,11 +28,15 @@ function loadRecent(): RecentQuery[] {
 export function Header() {
   const navigate = useNavigate();
   const [modalOpen, setModalOpen] = useState(false);
+  const [cartOpen, setCartOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [recent, setRecent] = useState<RecentQuery[]>([]);
+  const [mounted, setMounted] = useState(false);
+  const cartCount = useCart((s) => s.items.reduce((n, i) => n + i.qty, 0));
 
   useEffect(() => {
     setRecent(loadRecent());
+    setMounted(true);
   }, []);
 
   const persistRecent = useCallback((next: RecentQuery[]) => {
@@ -99,7 +106,7 @@ export function Header() {
   );
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border/60 bg-background/80 backdrop-blur-xl">
+    <header className="sticky top-0 z-50 border-b border-border/60 bg-background/70 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
         <div className="flex items-center gap-8 min-w-0">
           <Link to="/" className="flex items-center gap-2 shrink-0">
@@ -138,19 +145,20 @@ export function Header() {
             <span>Quick search</span>
             <kbd className="ml-1 rounded-md border border-border/60 bg-background/70 px-1.5 py-0.5 text-[10px]">⌘K</kbd>
           </button>
-          <button aria-label="Wishlist" className="hidden sm:grid size-11 place-items-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus-visible:ring-2 focus-visible:ring-primary/40">
+          <ThemeToggle />
+          <Link to="/wishlist" aria-label="Wishlist" className="hidden sm:grid size-11 place-items-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus-visible:ring-2 focus-visible:ring-primary/40">
             <Heart className="size-4" />
-          </button>
-          <button aria-label="Account" className="hidden sm:grid size-11 place-items-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus-visible:ring-2 focus-visible:ring-primary/40">
+          </Link>
+          <Link to="/auth" aria-label="Account" className="hidden sm:grid size-11 place-items-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus-visible:ring-2 focus-visible:ring-primary/40">
             <User className="size-4" />
-          </button>
-          <button className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)] transition-transform hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2">
+          </Link>
+          <button onClick={() => setCartOpen(true)} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)] transition-transform hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2">
             <ShoppingBasket className="size-4" />
-            <span className="hidden xs:inline sm:inline">Basket · 0</span>
-            <span className="sr-only sm:hidden">Basket, 0 items</span>
+            <span>Basket · {mounted ? cartCount : 0}</span>
           </button>
         </div>
       </div>
+      <CartSheet open={cartOpen} onOpenChange={setCartOpen} />
       <SearchModal
         modal
         open={modalOpen}
