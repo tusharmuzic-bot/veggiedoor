@@ -1,54 +1,83 @@
-# VeggieDoor — Full Rebuild Plan
+# VeggieDoor — Production Rebuild Plan
 
-Your brief is essentially a full production app (30+ screens, admin CMS, live tracking, payments, AI, auth, legal, dashboards). Doing it all in one turn = broken buttons and placeholder pages — exactly what you said not to build. Instead, I'll rebuild it properly in 6 phases. Each phase ships something real and fully working before moving on.
+Your existing app is a polished frontend prototype: cart, wishlist, checkout, tracking, search, and AI nutrition all work — but state lives in `localStorage`, there's no real auth, no payments, no admin, no live tracking, no legal pages, and no backend catalog. Delivering everything you listed as one shipment isn't realistic; I'll ship it in tight phases you can review after each.
 
-**Stack correction:** Your project is on **TanStack Start + React + TypeScript + Tailwind + Framer Motion + Lovable Cloud (Supabase)**, not Next.js. I'll keep this stack — swapping would throw away everything and take days. Everything you asked for is achievable on it.
+Before I start: a few decisions I need from you (see questions after this plan).
 
----
+## Phase 0 — Audit & foundation (this turn)
 
-## Phase 1 — Foundation & New Visual Identity (start here)
-Wipe the current design. Build the new design system + homepage + navigation shell.
+- Full route-by-route audit: broken links, empty pages, unfinished flows, a11y, responsive, console errors. Written report in `.lovable/audit.md`.
+- Add ambient depth layer used site-wide: floating gradient orbs, subtle mesh gradient, frosted card tokens. Keep it tasteful, not busy.
+- Move catalog + orders + wishlist + addresses off `localStorage` into Lovable Cloud (Supabase) so admin, tracking, and dashboard are possible.
 
-- New design tokens: premium white surfaces, soft sage/forest accents, warm earth neutrals, glassmorphism layers, elevated shadow scale, organic radii
-- Typography lockup (display + UI), spacing scale, motion tokens
-- Sticky glass navbar (scroll-aware), mobile bottom nav, dark mode toggle
-- Homepage storytelling flow: Hero (parallax + floating 3D produce) → Trust → Categories → Why → How it works → Featured → Benefits → AI Nutrition → Reviews → App CTA → FAQ → Footer
-- Reusable primitives: Button, Card, Chip, Sheet, Dialog, Skeleton, Toast
+## Phase 1 — Auth + real accounts
 
-## Phase 2 — Catalog, Product Detail, Cart & Wishlist
-- Redesigned product card (hover, quick-add, wishlist, quick preview, badges)
-- Product detail page (Apple-style gallery, nutrition viz, storage, recipes, related, FBT, delivery estimate, schedule CTA)
-- Category & search results with filters/sort
-- Persistent cart (side sheet) + wishlist, stored in Supabase for logged-in users, localStorage for guests
+- Email/password + Google sign-in (Google is default per Lovable Cloud).
+- Profiles table, `user_roles` (customer / admin) with security-definer `has_role`.
+- Protected `/account/*` under `_authenticated/` gate.
+- Redirect-back after sign-in.
 
-## Phase 3 — Auth, Checkout, Scheduling
-- Supabase auth: email/OTP, Google, session management, protected routes
-- Address book, payment methods
-- Multi-step checkout (Address → Delivery type → Payment → Review → Confirmation)
-- Scheduled delivery: date + slot picker (morning/afternoon/evening/custom), recurring options, edit/cancel before cutoff
-- Payment: Stripe (Razorpay needs your India account — I'll wire Stripe now, Razorpay when you provide keys)
+## Phase 2 — Catalog + shopping flow on the backend
 
-## Phase 4 — Orders, Live Tracking, User Dashboard
-- Full user dashboard: Orders, Scheduled, Subscriptions, Wishlist, Addresses, Payments, Invoices, Rewards, Coupons, Notifications, Profile, Settings, AI history, Recently viewed
-- Order detail with animated timeline
-- Live tracking page: map (Mapbox), progress bar, ETA, partner card, call/chat buttons
-- Realtime status updates via Supabase Realtime
+- Tables: `products`, `categories`, `carts`, `cart_items`, `wishlists`, `addresses`, `orders`, `order_items`, `coupons`, `reviews`.
+- Migrate the current 24 products into `products` (seed migration).
+- Cart & wishlist read/write via Supabase (still snappy via TanStack Query optimistic updates).
+- Homepage story sections wired to real data.
 
-## Phase 5 — Admin CMS
-- Role-gated admin (Super Admin, Manager, Inventory, Delivery Manager) using user_roles + RLS
-- Product/category/inventory CRUD, orders queue, customers, coupons, banners, homepage sections, blogs/recipes, notifications, delivery partners, scheduled orders, analytics dashboard, support tickets, SEO, AI knowledge base
+## Phase 3 — Checkout, payments, order lifecycle
 
-## Phase 6 — AI Assistant, Legal, Polish
-- Floating AI assistant (nutrition, recipes, storage, order support, cart suggestions) — streaming, context-aware
-- Legal pages: Privacy, Terms, Refund, Cancellation, Shipping, Return, Cookie, Data Protection, Contact, About, FAQ, Careers, Press, Accessibility, Community
-- Performance pass (lazy loading, image optimization, Lighthouse >95), a11y pass, SEO pass, mobile polish
+- Multi-step checkout keeps current shape; adds saved addresses, coupons, delivery instructions.
+- **Payments**: Lovable's built-in Stripe payments (test mode first). One-time payment per order; COD toggle.
+- Order confirmation writes a real order row; email receipt via Resend (if you add a domain later).
+- Google Maps address picker — needs a `GOOGLE_MAPS_API_KEY` from you.
 
----
+## Phase 4 — Live order tracking + notifications
 
-## What I need from you
-1. **Approve this phased approach** (vs. trying to cram it into one turn)
-2. **Confirm start with Phase 1** (foundation + new homepage). I'll show it, you react, we iterate, then move to Phase 2.
-3. **Payments:** Stripe now, Razorpay when you have credentials? Or wait?
-4. **Mapbox token** for tracking — do you have one, or should I use a free OSM/Leaflet fallback in Phase 4?
+- Zomato-style tracker: animated timeline + map. Map uses same Google Maps key.
+- Realtime status updates via Supabase Realtime on `orders.status`.
+- Browser push notifications (Web Push) opt-in.
+- Delivery-partner profile card (mock partner data — real dispatch is out of scope).
 
-Reply "go" and I'll start Phase 1 immediately.
+## Phase 5 — Customer dashboard
+
+- `/account`: orders, scheduled orders, wishlist, recently viewed, addresses, invoices (PDF-on-demand), rewards, coupons, AI conversations, notifications, settings, delete account, sign out.
+
+## Phase 6 — Admin CMS
+
+- `/admin` gated by `admin` role.
+- CRUD for products, categories, inventory, coupons, banners, recipes, blogs.
+- Orders queue with status transitions, customers list, basic analytics (orders/day, revenue, top products), SEO fields per product, homepage banner editor.
+- Roles & permissions UI.
+
+## Phase 7 — AI upgrades
+
+- Keep product-page nutrition assistant.
+- Add global assistant (bottom-right) using `openai/gpt-5.5` via Lovable AI Gateway, with tools: `search_products`, `analyze_cart`, `suggest_recipe`, `nutrition_lookup`.
+- Persist conversations under the signed-in user.
+
+## Phase 8 — Legal, marketing, polish
+
+- Pages: Privacy, Terms, Refund, Cancellation, Shipping, Cookie, Accessibility, Contact, About, Careers, Press, FAQ. App-owned content — I'll draft placeholders you must review before publishing.
+- Contact form → stores in `contact_messages`, emails admin.
+- Newsletter signup (double opt-in — needs Resend).
+- Final a11y pass (WCAG AA), Lighthouse pass, SEO metadata per route, sitemap already exists.
+
+## What I will NOT do
+
+- **Native mobile app** — you have a "Download App" section; I'll build it as a coming-soon marketing card, not a real iOS/Android build.
+- **Real delivery-partner dispatch, SMS OTP, call/chat with driver** — these need third-party services (Twilio, dispatch software). I'll build the UI and mock the data; real integration is a separate project.
+- **True 360° product photography** — needs multi-angle photos per product. I'll add a smooth hover-tilt "pseudo-3D" that reads as premium; a real 360° spinner would be dishonest with single images.
+- **Three.js floating 3D vegetables** everywhere — heavy, brittle on mobile, and ages badly. I'll use CSS/SVG depth + one tasteful 3D hero moment. If you want more, tell me and I'll add per-section.
+
+## Technical notes (skip if non-technical)
+
+- Stack stays TanStack Start + Supabase (Lovable Cloud) + Tailwind v4. No framework change.
+- All writes via `createServerFn` with `requireSupabaseAuth`; RLS on every table; `user_roles` pattern for admin.
+- Payments via built-in Stripe integration (not BYOK).
+- Real-time via Supabase Realtime on the `orders` table.
+- Existing E2E tests extended per phase.
+- Every phase ends with a working, deployable state — you can stop at any phase and still have a shippable site.
+
+## Rough sequencing
+
+Phase 0 + 1 together in the first build turn. Then one phase per turn, with a review checkpoint between each. Total ~7–8 turns of substantial work.
