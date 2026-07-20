@@ -1,11 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
+import logoAsset from "@/assets/veggiedoor-logo.png.asset.json";
 
-/**
- * VeggieDoor wordmark — hand-tuned inline SVG so it stays crisp at every DPI,
- * inherits the current theme's text color (works on cream + charcoal headers
- * alike), and keeps the tomato + carrot vegetable accents from the brand mark.
- */
 export function Logo({ className, compact = false }: { className?: string; compact?: boolean }) {
   return (
     <Link
@@ -18,11 +14,18 @@ export function Logo({ className, compact = false }: { className?: string; compa
         className,
       )}
     >
-      <LogoMark
+      <img
+        src={logoAsset.url}
+        alt="VeggieDoor"
+        width={1024}
+        height={1024}
+        decoding="async"
+        loading="eager"
         className={cn(
-          "w-auto text-foreground",
-          compact ? "h-7" : "h-8 sm:h-9 md:h-10",
+          "w-auto object-contain select-none",
+          compact ? "h-9" : "h-10 sm:h-11 md:h-12",
         )}
+        draggable={false}
       />
       <span className="sr-only">VeggieDoor home</span>
     </Link>
