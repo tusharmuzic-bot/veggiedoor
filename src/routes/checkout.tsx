@@ -37,20 +37,81 @@ const STEP_LABELS = ["Address", "Delivery", "Payment", "Review", "Confirmation"]
 
 type Address = { name: string; phone: string; line1: string; line2: string; city: string; pincode: string };
 
+type SavedAddress = {
+  id: string;
+  label: string;
+  recipient_name: string;
+  phone: string;
+  line1: string;
+  line2: string | null;
+  landmark: string | null;
+  city: string;
+  pincode: string;
+  is_default: boolean;
+};
+
+function toCheckoutAddress(a: SavedAddress): Address {
+  return {
+    name: a.recipient_name,
+    phone: a.phone,
+    line1: a.line1,
+    line2: a.line2 || a.landmark || "",
+    city: a.city,
+    pincode: a.pincode,
+  };
+}
+
 function CheckoutPage() {
   const items = useCart((s) => s.items);
   const clearCart = useCart((s) => s.clear);
   const place = useOrders((s) => s.place);
   const hydrated = useHydrated();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [step, setStep] = useState<Step>(0);
-  const [address, setAddress] = useState<Address>({ name: "", phone: "", line1: "", line2: "", city: "Bengaluru", pincode: "" });
+  const [address, setAddress] = useState<Address>({ name: "", phone: "", line1: "", line2: "", city: "Jammu", pincode: "" });
+  const [selectedAddressId, setSelectedAddressId] = useState<string | "new" | null>(null);
   const [mode, setMode] = useState<DeliveryMode>("instant");
   const [dateISO, setDateISO] = useState<string>(nextDays(1)[0].iso);
   const [slotId, setSlotId] = useState<string | null>(null);
   const [payment, setPayment] = useState<"razorpay" | "cod">("razorpay");
   const [placing, setPlacing] = useState(false);
   const [placedOrder, setPlacedOrder] = useState<Order | null>(null);
+
+  const { data: savedAddresses = [] } = useQuery({
+    queryKey: ["checkout-addresses", user?.id],
+    enabled: !!user,
+    queryFn: async (): Promise<SavedAddress[]> => {
+      const { data, error } = await supabase
+        .from("addresses")
+        .select("id,label,recipient_name,phone,line1,line2,landmark,city,pincode,is_default")
+        .order("is_default", { ascending: false })
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as SavedAddress[];
+    },
+  });
+
+  // Auto-apply the default (or first) saved address once loaded.
+  useEffect(() => {
+    if (selectedAddressId !== null) return;
+    if (savedAddresses.length === 0) return;
+    const pick = savedAddresses.find((a) => a.is_default) ?? savedAddresses[0];
+    setSelectedAddressId(pick.id);
+    setAddress(toCheckoutAddress(pick));
+  }, [savedAddresses, selectedAddressId]);
+
+  function handlePickAddress(id: string) {
+    if (id === "new") {
+      setSelectedAddressId("new");
+      setAddress({ name: "", phone: "", line1: "", line2: "", city: "Jammu", pincode: "" });
+      return;
+    }
+    const found = savedAddresses.find((a) => a.id === id);
+    if (!found) return;
+    setSelectedAddressId(id);
+    setAddress(toCheckoutAddress(found));
+  }
 
   const subtotal = useMemo(
     () => items.reduce((s, i) => {
