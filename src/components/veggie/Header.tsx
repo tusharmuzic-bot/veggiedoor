@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ShoppingBasket, Sparkles, Heart, User, Search } from "lucide-react";
+import { ShoppingBasket, Heart, User, Search } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Sparkle, Plus, FileArrowDown } from "@phosphor-icons/react";
 import { searchProductsRanked, getProduct, BESTSELLERS, formatINR, basePriceINR } from "@/lib/veggie-data";
@@ -7,6 +7,7 @@ import { CATEGORIES, PRODUCTS } from "@/lib/veggie-data";
 import { SearchModal, type SearchResult, type RecentQuery } from "./SearchModal";
 import { ThemeToggle } from "./ThemeToggle";
 import { CartSheet } from "./CartSheet";
+import { Logo } from "./Logo";
 import { useCart } from "@/lib/store";
 
 const RECENT_KEY = "veggiedoor:recent-searches";
@@ -108,14 +109,7 @@ export function Header() {
     <header className="sticky top-0 z-50 border-b border-border/60 bg-background/70 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
         <div className="flex items-center gap-8 min-w-0">
-          <Link to="/" className="flex items-center gap-2 shrink-0">
-            <span className="grid size-8 place-items-center rounded-xl bg-gradient-to-br from-primary to-primary-glow text-primary-foreground shadow-[var(--shadow-soft)]">
-              <Sparkles className="size-4" />
-            </span>
-            <span className="font-serif text-2xl font-normal tracking-tight text-primary leading-none">
-              VeggieDoor
-            </span>
-          </Link>
+          <Logo />
           <nav aria-label="Primary" className="hidden md:flex gap-7 text-sm font-medium text-muted-foreground">
             <Link to="/" className="hover:text-foreground transition-colors focus-visible:text-foreground">Market</Link>
             <Link to="/category/$slug" params={{ slug: "seasonal" }} className="hover:text-foreground transition-colors">Seasonal</Link>

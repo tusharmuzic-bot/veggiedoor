@@ -22,6 +22,14 @@ import rosemaryImg from "@/assets/products/rosemary.jpg";
 import redOnionImg from "@/assets/products/red-onion.jpg";
 import garlicBulbImg from "@/assets/products/garlic-bulb.jpg";
 import gingerRootImg from "@/assets/products/ginger-root.jpg";
+import catLeafyImg from "@/assets/categories/leafy.jpg";
+import catRootImg from "@/assets/categories/root.jpg";
+import catSeasonalImg from "@/assets/categories/seasonal.jpg";
+import catOrganicImg from "@/assets/categories/organic.jpg";
+import catExoticImg from "@/assets/categories/exotic.jpg";
+import catFruitsImg from "@/assets/categories/fruits.jpg";
+import catHerbsImg from "@/assets/categories/herbs.jpg";
+import catEssentialsImg from "@/assets/categories/essentials.jpg";
 
 export type Nutrient = { label: string; value: number; unit: string };
 
@@ -57,17 +65,18 @@ export type Category = {
   short: string;
   emoji: string;
   gradient: string;
+  image?: string;
 };
 
 export const CATEGORIES: Category[] = [
-  { slug: "leafy",      name: "Leafy Greens", short: "Kale, spinach, lettuce",  emoji: "🥬", gradient: "from-emerald-100 to-lime-100" },
-  { slug: "root",       name: "Root Crops",   short: "Carrots, beets, radish",  emoji: "🥕", gradient: "from-orange-100 to-amber-100" },
-  { slug: "seasonal",   name: "Seasonal",     short: "Peak of the season",      emoji: "🎃", gradient: "from-amber-100 to-orange-100" },
-  { slug: "organic",    name: "Organic",      short: "Certified organic",       emoji: "🌱", gradient: "from-green-100 to-emerald-100" },
-  { slug: "exotic",     name: "Exotic",       short: "Rare varieties",          emoji: "🥭", gradient: "from-pink-100 to-rose-100" },
-  { slug: "fruits",     name: "Fruits",       short: "Berries, stone fruit",    emoji: "🍓", gradient: "from-rose-100 to-red-100" },
-  { slug: "herbs",      name: "Herbs",        short: "Basil, mint, rosemary",   emoji: "🌿", gradient: "from-lime-100 to-emerald-100" },
-  { slug: "essentials", name: "Essentials",   short: "Onion, garlic, ginger",   emoji: "🧄", gradient: "from-yellow-50 to-stone-100" },
+  { slug: "leafy",      name: "Leafy Greens", short: "Kale, spinach, lettuce",  emoji: "🥬", gradient: "from-emerald-100 to-lime-100", image: catLeafyImg },
+  { slug: "root",       name: "Root Crops",   short: "Carrots, beets, radish",  emoji: "🥕", gradient: "from-orange-100 to-amber-100", image: catRootImg },
+  { slug: "seasonal",   name: "Seasonal",     short: "Peak of the season",      emoji: "🎃", gradient: "from-amber-100 to-orange-100", image: catSeasonalImg },
+  { slug: "organic",    name: "Organic",      short: "Certified organic",       emoji: "🌱", gradient: "from-green-100 to-emerald-100", image: catOrganicImg },
+  { slug: "exotic",     name: "Exotic",       short: "Rare varieties",          emoji: "🥭", gradient: "from-pink-100 to-rose-100", image: catExoticImg },
+  { slug: "fruits",     name: "Fruits",       short: "Berries, stone fruit",    emoji: "🍓", gradient: "from-rose-100 to-red-100", image: catFruitsImg },
+  { slug: "herbs",      name: "Herbs",        short: "Basil, mint, rosemary",   emoji: "🌿", gradient: "from-lime-100 to-emerald-100", image: catHerbsImg },
+  { slug: "essentials", name: "Essentials",   short: "Onion, garlic, ginger",   emoji: "🧄", gradient: "from-yellow-50 to-stone-100", image: catEssentialsImg },
 ];
 
 const n = (label: string, value: number, unit: string): Nutrient => ({ label, value, unit });
