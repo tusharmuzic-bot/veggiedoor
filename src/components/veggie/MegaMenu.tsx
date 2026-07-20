@@ -55,7 +55,7 @@ export function MegaMenu() {
                           </span>
                           <div className="min-w-0">
                             <p className="text-sm font-semibold text-foreground">{c.name}</p>
-                            <p className="truncate text-xs text-muted-foreground">{c.tagline ?? "Farm fresh"}</p>
+                            <p className="truncate text-xs text-muted-foreground">Farm fresh</p>
                           </div>
                         </Link>
                       </li>
