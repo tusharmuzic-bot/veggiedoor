@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
-import { getProduct, type Product, priceForWeight } from "@/lib/veggie-data";
+import { getProduct, type Product, priceFor } from "@/lib/veggie-data";
 
 export type CartItem = {
   slug: string;
@@ -48,7 +48,7 @@ export const useCart = create<CartState>()(
         get().items.reduce((s, i) => {
           const p = getProduct(i.slug);
           if (!p) return s;
-          return s + priceForWeight(p, i.weightGrams) * i.qty;
+          return s + priceFor(p, i.weightGrams) * i.qty;
         }, 0),
     }),
     { name: "veggiedoor:cart", storage: createJSONStorage(() => localStorage) },
@@ -107,5 +107,5 @@ export const useTheme = create<ThemeState>()(
 );
 
 export function totalOf(product: Product, weightGrams: number, qty: number) {
-  return priceForWeight(product, weightGrams) * qty;
+  return priceFor(product, weightGrams) * qty;
 }
