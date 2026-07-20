@@ -8,7 +8,7 @@ import { Footer } from "@/components/veggie/Footer";
 import { ProductCard } from "@/components/veggie/ProductCard";
 import { CATEGORIES, PRODUCTS, searchProducts } from "@/lib/veggie-data";
 
-const CATEGORY_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+const CATEGORY_ICONS: Record<string, React.ComponentType<React.SVGProps<SVGSVGElement>>> = {
   leafy: Salad,
   root: Carrot,
   seasonal: Wheat,
