@@ -18,6 +18,8 @@ import {
   Trash,
   ArrowUUpLeft,
   Users,
+  TrendUp,
+  Compass,
   X,
 } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
@@ -38,6 +40,8 @@ export interface SearchResult {
   meta?: string;
   avatar?: string;
   href?: string;
+  /** Category slug — used by in-modal category-filter chips to narrow results. */
+  category?: string;
   actions?: SearchResultAction[];
 }
 
@@ -61,6 +65,12 @@ export interface RecentQuery {
   at?: number;
 }
 
+export interface CategoryFilter {
+  label: string;
+  slug: string;
+  icon?: React.ReactNode;
+}
+
 export interface SearchModalProps {
   placeholder?: string;
   tags?: SearchTag[];
@@ -71,6 +81,16 @@ export interface SearchModalProps {
   onSelectRecent?: (query: string) => void;
   onClearRecent?: () => void;
   onSubmitQuery?: (query: string) => void;
+  /** Toggleable category chips shown above the result list. When provided,
+   *  the legacy "I'm looking for..." tag row is replaced with these chips. */
+  categoryFilters?: CategoryFilter[];
+  /** Curated fallback results shown in the empty state as "closest matches". */
+  fallbackResults?: SearchResult[];
+  /** Trending queries rendered as clickable chips in the empty state. */
+  trendingQueries?: string[];
+  /** LocalStorage key used to persist the highlighted-item index across
+   *  modal open/close cycles (and page reloads). Omit to disable. */
+  persistHighlightKey?: string;
   defaultQuery?: string;
   onQueryChange?: (query: string) => void;
   onSelectResult?: (result: SearchResult, index: number) => void;
@@ -164,6 +184,10 @@ export function SearchModal({
   onSelectRecent,
   onClearRecent,
   onSubmitQuery,
+  categoryFilters,
+  fallbackResults = [],
+  trendingQueries = [],
+  persistHighlightKey,
   defaultQuery = "",
   onQueryChange,
   onSelectResult,
@@ -178,7 +202,16 @@ export function SearchModal({
 }: SearchModalProps) {
   const [query, setQuery] = useState(defaultQuery);
   const [activeTags, setActiveTags] = useState<SearchTag[]>(tags);
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [activeCategories, setActiveCategories] = useState<Set<string>>(new Set());
+  // Persisted across modal open/close (and reloads when persistHighlightKey is set)
+  // so keyboard users pick back up on the row they last highlighted.
+  const [activeIndex, setActiveIndex] = useState<number>(() => {
+    if (typeof window === "undefined" || !persistHighlightKey) return 0;
+    const raw = window.localStorage.getItem(persistHighlightKey);
+    const parsed = raw ? Number.parseInt(raw, 10) : 0;
+    return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+  });
+  const lastQueryRef = useRef(defaultQuery);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -224,11 +257,26 @@ export function SearchModal({
     }
   }, [modal, actualOpen]);
 
-  // Results are now curated by the parent from the shared product index,
-  // so we render them as-is without a second in-modal filter pass.
-  const filteredResults = results;
+  // Narrow the parent-supplied results with any active category chips.
+  const filteredResults = useMemo(() => {
+    if (activeCategories.size === 0) return results;
+    return results.filter((r) => (r.category ? activeCategories.has(r.category) : false));
+  }, [results, activeCategories]);
 
   const showRecent = !query.trim() && recent.length > 0;
+  const showEmptyState =
+    query.trim().length > 0 && filteredResults.length === 0;
+  const emptyStateItems = showEmptyState ? fallbackResults : [];
+
+  const toggleCategory = (slug: string) => {
+    setActiveCategories((prev) => {
+      const next = new Set(prev);
+      if (next.has(slug)) next.delete(slug);
+      else next.add(slug);
+      return next;
+    });
+  };
+  const clearCategories = () => setActiveCategories(new Set());
 
   // Flat, order-preserving list of every keyboard-navigable row. Keeping this
   // as a single indexed array is what makes ArrowUp/Down/Enter feel native
@@ -236,6 +284,7 @@ export function SearchModal({
   type NavItem =
     | { kind: "recent"; index: number; run: () => void; id: string }
     | { kind: "result"; index: number; run: () => void; id: string }
+    | { kind: "empty"; index: number; run: () => void; id: string }
     | { kind: "quick"; index: number; run: () => void; id: string }
     | { kind: "file"; index: number; run: () => void; id: string };
 
@@ -259,6 +308,14 @@ export function SearchModal({
         run: () => onSelectResult?.(r, i),
       }),
     );
+    emptyStateItems.forEach((r, i) =>
+      items.push({
+        kind: "empty",
+        index: i,
+        id: `${listboxId}-empty-${i}`,
+        run: () => onSelectResult?.(r, i),
+      }),
+    );
     quickActions.forEach((a, i) =>
       items.push({
         kind: "quick",
@@ -276,7 +333,7 @@ export function SearchModal({
       }),
     );
     return items;
-  }, [showRecent, recent, filteredResults, quickActions, files, listboxId, onSelectRecent, onSelectResult]);
+  }, [showRecent, recent, filteredResults, emptyStateItems, quickActions, files, listboxId, onSelectRecent, onSelectResult]);
 
   // Clamp the highlight whenever the underlying list length changes.
   useEffect(() => {
@@ -287,16 +344,37 @@ export function SearchModal({
     });
   }, [navItems.length]);
 
-  // Reset highlight to the top when the query changes so the first match is preselected.
+  // Reset highlight to the top only on real query edits — not on the no-op
+  // "same query, modal reopened" case. That's what keeps the highlight
+  // resumable across open/close cycles.
   useEffect(() => {
-    setActiveIndex(0);
+    if (query !== lastQueryRef.current) {
+      lastQueryRef.current = query;
+      setActiveIndex(0);
+    }
   }, [query]);
+
+  // Persist highlight index so it survives full reloads too, not just re-opens.
+  useEffect(() => {
+    if (typeof window === "undefined" || !persistHighlightKey) return;
+    try {
+      window.localStorage.setItem(persistHighlightKey, String(activeIndex));
+    } catch {
+      /* storage unavailable — silent */
+    }
+  }, [activeIndex, persistHighlightKey]);
 
   const activeDescendantId = navItems[activeIndex]?.id;
 
   const handleQuery = (value: string) => {
     setQuery(value);
     onQueryChange?.(value);
+  };
+
+  const clearQuery = () => {
+    handleQuery("");
+    clearCategories();
+    inputRef.current?.focus();
   };
 
   const removeTag = (index: number) =>
@@ -366,6 +444,17 @@ export function SearchModal({
           className="min-w-0 flex-1 bg-transparent px-3 text-sm text-current outline-none placeholder:text-neutral-400 dark:placeholder:text-neutral-500"
         />
         <div className="flex shrink-0 items-center gap-2.5">
+          {query ? (
+            <button
+              type="button"
+              onClick={clearQuery}
+              aria-label="Clear search"
+              title="Clear search"
+              className="grid h-6 w-6 place-items-center rounded-full text-neutral-400 transition-colors hover:bg-black/[0.05] hover:text-neutral-700 dark:text-neutral-500 dark:hover:bg-white/[0.06] dark:hover:text-neutral-200"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          ) : null}
           <button type="button" aria-label="Filters" className="text-neutral-400 transition-colors hover:text-neutral-700 dark:text-neutral-500 dark:hover:text-neutral-200">
             <SlidersHorizontal className="h-[18px] w-[18px]" />
           </button>
@@ -376,7 +465,57 @@ export function SearchModal({
         </div>
       </div>
 
-      {activeTags.length > 0 ? (
+      {categoryFilters && categoryFilters.length > 0 ? (
+        <div
+          role="group"
+          aria-label="Filter by category"
+          className="border-b border-black/[0.06] px-4 py-3 dark:border-white/[0.06]"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[13px] text-neutral-400 dark:text-neutral-500">
+              Filter by category
+              {activeCategories.size > 0 ? (
+                <span className="ml-1.5 text-neutral-600 dark:text-neutral-300">
+                  · {activeCategories.size}
+                </span>
+              ) : null}
+            </span>
+            {activeCategories.size > 0 ? (
+              <button
+                type="button"
+                onClick={clearCategories}
+                className="text-[12px] text-neutral-400 transition-colors hover:text-neutral-700 dark:text-neutral-500 dark:hover:text-neutral-200"
+              >
+                Reset
+              </button>
+            ) : null}
+          </div>
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
+            {categoryFilters.map((c) => {
+              const isOn = activeCategories.has(c.slug);
+              return (
+                <button
+                  key={c.slug}
+                  type="button"
+                  role="checkbox"
+                  aria-checked={isOn}
+                  onClick={() => toggleCategory(c.slug)}
+                  className={cn(
+                    "flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] ring-1 ring-inset transition-colors",
+                    isOn
+                      ? "bg-emerald-500/15 text-emerald-800 ring-emerald-500/30 dark:bg-emerald-400/15 dark:text-emerald-200 dark:ring-emerald-400/30"
+                      : "bg-black/[0.03] text-neutral-600 ring-black/[0.05] hover:bg-black/[0.06] dark:bg-white/[0.04] dark:text-neutral-300 dark:ring-white/[0.06] dark:hover:bg-white/[0.07]",
+                  )}
+                >
+                  {c.icon}
+                  <span>{c.label}</span>
+                  {isOn ? <X className="h-3 w-3 opacity-80" /> : null}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : activeTags.length > 0 ? (
         <div className="border-b border-black/[0.06] px-4 py-3.5 dark:border-white/[0.06]">
           <span className="text-[13px] text-neutral-400 dark:text-neutral-500">I&apos;m looking for...</span>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -616,9 +755,114 @@ export function SearchModal({
         </div>
       ) : null}
 
-      {navItems.length === 0 && query.trim() ? (
-        <div className="px-4 py-6 text-center text-sm text-neutral-500 dark:text-neutral-400">
-          No matches for <span className="font-medium text-neutral-700 dark:text-neutral-200">&ldquo;{query}&rdquo;</span>
+      {showEmptyState ? (
+        <div className="px-4 py-5">
+          <div className="flex items-start gap-3">
+            <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-black/[0.04] text-neutral-500 dark:bg-white/[0.06] dark:text-neutral-300">
+              <Compass className="h-4 w-4" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm text-neutral-700 dark:text-neutral-200">
+                No matches for{" "}
+                <span className="font-medium">&ldquo;{query}&rdquo;</span>
+                {activeCategories.size > 0 ? " with the selected categories" : ""}.
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2 text-[12.5px]">
+                <button
+                  type="button"
+                  onClick={clearQuery}
+                  className="inline-flex items-center gap-1 rounded-full bg-black/[0.05] px-2.5 py-1 text-neutral-700 ring-1 ring-inset ring-black/[0.05] transition-colors hover:bg-black/[0.08] dark:bg-white/[0.06] dark:text-neutral-200 dark:ring-white/[0.06] dark:hover:bg-white/[0.1]"
+                >
+                  <X className="h-3 w-3" />
+                  Clear query
+                </button>
+                {activeCategories.size > 0 ? (
+                  <button
+                    type="button"
+                    onClick={clearCategories}
+                    className="inline-flex items-center gap-1 rounded-full bg-black/[0.05] px-2.5 py-1 text-neutral-700 ring-1 ring-inset ring-black/[0.05] transition-colors hover:bg-black/[0.08] dark:bg-white/[0.06] dark:text-neutral-200 dark:ring-white/[0.06] dark:hover:bg-white/[0.1]"
+                  >
+                    Reset filters
+                  </button>
+                ) : null}
+              </div>
+            </div>
+          </div>
+
+          {fallbackResults.length > 0 ? (
+            <div className="mt-4">
+              <p className="px-1 pb-1 text-[12px] uppercase tracking-wide text-neutral-400 dark:text-neutral-500">
+                Closest matches
+              </p>
+              <ul className="mt-1">
+                {fallbackResults.map((result, i) => {
+                  const flatIdx =
+                    (showRecent ? recent.length : 0) + filteredResults.length + i;
+                  const isActive = activeIndex === flatIdx;
+                  return (
+                    <li key={`empty-${result.name}-${i}`}>
+                      <a
+                        href={result.href ?? "#"}
+                        id={`${listboxId}-empty-${i}`}
+                        role="option"
+                        aria-selected={isActive}
+                        onMouseEnter={() => setActiveIndex(flatIdx)}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          onSelectResult?.(result, i);
+                        }}
+                        className={cn(
+                          "group flex items-center rounded-lg px-2 py-2 transition-colors",
+                          isActive
+                            ? "bg-black/[0.05] dark:bg-white/[0.06]"
+                            : "hover:bg-black/[0.03] dark:hover:bg-white/[0.04]",
+                        )}
+                      >
+                        {result.avatar ? (
+                          <img
+                            src={result.avatar}
+                            alt=""
+                            className="h-6 w-6 shrink-0 rounded-full object-cover ring-1 ring-black/5 dark:ring-white/10"
+                          />
+                        ) : (
+                          <span className="h-6 w-6 shrink-0 rounded-full bg-neutral-300 ring-1 ring-black/5 dark:bg-neutral-600 dark:ring-white/10" />
+                        )}
+                        <span className="ml-2.5 truncate text-sm">
+                          {result.name}
+                          {result.meta ? (
+                            <span className="pl-1.5 text-neutral-400 dark:text-neutral-500">
+                              {result.meta}
+                            </span>
+                          ) : null}
+                        </span>
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ) : null}
+
+          {trendingQueries.length > 0 ? (
+            <div className="mt-4">
+              <p className="flex items-center gap-1.5 px-1 pb-1 text-[12px] uppercase tracking-wide text-neutral-400 dark:text-neutral-500">
+                <TrendUp className="h-3.5 w-3.5" />
+                Trending searches
+              </p>
+              <div className="mt-1 flex flex-wrap gap-1.5">
+                {trendingQueries.map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => handleQuery(t)}
+                    className="rounded-full bg-black/[0.03] px-2.5 py-1 text-[12.5px] text-neutral-700 ring-1 ring-inset ring-black/[0.05] transition-colors hover:bg-black/[0.06] dark:bg-white/[0.04] dark:text-neutral-200 dark:ring-white/[0.06] dark:hover:bg-white/[0.08]"
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
         </div>
       ) : null}
 

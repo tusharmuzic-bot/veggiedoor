@@ -2,7 +2,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { ShoppingBasket, Sparkles, Heart, User, Search } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Leaf, Sparkle, Carrot, Plus, FileArrowDown } from "@phosphor-icons/react";
-import { searchProductsRanked, getProduct } from "@/lib/veggie-data";
+import { searchProductsRanked, getProduct, BESTSELLERS } from "@/lib/veggie-data";
 import { CATEGORIES, PRODUCTS } from "@/lib/veggie-data";
 import { GooeySearch } from "./GooeySearch";
 import { SearchModal, type SearchResult, type RecentQuery } from "./SearchModal";
@@ -65,8 +65,28 @@ export function Header() {
       meta: `$${p.price.toFixed(2)} · ${p.tagline}`,
       avatar: p.image,
       href: `/product/${p.slug}`,
+      category: p.category,
     }));
   }, [query]);
+
+  // "Closest matches" in the empty state — best-selling picks the user is
+  // likely to click when their exact query yields nothing.
+  const fallbackResults = useMemo<SearchResult[]>(
+    () =>
+      BESTSELLERS.slice(0, 4).map((p) => ({
+        name: p.name,
+        meta: `$${p.price.toFixed(2)} · ${p.tagline}`,
+        avatar: p.image,
+        href: `/product/${p.slug}`,
+        category: p.category,
+      })),
+    [],
+  );
+
+  const trendingQueries = useMemo(
+    () => ["Alphonso mango", "Tuscan kale", "Blueberries", "Fresh basil", "Ginger root"],
+    [],
+  );
 
   const goToProductByName = useCallback(
     (name: string) => {
@@ -138,6 +158,14 @@ export function Header() {
         placeholder="Search vegetables, fruits, herbs…"
         onQueryChange={setQuery}
         results={results}
+        fallbackResults={fallbackResults}
+        trendingQueries={trendingQueries}
+        persistHighlightKey="veggiedoor:search-modal-highlight"
+        categoryFilters={CATEGORIES.map((c) => ({
+          label: c.name,
+          slug: c.slug,
+          icon: <Sparkle className="h-3 w-3" />,
+        }))}
         recent={recent}
         onSelectRecent={(q) => setQuery(q)}
         onClearRecent={clearRecent}
@@ -156,11 +184,7 @@ export function Header() {
             navigate({ to: "/product/$slug", params: { slug: product.slug } });
           }
         }}
-        tags={[
-          { label: "Seasonal", icon: <Sparkle className="h-4 w-4" /> },
-          { label: "Organic", icon: <Leaf className="h-4 w-4" /> },
-          { label: "Exotic", icon: <Carrot className="h-4 w-4" /> },
-        ]}
+        tags={[]}
         quickActions={CATEGORIES.slice(0, 3).map((c) => ({
           label: `Browse ${c.name}`,
           icon: <Plus className="h-[15px] w-[15px]" />,
