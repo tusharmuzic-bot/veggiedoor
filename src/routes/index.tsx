@@ -461,9 +461,11 @@ function Home() {
       </section>
       </main>
       <Footer />
-      <SearchModal
-        modal
-        open={searchOpen}
+      {searchOpen && (
+        <Suspense fallback={null}>
+          <SearchModal
+            modal
+            open={searchOpen}
         onOpenChange={setSearchOpen}
         placeholder="Search vegetables, fruits, herbs…"
         onQueryChange={setQuery}
@@ -509,7 +511,9 @@ function Home() {
         files={[
           { name: "Seasonal harvest guide", ext: ".pdf", icon: <FileArrowDown className="h-[15px] w-[15px]" />, verified: true },
         ]}
-      />
+          />
+        </Suspense>
+      )}
     </div>
   );
 }
