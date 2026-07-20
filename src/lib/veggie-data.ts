@@ -424,10 +424,44 @@ export function searchProducts(query: string): Product[] {
 }
 
 // Precomputed lowercase haystack per product to avoid re-lowercasing on every keystroke.
-const SEARCH_INDEX: { product: Product; haystack: string }[] = PRODUCTS.map((p) => ({
-  product: p,
-  haystack: `${p.name} ${p.tagline} ${p.category}`.toLowerCase(),
-}));
+// Includes name, tagline, description, category slug, and category display name so the
+// same shared index serves the header GooeySearch and the ⌘K SearchModal.
+const SEARCH_INDEX: { product: Product; haystack: string }[] = PRODUCTS.map((p) => {
+  const cat = CATEGORIES.find((c) => c.slug === p.category);
+  return {
+    product: p,
+    haystack: `${p.name} ${p.tagline} ${p.description} ${p.category} ${cat?.name ?? ""}`.toLowerCase(),
+  };
+});
+
+// Shared ranked search used by every search UI (header quick search, ⌘K modal, gooey pill).
+// Returns products with the field that matched so callers can render highlighted matches.
+export type ProductMatchField = "name" | "category" | "description";
+export type ProductSearchHit = { product: Product; matchedIn: ProductMatchField };
+
+export function searchProductsRanked(query: string, limit = 8): ProductSearchHit[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+  const nameHits: ProductSearchHit[] = [];
+  const catHits: ProductSearchHit[] = [];
+  const descHits: ProductSearchHit[] = [];
+  for (const entry of SEARCH_INDEX) {
+    const p = entry.product;
+    if (p.name.toLowerCase().includes(q)) {
+      nameHits.push({ product: p, matchedIn: "name" });
+      continue;
+    }
+    const cat = CATEGORIES.find((c) => c.slug === p.category);
+    if (p.category.includes(q) || (cat && cat.name.toLowerCase().includes(q))) {
+      catHits.push({ product: p, matchedIn: "category" });
+      continue;
+    }
+    if (entry.haystack.includes(q)) {
+      descHits.push({ product: p, matchedIn: "description" });
+    }
+  }
+  return [...nameHits, ...catHits, ...descHits].slice(0, limit);
+}
 
 // Precomputed homepage slices — avoid re-filtering PRODUCTS on every render.
 export const BESTSELLERS: Product[] = PRODUCTS.filter((p) => p.bestSeller).slice(0, 8);
