@@ -410,8 +410,19 @@ export function formatWeight(g: number): string {
 
 export function priceFor(product: Product, grams: number): number {
   const ratio = grams / product.defaultWeight;
-  return Math.round(product.price * ratio * 100) / 100;
+  return Math.round(product.price * INR_RATE * ratio);
 }
+
+// Currency: seed prices in USD-ish units, displayed everywhere as INR.
+export const INR_RATE = 82;
+export function basePriceINR(product: Product): number {
+  return Math.round(product.price * INR_RATE);
+}
+export function formatINR(rupees: number): string {
+  return `₹${Math.round(rupees).toLocaleString("en-IN")}`;
+}
+export const FREE_DELIVERY_THRESHOLD = 499;
+export const DELIVERY_FEE = 39;
 
 export function searchProducts(query: string): Product[] {
   const q = query.trim().toLowerCase();
