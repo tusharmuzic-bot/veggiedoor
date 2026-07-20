@@ -90,8 +90,8 @@ export function Header() {
       handleSearchOpenChange(true);
     }
 
-    window.addEventListener("keydown", onGlobalSearchShortcut);
-    return () => window.removeEventListener("keydown", onGlobalSearchShortcut);
+    window.addEventListener("keydown", onGlobalSearchShortcut, { capture: true });
+    return () => window.removeEventListener("keydown", onGlobalSearchShortcut, { capture: true });
   }, [handleSearchOpenChange]);
 
   // Close account menu on outside click / Escape.
