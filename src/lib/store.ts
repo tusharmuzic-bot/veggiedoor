@@ -77,6 +77,38 @@ export const useWishlist = create<WishlistState>()(
   ),
 );
 
+// -----------------------------------------------------------
+// Save for later — items pulled out of the cart to keep for another day.
+// -----------------------------------------------------------
+
+export type SavedItem = { slug: string; weightGrams: number };
+
+type SavedState = {
+  items: SavedItem[];
+  save: (slug: string, weightGrams: number) => void;
+  restore: (slug: string, weightGrams: number) => void;
+  remove: (slug: string, weightGrams: number) => void;
+  has: (slug: string, weightGrams: number) => boolean;
+};
+
+export const useSaved = create<SavedState>()(
+  persist(
+    (set, get) => ({
+      items: [],
+      save: (slug, weightGrams) => {
+        if (get().has(slug, weightGrams)) return;
+        set({ items: [{ slug, weightGrams }, ...get().items] });
+      },
+      restore: (slug, weightGrams) =>
+        set({ items: get().items.filter((i) => !(i.slug === slug && i.weightGrams === weightGrams)) }),
+      remove: (slug, weightGrams) =>
+        set({ items: get().items.filter((i) => !(i.slug === slug && i.weightGrams === weightGrams)) }),
+      has: (slug, weightGrams) => get().items.some((i) => i.slug === slug && i.weightGrams === weightGrams),
+    }),
+    { name: "veggiedoor:saved", storage: createJSONStorage(() => localStorage) },
+  ),
+);
+
 type Theme = "light" | "dark";
 type ThemeState = {
   theme: Theme;
