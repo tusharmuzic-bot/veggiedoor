@@ -176,7 +176,7 @@ function CartPage() {
             {/* Left: items */}
             <div className="space-y-6 min-w-0">
               {/* Delivery progress */}
-              <div className="glass-panel rounded-[26px] border border-border/50 p-5 shadow-[0_20px_50px_-30px_rgba(0,0,0,0.35)]">
+              <div className="glass-strong rounded-[26px] border border-border/50 p-5 shadow-[0_20px_50px_-30px_rgba(0,0,0,0.35)]">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2 text-sm">
                     <Truck className="size-4 text-primary" />
@@ -305,7 +305,7 @@ function CartPage() {
 
             {/* Right: sticky summary */}
             <aside className="lg:sticky lg:top-24 h-fit space-y-4">
-              <div className="glass-panel rounded-[28px] border border-border/50 p-6 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.35)]">
+              <div className="glass-strong rounded-[28px] border border-border/50 p-6 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.35)]">
                 <h2 className="font-serif text-2xl text-foreground tracking-tight">Order summary</h2>
 
                 {/* Coupon */}
