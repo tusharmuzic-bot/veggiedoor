@@ -191,3 +191,69 @@
 @media (max-width: 767px) {
   body { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 4.5rem); }
 }
+
+/* ---------------------------------------------------------------- */
+/* Ambient depth layer                                               */
+/* ---------------------------------------------------------------- */
+/* Site-wide "premium" depth: a fixed mesh-gradient wash plus two    */
+/* floating orbs anchored to the viewport. Sits behind the app under */
+/* a low z-index so it never intercepts pointer events.              */
+
+@keyframes orb-drift-a {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50%      { transform: translate3d(4vw, -3vh, 0) scale(1.05); }
+}
+@keyframes orb-drift-b {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50%      { transform: translate3d(-3vw, 4vh, 0) scale(1.08); }
+}
+
+.ambient-depth {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  background:
+    radial-gradient(1200px 800px at 15% 10%, color-mix(in oklab, var(--primary) 8%, transparent), transparent 60%),
+    radial-gradient(1000px 700px at 85% 90%, color-mix(in oklab, var(--accent-warm) 10%, transparent), transparent 60%);
+}
+.ambient-depth::before,
+.ambient-depth::after {
+  content: "";
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(80px);
+  opacity: 0.55;
+  will-change: transform;
+}
+.ambient-depth::before {
+  width: 42rem;
+  height: 42rem;
+  top: -8rem;
+  left: -12rem;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--primary-glow) 55%, transparent), transparent);
+  animation: orb-drift-a 22s ease-in-out infinite;
+}
+.ambient-depth::after {
+  width: 36rem;
+  height: 36rem;
+  bottom: -10rem;
+  right: -10rem;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--accent-warm) 60%, transparent), transparent);
+  animation: orb-drift-b 26s ease-in-out infinite;
+}
+.dark .ambient-depth { opacity: 0.7; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient-depth::before,
+  .ambient-depth::after { animation: none; }
+}
+
+/* Soft depth-shadow utility for premium cards */
+@utility card-lift {
+  box-shadow:
+    0 1px 0 color-mix(in oklab, var(--foreground) 4%, transparent),
+    0 10px 30px -12px color-mix(in oklab, var(--primary) 20%, transparent),
+    0 30px 60px -30px color-mix(in oklab, var(--foreground) 12%, transparent);
+}
