@@ -174,6 +174,7 @@ function Home() {
                 width={1600}
                 height={1200}
                 fetchPriority="high"
+                decoding="async"
                 className="h-full w-full object-cover"
               />
             </div>

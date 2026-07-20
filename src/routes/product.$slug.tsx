@@ -86,7 +86,8 @@ function ProductPage() {
   const { product, related } = Route.useLoaderData();
   const [grams, setGrams] = useState(product.defaultWeight);
   const scaled = useMemo(() => scaleNutrition(product.nutrition, grams), [product, grams]);
-  const price = priceFor(product, grams);
+  const price = useMemo(() => priceFor(product, grams), [product, grams]);
+  const context = useMemo(() => buildContext(product, grams), [product, grams]);
 
   return (
     <div className="min-h-screen bg-background">
@@ -198,7 +199,7 @@ function ProductPage() {
         </div>
 
         {/* AI chat */}
-        <AiNutritionChat productName={product.name} grams={grams} context={buildContext(product, grams)} />
+        <AiNutritionChat productName={product.name} grams={grams} context={context} />
 
         {/* Related */}
         {related.length > 0 && (
