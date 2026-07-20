@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://hello-world-hug-3012.lovable.app/sitemap.xml
