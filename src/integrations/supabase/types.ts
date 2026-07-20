@@ -14,6 +14,377 @@ export type Database = {
   }
   public: {
     Tables: {
+      addresses: {
+        Row: {
+          city: string
+          created_at: string
+          id: string
+          instructions: string | null
+          is_default: boolean
+          label: string
+          landmark: string | null
+          latitude: number | null
+          line1: string
+          line2: string | null
+          longitude: number | null
+          phone: string
+          pincode: string
+          recipient_name: string
+          state: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          city?: string
+          created_at?: string
+          id?: string
+          instructions?: string | null
+          is_default?: boolean
+          label?: string
+          landmark?: string | null
+          latitude?: number | null
+          line1: string
+          line2?: string | null
+          longitude?: number | null
+          phone: string
+          pincode: string
+          recipient_name: string
+          state?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          city?: string
+          created_at?: string
+          id?: string
+          instructions?: string | null
+          is_default?: boolean
+          label?: string
+          landmark?: string | null
+          latitude?: number | null
+          line1?: string
+          line2?: string | null
+          longitude?: number | null
+          phone?: string
+          pincode?: string
+          recipient_name?: string
+          state?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      blog_posts: {
+        Row: {
+          author_id: string | null
+          body_md: string
+          category: string | null
+          created_at: string
+          excerpt: string | null
+          hero_image_url: string | null
+          id: string
+          is_published: boolean
+          published_at: string | null
+          reading_time_min: number | null
+          slug: string
+          tags: string[] | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          author_id?: string | null
+          body_md?: string
+          category?: string | null
+          created_at?: string
+          excerpt?: string | null
+          hero_image_url?: string | null
+          id?: string
+          is_published?: boolean
+          published_at?: string | null
+          reading_time_min?: number | null
+          slug: string
+          tags?: string[] | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          author_id?: string | null
+          body_md?: string
+          category?: string | null
+          created_at?: string
+          excerpt?: string | null
+          hero_image_url?: string | null
+          id?: string
+          is_published?: boolean
+          published_at?: string | null
+          reading_time_min?: number | null
+          slug?: string
+          tags?: string[] | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      categories: {
+        Row: {
+          created_at: string
+          description: string | null
+          hero_image_url: string | null
+          id: string
+          is_active: boolean
+          name: string
+          slug: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          hero_image_url?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          slug: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          hero_image_url?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          slug?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      notifications: {
+        Row: {
+          body: string | null
+          created_at: string
+          id: string
+          is_read: boolean
+          kind: string
+          link: string | null
+          title: string
+          user_id: string
+        }
+        Insert: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          is_read?: boolean
+          kind?: string
+          link?: string | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          is_read?: boolean
+          kind?: string
+          link?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      order_items: {
+        Row: {
+          created_at: string
+          id: string
+          image_url: string | null
+          line_total: number
+          order_id: string
+          product_id: string | null
+          product_name: string
+          product_slug: string
+          quantity: number
+          unit_price: number
+          weight_grams: number | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          line_total: number
+          order_id: string
+          product_id?: string | null
+          product_name: string
+          product_slug: string
+          quantity?: number
+          unit_price: number
+          weight_grams?: number | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          line_total?: number
+          order_id?: string
+          product_id?: string | null
+          product_name?: string
+          product_slug?: string
+          quantity?: number
+          unit_price?: number
+          weight_grams?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      orders: {
+        Row: {
+          address_snapshot: Json
+          created_at: string
+          delivery_fee: number
+          delivery_type: string
+          discount: number
+          id: string
+          notes: string | null
+          order_number: string
+          payment_method: string | null
+          payment_status: string
+          scheduled_at: string | null
+          status: string
+          subtotal: number
+          total: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          address_snapshot: Json
+          created_at?: string
+          delivery_fee?: number
+          delivery_type?: string
+          discount?: number
+          id?: string
+          notes?: string | null
+          order_number?: string
+          payment_method?: string | null
+          payment_status?: string
+          scheduled_at?: string | null
+          status?: string
+          subtotal?: number
+          total?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          address_snapshot?: Json
+          created_at?: string
+          delivery_fee?: number
+          delivery_type?: string
+          discount?: number
+          id?: string
+          notes?: string | null
+          order_number?: string
+          payment_method?: string | null
+          payment_status?: string
+          scheduled_at?: string | null
+          status?: string
+          subtotal?: number
+          total?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      products: {
+        Row: {
+          base_weight_grams: number
+          category_id: string | null
+          cooking_tips: string | null
+          created_at: string
+          description: string | null
+          farm: string | null
+          gallery: string[] | null
+          id: string
+          image_url: string | null
+          is_active: boolean
+          is_organic: boolean
+          name: string
+          nutrition: Json | null
+          price_per_unit: number
+          slug: string
+          stock: number
+          storage_tips: string | null
+          tags: string[] | null
+          unit: string
+          updated_at: string
+        }
+        Insert: {
+          base_weight_grams?: number
+          category_id?: string | null
+          cooking_tips?: string | null
+          created_at?: string
+          description?: string | null
+          farm?: string | null
+          gallery?: string[] | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          is_organic?: boolean
+          name: string
+          nutrition?: Json | null
+          price_per_unit: number
+          slug: string
+          stock?: number
+          storage_tips?: string | null
+          tags?: string[] | null
+          unit?: string
+          updated_at?: string
+        }
+        Update: {
+          base_weight_grams?: number
+          category_id?: string | null
+          cooking_tips?: string | null
+          created_at?: string
+          description?: string | null
+          farm?: string | null
+          gallery?: string[] | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          is_organic?: boolean
+          name?: string
+          nutrition?: Json | null
+          price_per_unit?: number
+          slug?: string
+          stock?: number
+          storage_tips?: string | null
+          tags?: string[] | null
+          unit?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "products_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -37,6 +408,66 @@ export type Database = {
           display_name?: string | null
           id?: string
           phone?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      recipes: {
+        Row: {
+          author_id: string | null
+          cook_time_min: number | null
+          created_at: string
+          difficulty: string | null
+          excerpt: string | null
+          hero_image_url: string | null
+          id: string
+          ingredients: Json
+          is_published: boolean
+          prep_time_min: number | null
+          published_at: string | null
+          servings: number | null
+          slug: string
+          steps: Json
+          tags: string[] | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          author_id?: string | null
+          cook_time_min?: number | null
+          created_at?: string
+          difficulty?: string | null
+          excerpt?: string | null
+          hero_image_url?: string | null
+          id?: string
+          ingredients?: Json
+          is_published?: boolean
+          prep_time_min?: number | null
+          published_at?: string | null
+          servings?: number | null
+          slug: string
+          steps?: Json
+          tags?: string[] | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          author_id?: string | null
+          cook_time_min?: number | null
+          created_at?: string
+          difficulty?: string | null
+          excerpt?: string | null
+          hero_image_url?: string | null
+          id?: string
+          ingredients?: Json
+          is_published?: boolean
+          prep_time_min?: number | null
+          published_at?: string | null
+          servings?: number | null
+          slug?: string
+          steps?: Json
+          tags?: string[] | null
+          title?: string
           updated_at?: string
         }
         Relationships: []
