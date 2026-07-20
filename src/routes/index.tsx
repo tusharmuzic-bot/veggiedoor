@@ -1,12 +1,23 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Clock, Leaf, Search, ShieldCheck, Sparkles, Star, Truck, Salad, Carrot, Sprout, Grape, Apple, Flower2, Wheat } from "lucide-react";
 import { motion } from "framer-motion";
-import { useDeferredValue, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Sparkle, Plus, FileArrowDown } from "@phosphor-icons/react";
 import heroImage from "@/assets/hero-harvest.jpg";
 import { Header } from "@/components/veggie/Header";
 import { Footer } from "@/components/veggie/Footer";
 import { ProductCard } from "@/components/veggie/ProductCard";
-import { BESTSELLERS, CATEGORIES, SEASONAL_PICKS, searchProducts } from "@/lib/veggie-data";
+import { SearchModal, type SearchResult, type RecentQuery } from "@/components/veggie/SearchModal";
+import {
+  BESTSELLERS,
+  CATEGORIES,
+  PRODUCTS,
+  SEASONAL_PICKS,
+  basePriceINR,
+  formatINR,
+  getProduct,
+  searchProductsRanked,
+} from "@/lib/veggie-data";
 
 const CATEGORY_ICONS: Record<string, React.ComponentType<React.SVGProps<SVGSVGElement>>> = {
   leafy: Salad,
@@ -18,6 +29,21 @@ const CATEGORY_ICONS: Record<string, React.ComponentType<React.SVGProps<SVGSVGEl
   herbs: Leaf,
   essentials: Flower2,
 };
+
+const RECENT_KEY = "veggiedoor:recent-searches";
+const RECENT_LIMIT = 6;
+
+function loadRecent(): RecentQuery[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(RECENT_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((r) => typeof r?.query === "string") : [];
+  } catch {
+    return [];
+  }
+}
 
 export const Route = createFileRoute("/")({
   component: Home,
@@ -70,17 +96,69 @@ const FAQS = [
 function Home() {
   const featured = BESTSELLERS;
   const seasonal = SEASONAL_PICKS;
-  const [q, setQ] = useState("");
   const navigate = useNavigate();
-  const deferredQ = useDeferredValue(q);
-  const suggestions = useMemo(
-    () => (deferredQ.trim() ? searchProducts(deferredQ) : []),
-    [deferredQ],
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [recent, setRecent] = useState<RecentQuery[]>([]);
+
+  useEffect(() => {
+    setRecent(loadRecent());
+  }, []);
+
+  const persistRecent = useCallback((next: RecentQuery[]) => {
+    setRecent(next);
+    try {
+      window.localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+    } catch {
+      /* silent */
+    }
+  }, []);
+
+  const pushRecent = useCallback(
+    (q: string) => {
+      const clean = q.trim();
+      if (!clean) return;
+      const next = [
+        { query: clean, at: Date.now() },
+        ...recent.filter((r) => r.query.toLowerCase() !== clean.toLowerCase()),
+      ].slice(0, RECENT_LIMIT);
+      persistRecent(next);
+    },
+    [recent, persistRecent],
   );
 
-  function submitSearch() {
-    const hit = suggestions[0];
-    if (hit) navigate({ to: "/product/$slug", params: { slug: hit.slug } });
+  const results = useMemo<SearchResult[]>(() => {
+    const list = query.trim()
+      ? searchProductsRanked(query).map((h) => h.product)
+      : PRODUCTS.slice(0, 6);
+    return list.map((p) => ({
+      name: p.name,
+      meta: `${formatINR(basePriceINR(p))} · ${p.tagline}`,
+      avatar: p.image,
+      href: `/product/${p.slug}`,
+      category: p.category,
+    }));
+  }, [query]);
+
+  const fallbackResults = useMemo<SearchResult[]>(
+    () =>
+      BESTSELLERS.slice(0, 4).map((p) => ({
+        name: p.name,
+        meta: `${formatINR(basePriceINR(p))} · ${p.tagline}`,
+        avatar: p.image,
+        href: `/product/${p.slug}`,
+        category: p.category,
+      })),
+    [],
+  );
+
+  const trendingQueries = useMemo(
+    () => ["Alphonso mango", "Tuscan kale", "Blueberries", "Fresh basil", "Ginger root"],
+    [],
+  );
+
+  function openSearch() {
+    setSearchOpen(true);
   }
 
   return (
@@ -105,42 +183,31 @@ function Home() {
               Farm-fresh vegetables, fruits and herbs — direct from growers in your region. Same-day delivery, honest prices, and an AI nutrition assistant on every product.
             </p>
 
-            <form
-              onSubmit={(e) => { e.preventDefault(); submitSearch(); }}
-              className="relative mt-8 max-w-xl"
-            >
+            <div className="relative mt-8 max-w-xl">
               <label htmlFor="hero-search" className="sr-only">Search products</label>
-              <div className="flex items-center rounded-full border border-border bg-card p-1.5 shadow-[var(--shadow-card)] focus-within:ring-2 focus-within:ring-primary/30 focus-within:border-primary/40">
-                <Search className="ml-3 size-4 text-muted-foreground" aria-hidden />
-                <input
-                  id="hero-search"
-                  type="text"
-                  value={q}
-                  onChange={(e) => setQ(e.target.value)}
-                  placeholder="Search heirloom tomatoes, kale…"
-                  className="flex-1 bg-transparent px-3 py-2 text-sm outline-none placeholder:text-muted-foreground"
-                />
-                  <button type="submit" className="rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground min-h-11 transition-transform hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2">Find</button>
-              </div>
-              {suggestions.length > 0 && (
-                <div className="absolute left-0 right-0 top-full mt-2 max-h-80 overflow-auto rounded-2xl border border-border/70 bg-card p-2 shadow-[var(--shadow-card)] z-40">
-                  {suggestions.map((r) => (
-                    <button
-                      type="button"
-                      key={r.slug}
-                      onClick={() => navigate({ to: "/product/$slug", params: { slug: r.slug } })}
-                      className="flex w-full items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-muted"
-                    >
-                      <img src={r.image} alt="" className="size-10 rounded-lg object-cover" />
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium text-foreground truncate">{r.name}</p>
-                        <p className="text-xs text-muted-foreground truncate">{r.tagline}</p>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </form>
+              <button
+                type="button"
+                id="hero-search"
+                onClick={openSearch}
+                onFocus={openSearch}
+                aria-haspopup="dialog"
+                aria-expanded={searchOpen}
+                className="group relative flex w-full items-center gap-3 rounded-full border border-border/70 bg-card/80 p-2 pl-5 pr-2 text-left shadow-[var(--shadow-card)] backdrop-blur-xl transition-all hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-[var(--shadow-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2"
+              >
+                <span className="grid size-9 place-items-center rounded-full bg-primary/10 text-primary transition-transform group-hover:scale-110">
+                  <Search className="size-4" aria-hidden />
+                </span>
+                <span className="flex-1 text-sm text-muted-foreground">
+                  Search heirloom tomatoes, kale, alphonso mango…
+                </span>
+                <kbd className="hidden sm:inline-flex items-center gap-1 rounded-full border border-border/60 bg-background/70 px-2 py-1 text-[10px] font-medium text-muted-foreground">
+                  ⌘ K
+                </kbd>
+                <span className="ml-1 inline-flex min-h-10 items-center rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)] transition-transform group-hover:-translate-y-0.5">
+                  Find
+                </span>
+              </button>
+            </div>
 
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">
               <button className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)] transition-transform hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2">
@@ -235,31 +302,60 @@ function Home() {
               <h2 className="mt-2 font-serif text-5xl md:text-6xl font-normal text-foreground tracking-[-0.02em] leading-[0.95]">Curated categories</h2>
           </div>
         </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
+          <div
+            className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4"
+            style={{ perspective: "1200px" }}
+          >
             {CATEGORIES.map((c, i) => {
               const Icon = CATEGORY_ICONS[c.slug] ?? Leaf;
               return (
-              <motion.div
-                key={c.slug}
-                initial={{ opacity: 0, y: 12 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.4, delay: i * 0.05 }}
-              >
-              <Link
-              to="/category/$slug"
-              params={{ slug: c.slug }}
-              className="group flex flex-col items-center focus-visible:outline-none"
-            >
-              <div className="aspect-square w-full overflow-hidden rounded-2xl bg-card ring-1 ring-border/70 grid place-items-center transition-all group-hover:-translate-y-1 group-hover:ring-primary/50 group-hover:bg-primary/[0.04] group-focus-visible:ring-2 group-focus-visible:ring-primary">
-              <Icon className="size-8 sm:size-9 text-primary transition-transform group-hover:scale-110" strokeWidth={1.5} aria-hidden="true" />
-              </div>
-              <p className="mt-3 text-sm font-semibold text-foreground text-center tracking-tight">{c.name}</p>
-            </Link>
-              </motion.div>
+                <motion.div
+                  key={c.slug}
+                  initial={{ opacity: 0, y: 24 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: "-40px" }}
+                  transition={{ duration: 0.5, delay: i * 0.05, ease: "easeOut" }}
+                  whileHover={{ rotateX: -4, rotateY: 4, translateY: -6 }}
+                  style={{ transformStyle: "preserve-3d" }}
+                >
+                  <Link
+                    to="/category/$slug"
+                    params={{ slug: c.slug }}
+                    className="group relative block aspect-[4/5] overflow-hidden rounded-3xl ring-1 ring-border/70 shadow-[var(--shadow-card)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  >
+                    {c.image && (
+                      <img
+                        src={c.image}
+                        alt=""
+                        width={800}
+                        height={1000}
+                        loading="lazy"
+                        decoding="async"
+                        className="absolute inset-0 h-full w-full object-cover transition-transform duration-[900ms] ease-out group-hover:scale-110"
+                      />
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-br from-primary/0 via-primary/0 to-primary/20 opacity-0 mix-blend-overlay transition-opacity duration-500 group-hover:opacity-100" />
+                    <span className="absolute right-4 top-4 grid size-11 place-items-center rounded-2xl bg-white/15 text-white ring-1 ring-white/25 backdrop-blur-md transition-transform duration-500 group-hover:scale-110 group-hover:rotate-[-6deg]">
+                      <Icon className="size-5" strokeWidth={1.6} aria-hidden="true" />
+                    </span>
+                    <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5">
+                      <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-white/70">
+                        {String(i + 1).padStart(2, "0")}
+                      </p>
+                      <h3 className="mt-1 font-serif text-2xl font-normal leading-none tracking-tight text-white">
+                        {c.name}
+                      </h3>
+                      <p className="mt-1.5 text-xs text-white/75 truncate">{c.short}</p>
+                      <span className="mt-3 inline-flex items-center gap-1 text-[11px] font-semibold text-white/90 transition-transform group-hover:translate-x-1">
+                        Explore <ArrowRight className="size-3" aria-hidden />
+                      </span>
+                    </div>
+                  </Link>
+                </motion.div>
               );
             })}
-        </div>
+          </div>
       </section>
 
       {/* Featured products */}
