@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ShoppingBasket, Heart, User, Search } from "lucide-react";
-import { Suspense, lazy, useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
+import { ShoppingBasket, Heart, User, Search, LogOut, LayoutDashboard, Package } from "lucide-react";
+import { Suspense, lazy, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Sparkle, Plus, FileArrowDown } from "@phosphor-icons/react";
 import { searchProductsRanked, getProduct, BESTSELLERS, formatINR, basePriceINR } from "@/lib/veggie-data";
 import { CATEGORIES, PRODUCTS } from "@/lib/veggie-data";
@@ -8,6 +8,10 @@ import { type SearchResult, type RecentQuery } from "./SearchModal";
 import { ThemeToggle } from "./ThemeToggle";
 import { Logo } from "./Logo";
 import { useCart } from "@/lib/store";
+import { useAuth } from "@/hooks/use-auth";
+import { supabase } from "@/integrations/supabase/client";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 
 // Code-split heavy overlays: they only render after user interaction
 // (opening the search palette or the cart), so keep them out of the
@@ -32,8 +36,12 @@ function loadRecent(): RecentQuery[] {
 
 export function Header() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { user, loading: sessionLoading } = useAuth();
   const [modalOpen, setModalOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement | null>(null);
   const [query, setQuery] = useState("");
   // `useDeferredValue` lets React keep the input responsive while the
   // ranked-search recomputes on a lower-priority render.
@@ -46,6 +54,32 @@ export function Header() {
     setRecent(loadRecent());
     setMounted(true);
   }, []);
+
+  // Close account menu on outside click / Escape.
+  useEffect(() => {
+    if (!menuOpen) return;
+    function onClick(e: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setMenuOpen(false);
+    }
+    window.addEventListener("mousedown", onClick);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("mousedown", onClick);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [menuOpen]);
+
+  async function handleSignOut() {
+    setMenuOpen(false);
+    await queryClient.cancelQueries();
+    queryClient.clear();
+    await supabase.auth.signOut();
+    toast.success("Signed out");
+    navigate({ to: "/", replace: true });
+  }
 
   const persistRecent = useCallback((next: RecentQuery[]) => {
     setRecent(next);
@@ -140,9 +174,60 @@ export function Header() {
           <Link to="/wishlist" aria-label="Wishlist" className="hidden sm:grid size-11 place-items-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus-visible:ring-2 focus-visible:ring-primary/40">
             <Heart className="size-4" />
           </Link>
-          <Link to="/auth" aria-label="Account" className="hidden sm:grid size-11 place-items-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus-visible:ring-2 focus-visible:ring-primary/40">
-            <User className="size-4" />
-          </Link>
+          {user ? (
+            <div ref={menuRef} className="relative hidden sm:block">
+              <button
+                onClick={() => setMenuOpen((v) => !v)}
+                aria-label="Account menu"
+                aria-haspopup="menu"
+                aria-expanded={menuOpen}
+                className="grid size-11 place-items-center rounded-full bg-primary/10 text-primary hover:bg-primary/15 transition-colors focus-visible:ring-2 focus-visible:ring-primary/40"
+              >
+                <span className="text-sm font-bold uppercase">
+                  {(user.user_metadata?.display_name ?? user.email ?? "V").toString().charAt(0)}
+                </span>
+              </button>
+              {menuOpen && (
+                <div
+                  role="menu"
+                  className="absolute right-0 mt-2 w-64 overflow-hidden rounded-2xl border border-border/60 bg-popover shadow-xl"
+                >
+                  <div className="border-b border-border/60 px-4 py-3">
+                    <p className="text-sm font-semibold text-foreground truncate">
+                      {user.user_metadata?.display_name ?? "Your account"}
+                    </p>
+                    <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+                  </div>
+                  <div className="py-1 text-sm">
+                    <Link to="/account" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 px-4 py-2.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+                      <LayoutDashboard className="size-4" /> Dashboard
+                    </Link>
+                    <Link to="/track" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 px-4 py-2.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+                      <Package className="size-4" /> Orders
+                    </Link>
+                    <Link to="/wishlist" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 px-4 py-2.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+                      <Heart className="size-4" /> Wishlist
+                    </Link>
+                    <button
+                      onClick={handleSignOut}
+                      className="flex w-full items-center gap-2 border-t border-border/60 px-4 py-2.5 text-left text-muted-foreground hover:bg-muted hover:text-foreground"
+                    >
+                      <LogOut className="size-4" /> Sign out
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <Link
+              to="/auth"
+              aria-label="Sign in"
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-card px-3.5 py-2 text-xs font-semibold text-foreground hover:bg-muted transition-colors focus-visible:ring-2 focus-visible:ring-primary/40"
+            >
+              <User className="size-3.5" />
+              {sessionLoading ? "…" : "Sign in"}
+            </Link>
+          )}
           <button onClick={() => setCartOpen(true)} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)] transition-transform hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2">
             <ShoppingBasket className="size-4" />
             <span>Basket · {mounted ? cartCount : 0}</span>

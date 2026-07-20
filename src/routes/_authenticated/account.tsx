@@ -1,0 +1,161 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { motion } from "framer-motion";
+import { useEffect, useState } from "react";
+import { LogOut, Package, Heart, MapPin, ReceiptText, Bell, Settings, ShieldCheck, Sparkles } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { Header } from "@/components/veggie/Header";
+import { Footer } from "@/components/veggie/Footer";
+import { useOrders, useWishlist } from "@/lib/store";
+import { formatINR } from "@/lib/veggie-data";
+
+export const Route = createFileRoute("/_authenticated/account")({
+  component: AccountPage,
+  head: () => ({ meta: [{ title: "Your account · VeggieDoor" }, { name: "robots", content: "noindex" }] }),
+});
+
+type Profile = { display_name: string | null; avatar_url: string | null; phone: string | null };
+
+function AccountPage() {
+  const { user } = Route.useRouteContext();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const orders = useOrders((s) => s.orders);
+  const wishSlugs = useWishlist((s) => s.slugs);
+  const [profile, setProfile] = useState<Profile | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    supabase
+      .from("profiles")
+      .select("display_name, avatar_url, phone")
+      .eq("id", user.id)
+      .maybeSingle()
+      .then(({ data }) => alive && setProfile(data ?? null));
+    return () => { alive = false; };
+  }, [user.id]);
+
+  async function handleSignOut() {
+    // Cancel in-flight queries so they don't 401 after signOut lands, then
+    // drop any protected data so a back-button hit can't restore it.
+    await queryClient.cancelQueries();
+    queryClient.clear();
+    await supabase.auth.signOut();
+    toast.success("Signed out");
+    navigate({ to: "/auth", replace: true });
+  }
+
+  const name = profile?.display_name ?? user.email?.split("@")[0] ?? "there";
+
+  const tiles = [
+    { icon: Package, label: "Orders", value: `${orders.length}`, hint: "View history", href: "/track" as const },
+    { icon: Heart, label: "Wishlist", value: `${wishSlugs.length}`, hint: "Saved produce", href: "/wishlist" as const },
+    { icon: MapPin, label: "Addresses", value: "1", hint: "Delivery locations", href: "/checkout" as const },
+    { icon: ReceiptText, label: "Rewards", value: "0 pts", hint: "Earn on every order", href: "/" as const },
+  ];
+
+  return (
+    <div className="min-h-screen bg-background">
+      <div className="ambient-depth" aria-hidden />
+      <Header />
+      <main className="mx-auto max-w-6xl px-4 sm:px-6 py-8 md:py-12">
+        <motion.header
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3 }}
+          className="mb-8 flex flex-wrap items-end justify-between gap-4"
+        >
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Your account</p>
+            <h1 className="mt-1 font-serif text-4xl md:text-5xl font-normal text-foreground tracking-[-0.02em]">
+              Hi, <em className="not-italic text-primary">{name}</em>.
+            </h1>
+            <p className="mt-2 text-sm text-muted-foreground">{user.email}</p>
+          </div>
+          <button
+            onClick={handleSignOut}
+            className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-5 py-2.5 text-sm font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+          >
+            <LogOut className="size-4" /> Sign out
+          </button>
+        </motion.header>
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {tiles.map((t, i) => (
+            <motion.div
+              key={t.label}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25, delay: 0.05 * i }}
+            >
+              <Link
+                to={t.href}
+                className="group card-lift block rounded-3xl border border-border/60 bg-card p-5 hover:-translate-y-0.5 transition-transform"
+              >
+                <span className="grid size-10 place-items-center rounded-2xl bg-primary/10 text-primary">
+                  <t.icon className="size-5" />
+                </span>
+                <p className="mt-4 font-serif text-3xl tracking-tight text-foreground">{t.value}</p>
+                <p className="mt-1 text-sm font-semibold text-foreground">{t.label}</p>
+                <p className="text-xs text-muted-foreground">{t.hint}</p>
+              </Link>
+            </motion.div>
+          ))}
+        </div>
+
+        <section className="mt-10 grid gap-6 lg:grid-cols-3">
+          <div className="lg:col-span-2 rounded-3xl border border-border/60 bg-card p-6 md:p-8 card-lift">
+            <div className="flex items-center justify-between">
+              <h2 className="font-serif text-2xl font-normal text-foreground tracking-tight">Recent orders</h2>
+              <Link to="/track" className="text-xs font-semibold text-primary hover:underline">See all</Link>
+            </div>
+            {orders.length === 0 ? (
+              <p className="mt-6 text-sm text-muted-foreground">
+                No orders yet. Start your first basket from the market and it'll appear here with live tracking.
+              </p>
+            ) : (
+              <ul className="mt-4 divide-y divide-border/60">
+                {orders.slice(0, 4).map((o) => (
+                  <li key={o.id} className="flex items-center justify-between gap-3 py-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-foreground truncate">{o.id}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {new Date(o.createdAt).toLocaleDateString()} · {o.items.length} items · {o.status.replace(/_/g, " ")}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className="font-serif text-lg text-primary tabular-nums">{formatINR(o.totals.total)}</p>
+                      <Link to="/track/$id" params={{ id: o.id }} className="text-xs text-primary hover:underline">Track →</Link>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <div className="rounded-3xl border border-border/60 bg-card p-6 card-lift">
+            <h2 className="font-serif text-2xl font-normal text-foreground tracking-tight">Quick actions</h2>
+            <ul className="mt-4 space-y-2 text-sm">
+              {[
+                { icon: Bell, label: "Notification preferences" },
+                { icon: ShieldCheck, label: "Security & privacy" },
+                { icon: Settings, label: "Account settings" },
+                { icon: Sparkles, label: "AI conversations" },
+              ].map((a) => (
+                <li key={a.label}>
+                  <button className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
+                    <a.icon className="size-4" />
+                    <span className="flex-1">{a.label}</span>
+                    <span className="text-xs text-muted-foreground/70">Soon</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      </main>
+      <Footer />
+    </div>
+  );
+}
