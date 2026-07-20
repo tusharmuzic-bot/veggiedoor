@@ -1,14 +1,19 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ShoppingBasket, Heart, User, Search } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { Sparkle, Plus, FileArrowDown } from "@phosphor-icons/react";
 import { searchProductsRanked, getProduct, BESTSELLERS, formatINR, basePriceINR } from "@/lib/veggie-data";
 import { CATEGORIES, PRODUCTS } from "@/lib/veggie-data";
-import { SearchModal, type SearchResult, type RecentQuery } from "./SearchModal";
+import { type SearchResult, type RecentQuery } from "./SearchModal";
 import { ThemeToggle } from "./ThemeToggle";
-import { CartSheet } from "./CartSheet";
 import { Logo } from "./Logo";
 import { useCart } from "@/lib/store";
+
+// Code-split heavy overlays: they only render after user interaction
+// (opening the search palette or the cart), so keep them out of the
+// initial header bundle to shrink first-load JS.
+const SearchModal = lazy(() => import("./SearchModal").then((m) => ({ default: m.SearchModal })));
+const CartSheet = lazy(() => import("./CartSheet").then((m) => ({ default: m.CartSheet })));
 
 const RECENT_KEY = "veggiedoor:recent-searches";
 const RECENT_LIMIT = 6;
@@ -30,6 +35,9 @@ export function Header() {
   const [modalOpen, setModalOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [query, setQuery] = useState("");
+  // `useDeferredValue` lets React keep the input responsive while the
+  // ranked-search recomputes on a lower-priority render.
+  const deferredQuery = useDeferredValue(query);
   const [recent, setRecent] = useState<RecentQuery[]>([]);
   const [mounted, setMounted] = useState(false);
   const cartCount = useCart((s) => s.items.reduce((n, i) => n + i.qty, 0));
@@ -64,8 +72,8 @@ export function Header() {
   const clearRecent = useCallback(() => persistRecent([]), [persistRecent]);
 
   const results = useMemo<SearchResult[]>(() => {
-    const list = query.trim()
-      ? searchProductsRanked(query).map((h) => h.product)
+    const list = deferredQuery.trim()
+      ? searchProductsRanked(deferredQuery).map((h) => h.product)
       : PRODUCTS.slice(0, 6);
     return list.map((p) => ({
       name: p.name,
@@ -74,7 +82,7 @@ export function Header() {
       href: `/product/${p.slug}`,
       category: p.category,
     }));
-  }, [query]);
+  }, [deferredQuery]);
 
   // "Closest matches" in the empty state — best-selling picks the user is
   // likely to click when their exact query yields nothing.
@@ -141,8 +149,14 @@ export function Header() {
           </button>
         </div>
       </div>
-      <CartSheet open={cartOpen} onOpenChange={setCartOpen} />
-      <SearchModal
+      {cartOpen && (
+        <Suspense fallback={null}>
+          <CartSheet open={cartOpen} onOpenChange={setCartOpen} />
+        </Suspense>
+      )}
+      {modalOpen && (
+        <Suspense fallback={null}>
+          <SearchModal
         modal
         open={modalOpen}
         onOpenChange={setModalOpen}
@@ -188,7 +202,9 @@ export function Header() {
         files={[
           { name: "Seasonal harvest guide", ext: ".pdf", icon: <FileArrowDown className="h-[15px] w-[15px]" />, verified: true },
         ]}
-      />
+          />
+        </Suspense>
+      )}
     </header>
   );
 }
