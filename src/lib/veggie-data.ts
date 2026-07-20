@@ -443,14 +443,25 @@ export function searchProducts(query: string): Product[] {
   return out;
 }
 
-// Precomputed lowercase haystack per product to avoid re-lowercasing on every keystroke.
-// Includes name, tagline, description, category slug, and category display name so the
-// same shared index serves the header GooeySearch and the ⌘K SearchModal.
-const SEARCH_INDEX: { product: Product; haystack: string }[] = PRODUCTS.map((p) => {
+// Precomputed lowercase haystack + per-field slices per product to avoid re-lowercasing
+// and repeated category lookups on every keystroke.
+const SEARCH_INDEX: {
+  product: Product;
+  nameLc: string;
+  categoryLc: string;
+  categoryNameLc: string;
+  haystack: string;
+}[] = PRODUCTS.map((p) => {
   const cat = CATEGORIES.find((c) => c.slug === p.category);
+  const nameLc = p.name.toLowerCase();
+  const categoryLc = p.category.toLowerCase();
+  const categoryNameLc = (cat?.name ?? "").toLowerCase();
   return {
     product: p,
-    haystack: `${p.name} ${p.tagline} ${p.description} ${p.category} ${cat?.name ?? ""}`.toLowerCase(),
+    nameLc,
+    categoryLc,
+    categoryNameLc,
+    haystack: `${nameLc} ${p.tagline.toLowerCase()} ${p.description.toLowerCase()} ${categoryLc} ${categoryNameLc}`,
   };
 });
 
@@ -466,18 +477,16 @@ export function searchProductsRanked(query: string, limit = 8): ProductSearchHit
   const catHits: ProductSearchHit[] = [];
   const descHits: ProductSearchHit[] = [];
   for (const entry of SEARCH_INDEX) {
-    const p = entry.product;
-    if (p.name.toLowerCase().includes(q)) {
-      nameHits.push({ product: p, matchedIn: "name" });
+    if (entry.nameLc.includes(q)) {
+      nameHits.push({ product: entry.product, matchedIn: "name" });
       continue;
     }
-    const cat = CATEGORIES.find((c) => c.slug === p.category);
-    if (p.category.includes(q) || (cat && cat.name.toLowerCase().includes(q))) {
-      catHits.push({ product: p, matchedIn: "category" });
+    if (entry.categoryLc.includes(q) || entry.categoryNameLc.includes(q)) {
+      catHits.push({ product: entry.product, matchedIn: "category" });
       continue;
     }
     if (entry.haystack.includes(q)) {
-      descHits.push({ product: p, matchedIn: "description" });
+      descHits.push({ product: entry.product, matchedIn: "description" });
     }
   }
   return [...nameHits, ...catHits, ...descHits].slice(0, limit);
