@@ -454,6 +454,55 @@ function Home() {
       </section>
       </main>
       <Footer />
+      <SearchModal
+        modal
+        open={searchOpen}
+        onOpenChange={setSearchOpen}
+        placeholder="Search vegetables, fruits, herbs…"
+        onQueryChange={setQuery}
+        results={results}
+        fallbackResults={fallbackResults}
+        trendingQueries={trendingQueries}
+        persistHighlightKey="veggiedoor:hero-search-highlight"
+        categoryFilters={CATEGORIES.map((c) => ({
+          label: c.name,
+          slug: c.slug,
+          icon: <Sparkle className="h-3 w-3" />,
+        }))}
+        recent={recent}
+        onSelectRecent={(q) => setQuery(q)}
+        onClearRecent={() => persistRecent([])}
+        onSubmitQuery={(q) => {
+          const hit = searchProductsRanked(q, 1)[0];
+          if (hit) {
+            pushRecent(q);
+            setSearchOpen(false);
+            navigate({ to: "/product/$slug", params: { slug: hit.product.slug } });
+          }
+        }}
+        onSelectResult={(r) => {
+          const slug = r.href?.replace(/^\/product\//, "");
+          const product = slug ? getProduct(slug) : undefined;
+          if (product) {
+            pushRecent(product.name);
+            setSearchOpen(false);
+            navigate({ to: "/product/$slug", params: { slug: product.slug } });
+          }
+        }}
+        tags={[]}
+        quickActions={CATEGORIES.slice(0, 3).map((c) => ({
+          label: `Browse ${c.name}`,
+          icon: <Plus className="h-[15px] w-[15px]" />,
+          shortcut: c.slug[0]?.toUpperCase(),
+          onClick: () => {
+            setSearchOpen(false);
+            navigate({ to: "/category/$slug", params: { slug: c.slug } });
+          },
+        }))}
+        files={[
+          { name: "Seasonal harvest guide", ext: ".pdf", icon: <FileArrowDown className="h-[15px] w-[15px]" />, verified: true },
+        ]}
+      />
     </div>
   );
 }
