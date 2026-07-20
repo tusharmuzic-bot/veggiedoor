@@ -13,6 +13,7 @@ import {
 } from "@/lib/veggie-data";
 import { nutritionChat } from "@/lib/ai-chat.functions";
 import { useCart, useWishlist } from "@/lib/store";
+import { flyToCart } from "@/lib/fly-to-cart";
 
 export const Route = createFileRoute("/product/$slug")({
   loader: ({ params }) => {
@@ -114,11 +115,13 @@ function ProductPage() {
   const addToCart = useCart((s) => s.add);
   const toggleWish = useWishlist((s) => s.toggle);
   const wished = useWishlist((s) => s.has(product.slug));
+  const addBtnRef = useRef<HTMLButtonElement | null>(null);
 
   const galleryZoom = [1, 1.35, 1.6, 1.15];
   const galleryPositions = ["object-center", "object-top", "object-bottom", "object-right"];
 
   const handleAdd = () => {
+    flyToCart(addBtnRef.current, product.image);
     addToCart(product.slug, grams, qty);
     toast.success(`${qty} × ${product.name} (${formatWeight(grams)}) added to basket`);
   };
@@ -225,6 +228,7 @@ function ProductPage() {
                 <button onClick={() => setQty((n) => Math.min(20, n + 1))} className="grid size-9 place-items-center rounded-full hover:bg-muted" aria-label="Increase qty">+</button>
               </div>
               <button
+                ref={addBtnRef}
                 onClick={handleAdd}
                 className="flex flex-1 items-center justify-center gap-2 rounded-full bg-primary px-6 py-3.5 font-semibold text-primary-foreground shadow-[var(--shadow-soft)] transition-transform hover:-translate-y-0.5"
               >

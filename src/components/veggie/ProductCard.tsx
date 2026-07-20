@@ -1,21 +1,24 @@
 import { Link } from "@tanstack/react-router";
 import { Star, Plus, Heart, Check } from "lucide-react";
 import { motion } from "framer-motion";
-import { memo, useState } from "react";
+import { memo, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { Product } from "@/lib/veggie-data";
 import { formatWeight, formatINR, basePriceINR } from "@/lib/veggie-data";
 import { useCart, useWishlist } from "@/lib/store";
+import { flyToCart } from "@/lib/fly-to-cart";
 
 function ProductCardImpl({ product, index = 0 }: { product: Product; index?: number }) {
   const addToCart = useCart((s) => s.add);
   const toggleWish = useWishlist((s) => s.toggle);
   const wished = useWishlist((s) => s.has(product.slug));
   const [added, setAdded] = useState(false);
+  const btnRef = useRef<HTMLButtonElement | null>(null);
 
   const handleAdd = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    flyToCart(btnRef.current, product.image);
     addToCart(product.slug, product.defaultWeight, 1);
     setAdded(true);
     toast.success(`${product.name} added to basket`);
@@ -88,6 +91,7 @@ function ProductCardImpl({ product, index = 0 }: { product: Product; index?: num
             </div>
             <button
               type="button"
+              ref={btnRef}
               onClick={handleAdd}
               className={`inline-flex min-h-9 items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${added ? "bg-primary text-primary-foreground" : "bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground"}`}
             >

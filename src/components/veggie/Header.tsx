@@ -7,6 +7,7 @@ import { CATEGORIES, PRODUCTS } from "@/lib/veggie-data";
 import { type SearchResult, type RecentQuery } from "./SearchModal";
 import { ThemeToggle } from "./ThemeToggle";
 import { Logo } from "./Logo";
+import { FlyToCart } from "./FlyToCart";
 import { useCart } from "@/lib/store";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
@@ -14,10 +15,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 // Code-split heavy overlays: they only render after user interaction
-// (opening the search palette or the cart), so keep them out of the
-// initial header bundle to shrink first-load JS.
+// (opening the search palette), so keep them out of the initial header
+// bundle to shrink first-load JS.
 const SearchModal = lazy(() => import("./SearchModal").then((m) => ({ default: m.SearchModal })));
-const CartSheet = lazy(() => import("./CartSheet").then((m) => ({ default: m.CartSheet })));
 
 const RECENT_KEY = "veggiedoor:recent-searches";
 const RECENT_LIMIT = 6;
@@ -39,7 +39,6 @@ export function Header() {
   const queryClient = useQueryClient();
   const { user, loading: sessionLoading } = useAuth();
   const [modalOpen, setModalOpen] = useState(false);
-  const [cartOpen, setCartOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
   const [query, setQuery] = useState("");
@@ -228,17 +227,21 @@ export function Header() {
               {sessionLoading ? "…" : "Sign in"}
             </Link>
           )}
-          <button onClick={() => setCartOpen(true)} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)] transition-transform hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2">
+          <Link
+            to="/cart"
+            data-cart-target
+            aria-label={`Basket, ${mounted ? cartCount : 0} items`}
+            className="relative inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)] transition-transform hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 will-change-transform"
+          >
             <ShoppingBasket className="size-4" />
-            <span>Basket · {mounted ? cartCount : 0}</span>
-          </button>
+            <span className="hidden sm:inline">Basket</span>
+            <span className="grid min-w-6 place-items-center rounded-full bg-primary-foreground/20 px-1.5 py-0.5 text-[11px] font-bold tabular-nums">
+              {mounted ? cartCount : 0}
+            </span>
+          </Link>
         </div>
       </div>
-      {cartOpen && (
-        <Suspense fallback={null}>
-          <CartSheet open={cartOpen} onOpenChange={setCartOpen} />
-        </Suspense>
-      )}
+      <FlyToCart />
       {modalOpen && (
         <Suspense fallback={null}>
           <SearchModal
