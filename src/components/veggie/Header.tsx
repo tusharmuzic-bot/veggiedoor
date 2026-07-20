@@ -1,19 +1,65 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ShoppingBasket, Sparkles, Heart, User, Search } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Leaf, Sparkle, Carrot, Plus, FileArrowDown } from "@phosphor-icons/react";
-import { searchProducts } from "@/lib/veggie-data";
+import { searchProductsRanked, getProduct } from "@/lib/veggie-data";
 import { CATEGORIES, PRODUCTS } from "@/lib/veggie-data";
 import { GooeySearch } from "./GooeySearch";
-import { SearchModal, type SearchResult } from "./SearchModal";
+import { SearchModal, type SearchResult, type RecentQuery } from "./SearchModal";
+
+const RECENT_KEY = "veggiedoor:recent-searches";
+const RECENT_LIMIT = 6;
+
+function loadRecent(): RecentQuery[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(RECENT_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((r) => typeof r?.query === "string") : [];
+  } catch {
+    return [];
+  }
+}
 
 export function Header() {
   const navigate = useNavigate();
   const [modalOpen, setModalOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [recent, setRecent] = useState<RecentQuery[]>([]);
+
+  useEffect(() => {
+    setRecent(loadRecent());
+  }, []);
+
+  const persistRecent = useCallback((next: RecentQuery[]) => {
+    setRecent(next);
+    try {
+      window.localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+    } catch {
+      /* storage unavailable — silent */
+    }
+  }, []);
+
+  const pushRecent = useCallback(
+    (q: string) => {
+      const clean = q.trim();
+      if (!clean) return;
+      const next = [
+        { query: clean, at: Date.now() },
+        ...recent.filter((r) => r.query.toLowerCase() !== clean.toLowerCase()),
+      ].slice(0, RECENT_LIMIT);
+      persistRecent(next);
+    },
+    [recent, persistRecent],
+  );
+
+  const clearRecent = useCallback(() => persistRecent([]), [persistRecent]);
 
   const results = useMemo<SearchResult[]>(() => {
-    const list = query.trim() ? searchProducts(query) : PRODUCTS.slice(0, 6);
+    const list = query.trim()
+      ? searchProductsRanked(query).map((h) => h.product)
+      : PRODUCTS.slice(0, 6);
     return list.map((p) => ({
       name: p.name,
       meta: `$${p.price.toFixed(2)} · ${p.tagline}`,
@@ -21,6 +67,16 @@ export function Header() {
       href: `/product/${p.slug}`,
     }));
   }, [query]);
+
+  const goToProductByName = useCallback(
+    (name: string) => {
+      const hit = searchProductsRanked(name, 1)[0];
+      if (!hit) return false;
+      navigate({ to: "/product/$slug", params: { slug: hit.product.slug } });
+      return true;
+    },
+    [navigate],
+  );
 
   return (
     <header className="sticky top-0 z-50 border-b border-border/60 bg-background/80 backdrop-blur-xl">
@@ -46,10 +102,9 @@ export function Header() {
           <GooeySearch
             placeholder="Search kale, mango…"
             buttonLabel="Search"
-            onSearch={(query) => searchProducts(query).map((p) => p.name)}
+            onSearch={(q) => searchProductsRanked(q, 5).map((h) => h.product.name)}
             onSelect={(name) => {
-              const match = searchProducts(name)[0];
-              if (match) navigate({ to: "/product/$slug", params: { slug: match.slug } });
+              if (goToProductByName(name)) pushRecent(name);
             }}
           />
         </div>
@@ -83,11 +138,22 @@ export function Header() {
         placeholder="Search vegetables, fruits, herbs…"
         onQueryChange={setQuery}
         results={results}
-        onSelectResult={(r) => {
-          const match = searchProducts(r.name)[0];
-          if (match) {
+        recent={recent}
+        onSelectRecent={(q) => setQuery(q)}
+        onClearRecent={clearRecent}
+        onSubmitQuery={(q) => {
+          if (goToProductByName(q)) {
+            pushRecent(q);
             setModalOpen(false);
-            navigate({ to: "/product/$slug", params: { slug: match.slug } });
+          }
+        }}
+        onSelectResult={(r) => {
+          const slug = r.href?.replace(/^\/product\//, "");
+          const product = slug ? getProduct(slug) : undefined;
+          if (product) {
+            pushRecent(product.name);
+            setModalOpen(false);
+            navigate({ to: "/product/$slug", params: { slug: product.slug } });
           }
         }}
         tags={[
