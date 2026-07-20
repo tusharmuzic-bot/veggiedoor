@@ -3,6 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import { Header } from "@/components/veggie/Header";
 import { Footer } from "@/components/veggie/Footer";
 import { ProductCard } from "@/components/veggie/ProductCard";
+import type { Product } from "@/lib/veggie-data";
 import { CATEGORIES, getCategory, PRODUCTS, productsByCategory } from "@/lib/veggie-data";
 
 export const Route = createFileRoute("/category/$slug")({
@@ -85,7 +86,7 @@ function CategoryPage() {
         </div>
 
         <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {items.map((p) => <ProductCard key={p.slug} product={p} />)}
+          {items.map((p: Product) => <ProductCard key={p.slug} product={p} />)}
         </div>
       </section>
       <Footer />

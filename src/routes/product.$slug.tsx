@@ -5,6 +5,7 @@ import { ArrowLeft, ShoppingBasket, Sparkles, Send, Loader2, Star, Info } from "
 import { Header } from "@/components/veggie/Header";
 import { Footer } from "@/components/veggie/Footer";
 import { ProductCard } from "@/components/veggie/ProductCard";
+import type { Product } from "@/lib/veggie-data";
 import {
   formatWeight, getProduct, priceFor, PRODUCTS, scaleNutrition,
 } from "@/lib/veggie-data";
@@ -106,7 +107,7 @@ function ProductPage() {
             <div className="mt-8">
               <p className="text-sm font-semibold mb-3">Select weight</p>
               <div className="flex flex-wrap gap-2">
-                {product.weights.map((w) => (
+                {product.weights.map((w: number) => (
                   <button
                     key={w}
                     onClick={() => setGrams(w)}
@@ -168,7 +169,7 @@ function ProductPage() {
           <div className="mt-24">
             <h2 className="font-[Fraunces] text-3xl font-semibold text-foreground mb-6">You might also like</h2>
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-              {related.map((p) => <ProductCard key={p.slug} product={p} />)}
+              {related.map((p: Product) => <ProductCard key={p.slug} product={p} />)}
             </div>
           </div>
         )}
