@@ -51,7 +51,7 @@ function AccountPage() {
   const tiles = [
     { icon: Package, label: "Orders", value: `${orders.length}`, hint: "View history", href: "/track" as const },
     { icon: Heart, label: "Wishlist", value: `${wishSlugs.length}`, hint: "Saved produce", href: "/wishlist" as const },
-    { icon: MapPin, label: "Addresses", value: "1", hint: "Delivery locations", href: "/checkout" as const },
+    { icon: MapPin, label: "Addresses", value: "Manage", hint: "Delivery locations", href: "/account/addresses" as const },
     { icon: ReceiptText, label: "Rewards", value: "0 pts", hint: "Earn on every order", href: "/" as const },
   ];
 

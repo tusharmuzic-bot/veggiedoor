@@ -8,6 +8,8 @@ import { type SearchResult, type RecentQuery } from "./SearchModal";
 import { ThemeToggle } from "./ThemeToggle";
 import { Logo } from "./Logo";
 import { FlyToCart } from "./FlyToCart";
+import { MegaMenu } from "./MegaMenu";
+import { NotificationBell } from "./NotificationBell";
 import { useCart } from "@/lib/store";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
@@ -194,10 +196,9 @@ export function Header() {
           <Logo />
           <nav aria-label="Primary" className="hidden md:flex gap-7 text-sm font-medium text-muted-foreground">
             <Link to="/" className="hover:text-foreground transition-colors focus-visible:text-foreground">Market</Link>
-            <Link to="/category/$slug" params={{ slug: "seasonal" }} className="hover:text-foreground transition-colors">Seasonal</Link>
-            <Link to="/category/$slug" params={{ slug: "organic" }} className="hover:text-foreground transition-colors">Organic</Link>
-            <Link to="/category/$slug" params={{ slug: "fruits" }} className="hover:text-foreground transition-colors">Fruits</Link>
-            <Link to="/category/$slug" params={{ slug: "exotic" }} className="hover:text-foreground transition-colors">Exotic</Link>
+            <MegaMenu />
+            <Link to="/delivery-areas" className="hover:text-foreground transition-colors">Delivery</Link>
+            <Link to="/about" className="hover:text-foreground transition-colors">About</Link>
           </nav>
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -211,6 +212,7 @@ export function Header() {
             <kbd className="ml-1 rounded-md border border-border/60 bg-background/70 px-1.5 py-0.5 text-[10px]">⌘K</kbd>
           </button>
           <ThemeToggle />
+          {user && <NotificationBell />}
           <Link to="/wishlist" aria-label="Wishlist" className="hidden sm:grid size-11 place-items-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus-visible:ring-2 focus-visible:ring-primary/40">
             <Heart className="size-4" />
           </Link>
@@ -241,6 +243,9 @@ export function Header() {
                   <div className="py-1 text-sm">
                     <Link to="/account" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 px-4 py-2.5 text-muted-foreground hover:bg-muted hover:text-foreground">
                       <LayoutDashboard className="size-4" /> Dashboard
+                    </Link>
+                    <Link to="/account/addresses" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 px-4 py-2.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+                      <User className="size-4" /> Addresses
                     </Link>
                     <Link to="/track" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 px-4 py-2.5 text-muted-foreground hover:bg-muted hover:text-foreground">
                       <Package className="size-4" /> Orders
