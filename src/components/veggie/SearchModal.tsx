@@ -755,9 +755,114 @@ export function SearchModal({
         </div>
       ) : null}
 
-      {navItems.length === 0 && query.trim() ? (
-        <div className="px-4 py-6 text-center text-sm text-neutral-500 dark:text-neutral-400">
-          No matches for <span className="font-medium text-neutral-700 dark:text-neutral-200">&ldquo;{query}&rdquo;</span>
+      {showEmptyState ? (
+        <div className="px-4 py-5">
+          <div className="flex items-start gap-3">
+            <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-black/[0.04] text-neutral-500 dark:bg-white/[0.06] dark:text-neutral-300">
+              <Compass className="h-4 w-4" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm text-neutral-700 dark:text-neutral-200">
+                No matches for{" "}
+                <span className="font-medium">&ldquo;{query}&rdquo;</span>
+                {activeCategories.size > 0 ? " with the selected categories" : ""}.
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2 text-[12.5px]">
+                <button
+                  type="button"
+                  onClick={clearQuery}
+                  className="inline-flex items-center gap-1 rounded-full bg-black/[0.05] px-2.5 py-1 text-neutral-700 ring-1 ring-inset ring-black/[0.05] transition-colors hover:bg-black/[0.08] dark:bg-white/[0.06] dark:text-neutral-200 dark:ring-white/[0.06] dark:hover:bg-white/[0.1]"
+                >
+                  <X className="h-3 w-3" />
+                  Clear query
+                </button>
+                {activeCategories.size > 0 ? (
+                  <button
+                    type="button"
+                    onClick={clearCategories}
+                    className="inline-flex items-center gap-1 rounded-full bg-black/[0.05] px-2.5 py-1 text-neutral-700 ring-1 ring-inset ring-black/[0.05] transition-colors hover:bg-black/[0.08] dark:bg-white/[0.06] dark:text-neutral-200 dark:ring-white/[0.06] dark:hover:bg-white/[0.1]"
+                  >
+                    Reset filters
+                  </button>
+                ) : null}
+              </div>
+            </div>
+          </div>
+
+          {fallbackResults.length > 0 ? (
+            <div className="mt-4">
+              <p className="px-1 pb-1 text-[12px] uppercase tracking-wide text-neutral-400 dark:text-neutral-500">
+                Closest matches
+              </p>
+              <ul className="mt-1">
+                {fallbackResults.map((result, i) => {
+                  const flatIdx =
+                    (showRecent ? recent.length : 0) + filteredResults.length + i;
+                  const isActive = activeIndex === flatIdx;
+                  return (
+                    <li key={`empty-${result.name}-${i}`}>
+                      <a
+                        href={result.href ?? "#"}
+                        id={`${listboxId}-empty-${i}`}
+                        role="option"
+                        aria-selected={isActive}
+                        onMouseEnter={() => setActiveIndex(flatIdx)}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          onSelectResult?.(result, i);
+                        }}
+                        className={cn(
+                          "group flex items-center rounded-lg px-2 py-2 transition-colors",
+                          isActive
+                            ? "bg-black/[0.05] dark:bg-white/[0.06]"
+                            : "hover:bg-black/[0.03] dark:hover:bg-white/[0.04]",
+                        )}
+                      >
+                        {result.avatar ? (
+                          <img
+                            src={result.avatar}
+                            alt=""
+                            className="h-6 w-6 shrink-0 rounded-full object-cover ring-1 ring-black/5 dark:ring-white/10"
+                          />
+                        ) : (
+                          <span className="h-6 w-6 shrink-0 rounded-full bg-neutral-300 ring-1 ring-black/5 dark:bg-neutral-600 dark:ring-white/10" />
+                        )}
+                        <span className="ml-2.5 truncate text-sm">
+                          {result.name}
+                          {result.meta ? (
+                            <span className="pl-1.5 text-neutral-400 dark:text-neutral-500">
+                              {result.meta}
+                            </span>
+                          ) : null}
+                        </span>
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ) : null}
+
+          {trendingQueries.length > 0 ? (
+            <div className="mt-4">
+              <p className="flex items-center gap-1.5 px-1 pb-1 text-[12px] uppercase tracking-wide text-neutral-400 dark:text-neutral-500">
+                <TrendUp className="h-3.5 w-3.5" />
+                Trending searches
+              </p>
+              <div className="mt-1 flex flex-wrap gap-1.5">
+                {trendingQueries.map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => handleQuery(t)}
+                    className="rounded-full bg-black/[0.03] px-2.5 py-1 text-[12.5px] text-neutral-700 ring-1 ring-inset ring-black/[0.05] transition-colors hover:bg-black/[0.06] dark:bg-white/[0.04] dark:text-neutral-200 dark:ring-white/[0.06] dark:hover:bg-white/[0.08]"
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
         </div>
       ) : null}
 
