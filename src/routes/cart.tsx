@@ -3,7 +3,7 @@ import { ShoppingBasket, ArrowRight, Trash2, Plus, Minus, Truck, Clock } from "l
 import { Header } from "@/components/veggie/Header";
 import { Footer } from "@/components/veggie/Footer";
 import { useCart } from "@/lib/store";
-import { getProduct, priceFor, formatWeight } from "@/lib/veggie-data";
+import { getProduct, priceFor, formatWeight, formatINR, FREE_DELIVERY_THRESHOLD, DELIVERY_FEE } from "@/lib/veggie-data";
 
 export const Route = createFileRoute("/cart")({
   component: CartPage,
@@ -20,7 +20,7 @@ function CartPage() {
     const p = getProduct(i.slug);
     return p ? s + priceFor(p, i.weightGrams) * i.qty : s;
   }, 0);
-  const delivery = subtotal > 0 ? (subtotal > 40 ? 0 : 4.99) : 0;
+  const delivery = subtotal > 0 ? (subtotal >= FREE_DELIVERY_THRESHOLD ? 0 : DELIVERY_FEE) : 0;
   const total = subtotal + delivery;
 
   return (
@@ -80,7 +80,7 @@ function CartPage() {
                             <Plus className="size-3.5" />
                           </button>
                         </div>
-                        <span className="font-serif text-2xl text-primary tracking-tight">${(priceFor(p, i.weightGrams) * i.qty).toFixed(2)}</span>
+                        <span className="font-serif text-2xl text-primary tracking-tight">{formatINR(priceFor(p, i.weightGrams) * i.qty)}</span>
                       </div>
                     </div>
                   </div>
@@ -94,21 +94,24 @@ function CartPage() {
             <aside className="rounded-3xl border border-border/60 bg-card p-6 h-fit lg:sticky lg:top-24 space-y-4">
               <h2 className="font-serif text-2xl text-foreground">Order summary</h2>
               <div className="space-y-2 text-sm">
-                <div className="flex justify-between text-muted-foreground"><span>Subtotal</span><span>${subtotal.toFixed(2)}</span></div>
+                <div className="flex justify-between text-muted-foreground"><span>Subtotal</span><span>{formatINR(subtotal)}</span></div>
                 <div className="flex justify-between text-muted-foreground">
                   <span className="inline-flex items-center gap-1"><Truck className="size-3.5" /> Delivery</span>
-                  <span>{delivery === 0 ? "Free" : `$${delivery.toFixed(2)}`}</span>
+                  <span>{delivery === 0 ? "Free" : formatINR(delivery)}</span>
                 </div>
                 {delivery > 0 && (
-                  <p className="text-xs text-primary">Add ${(40 - subtotal).toFixed(2)} more for free delivery</p>
+                  <p className="text-xs text-primary">Add {formatINR(FREE_DELIVERY_THRESHOLD - subtotal)} more for free delivery</p>
                 )}
                 <div className="flex justify-between border-t border-border/60 pt-3 text-base font-semibold text-foreground">
-                  <span>Total</span><span className="font-serif text-3xl text-primary">${total.toFixed(2)}</span>
+                  <span>Total</span><span className="font-serif text-3xl text-primary">{formatINR(total)}</span>
                 </div>
               </div>
-              <button className="flex items-center justify-center gap-2 w-full rounded-full bg-primary py-3.5 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)] hover:-translate-y-0.5 transition-transform">
+              <Link
+                to="/checkout"
+                className="flex items-center justify-center gap-2 w-full rounded-full bg-primary py-3.5 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)] hover:-translate-y-0.5 transition-transform"
+              >
                 Continue to checkout <ArrowRight className="size-4" />
-              </button>
+              </Link>
               <div className="rounded-2xl bg-muted/60 p-3 text-xs text-muted-foreground flex items-start gap-2">
                 <Clock className="size-3.5 mt-0.5 shrink-0" />
                 <span>Order in the next hour for delivery today. Scheduling opens at checkout.</span>
