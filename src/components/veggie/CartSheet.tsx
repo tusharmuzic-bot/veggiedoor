@@ -1,19 +1,28 @@
 import { X, Trash2, Plus, Minus, ShoppingBasket, ArrowRight, Truck } from "lucide-react";
 import { Link } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useCart } from "@/lib/store";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { getProduct, priceFor, formatWeight, formatINR, FREE_DELIVERY_THRESHOLD, DELIVERY_FEE } from "@/lib/veggie-data";
 
 export function CartSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
   const items = useCart((s) => s.items);
   const setQty = useCart((s) => s.setQty);
   const remove = useCart((s) => s.remove);
-  const subtotal = items.reduce((s, i) => {
-    const p = getProduct(i.slug);
-    return p ? s + priceFor(p, i.weightGrams) * i.qty : s;
-  }, 0);
+  const hydrated = useHydrated();
+  // Memoized so unrelated re-renders (open/close toggles) don't re-scan the cart.
+  const subtotal = useMemo(
+    () =>
+      items.reduce((s, i) => {
+        const p = getProduct(i.slug);
+        return p ? s + priceFor(p, i.weightGrams) * i.qty : s;
+      }, 0),
+    [items],
+  );
   const delivery = subtotal > 0 ? (subtotal >= FREE_DELIVERY_THRESHOLD ? 0 : DELIVERY_FEE) : 0;
   const total = subtotal + delivery;
+  // Avoid the "empty basket" flash before zustand-persist rehydrates on the client.
+  const showEmpty = hydrated && items.length === 0;
 
   useEffect(() => {
     if (!open) return;
@@ -52,7 +61,7 @@ export function CartSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
           </button>
         </header>
 
-        {items.length === 0 ? (
+        {showEmpty ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
             <span className="grid size-20 place-items-center rounded-full bg-muted text-muted-foreground">
               <ShoppingBasket className="size-8" />

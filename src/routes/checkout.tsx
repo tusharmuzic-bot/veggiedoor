@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { Header } from "@/components/veggie/Header";
 import { Footer } from "@/components/veggie/Footer";
 import { useCart, useOrders, newOrderId, type Order, type DeliveryMode } from "@/lib/store";
+import { useHydrated } from "@/hooks/use-hydrated";
 import {
   getProduct, priceFor, formatWeight, formatINR,
   FREE_DELIVERY_THRESHOLD, DELIVERY_FEE,
@@ -37,6 +38,7 @@ function CheckoutPage() {
   const items = useCart((s) => s.items);
   const clearCart = useCart((s) => s.clear);
   const place = useOrders((s) => s.place);
+  const hydrated = useHydrated();
   const navigate = useNavigate();
   const [step, setStep] = useState<Step>(0);
   const [address, setAddress] = useState<Address>({ name: "", phone: "", line1: "", line2: "", city: "Bengaluru", pincode: "" });
@@ -60,7 +62,7 @@ function CheckoutPage() {
   const days = useMemo(() => nextDays(5), []);
   const selectedSlot = SLOTS.find((s) => s.id === slotId) ?? null;
 
-  if (items.length === 0 && !placedOrder) {
+  if (hydrated && items.length === 0 && !placedOrder) {
     return (
       <div className="min-h-screen bg-background">
         <Header />
