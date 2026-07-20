@@ -1,0 +1,502 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  ArrowLeft, ArrowRight, Check, MapPin, Zap, CalendarClock,
+  CreditCard, ShieldCheck, Truck, Sparkles, Package, Loader2,
+} from "lucide-react";
+import { toast } from "sonner";
+import { Header } from "@/components/veggie/Header";
+import { Footer } from "@/components/veggie/Footer";
+import { useCart, useOrders, newOrderId, type Order, type DeliveryMode } from "@/lib/store";
+import {
+  getProduct, priceFor, formatWeight, formatINR,
+  FREE_DELIVERY_THRESHOLD, DELIVERY_FEE,
+} from "@/lib/veggie-data";
+import {
+  SLOTS, nextDays, isSlotAvailable, seatsAvailable, slotCutoff,
+} from "@/lib/scheduling";
+
+export const Route = createFileRoute("/checkout")({
+  component: CheckoutPage,
+  head: () => ({
+    meta: [
+      { title: "Checkout · VeggieDoor" },
+      { name: "description", content: "Complete your VeggieDoor order with instant or scheduled delivery, and secure Razorpay payment." },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
+});
+
+type Step = 0 | 1 | 2 | 3 | 4;
+const STEP_LABELS = ["Address", "Delivery", "Payment", "Review", "Confirmation"];
+
+type Address = { name: string; phone: string; line1: string; line2: string; city: string; pincode: string };
+
+function CheckoutPage() {
+  const items = useCart((s) => s.items);
+  const clearCart = useCart((s) => s.clear);
+  const place = useOrders((s) => s.place);
+  const navigate = useNavigate();
+  const [step, setStep] = useState<Step>(0);
+  const [address, setAddress] = useState<Address>({ name: "", phone: "", line1: "", line2: "", city: "Bengaluru", pincode: "" });
+  const [mode, setMode] = useState<DeliveryMode>("instant");
+  const [dateISO, setDateISO] = useState<string>(nextDays(1)[0].iso);
+  const [slotId, setSlotId] = useState<string | null>(null);
+  const [payment, setPayment] = useState<"razorpay" | "cod">("razorpay");
+  const [placing, setPlacing] = useState(false);
+  const [placedOrder, setPlacedOrder] = useState<Order | null>(null);
+
+  const subtotal = useMemo(
+    () => items.reduce((s, i) => {
+      const p = getProduct(i.slug);
+      return p ? s + priceFor(p, i.weightGrams) * i.qty : s;
+    }, 0),
+    [items],
+  );
+  const delivery = subtotal > 0 ? (subtotal >= FREE_DELIVERY_THRESHOLD ? 0 : DELIVERY_FEE) : 0;
+  const total = subtotal + delivery;
+
+  const days = useMemo(() => nextDays(5), []);
+  const selectedSlot = SLOTS.find((s) => s.id === slotId) ?? null;
+
+  if (items.length === 0 && !placedOrder) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header />
+        <main className="mx-auto max-w-2xl px-4 py-24 text-center">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Checkout</p>
+          <h1 className="mt-2 font-serif text-4xl">Your basket is empty</h1>
+          <p className="mt-3 text-muted-foreground">Add some fresh picks before you check out.</p>
+          <Link to="/" className="mt-6 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground">
+            Start shopping <ArrowRight className="size-4" />
+          </Link>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  const canNext = (): boolean => {
+    if (step === 0) {
+      return !!(address.name.trim() && /^\d{10}$/.test(address.phone) && address.line1.trim() && address.city.trim() && /^\d{6}$/.test(address.pincode));
+    }
+    if (step === 1) {
+      if (mode === "instant") return true;
+      return !!(dateISO && selectedSlot && isSlotAvailable(dateISO, selectedSlot));
+    }
+    if (step === 2) return !!payment;
+    return true;
+  };
+
+  async function submitOrder() {
+    setPlacing(true);
+    // Simulated Razorpay handshake — replace with server-created order + signature verify.
+    await new Promise((r) => setTimeout(r, 900));
+    const id = newOrderId();
+    const order: Order = {
+      id,
+      createdAt: Date.now(),
+      items,
+      address,
+      delivery:
+        mode === "instant"
+          ? { mode, etaMinutes: 32, cutoffAt: Date.now() + 5 * 60 * 1000 }
+          : { mode, date: dateISO, slot: selectedSlot?.label, cutoffAt: selectedSlot ? slotCutoff(dateISO, selectedSlot) : undefined },
+      payment: { method: payment, reference: payment === "razorpay" ? `rzp_${Math.random().toString(36).slice(2, 10)}` : undefined },
+      totals: { subtotal, delivery, total },
+      status: "confirmed",
+    };
+    place(order);
+    clearCart();
+    setPlacedOrder(order);
+    setPlacing(false);
+    setStep(4);
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Header />
+      <main className="mx-auto max-w-6xl px-4 sm:px-6 py-8 md:py-12">
+        <Link to="/cart" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+          <ArrowLeft className="size-4" /> Back to basket
+        </Link>
+        <header className="mt-4 mb-8 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Secure checkout</p>
+            <h1 className="mt-1 font-serif text-4xl md:text-5xl font-normal text-foreground tracking-[-0.02em]">Almost there.</h1>
+          </div>
+          <Stepper step={step} />
+        </header>
+
+        <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
+          <section className="min-w-0">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={step}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.25 }}
+                className="rounded-[2rem] border border-border/70 bg-card p-6 md:p-8"
+                style={{ boxShadow: "var(--shadow-card)" }}
+              >
+                {step === 0 && <AddressStep address={address} setAddress={setAddress} />}
+                {step === 1 && (
+                  <DeliveryStep
+                    mode={mode} setMode={setMode}
+                    days={days} dateISO={dateISO} setDateISO={setDateISO}
+                    slotId={slotId} setSlotId={setSlotId}
+                  />
+                )}
+                {step === 2 && <PaymentStep payment={payment} setPayment={setPayment} />}
+                {step === 3 && (
+                  <ReviewStep
+                    address={address} mode={mode} dateISO={dateISO} slotLabel={selectedSlot?.label ?? null}
+                    payment={payment} items={items}
+                  />
+                )}
+                {step === 4 && placedOrder && <Confirmation order={placedOrder} onTrack={() => navigate({ to: "/track/$id", params: { id: placedOrder.id } })} />}
+              </motion.div>
+            </AnimatePresence>
+
+            {step < 4 && (
+              <div className="mt-6 flex items-center justify-between gap-3">
+                <button
+                  onClick={() => setStep((s) => Math.max(0, s - 1) as Step)}
+                  disabled={step === 0}
+                  className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-5 py-3 text-sm font-semibold text-muted-foreground hover:text-foreground disabled:opacity-40"
+                >
+                  <ArrowLeft className="size-4" /> Back
+                </button>
+                {step < 3 ? (
+                  <button
+                    onClick={() => canNext() && setStep((s) => Math.min(3, s + 1) as Step)}
+                    disabled={!canNext()}
+                    className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)] disabled:opacity-40"
+                  >
+                    Continue <ArrowRight className="size-4" />
+                  </button>
+                ) : (
+                  <button
+                    onClick={submitOrder}
+                    disabled={placing}
+                    className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)] disabled:opacity-60"
+                  >
+                    {placing ? <><Loader2 className="size-4 animate-spin" /> Confirming</> : <>Place order · {formatINR(total)} <ArrowRight className="size-4" /></>}
+                  </button>
+                )}
+              </div>
+            )}
+          </section>
+
+          <aside className="lg:sticky lg:top-24 h-fit rounded-[2rem] border border-border/70 bg-gradient-to-br from-primary/5 via-background to-accent-warm/5 p-6" style={{ boxShadow: "var(--shadow-card)" }}>
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Order summary</p>
+            <ul className="mt-4 max-h-72 overflow-auto divide-y divide-border/60">
+              {items.map((i) => {
+                const p = getProduct(i.slug);
+                if (!p) return null;
+                return (
+                  <li key={`${i.slug}-${i.weightGrams}`} className="flex gap-3 py-3">
+                    <img src={p.image} alt="" className="size-14 rounded-xl object-cover" />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-semibold text-foreground truncate">{p.name}</p>
+                      <p className="text-xs text-muted-foreground">{formatWeight(i.weightGrams)} · Qty {i.qty}</p>
+                    </div>
+                    <span className="text-sm font-serif text-foreground tabular-nums">{formatINR(priceFor(p, i.weightGrams) * i.qty)}</span>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="mt-4 space-y-2 text-sm">
+              <div className="flex justify-between text-muted-foreground"><span>Subtotal</span><span>{formatINR(subtotal)}</span></div>
+              <div className="flex justify-between text-muted-foreground">
+                <span className="inline-flex items-center gap-1"><Truck className="size-3.5" /> Delivery</span>
+                <span>{delivery === 0 ? "Free" : formatINR(delivery)}</span>
+              </div>
+              {delivery > 0 && <p className="text-xs text-primary">Add {formatINR(FREE_DELIVERY_THRESHOLD - subtotal)} more for free delivery</p>}
+              <div className="flex justify-between border-t border-border/60 pt-3 text-base font-semibold text-foreground">
+                <span>Total</span><span className="font-serif text-2xl text-primary">{formatINR(total)}</span>
+              </div>
+            </div>
+            <p className="mt-4 inline-flex items-center gap-2 text-xs text-muted-foreground">
+              <ShieldCheck className="size-4 text-primary" /> Payments secured by Razorpay. 100% freshness guarantee.
+            </p>
+          </aside>
+        </div>
+      </main>
+      <Footer />
+    </div>
+  );
+}
+
+function Stepper({ step }: { step: Step }) {
+  return (
+    <ol className="hidden md:flex items-center gap-2 text-xs">
+      {STEP_LABELS.map((label, i) => {
+        const done = i < step;
+        const active = i === step;
+        return (
+          <li key={label} className="flex items-center gap-2">
+            <span className={`grid size-7 place-items-center rounded-full text-[11px] font-semibold ring-1 transition-colors ${
+              done ? "bg-primary text-primary-foreground ring-primary" :
+              active ? "bg-primary/10 text-primary ring-primary" :
+              "bg-card text-muted-foreground ring-border"
+            }`}>
+              {done ? <Check className="size-3.5" /> : i + 1}
+            </span>
+            <span className={`${active ? "text-foreground font-semibold" : done ? "text-muted-foreground" : "text-muted-foreground/70"}`}>{label}</span>
+            {i < STEP_LABELS.length - 1 && <span className={`mx-1 h-px w-6 ${done ? "bg-primary" : "bg-border"}`} />}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function AddressStep({ address, setAddress }: { address: Address; setAddress: (a: Address) => void }) {
+  const F = (k: keyof Address, label: string, placeholder: string, opts: { half?: boolean; type?: string; maxLength?: number; inputMode?: "text" | "numeric" | "tel" } = {}) => (
+    <label className={`block ${opts.half ? "sm:col-span-1" : "sm:col-span-2"}`}>
+      <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{label}</span>
+      <input
+        type={opts.type ?? "text"}
+        value={address[k]}
+        maxLength={opts.maxLength}
+        inputMode={opts.inputMode}
+        onChange={(e) => setAddress({ ...address, [k]: e.target.value })}
+        placeholder={placeholder}
+        className="mt-1.5 w-full rounded-2xl border border-border bg-background px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30"
+      />
+    </label>
+  );
+  return (
+    <div>
+      <div className="flex items-center gap-3">
+        <span className="grid size-10 place-items-center rounded-2xl bg-primary/10 text-primary"><MapPin className="size-5" /></span>
+        <h2 className="font-serif text-2xl font-normal text-foreground tracking-tight">Where should we deliver?</h2>
+      </div>
+      <div className="mt-6 grid gap-4 sm:grid-cols-2">
+        {F("name", "Full name", "Priya Sharma")}
+        {F("phone", "Phone", "10-digit mobile", { half: true, type: "tel", maxLength: 10, inputMode: "tel" })}
+        {F("pincode", "PIN code", "560001", { half: true, maxLength: 6, inputMode: "numeric" })}
+        {F("line1", "Address line", "Flat, building, street")}
+        {F("line2", "Landmark (optional)", "Near…")}
+        {F("city", "City", "Bengaluru", { half: true })}
+      </div>
+    </div>
+  );
+}
+
+function DeliveryStep({
+  mode, setMode, days, dateISO, setDateISO, slotId, setSlotId,
+}: {
+  mode: DeliveryMode; setMode: (m: DeliveryMode) => void;
+  days: ReturnType<typeof nextDays>; dateISO: string; setDateISO: (s: string) => void;
+  slotId: string | null; setSlotId: (s: string | null) => void;
+}) {
+  return (
+    <div>
+      <div className="flex items-center gap-3">
+        <span className="grid size-10 place-items-center rounded-2xl bg-primary/10 text-primary"><CalendarClock className="size-5" /></span>
+        <h2 className="font-serif text-2xl font-normal text-foreground tracking-tight">Pick your delivery</h2>
+      </div>
+
+      <div className="mt-6 grid gap-3 sm:grid-cols-2">
+        <ModeCard
+          active={mode === "instant"}
+          onClick={() => setMode("instant")}
+          icon={<Zap className="size-5" />}
+          title="Instant delivery"
+          sub="Arriving in ~30 – 45 minutes"
+          badge="Fastest"
+        />
+        <ModeCard
+          active={mode === "scheduled"}
+          onClick={() => setMode("scheduled")}
+          icon={<CalendarClock className="size-5" />}
+          title="Schedule for later"
+          sub="Choose a day and 20-minute window"
+        />
+      </div>
+
+      {mode === "scheduled" && (
+        <div className="mt-6 space-y-5">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-2">Choose a date</p>
+            <div className="grid grid-cols-5 gap-2">
+              {days.map((d) => (
+                <button
+                  key={d.iso}
+                  onClick={() => { setDateISO(d.iso); setSlotId(null); }}
+                  className={`rounded-2xl border p-3 text-center transition-all ${dateISO === d.iso ? "border-primary bg-primary text-primary-foreground shadow-[var(--shadow-soft)]" : "border-border bg-card text-foreground hover:border-primary/40"}`}
+                >
+                  <div className={`text-[10px] font-semibold uppercase tracking-wider ${dateISO === d.iso ? "text-primary-foreground/80" : "text-muted-foreground"}`}>{d.weekday}</div>
+                  <div className="font-serif text-lg mt-0.5">{d.label}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-2">Available slots</p>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {SLOTS.map((s) => {
+                const seats = seatsAvailable(dateISO, s);
+                const avail = isSlotAvailable(dateISO, s);
+                const sel = slotId === s.id;
+                return (
+                  <button
+                    key={s.id}
+                    onClick={() => avail && setSlotId(s.id)}
+                    disabled={!avail}
+                    className={`rounded-2xl border p-3 text-left transition-all ${
+                      !avail ? "border-border bg-muted/50 text-muted-foreground/60 line-through cursor-not-allowed" :
+                      sel ? "border-primary bg-primary text-primary-foreground shadow-[var(--shadow-soft)]" :
+                      "border-border bg-card text-foreground hover:border-primary/40"
+                    }`}
+                  >
+                    <div className={`text-sm font-semibold ${sel ? "text-primary-foreground" : ""}`}>{s.label}</div>
+                    <div className={`text-[11px] mt-1 ${sel ? "text-primary-foreground/80" : seats < 5 ? "text-amber-600" : "text-muted-foreground"}`}>
+                      {!avail ? "Unavailable" : seats < 5 ? `Only ${seats} left` : `${seats} seats left`}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-3 text-xs text-muted-foreground">Edit or cancel until 30 minutes before your slot.</p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ModeCard({ active, onClick, icon, title, sub, badge }: { active: boolean; onClick: () => void; icon: React.ReactNode; title: string; sub: string; badge?: string }) {
+  return (
+    <button
+      onClick={onClick}
+      className={`rounded-2xl border p-5 text-left transition-all ${active ? "border-primary bg-primary/5 shadow-[var(--shadow-soft)]" : "border-border bg-card hover:border-primary/40"}`}
+    >
+      <div className="flex items-center gap-3">
+        <span className={`grid size-10 place-items-center rounded-xl ${active ? "bg-primary text-primary-foreground" : "bg-primary/10 text-primary"}`}>{icon}</span>
+        <div className="flex-1">
+          <p className="font-semibold text-foreground">{title}</p>
+          <p className="text-xs text-muted-foreground">{sub}</p>
+        </div>
+        {badge && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary">{badge}</span>}
+      </div>
+    </button>
+  );
+}
+
+function PaymentStep({ payment, setPayment }: { payment: "razorpay" | "cod"; setPayment: (p: "razorpay" | "cod") => void }) {
+  return (
+    <div>
+      <div className="flex items-center gap-3">
+        <span className="grid size-10 place-items-center rounded-2xl bg-primary/10 text-primary"><CreditCard className="size-5" /></span>
+        <h2 className="font-serif text-2xl font-normal text-foreground tracking-tight">How would you like to pay?</h2>
+      </div>
+      <div className="mt-6 grid gap-3 sm:grid-cols-2">
+        <ModeCard
+          active={payment === "razorpay"}
+          onClick={() => setPayment("razorpay")}
+          icon={<Sparkles className="size-5" />}
+          title="Razorpay"
+          sub="UPI · Cards · Netbanking · Wallets"
+          badge="Instant"
+        />
+        <ModeCard
+          active={payment === "cod"}
+          onClick={() => setPayment("cod")}
+          icon={<Package className="size-5" />}
+          title="Cash on delivery"
+          sub="Pay when your order arrives"
+        />
+      </div>
+      <p className="mt-4 inline-flex items-center gap-2 text-xs text-muted-foreground">
+        <ShieldCheck className="size-4 text-primary" /> 256-bit encrypted. We never store card details.
+      </p>
+    </div>
+  );
+}
+
+function ReviewStep({
+  address, mode, dateISO, slotLabel, payment, items,
+}: {
+  address: Address; mode: DeliveryMode; dateISO: string; slotLabel: string | null;
+  payment: "razorpay" | "cod"; items: { slug: string; weightGrams: number; qty: number }[];
+}) {
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center gap-3">
+        <span className="grid size-10 place-items-center rounded-2xl bg-primary/10 text-primary"><ShieldCheck className="size-5" /></span>
+        <h2 className="font-serif text-2xl font-normal text-foreground tracking-tight">Review & confirm</h2>
+      </div>
+      <ReviewRow label="Delivering to" body={
+        <>
+          <p className="text-sm font-semibold text-foreground">{address.name} · {address.phone}</p>
+          <p className="text-sm text-muted-foreground">{address.line1}{address.line2 ? `, ${address.line2}` : ""}, {address.city} — {address.pincode}</p>
+        </>
+      }/>
+      <ReviewRow label="Delivery" body={
+        <p className="text-sm text-foreground">
+          {mode === "instant" ? "Instant · arriving in ~30 – 45 min" : `Scheduled · ${dateISO} · ${slotLabel ?? "—"}`}
+        </p>
+      }/>
+      <ReviewRow label="Payment" body={
+        <p className="text-sm text-foreground">{payment === "razorpay" ? "Razorpay (UPI / Cards / Netbanking)" : "Cash on delivery"}</p>
+      }/>
+      <ReviewRow label={`${items.length} item${items.length === 1 ? "" : "s"}`} body={
+        <ul className="text-sm text-muted-foreground space-y-1">
+          {items.map((i) => {
+            const p = getProduct(i.slug);
+            if (!p) return null;
+            return <li key={`${i.slug}-${i.weightGrams}`}>· {p.name} — {formatWeight(i.weightGrams)} × {i.qty}</li>;
+          })}
+        </ul>
+      }/>
+    </div>
+  );
+}
+
+function ReviewRow({ label, body }: { label: string; body: React.ReactNode }) {
+  return (
+    <div className="rounded-2xl border border-border/60 bg-background/60 p-4">
+      <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{label}</p>
+      <div className="mt-1.5">{body}</div>
+    </div>
+  );
+}
+
+function Confirmation({ order, onTrack }: { order: Order; onTrack: () => void }) {
+  return (
+    <div className="text-center py-6">
+      <motion.div
+        initial={{ scale: 0.6, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ type: "spring", stiffness: 200, damping: 14 }}
+        className="mx-auto grid size-20 place-items-center rounded-full bg-primary text-primary-foreground shadow-[var(--shadow-soft)]"
+      >
+        <Check className="size-10" />
+      </motion.div>
+      <h2 className="mt-6 font-serif text-4xl font-normal tracking-[-0.02em]">Order confirmed</h2>
+      <p className="mt-2 text-muted-foreground">Thanks {order.address.name.split(" ")[0] || "friend"}, your basket is on its way.</p>
+      <div className="mx-auto mt-6 inline-flex flex-col rounded-2xl border border-border/70 bg-background/80 px-6 py-4">
+        <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Order ID</p>
+        <p className="font-serif text-2xl text-primary">{order.id}</p>
+        <p className="mt-2 text-xs text-muted-foreground">
+          {order.delivery.mode === "instant"
+            ? `Instant · arriving in ~${order.delivery.etaMinutes} min`
+            : `Scheduled · ${order.delivery.date} · ${order.delivery.slot}`}
+        </p>
+      </div>
+      <div className="mt-6 flex items-center justify-center gap-3">
+        <button onClick={onTrack} className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)]">
+          Track live <ArrowRight className="size-4" />
+        </button>
+        <Link to="/" onClick={() => toast.success("Happy shopping!")} className="rounded-full border border-border px-5 py-3 text-sm font-semibold text-muted-foreground hover:text-foreground">
+          Continue shopping
+        </Link>
+      </div>
+    </div>
+  );
+}
