@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { memo, useState } from "react";
 import { toast } from "sonner";
 import type { Product } from "@/lib/veggie-data";
-import { formatWeight } from "@/lib/veggie-data";
+import { formatWeight, formatINR, basePriceINR } from "@/lib/veggie-data";
 import { useCart, useWishlist } from "@/lib/store";
 
 function ProductCardImpl({ product, index = 0 }: { product: Product; index?: number }) {
@@ -75,7 +75,7 @@ function ProductCardImpl({ product, index = 0 }: { product: Product; index?: num
         <div className="flex flex-1 flex-col p-4">
           <div className="flex items-start justify-between gap-3">
             <h3 className="text-base font-semibold text-foreground truncate tracking-tight">{product.name}</h3>
-            <span className="font-serif text-xl font-normal text-primary shrink-0 tracking-tight leading-none">${product.price.toFixed(2)}</span>
+            <span className="font-serif text-xl font-normal text-primary shrink-0 tracking-tight leading-none">{formatINR(basePriceINR(product))}</span>
           </div>
           <p className="mt-1 text-xs text-muted-foreground truncate">
             {product.unit ?? formatWeight(product.defaultWeight)} · {product.origin.split(",")[0]}

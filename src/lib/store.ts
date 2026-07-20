@@ -109,3 +109,86 @@ export const useTheme = create<ThemeState>()(
 export function totalOf(product: Product, weightGrams: number, qty: number) {
   return priceFor(product, weightGrams) * qty;
 }
+
+// -----------------------------------------------------------
+// Orders
+// -----------------------------------------------------------
+
+export type DeliveryMode = "instant" | "scheduled";
+
+export type OrderStatus =
+  | "confirmed"
+  | "packed"
+  | "out_for_delivery"
+  | "arriving"
+  | "delivered"
+  | "cancelled";
+
+export type Order = {
+  id: string;
+  createdAt: number;
+  items: CartItem[];
+  address: {
+    name: string;
+    phone: string;
+    line1: string;
+    line2?: string;
+    city: string;
+    pincode: string;
+  };
+  delivery: {
+    mode: DeliveryMode;
+    // For scheduled orders: ISO date + slot label; for instant: eta minutes.
+    date?: string; // "YYYY-MM-DD"
+    slot?: string; // e.g. "10:00 – 10:20 AM"
+    etaMinutes?: number;
+    cutoffAt?: number; // ms epoch; edits/cancel allowed before this
+  };
+  payment: {
+    method: "razorpay" | "cod";
+    reference?: string;
+  };
+  totals: {
+    subtotal: number;
+    delivery: number;
+    total: number;
+  };
+  status: OrderStatus;
+};
+
+type OrdersState = {
+  orders: Order[];
+  place: (order: Order) => void;
+  get: (id: string) => Order | undefined;
+  cancel: (id: string) => void;
+  reschedule: (id: string, date: string, slot: string) => void;
+  advance: (id: string, status: OrderStatus) => void;
+};
+
+export const useOrders = create<OrdersState>()(
+  persist(
+    (set, g) => ({
+      orders: [],
+      place: (order) => set({ orders: [order, ...g().orders] }),
+      get: (id) => g().orders.find((o) => o.id === id),
+      cancel: (id) =>
+        set({
+          orders: g().orders.map((o) => (o.id === id ? { ...o, status: "cancelled" as OrderStatus } : o)),
+        }),
+      reschedule: (id, date, slot) =>
+        set({
+          orders: g().orders.map((o) =>
+            o.id === id ? { ...o, delivery: { ...o.delivery, date, slot } } : o,
+          ),
+        }),
+      advance: (id, status) =>
+        set({ orders: g().orders.map((o) => (o.id === id ? { ...o, status } : o)) }),
+    }),
+    { name: "veggiedoor:orders", storage: createJSONStorage(() => localStorage) },
+  ),
+);
+
+export function newOrderId(): string {
+  const n = Math.floor(10000 + Math.random() * 90000);
+  return `VG-${n}`;
+}
