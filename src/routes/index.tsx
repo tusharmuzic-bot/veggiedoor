@@ -92,10 +92,11 @@ function Home() {
               </span>
               Harvested this morning · Delivering across your city
             </div>
-            <h1 className="mt-6 font-serif text-[2.75rem] font-black leading-[0.98] tracking-[-0.03em] text-foreground text-balance sm:text-6xl md:text-7xl lg:text-[5.5rem]">
-              Sourced from the soil, <span className="text-primary italic font-black">delivered in hours.</span>
+            <h1 className="mt-6 font-serif text-[3.25rem] font-normal leading-[0.95] tracking-[-0.03em] text-foreground text-balance sm:text-7xl md:text-[5.25rem] lg:text-[6.25rem]">
+              Sourced from the soil,{" "}
+              <em className="not-italic text-primary">delivered in hours.</em>
             </h1>
-            <p className="mt-6 max-w-xl text-base sm:text-lg text-muted-foreground leading-relaxed text-pretty">
+            <p className="mt-6 max-w-xl text-base sm:text-lg text-muted-foreground leading-relaxed text-pretty font-sans">
               Farm-fresh vegetables, fruits and herbs — direct from growers in your region. Same-day delivery, honest prices, and an AI nutrition assistant on every product.
             </p>
 
@@ -114,7 +115,7 @@ function Home() {
                   placeholder="Search heirloom tomatoes, kale…"
                   className="flex-1 bg-transparent px-3 py-2 text-sm outline-none placeholder:text-muted-foreground"
                 />
-                <button type="submit" className="rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground min-h-11 transition-transform hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2">Find</button>
+                  <button type="submit" className="rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground min-h-11 transition-transform hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2">Find</button>
               </div>
               {suggestions.length > 0 && (
                 <div className="absolute left-0 right-0 top-full mt-2 max-h-80 overflow-auto rounded-2xl border border-border/70 bg-card p-2 shadow-[var(--shadow-card)] z-40">
@@ -137,10 +138,10 @@ function Home() {
             </form>
 
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-              <button className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-bold text-primary-foreground shadow-[var(--shadow-soft)] transition-transform hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2">
+              <button className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)] transition-transform hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2">
                 Instant Delivery <ArrowRight className="size-4" aria-hidden />
               </button>
-              <button className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-border bg-card px-6 py-3 text-sm font-bold text-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2">
+              <button className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-border bg-card px-6 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2">
                 <Clock className="size-4" aria-hidden /> Schedule for Later
               </button>
             </div>
@@ -152,8 +153,8 @@ function Home() {
                 { k: "4.9★", v: "Customer rating" },
               ].map((s) => (
                 <div key={s.v}>
-                  <dt className="font-serif text-3xl font-black text-primary tracking-tight">{s.k}</dt>
-                  <dd className="mt-1 text-[10px] sm:text-xs text-muted-foreground uppercase tracking-[0.15em] font-semibold">{s.v}</dd>
+                  <dt className="font-serif text-4xl font-normal text-primary tracking-tight leading-none">{s.k}</dt>
+                  <dd className="mt-2 text-[10px] sm:text-xs text-muted-foreground uppercase tracking-[0.18em] font-semibold">{s.v}</dd>
                 </div>
               ))}
             </dl>
@@ -225,10 +226,10 @@ function Home() {
           <div className="flex items-end justify-between mb-10">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Shop by category</p>
-              <h2 className="mt-2 font-serif text-4xl md:text-5xl font-black text-foreground tracking-tight">Curated categories</h2>
+              <h2 className="mt-2 font-serif text-5xl md:text-6xl font-normal text-foreground tracking-[-0.02em] leading-[0.95]">Curated categories</h2>
           </div>
         </div>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-8">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
             {CATEGORIES.map((c, i) => {
               const Icon = CATEGORY_ICONS[c.slug] ?? Leaf;
               return (
@@ -244,11 +245,10 @@ function Home() {
               params={{ slug: c.slug }}
               className="group flex flex-col items-center focus-visible:outline-none"
             >
-              <div className={`aspect-square w-full overflow-hidden rounded-2xl bg-gradient-to-br ${c.gradient} ring-1 ring-border/70 grid place-items-center transition-all group-hover:-translate-y-1 group-hover:ring-primary/40 group-focus-visible:ring-2 group-focus-visible:ring-primary`}
-                style={{ boxShadow: "var(--shadow-card)" }}>
-                <Icon className="size-9 sm:size-10 text-primary" aria-hidden />
+              <div className="aspect-square w-full overflow-hidden rounded-2xl bg-card ring-1 ring-border/70 grid place-items-center transition-all group-hover:-translate-y-1 group-hover:ring-primary/50 group-hover:bg-primary/[0.04] group-focus-visible:ring-2 group-focus-visible:ring-primary">
+                <Icon className="size-8 sm:size-9 text-primary transition-transform group-hover:scale-110" strokeWidth={1.5} aria-hidden />
               </div>
-              <p className="mt-3 text-sm font-bold text-foreground text-center">{c.name}</p>
+              <p className="mt-3 text-sm font-semibold text-foreground text-center tracking-tight">{c.name}</p>
             </Link>
               </motion.div>
               );
@@ -262,7 +262,7 @@ function Home() {
           <div className="flex items-end justify-between mb-10">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Today's harvest</p>
-                <h2 className="mt-2 font-serif text-4xl md:text-5xl font-black text-foreground tracking-tight">Bestsellers this week</h2>
+                <h2 className="mt-2 font-serif text-5xl md:text-6xl font-normal text-foreground tracking-[-0.02em] leading-[0.95]">Bestsellers this week</h2>
             </div>
             <Link to="/category/$slug" params={{ slug: "seasonal" }} className="hidden sm:inline text-sm font-medium text-primary hover:underline underline-offset-4">
               Browse all →
@@ -280,7 +280,7 @@ function Home() {
             <div className="flex items-end justify-between mb-10">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">At their peak</p>
-                <h2 className="mt-2 font-serif text-4xl md:text-5xl font-black text-foreground tracking-tight">In season right now</h2>
+                <h2 className="mt-2 font-serif text-5xl md:text-6xl font-normal text-foreground tracking-[-0.02em] leading-[0.95]">In season right now</h2>
               </div>
               <Link to="/category/$slug" params={{ slug: "seasonal" }} className="hidden sm:inline text-sm font-medium text-primary hover:underline underline-offset-4">
                 See all →
@@ -304,7 +304,7 @@ function Home() {
               <span className="grid size-11 place-items-center rounded-2xl bg-primary/10 text-primary">
                 <f.icon className="size-5" />
               </span>
-                <h3 className="mt-6 font-serif text-2xl font-black text-foreground tracking-tight">{f.title}</h3>
+                <h3 className="mt-6 font-serif text-3xl font-normal text-foreground tracking-tight">{f.title}</h3>
               <p className="mt-2 text-sm text-muted-foreground leading-relaxed max-w-sm">{f.body}</p>
             </div>
           ))}
@@ -315,7 +315,7 @@ function Home() {
       <section className="bg-card border-y border-border/60">
         <div className="mx-auto max-w-7xl px-6 py-24">
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Loved by kitchens</p>
-            <h2 className="mt-2 font-serif text-4xl md:text-5xl font-black text-foreground tracking-tight max-w-2xl">Real reviews from real customers.</h2>
+            <h2 className="mt-2 font-serif text-5xl md:text-6xl font-normal text-foreground tracking-[-0.02em] leading-[0.95] max-w-2xl">Real reviews from real customers.</h2>
           <div className="mt-12 grid gap-6 md:grid-cols-3">
             {TESTIMONIALS.map((t) => (
               <figure key={t.name} className="rounded-3xl border border-border/60 bg-background p-6" style={{ boxShadow: "var(--shadow-card)" }}>
