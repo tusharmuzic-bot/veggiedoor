@@ -1,0 +1,248 @@
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import { motion } from "framer-motion";
+import { CheckCircle2, Circle, Truck, MapPin, Phone, MessageCircle, Clock, X, CalendarClock, ArrowLeft } from "lucide-react";
+import { toast } from "sonner";
+import { Header } from "@/components/veggie/Header";
+import { Footer } from "@/components/veggie/Footer";
+import { useOrders, type OrderStatus } from "@/lib/store";
+import { formatINR, getProduct, formatWeight } from "@/lib/veggie-data";
+import { SLOTS, nextDays, isSlotAvailable, seatsAvailable, canEditOrCancel, minutesUntil, slotCutoff } from "@/lib/scheduling";
+
+export const Route = createFileRoute("/track/$id")({
+  component: TrackDetail,
+  head: ({ params }) => ({
+    meta: [
+      { title: `Order ${params.id} · VeggieDoor` },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
+  notFoundComponent: () => (
+    <div className="min-h-screen grid place-items-center p-6 text-center">
+      <div>
+        <h1 className="font-serif text-3xl">Order not found</h1>
+        <Link to="/track" className="mt-4 inline-block text-primary underline">Your orders</Link>
+      </div>
+    </div>
+  ),
+});
+
+const FLOW: { key: OrderStatus; label: string }[] = [
+  { key: "confirmed", label: "Order confirmed" },
+  { key: "packed", label: "Harvest packed" },
+  { key: "out_for_delivery", label: "Out for delivery" },
+  { key: "arriving", label: "Arriving soon" },
+  { key: "delivered", label: "Delivered" },
+];
+
+function TrackDetail() {
+  const { id } = Route.useParams();
+  const order = useOrders((s) => s.orders.find((o) => o.id === id));
+  const cancel = useOrders((s) => s.cancel);
+  const reschedule = useOrders((s) => s.reschedule);
+  const advance = useOrders((s) => s.advance);
+  const [editing, setEditing] = useState(false);
+  const [dateISO, setDateISO] = useState(order?.delivery.date ?? nextDays(1)[0].iso);
+  const [slotId, setSlotId] = useState<string | null>(null);
+  const days = useMemo(() => nextDays(5), []);
+
+  // Simulated live progression for instant orders so the tracker actually moves.
+  useEffect(() => {
+    if (!order || order.delivery.mode !== "instant" || order.status === "delivered" || order.status === "cancelled") return;
+    const t = setTimeout(() => {
+      const idx = FLOW.findIndex((f) => f.key === order.status);
+      const next = FLOW[Math.min(FLOW.length - 1, idx + 1)];
+      if (next && next.key !== order.status) advance(order.id, next.key);
+    }, 20_000);
+    return () => clearTimeout(t);
+  }, [order, advance]);
+
+  if (!order) throw notFound();
+
+  const currentIdx = FLOW.findIndex((f) => f.key === order.status);
+  const canEdit = order.delivery.mode === "scheduled" && canEditOrCancel(order.delivery.cutoffAt) && order.status === "confirmed";
+
+  function commitReschedule() {
+    const slot = SLOTS.find((s) => s.id === slotId);
+    if (!slot) return;
+    reschedule(order!.id, dateISO, slot.label);
+    // Update cutoff to the new slot.
+    useOrders.setState((st) => ({
+      orders: st.orders.map((o) =>
+        o.id === order!.id ? { ...o, delivery: { ...o.delivery, cutoffAt: slotCutoff(dateISO, slot) } } : o,
+      ),
+    }));
+    toast.success("Delivery rescheduled");
+    setEditing(false);
+    setSlotId(null);
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Header />
+      <main className="mx-auto max-w-5xl px-4 sm:px-6 py-10">
+        <Link to="/track" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+          <ArrowLeft className="size-4" /> All orders
+        </Link>
+        <header className="mt-4 mb-8">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Live tracking</p>
+          <h1 className="mt-2 font-serif text-5xl md:text-6xl font-normal tracking-[-0.02em]">Order #{order.id}</h1>
+        </header>
+
+        <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+          <div className="rounded-[2rem] overflow-hidden border border-border/70 bg-card" style={{ boxShadow: "var(--shadow-card)" }}>
+            <div className="relative h-72 bg-gradient-to-br from-primary/20 via-accent-warm/10 to-primary/5 grid place-items-center">
+              <div className="absolute inset-0 opacity-30" style={{ backgroundImage: "radial-gradient(circle at 20% 30%, currentColor 1px, transparent 1px), radial-gradient(circle at 70% 60%, currentColor 1px, transparent 1px)", backgroundSize: "24px 24px", color: "var(--color-primary)" }} aria-hidden />
+              <motion.div animate={{ y: [0, -8, 0] }} transition={{ duration: 2, repeat: Infinity }} className="relative grid size-16 place-items-center rounded-full bg-primary text-primary-foreground shadow-[var(--shadow-soft)]">
+                <Truck className="size-7" />
+              </motion.div>
+              <div className="absolute bottom-4 left-4 right-4 rounded-2xl bg-background/90 backdrop-blur px-4 py-3 flex items-center gap-3 border border-border/60">
+                <MapPin className="size-4 text-primary" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs text-muted-foreground">Arriving at</p>
+                  <p className="text-sm font-semibold text-foreground truncate">{order.address.line1}, {order.address.city}</p>
+                </div>
+                <div className="text-right shrink-0">
+                  <p className="text-xs text-muted-foreground">{order.delivery.mode === "instant" ? "ETA" : "Slot"}</p>
+                  <p className="font-serif text-xl text-primary leading-none">
+                    {order.delivery.mode === "instant" ? `${order.delivery.etaMinutes ?? 30} min` : order.delivery.slot?.split(" ")[0]}
+                  </p>
+                </div>
+              </div>
+            </div>
+            <div className="p-6">
+              <ol className="space-y-5">
+                {FLOW.map((s, i) => {
+                  const done = i < currentIdx || order.status === "delivered";
+                  const active = i === currentIdx && order.status !== "delivered" && order.status !== "cancelled";
+                  return (
+                    <li key={s.key} className="flex items-start gap-4">
+                      <span className={`mt-0.5 grid size-6 place-items-center rounded-full ${done || active ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
+                        {done ? <CheckCircle2 className="size-4" /> : <Circle className={`size-3 ${active ? "animate-pulse fill-primary text-primary" : ""}`} />}
+                      </span>
+                      <div className="flex-1">
+                        <p className={`text-sm font-semibold ${done || active ? "text-foreground" : "text-muted-foreground"}`}>{s.label}</p>
+                      </div>
+                    </li>
+                  );
+                })}
+                {order.status === "cancelled" && (
+                  <li className="flex items-start gap-4">
+                    <span className="mt-0.5 grid size-6 place-items-center rounded-full bg-destructive text-destructive-foreground"><X className="size-3.5" /></span>
+                    <p className="text-sm font-semibold text-destructive">Order cancelled</p>
+                  </li>
+                )}
+              </ol>
+            </div>
+          </div>
+
+          <aside className="space-y-4">
+            <div className="rounded-3xl border border-border/70 bg-card p-5">
+              <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Your rider</p>
+              <div className="mt-3 flex items-center gap-3">
+                <div className="grid size-12 place-items-center rounded-full bg-primary/10 text-primary font-serif text-xl">A</div>
+                <div>
+                  <p className="font-semibold text-foreground">Arjun M.</p>
+                  <p className="text-xs text-muted-foreground">4.98 ★ · 2,140 deliveries</p>
+                </div>
+              </div>
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                <button className="inline-flex items-center justify-center gap-2 rounded-full bg-primary/10 py-2.5 text-xs font-semibold text-primary hover:bg-primary hover:text-primary-foreground transition-colors">
+                  <Phone className="size-3.5" /> Call
+                </button>
+                <button className="inline-flex items-center justify-center gap-2 rounded-full bg-primary/10 py-2.5 text-xs font-semibold text-primary hover:bg-primary hover:text-primary-foreground transition-colors">
+                  <MessageCircle className="size-3.5" /> Chat
+                </button>
+              </div>
+            </div>
+
+            <div className="rounded-3xl border border-border/70 bg-card p-5">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                <Clock className="size-3.5" /> Delivery
+              </div>
+              <p className="mt-2 font-serif text-2xl text-foreground">
+                {order.delivery.mode === "instant" ? `Instant · ~${order.delivery.etaMinutes ?? 30} min` : `${order.delivery.date} · ${order.delivery.slot}`}
+              </p>
+              {order.delivery.cutoffAt && canEdit && (
+                <p className="mt-2 text-xs text-muted-foreground">Editable for {minutesUntil(order.delivery.cutoffAt)} more min</p>
+              )}
+              {canEdit && (
+                <div className="mt-4 flex gap-2">
+                  <button onClick={() => setEditing((v) => !v)} className="flex-1 rounded-full bg-primary/10 py-2 text-xs font-semibold text-primary hover:bg-primary hover:text-primary-foreground transition-colors inline-flex items-center justify-center gap-1">
+                    <CalendarClock className="size-3.5" /> Reschedule
+                  </button>
+                  <button
+                    onClick={() => { cancel(order.id); toast.success("Order cancelled"); }}
+                    className="flex-1 rounded-full border border-destructive/30 py-2 text-xs font-semibold text-destructive hover:bg-destructive hover:text-destructive-foreground transition-colors"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              )}
+              {editing && canEdit && (
+                <div className="mt-4 space-y-3 rounded-2xl border border-border/60 bg-background p-3">
+                  <div className="grid grid-cols-5 gap-1.5">
+                    {days.map((d) => (
+                      <button key={d.iso} onClick={() => { setDateISO(d.iso); setSlotId(null); }} className={`rounded-xl px-1 py-2 text-center text-[10px] ${dateISO === d.iso ? "bg-primary text-primary-foreground" : "bg-card border border-border"}`}>
+                        <div className="font-semibold">{d.label}</div>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {SLOTS.map((s) => {
+                      const avail = isSlotAvailable(dateISO, s);
+                      const seats = seatsAvailable(dateISO, s);
+                      const sel = slotId === s.id;
+                      return (
+                        <button
+                          key={s.id}
+                          disabled={!avail}
+                          onClick={() => setSlotId(s.id)}
+                          className={`rounded-xl px-2 py-1.5 text-left text-[11px] ${
+                            !avail ? "bg-muted/40 text-muted-foreground/50 line-through" :
+                            sel ? "bg-primary text-primary-foreground" :
+                            "bg-card border border-border"
+                          }`}
+                        >
+                          {s.label}
+                          {avail && seats < 5 && !sel && <span className="block text-amber-600">{seats} left</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <button
+                    onClick={commitReschedule}
+                    disabled={!slotId}
+                    className="w-full rounded-full bg-primary py-2 text-xs font-semibold text-primary-foreground disabled:opacity-40"
+                  >
+                    Confirm new slot
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div className="rounded-3xl border border-border/70 bg-card p-5">
+              <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Basket</p>
+              <ul className="mt-3 space-y-2">
+                {order.items.map((i) => {
+                  const p = getProduct(i.slug);
+                  if (!p) return null;
+                  return (
+                    <li key={`${i.slug}-${i.weightGrams}`} className="flex items-center justify-between text-sm">
+                      <span className="truncate text-foreground">{p.name} <span className="text-muted-foreground">· {formatWeight(i.weightGrams)} × {i.qty}</span></span>
+                    </li>
+                  );
+                })}
+              </ul>
+              <div className="mt-4 flex justify-between border-t border-border/60 pt-3 text-sm">
+                <span className="text-muted-foreground">Total</span>
+                <span className="font-serif text-xl text-primary">{formatINR(order.totals.total)}</span>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </main>
+      <Footer />
+    </div>
+  );
+}
