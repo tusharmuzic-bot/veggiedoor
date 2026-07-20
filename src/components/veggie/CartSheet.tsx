@@ -2,7 +2,7 @@ import { X, Trash2, Plus, Minus, ShoppingBasket, ArrowRight, Truck } from "lucid
 import { Link } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useCart } from "@/lib/store";
-import { getProduct, priceFor, formatWeight } from "@/lib/veggie-data";
+import { getProduct, priceFor, formatWeight, formatINR, FREE_DELIVERY_THRESHOLD, DELIVERY_FEE } from "@/lib/veggie-data";
 
 export function CartSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
   const items = useCart((s) => s.items);
@@ -12,7 +12,7 @@ export function CartSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
     const p = getProduct(i.slug);
     return p ? s + priceFor(p, i.weightGrams) * i.qty : s;
   }, 0);
-  const delivery = subtotal > 0 ? (subtotal > 40 ? 0 : 4.99) : 0;
+  const delivery = subtotal > 0 ? (subtotal >= FREE_DELIVERY_THRESHOLD ? 0 : DELIVERY_FEE) : 0;
   const total = subtotal + delivery;
 
   useEffect(() => {
@@ -98,7 +98,7 @@ export function CartSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
                           </button>
                         </div>
                         <span className="font-serif text-lg text-primary tracking-tight">
-                          ${(priceFor(p, i.weightGrams) * i.qty).toFixed(2)}
+                          {formatINR(priceFor(p, i.weightGrams) * i.qty)}
                         </span>
                       </div>
                     </div>
@@ -108,20 +108,20 @@ export function CartSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
             </ul>
             <footer className="border-t border-border/60 p-5 space-y-4">
               <div className="space-y-2 text-sm">
-                <div className="flex justify-between text-muted-foreground"><span>Subtotal</span><span>${subtotal.toFixed(2)}</span></div>
+                <div className="flex justify-between text-muted-foreground"><span>Subtotal</span><span>{formatINR(subtotal)}</span></div>
                 <div className="flex justify-between text-muted-foreground">
                   <span className="inline-flex items-center gap-1"><Truck className="size-3.5" /> Delivery</span>
-                  <span>{delivery === 0 ? "Free" : `$${delivery.toFixed(2)}`}</span>
+                  <span>{delivery === 0 ? "Free" : formatINR(delivery)}</span>
                 </div>
                 {delivery > 0 && (
-                  <p className="text-xs text-primary">Add ${(40 - subtotal).toFixed(2)} more for free delivery</p>
+                  <p className="text-xs text-primary">Add {formatINR(FREE_DELIVERY_THRESHOLD - subtotal)} more for free delivery</p>
                 )}
                 <div className="flex justify-between border-t border-border/60 pt-3 text-base font-semibold text-foreground">
-                  <span>Total</span><span className="font-serif text-2xl text-primary">${total.toFixed(2)}</span>
+                  <span>Total</span><span className="font-serif text-2xl text-primary">{formatINR(total)}</span>
                 </div>
               </div>
               <Link
-                to="/cart"
+                to="/checkout"
                 onClick={() => onOpenChange(false)}
                 className="flex items-center justify-center gap-2 w-full rounded-full bg-primary py-3.5 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)] hover:-translate-y-0.5 transition-transform"
               >
