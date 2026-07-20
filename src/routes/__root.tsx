@@ -146,14 +146,38 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const router = useRouter();
 
   // Boot lightweight perf monitoring once per session; safe to call more than once.
   useEffect(() => {
     initPerfMonitoring();
   }, []);
 
+  // Single global auth listener. Filter to identity transitions only —
+  // TOKEN_REFRESHED/INITIAL_SESSION fire constantly and would thrash the
+  // router. Skip invalidating queries on SIGNED_OUT so we don't refetch
+  // protected data against the cleared session (401 storm).
+  useEffect(() => {
+    let mounted = true;
+    let unsubscribe: (() => void) | null = null;
+    import("@/integrations/supabase/client").then(({ supabase }) => {
+      if (!mounted) return;
+      const { data: sub } = supabase.auth.onAuthStateChange((event) => {
+        if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+        router.invalidate();
+        if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
+      });
+      unsubscribe = () => sub.subscription.unsubscribe();
+    });
+    return () => {
+      mounted = false;
+      unsubscribe?.();
+    };
+  }, [router, queryClient]);
+
   return (
     <QueryClientProvider client={queryClient}>
+      <div className="ambient-depth" aria-hidden />
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
       <MobileBottomNav />
