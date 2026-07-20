@@ -246,7 +246,7 @@ function Home() {
               className="group flex flex-col items-center focus-visible:outline-none"
             >
               <div className="aspect-square w-full overflow-hidden rounded-2xl bg-card ring-1 ring-border/70 grid place-items-center transition-all group-hover:-translate-y-1 group-hover:ring-primary/50 group-hover:bg-primary/[0.04] group-focus-visible:ring-2 group-focus-visible:ring-primary">
-                <Icon className="size-8 sm:size-9 text-primary transition-transform group-hover:scale-110" strokeWidth={1.5} aria-hidden />
+              <Icon className="size-8 sm:size-9 text-primary transition-transform group-hover:scale-110" strokeWidth={1.5} aria-hidden="true" />
               </div>
               <p className="mt-3 text-sm font-semibold text-foreground text-center tracking-tight">{c.name}</p>
             </Link>
