@@ -22,11 +22,30 @@ function ContactPage() {
   const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setSending(true);
+    const form = e.currentTarget;
+    const data = new FormData(form);
+    const name = String(data.get("name") ?? "").trim();
+    const email = String(data.get("email") ?? "").trim();
+    const subject = String(data.get("subject") ?? "General enquiry").trim();
+    const message = String(data.get("message") ?? "").trim();
+
+    const routing: Record<string, string> = {
+      "Brand partnership": "brandpartnerships@veggiedoor.com",
+      "Press": "brandpartnerships@veggiedoor.com",
+    };
+    const to = routing[subject] ?? "help@veggiedoor.com";
+
+    const body = `Hi VeggieDoor team,%0D%0A%0D%0A${encodeURIComponent(message)}%0D%0A%0D%0A—%0D%0AFrom: ${encodeURIComponent(name)} <${encodeURIComponent(email)}>`;
+    const url = `mailto:${to}?subject=${encodeURIComponent(`[${subject}] ${name || "New enquiry"}`)}&body=${body}`;
+
+    // Open the user's mail client with the pre-filled draft.
+    window.location.href = url;
+
     setTimeout(() => {
       setSending(false);
-      toast.success("Message sent — we'll reply within 2 hours.");
-      (e.target as HTMLFormElement).reset();
-    }, 700);
+      toast.success(`Opening your mail app to ${to}`);
+      form.reset();
+    }, 400);
   };
 
   return (
