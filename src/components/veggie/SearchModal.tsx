@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   Buildings,
   ChatTeardropText,
@@ -14,6 +14,9 @@ import {
   RadioButton,
   ShareFat,
   SlidersHorizontal,
+  ClockCounterClockwise,
+  Trash,
+  ArrowUUpLeft,
   Users,
   X,
 } from "@phosphor-icons/react";
@@ -53,12 +56,21 @@ export interface SearchFile {
   onShare?: () => void;
 }
 
+export interface RecentQuery {
+  query: string;
+  at?: number;
+}
+
 export interface SearchModalProps {
   placeholder?: string;
   tags?: SearchTag[];
   results?: SearchResult[];
   quickActions?: QuickAction[];
   files?: SearchFile[];
+  recent?: RecentQuery[];
+  onSelectRecent?: (query: string) => void;
+  onClearRecent?: () => void;
+  onSubmitQuery?: (query: string) => void;
   defaultQuery?: string;
   onQueryChange?: (query: string) => void;
   onSelectResult?: (result: SearchResult, index: number) => void;
@@ -114,12 +126,44 @@ const DEFAULT_FILES: SearchFile[] = [
   { name: "Invoice", ext: ".pdf", verified: true },
 ];
 
+// Escape RegExp metacharacters so user input can't break the highlight regex.
+function escapeRegExp(s: string) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function HighlightedText({ text, query }: { text: string; query: string }) {
+  const q = query.trim();
+  if (!q) return <>{text}</>;
+  const parts = text.split(new RegExp(`(${escapeRegExp(q)})`, "ig"));
+  const lower = q.toLowerCase();
+  return (
+    <>
+      {parts.map((part, i) =>
+        part.toLowerCase() === lower ? (
+          <mark
+            key={i}
+            className="rounded bg-emerald-200/70 px-0.5 text-neutral-900 dark:bg-emerald-500/30 dark:text-emerald-50"
+          >
+            {part}
+          </mark>
+        ) : (
+          <React.Fragment key={i}>{part}</React.Fragment>
+        ),
+      )}
+    </>
+  );
+}
+
 export function SearchModal({
   placeholder = "Search for action, people, instruments",
   tags = DEFAULT_TAGS,
   results = DEFAULT_RESULTS,
   quickActions = DEFAULT_QUICK_ACTIONS,
   files = DEFAULT_FILES,
+  recent = [],
+  onSelectRecent,
+  onClearRecent,
+  onSubmitQuery,
   defaultQuery = "",
   onQueryChange,
   onSelectResult,
@@ -134,8 +178,11 @@ export function SearchModal({
 }: SearchModalProps) {
   const [query, setQuery] = useState(defaultQuery);
   const [activeTags, setActiveTags] = useState<SearchTag[]>(tags);
+  const [activeIndex, setActiveIndex] = useState(0);
 
   const inputRef = useRef<HTMLInputElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const listboxId = useId().replace(/:/g, "_");
 
   const isControlled = open !== undefined;
   const [internalOpen, setInternalOpen] = useState(defaultOpen);
@@ -177,11 +224,75 @@ export function SearchModal({
     }
   }, [modal, actualOpen]);
 
-  const filteredResults = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return results;
-    return results.filter((r) => `${r.name} ${r.meta ?? ""}`.toLowerCase().includes(q));
-  }, [query, results]);
+  // Results are now curated by the parent from the shared product index,
+  // so we render them as-is without a second in-modal filter pass.
+  const filteredResults = results;
+
+  const showRecent = !query.trim() && recent.length > 0;
+
+  // Flat, order-preserving list of every keyboard-navigable row. Keeping this
+  // as a single indexed array is what makes ArrowUp/Down/Enter feel native
+  // across the recent, results, quick-action, and file sections.
+  type NavItem =
+    | { kind: "recent"; index: number; run: () => void; id: string }
+    | { kind: "result"; index: number; run: () => void; id: string }
+    | { kind: "quick"; index: number; run: () => void; id: string }
+    | { kind: "file"; index: number; run: () => void; id: string };
+
+  const navItems: NavItem[] = useMemo(() => {
+    const items: NavItem[] = [];
+    if (showRecent) {
+      recent.forEach((r, i) =>
+        items.push({
+          kind: "recent",
+          index: i,
+          id: `${listboxId}-recent-${i}`,
+          run: () => onSelectRecent?.(r.query),
+        }),
+      );
+    }
+    filteredResults.forEach((r, i) =>
+      items.push({
+        kind: "result",
+        index: i,
+        id: `${listboxId}-result-${i}`,
+        run: () => onSelectResult?.(r, i),
+      }),
+    );
+    quickActions.forEach((a, i) =>
+      items.push({
+        kind: "quick",
+        index: i,
+        id: `${listboxId}-quick-${i}`,
+        run: () => a.onClick?.(),
+      }),
+    );
+    files.forEach((f, i) =>
+      items.push({
+        kind: "file",
+        index: i,
+        id: `${listboxId}-file-${i}`,
+        run: () => f.onShare?.(),
+      }),
+    );
+    return items;
+  }, [showRecent, recent, filteredResults, quickActions, files, listboxId, onSelectRecent, onSelectResult]);
+
+  // Clamp the highlight whenever the underlying list length changes.
+  useEffect(() => {
+    setActiveIndex((prev) => {
+      if (navItems.length === 0) return 0;
+      if (prev >= navItems.length) return navItems.length - 1;
+      return prev;
+    });
+  }, [navItems.length]);
+
+  // Reset highlight to the top when the query changes so the first match is preselected.
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [query]);
+
+  const activeDescendantId = navItems[activeIndex]?.id;
 
   const handleQuery = (value: string) => {
     setQuery(value);
@@ -191,10 +302,45 @@ export function SearchModal({
   const removeTag = (index: number) =>
     setActiveTags((prev) => prev.filter((_, i) => i !== index));
 
+  const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (navItems.length) setActiveIndex((i) => (i + 1) % navItems.length);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      if (navItems.length) setActiveIndex((i) => (i - 1 + navItems.length) % navItems.length);
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      setActiveIndex(0);
+    } else if (e.key === "End") {
+      e.preventDefault();
+      if (navItems.length) setActiveIndex(navItems.length - 1);
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      const item = navItems[activeIndex];
+      if (item) {
+        item.run();
+      } else if (query.trim()) {
+        onSubmitQuery?.(query.trim());
+      }
+    } else if (e.key === "Escape") {
+      if (closeOnEscape && modal) {
+        e.preventDefault();
+        setOpen(false);
+      }
+    } else if (e.key === "Tab" && modal) {
+      // Focus trap: keep the search input as the sole tab stop inside the modal.
+      e.preventDefault();
+      inputRef.current?.focus();
+    }
+  };
+
   const panel = (
     <div
+      ref={panelRef}
       role={modal ? "dialog" : undefined}
       aria-modal={modal ? true : undefined}
+      aria-label={modal ? "Search" : undefined}
       className={cn(
         "mx-auto w-full max-w-xl overflow-hidden rounded-2xl border backdrop-blur-xl",
         "border-black/[0.07] bg-white/85 text-neutral-900 shadow-[0_10px_40px_-14px_rgba(0,0,0,0.22)]",
@@ -209,8 +355,14 @@ export function SearchModal({
           type="text"
           value={query}
           onChange={(e) => handleQuery(e.target.value)}
+          onKeyDown={handleInputKeyDown}
           placeholder={placeholder}
           aria-label="Search"
+          role="combobox"
+          aria-expanded={navItems.length > 0}
+          aria-controls={listboxId}
+          aria-autocomplete="list"
+          aria-activedescendant={activeDescendantId}
           className="min-w-0 flex-1 bg-transparent px-3 text-sm text-current outline-none placeholder:text-neutral-400 dark:placeholder:text-neutral-500"
         />
         <div className="flex shrink-0 items-center gap-2.5">
@@ -249,18 +401,88 @@ export function SearchModal({
         </div>
       ) : null}
 
-      {results.length > 0 ? (
+      <ul id={listboxId} role="listbox" aria-label="Search suggestions" className="contents">
+
+      {showRecent ? (
+        <div className="border-b border-black/[0.06] dark:border-white/[0.06]">
+          <div className="flex items-center justify-between px-4 pt-3.5 pb-2">
+            <p className="flex items-center gap-1.5 text-[13px] text-neutral-400 dark:text-neutral-500">
+              <ClockCounterClockwise className="h-3.5 w-3.5" />
+              Recent searches
+              <span className="pl-1 text-neutral-600 dark:text-neutral-300">{recent.length}</span>
+            </p>
+            {onClearRecent ? (
+              <button
+                type="button"
+                onClick={onClearRecent}
+                className="flex items-center gap-1 rounded-md px-1.5 py-1 text-[12px] text-neutral-400 transition-colors hover:text-neutral-700 dark:text-neutral-500 dark:hover:text-neutral-200"
+              >
+                <Trash className="h-3.5 w-3.5" />
+                Clear
+              </button>
+            ) : null}
+          </div>
+          <ul className="px-1.5 pb-1.5">
+            {recent.map((r, i) => {
+              const flatIdx = i; // recent occupies indices 0..recent.length-1
+              const isActive = activeIndex === flatIdx;
+              return (
+                <li key={`${r.query}-${i}`}>
+                  <button
+                    type="button"
+                    id={`${listboxId}-recent-${i}`}
+                    role="option"
+                    aria-selected={isActive}
+                    onMouseEnter={() => setActiveIndex(flatIdx)}
+                    onClick={() => onSelectRecent?.(r.query)}
+                    className={cn(
+                      "group relative flex w-full items-center rounded-lg px-2.5 py-2 text-left transition-colors",
+                      isActive
+                        ? "bg-black/[0.05] dark:bg-white/[0.06]"
+                        : "hover:bg-black/[0.03] dark:hover:bg-white/[0.04]",
+                    )}
+                  >
+                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-black/[0.04] text-neutral-500 dark:bg-white/[0.06] dark:text-neutral-300">
+                      <ArrowUUpLeft className="h-3.5 w-3.5" />
+                    </span>
+                    <span className="ml-2.5 truncate text-sm">{r.query}</span>
+                    <span className="ml-auto text-[11px] text-neutral-400 dark:text-neutral-500">Enter to run</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ) : null}
+
+      {filteredResults.length > 0 ? (
         <div className="border-b border-black/[0.06] dark:border-white/[0.06]">
           <p className="px-4 pt-3.5 pb-2 text-[13px] text-neutral-400 dark:text-neutral-500">
-            Last search&nbsp;&nbsp;<span className="text-neutral-600 dark:text-neutral-300">{filteredResults.length}</span>
+            {query.trim() ? "Matches" : "Suggestions"}&nbsp;&nbsp;
+            <span className="text-neutral-600 dark:text-neutral-300">{filteredResults.length}</span>
           </p>
           <ul className="px-1.5 pb-1.5">
-            {filteredResults.map((result, i) => (
+            {filteredResults.map((result, i) => {
+              const flatIdx = (showRecent ? recent.length : 0) + i;
+              const isActive = activeIndex === flatIdx;
+              return (
               <li key={`${result.name}-${i}`}>
                 <a
                   href={result.href ?? "#"}
-                  onClick={() => onSelectResult?.(result, i)}
-                  className="group relative flex items-center rounded-lg px-2.5 py-2 transition-colors hover:bg-black/[0.03] dark:hover:bg-white/[0.04]"
+                  id={`${listboxId}-result-${i}`}
+                  role="option"
+                  aria-selected={isActive}
+                  onMouseEnter={() => setActiveIndex(flatIdx)}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onSelectResult?.(result, i);
+                  }}
+                  className={cn(
+                    "group relative flex items-center rounded-lg px-2.5 py-2 transition-colors",
+                    isActive
+                      ? "bg-black/[0.05] dark:bg-white/[0.06]"
+                      : "hover:bg-black/[0.03] dark:hover:bg-white/[0.04]",
+                  )}
                 >
                   {result.avatar ? (
                     <img
@@ -272,8 +494,12 @@ export function SearchModal({
                     <span className="h-6 w-6 shrink-0 rounded-full bg-neutral-300 ring-1 ring-black/5 dark:bg-neutral-600 dark:ring-white/10" />
                   )}
                   <span className="ml-2.5 truncate text-sm">
-                    {result.name}
-                    {result.meta ? <span className="pl-1.5 text-neutral-400 dark:text-neutral-500">{result.meta}</span> : null}
+                    <HighlightedText text={result.name} query={query} />
+                    {result.meta ? (
+                      <span className="pl-1.5 text-neutral-400 dark:text-neutral-500">
+                        <HighlightedText text={result.meta} query={query} />
+                      </span>
+                    ) : null}
                   </span>
                   {result.actions && result.actions.length > 0 ? (
                     <span className="ml-auto flex items-center gap-2.5 pl-3 text-neutral-400 opacity-70 transition-opacity group-hover:opacity-100 dark:text-neutral-500">
@@ -284,6 +510,7 @@ export function SearchModal({
                           aria-label={action.label}
                           onClick={(e) => {
                             e.preventDefault();
+                            e.stopPropagation();
                             action.onClick?.();
                           }}
                           className="transition-colors hover:text-neutral-700 dark:hover:text-neutral-200"
@@ -295,7 +522,8 @@ export function SearchModal({
                   ) : null}
                 </a>
               </li>
-            ))}
+              );
+            })}
           </ul>
         </div>
       ) : null}
@@ -303,12 +531,25 @@ export function SearchModal({
       {quickActions.length > 0 ? (
         <div className="border-b border-black/[0.06] px-1.5 py-1.5 dark:border-white/[0.06]">
           <p className="px-2.5 pt-2 pb-1 text-[13px] text-neutral-400 dark:text-neutral-500">Quick actions</p>
-          {quickActions.map((action, i) => (
+          {quickActions.map((action, i) => {
+            const flatIdx =
+              (showRecent ? recent.length : 0) + filteredResults.length + i;
+            const isActive = activeIndex === flatIdx;
+            return (
             <button
               key={`${action.label}-${i}`}
               type="button"
+              id={`${listboxId}-quick-${i}`}
+              role="option"
+              aria-selected={isActive}
+              onMouseEnter={() => setActiveIndex(flatIdx)}
               onClick={action.onClick}
-              className="relative flex w-full items-center rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-black/[0.03] dark:hover:bg-white/[0.04]"
+              className={cn(
+                "relative flex w-full items-center rounded-lg px-2.5 py-2 text-left transition-colors",
+                isActive
+                  ? "bg-black/[0.05] dark:bg-white/[0.06]"
+                  : "hover:bg-black/[0.03] dark:hover:bg-white/[0.04]",
+              )}
             >
               <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-lg bg-black/[0.04] text-neutral-500 dark:bg-white/[0.06] dark:text-neutral-300">
                 {action.icon ?? <Plus className="h-[15px] w-[15px]" />}
@@ -320,7 +561,8 @@ export function SearchModal({
                 </kbd>
               ) : null}
             </button>
-          ))}
+            );
+          })}
         </div>
       ) : null}
 
@@ -329,10 +571,26 @@ export function SearchModal({
           <p className="px-2.5 pt-2 pb-1 text-[13px] text-neutral-400 dark:text-neutral-500">
             Files&nbsp;&nbsp;<span className="text-neutral-600 dark:text-neutral-300">{files.length}</span>
           </p>
-          {files.map((file, i) => (
+          {files.map((file, i) => {
+            const flatIdx =
+              (showRecent ? recent.length : 0) +
+              filteredResults.length +
+              quickActions.length +
+              i;
+            const isActive = activeIndex === flatIdx;
+            return (
             <div
               key={`${file.name}-${i}`}
-              className="group relative flex items-center rounded-lg px-2.5 py-2 transition-colors hover:bg-black/[0.03] dark:hover:bg-white/[0.04]"
+              id={`${listboxId}-file-${i}`}
+              role="option"
+              aria-selected={isActive}
+              onMouseEnter={() => setActiveIndex(flatIdx)}
+              className={cn(
+                "group relative flex items-center rounded-lg px-2.5 py-2 transition-colors",
+                isActive
+                  ? "bg-black/[0.05] dark:bg-white/[0.06]"
+                  : "hover:bg-black/[0.03] dark:hover:bg-white/[0.04]",
+              )}
             >
               <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-lg bg-black/[0.04] text-neutral-500 dark:bg-white/[0.06] dark:text-neutral-300">
                 {file.icon ?? <FileArrowDown className="h-[15px] w-[15px]" />}
@@ -353,9 +611,18 @@ export function SearchModal({
                 <span>Share</span>
               </button>
             </div>
-          ))}
+            );
+          })}
         </div>
       ) : null}
+
+      {navItems.length === 0 && query.trim() ? (
+        <div className="px-4 py-6 text-center text-sm text-neutral-500 dark:text-neutral-400">
+          No matches for <span className="font-medium text-neutral-700 dark:text-neutral-200">&ldquo;{query}&rdquo;</span>
+        </div>
+      ) : null}
+
+      </ul>
     </div>
   );
 
