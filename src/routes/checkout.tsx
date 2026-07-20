@@ -331,7 +331,15 @@ function Stepper({ step }: { step: Step }) {
   );
 }
 
-function AddressStep({ address, setAddress }: { address: Address; setAddress: (a: Address) => void }) {
+function AddressStep({
+  address, setAddress, savedAddresses, selectedId, onPickSaved,
+}: {
+  address: Address;
+  setAddress: (a: Address) => void;
+  savedAddresses: SavedAddress[];
+  selectedId: string | "new" | null;
+  onPickSaved: (id: string) => void;
+}) {
   const F = (k: keyof Address, label: string, placeholder: string, opts: { half?: boolean; type?: string; maxLength?: number; inputMode?: "text" | "numeric" | "tel" } = {}) => (
     <label className={`block ${opts.half ? "sm:col-span-1" : "sm:col-span-2"}`}>
       <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{label}</span>
@@ -352,13 +360,65 @@ function AddressStep({ address, setAddress }: { address: Address; setAddress: (a
         <span className="grid size-10 place-items-center rounded-2xl bg-primary/10 text-primary"><MapPin className="size-5" /></span>
         <h2 className="font-serif text-2xl font-normal text-foreground tracking-tight">Where should we deliver?</h2>
       </div>
+
+      {savedAddresses.length > 0 && (
+        <div className="mt-6">
+          <label className="block">
+            <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Deliver to a saved address</span>
+            <div className="mt-1.5 relative">
+              <select
+                value={selectedId ?? ""}
+                onChange={(e) => onPickSaved(e.target.value)}
+                className="w-full appearance-none rounded-2xl border border-border bg-background px-4 py-3 pr-10 text-sm outline-none focus:ring-2 focus:ring-primary/30"
+              >
+                {savedAddresses.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.label} · {a.recipient_name} — {a.line1}, {a.city} {a.pincode}{a.is_default ? "  (Default)" : ""}
+                  </option>
+                ))}
+                <option value="new">+ Use a new address</option>
+              </select>
+              <MapPin className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+            </div>
+          </label>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {savedAddresses.slice(0, 4).map((a) => {
+              const active = selectedId === a.id;
+              const Icon = a.label.toLowerCase() === "work" ? Briefcase : Home;
+              return (
+                <button
+                  key={a.id}
+                  type="button"
+                  onClick={() => onPickSaved(a.id)}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:border-primary/50"
+                  }`}
+                >
+                  <Icon className="size-3.5" /> {a.label}
+                  {a.is_default && <span className={`ml-1 rounded-full px-1.5 text-[10px] ${active ? "bg-primary-foreground/20" : "bg-primary/10 text-primary"}`}>Default</span>}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => onPickSaved("new")}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                selectedId === "new" ? "border-primary bg-primary text-primary-foreground" : "border-dashed border-border bg-card text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <PlusCircle className="size-3.5" /> New address
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
         {F("name", "Full name", "Priya Sharma")}
         {F("phone", "Phone", "10-digit mobile", { half: true, type: "tel", maxLength: 10, inputMode: "tel" })}
-        {F("pincode", "PIN code", "560001", { half: true, maxLength: 6, inputMode: "numeric" })}
+        {F("pincode", "PIN code", "180004", { half: true, maxLength: 6, inputMode: "numeric" })}
         {F("line1", "Address line", "Flat, building, street")}
         {F("line2", "Landmark (optional)", "Near…")}
-        {F("city", "City", "Bengaluru", { half: true })}
+        {F("city", "City", "Jammu", { half: true })}
       </div>
     </div>
   );
