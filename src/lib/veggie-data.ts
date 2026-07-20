@@ -57,6 +57,7 @@ export type Category = {
   short: string;
   emoji: string;
   gradient: string;
+  image?: string;
 };
 
 export const CATEGORIES: Category[] = [
