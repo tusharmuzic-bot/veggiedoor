@@ -85,7 +85,8 @@ export function Header() {
 
   useEffect(() => {
     function onGlobalSearchShortcut(e: KeyboardEvent) {
-      if (e.defaultPrevented || e.key.toLowerCase() !== "k" || (!e.metaKey && !e.ctrlKey)) return;
+      const isSearchKey = e.key.toLowerCase() === "k" || e.code === "KeyK";
+      if (e.defaultPrevented || !isSearchKey || (!e.metaKey && !e.ctrlKey)) return;
       e.preventDefault();
       handleSearchOpenChange(true);
     }
