@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { MapPin, Clock, Truck, Search } from "lucide-react";
+import { MapPin, Clock, Truck, Search, CheckCircle2, XCircle, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { PageShell } from "@/components/veggie/PageShell";
 
@@ -44,11 +44,39 @@ const AREAS: Area[] = [
 
 function DeliveryAreasPage() {
   const [q, setQ] = useState("");
+  const [pins, setPins] = useState<string[]>([]);
+
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
     if (!needle) return AREAS;
     return AREAS.filter((a) => a.name.toLowerCase().includes(needle) || a.pincode.includes(needle));
   }, [q]);
+
+  function addPins(raw: string) {
+    const found = Array.from(new Set(raw.match(/\d{6}/g) ?? []));
+    if (found.length === 0) return;
+    setPins((prev) => Array.from(new Set([...prev, ...found])).slice(0, 10));
+  }
+
+  function handleCheck() {
+    addPins(q);
+    setQ("");
+  }
+
+  const checked = useMemo(
+    () =>
+      pins.map((p) => {
+        const match = AREAS.find((a) => a.pincode === p);
+        return { pincode: p, match };
+      }),
+    [pins],
+  );
+
+  const mapQuery = useMemo(() => {
+    const inService = checked.filter((c) => c.match).map((c) => `${c.match!.name} Jammu ${c.pincode}`);
+    if (inService.length === 0) return "Jammu,India";
+    return inService.join("|");
+  }, [checked]);
 
   return (
     <PageShell
