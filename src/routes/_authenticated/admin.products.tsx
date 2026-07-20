@@ -1,0 +1,254 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { Plus, Pencil, Trash2, Loader2, X, Package } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { formatINR } from "@/lib/veggie-data";
+
+export const Route = createFileRoute("/_authenticated/admin/products")({
+  component: AdminProducts,
+});
+
+type Product = {
+  id: string;
+  slug: string;
+  name: string;
+  category_id: string | null;
+  description: string | null;
+  price_per_unit: number;
+  unit: string;
+  base_weight_grams: number;
+  image_url: string | null;
+  is_organic: boolean;
+  is_active: boolean;
+  stock: number;
+};
+
+type Category = { id: string; name: string; slug: string };
+
+const EMPTY: Omit<Product, "id"> = {
+  slug: "",
+  name: "",
+  category_id: null,
+  description: "",
+  price_per_unit: 0,
+  unit: "kg",
+  base_weight_grams: 500,
+  image_url: "",
+  is_organic: false,
+  is_active: true,
+  stock: 100,
+};
+
+function AdminProducts() {
+  const qc = useQueryClient();
+  const [editing, setEditing] = useState<(Partial<Product> & Omit<Product, "id">) | null>(null);
+
+  const products = useQuery({
+    queryKey: ["admin-products"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("products").select("*").order("name");
+      if (error) throw error;
+      return data as Product[];
+    },
+  });
+  const cats = useQuery({
+    queryKey: ["admin-categories-min"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("categories").select("id,name,slug").order("name");
+      if (error) throw error;
+      return data as Category[];
+    },
+  });
+
+  const save = useMutation({
+    mutationFn: async (p: Partial<Product> & Omit<Product, "id">) => {
+      if (p.id) {
+        const { id, ...rest } = p;
+        const { error } = await supabase.from("products").update(rest).eq("id", id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from("products").insert(p);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-products"] });
+      setEditing(null);
+      toast.success("Saved");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const del = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("products").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-products"] });
+      toast.success("Deleted");
+    },
+  });
+
+  return (
+    <section>
+      <div className="mb-4 flex items-center justify-between">
+        <h2 className="font-serif text-2xl text-foreground">Products ({products.data?.length ?? 0})</h2>
+        <button
+          onClick={() => setEditing({ ...EMPTY })}
+          className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
+        >
+          <Plus className="size-4" /> New product
+        </button>
+      </div>
+      {products.isLoading ? (
+        <div className="grid place-items-center rounded-3xl border border-border/60 bg-card p-16"><Loader2 className="size-5 animate-spin text-muted-foreground" /></div>
+      ) : products.data?.length === 0 ? (
+        <div className="rounded-3xl border border-dashed border-border bg-card p-12 text-center text-muted-foreground">
+          <Package className="mx-auto size-8 text-primary" />
+          <p className="mt-2">No products yet — create the first one.</p>
+        </div>
+      ) : (
+        <div className="overflow-hidden rounded-3xl border border-border/60 bg-card">
+          <table className="min-w-full text-sm">
+            <thead className="bg-muted/40 text-xs uppercase text-muted-foreground">
+              <tr>
+                <th className="px-4 py-3 text-left">Product</th>
+                <th className="px-4 py-3 text-left">Price</th>
+                <th className="px-4 py-3 text-left">Stock</th>
+                <th className="px-4 py-3 text-left">Status</th>
+                <th className="px-4 py-3"></th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border/60">
+              {products.data?.map((p) => (
+                <tr key={p.id}>
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-3">
+                      {p.image_url ? (
+                        <img src={p.image_url} alt="" className="size-10 rounded-lg object-cover" />
+                      ) : (
+                        <div className="size-10 rounded-lg bg-muted" />
+                      )}
+                      <div>
+                        <p className="font-semibold text-foreground">{p.name}</p>
+                        <p className="text-xs text-muted-foreground">{p.slug}</p>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-4 py-3 tabular-nums text-foreground">{formatINR(p.price_per_unit)}/{p.unit}</td>
+                  <td className="px-4 py-3 tabular-nums text-muted-foreground">{p.stock}</td>
+                  <td className="px-4 py-3">
+                    <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${p.is_active ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>
+                      {p.is_active ? "Active" : "Draft"}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <button onClick={() => setEditing({ ...p, description: p.description ?? "", image_url: p.image_url ?? "" })} className="mr-2 inline-flex items-center gap-1 rounded-full border border-border px-3 py-1.5 text-xs font-semibold hover:bg-muted">
+                      <Pencil className="size-3" /> Edit
+                    </button>
+                    <button onClick={() => confirm(`Delete ${p.name}?`) && del.mutate(p.id)} className="inline-flex items-center gap-1 rounded-full border border-destructive/30 px-3 py-1.5 text-xs font-semibold text-destructive hover:bg-destructive/10">
+                      <Trash2 className="size-3" />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {editing && (
+        <Editor
+          value={editing}
+          categories={cats.data ?? []}
+          onChange={setEditing}
+          onClose={() => setEditing(null)}
+          onSave={() => save.mutate(editing)}
+          saving={save.isPending}
+        />
+      )}
+    </section>
+  );
+}
+
+function Editor({
+  value,
+  categories,
+  onChange,
+  onClose,
+  onSave,
+  saving,
+}: {
+  value: Partial<Product> & Omit<Product, "id">;
+  categories: Category[];
+  onChange: (v: Partial<Product> & Omit<Product, "id">) => void;
+  onClose: () => void;
+  onSave: () => void;
+  saving: boolean;
+}) {
+  return (
+    <div className="fixed inset-0 z-[100] grid place-items-center bg-black/60 p-4">
+      <div className="w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-3xl border border-border/60 bg-card shadow-2xl">
+        <div className="sticky top-0 flex items-center justify-between border-b border-border/60 bg-card/95 backdrop-blur px-6 py-4">
+          <h3 className="font-serif text-2xl">{value.id ? "Edit product" : "New product"}</h3>
+          <button onClick={onClose} className="grid size-9 place-items-center rounded-full hover:bg-muted"><X className="size-4" /></button>
+        </div>
+        <form onSubmit={(e) => { e.preventDefault(); onSave(); }} className="space-y-4 p-6">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <F label="Name" value={value.name} onChange={(v) => onChange({ ...value, name: v })} required />
+            <F label="Slug" value={value.slug} onChange={(v) => onChange({ ...value, slug: v })} required />
+          </div>
+          <label className="block">
+            <span className="text-xs font-semibold uppercase text-muted-foreground">Category</span>
+            <select
+              value={value.category_id ?? ""}
+              onChange={(e) => onChange({ ...value, category_id: e.target.value || null })}
+              className="mt-1 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm"
+            >
+              <option value="">— None —</option>
+              {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </label>
+          <label className="block">
+            <span className="text-xs font-semibold uppercase text-muted-foreground">Description</span>
+            <textarea
+              value={value.description ?? ""}
+              onChange={(e) => onChange({ ...value, description: e.target.value })}
+              rows={3}
+              className="mt-1 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm"
+            />
+          </label>
+          <div className="grid gap-3 sm:grid-cols-4">
+            <F label="Price (₹)" type="number" value={String(value.price_per_unit)} onChange={(v) => onChange({ ...value, price_per_unit: Number(v) || 0 })} />
+            <F label="Unit" value={value.unit} onChange={(v) => onChange({ ...value, unit: v })} />
+            <F label="Weight (g)" type="number" value={String(value.base_weight_grams)} onChange={(v) => onChange({ ...value, base_weight_grams: Number(v) || 0 })} />
+            <F label="Stock" type="number" value={String(value.stock)} onChange={(v) => onChange({ ...value, stock: Number(v) || 0 })} />
+          </div>
+          <F label="Image URL" value={value.image_url ?? ""} onChange={(v) => onChange({ ...value, image_url: v })} />
+          <div className="flex gap-6 text-sm">
+            <label className="flex items-center gap-2"><input type="checkbox" checked={value.is_active} onChange={(e) => onChange({ ...value, is_active: e.target.checked })} /> Active</label>
+            <label className="flex items-center gap-2"><input type="checkbox" checked={value.is_organic} onChange={(e) => onChange({ ...value, is_organic: e.target.checked })} /> Organic</label>
+          </div>
+          <div className="flex justify-end gap-2 border-t border-border/60 pt-4">
+            <button type="button" onClick={onClose} className="rounded-full border border-border px-5 py-2.5 text-sm font-semibold hover:bg-muted">Cancel</button>
+            <button type="submit" disabled={saving} className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-60">
+              {saving && <Loader2 className="size-4 animate-spin" />} Save
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+function F({ label, value, onChange, required, type = "text" }: { label: string; value: string; onChange: (v: string) => void; required?: boolean; type?: string }) {
+  return (
+    <label className="block">
+      <span className="text-xs font-semibold uppercase text-muted-foreground">{label}</span>
+      <input type={type} value={value} onChange={(e) => onChange(e.target.value)} required={required} className="mt-1 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30" />
+    </label>
+  );
+}
