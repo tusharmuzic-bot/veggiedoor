@@ -1,0 +1,18 @@
+# VeggieDoor
+
+> Premium farm-to-home vegetables, fruits, and herbs with same-day delivery and an AI nutrition assistant on every product.
+
+VeggieDoor sources produce from certified partner farms and delivers within hours. Every product page includes weight-scaled nutrition data and an AI assistant that answers questions about calories, vitamins, health conditions, and recipes.
+
+## Pages
+
+- [Home](/): Hero, featured bestsellers, seasonal picks, categories, and FAQs.
+- [Leafy Greens](/category/leafy-greens): Kale, spinach, romaine and salad staples.
+- [Fruits](/category/fruits): Berries, mangoes, avocados and exotic fruit.
+- [Herbs](/category/herbs): Basil, mint, rosemary and cooking herbs.
+- [Root Vegetables](/category/root): Carrots, beets, radishes and roots.
+- [Seasonal](/category/seasonal): Produce at peak season this week.
+
+## Optional
+
+- [Sample product — Tuscan Kale](/product/tuscan-kale): Product page pattern with nutrition and AI assistant.
