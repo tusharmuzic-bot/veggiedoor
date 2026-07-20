@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
-import logoAsset from "@/assets/veggiedoor-logo.png.asset.json";
+import logoAsset from "@/assets/veggiedoor-logo-cropped.png";
 
 export function Logo({ className, compact = false }: { className?: string; compact?: boolean }) {
   return (
@@ -8,22 +8,22 @@ export function Logo({ className, compact = false }: { className?: string; compa
       to="/"
       aria-label="VeggieDoor — fresh vegetables home delivery, go to homepage"
       className={cn(
-        "group inline-flex items-center shrink-0 rounded-lg outline-none",
+        "group inline-flex h-10 w-[8.75rem] shrink-0 items-center rounded-lg outline-none sm:h-11 sm:w-[9.75rem] md:h-12 md:w-[10.75rem]",
         "transition-transform duration-300 hover:-translate-y-0.5",
         "focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background",
         className,
       )}
     >
       <img
-        src={logoAsset.url}
+        src={logoAsset}
         alt="VeggieDoor"
-        width={1024}
-        height={1024}
+        width={806}
+        height={448}
         decoding="async"
         loading="eager"
         className={cn(
-          "w-auto object-contain select-none",
-          compact ? "h-9" : "h-10 sm:h-11 md:h-12",
+          "h-full w-full object-contain select-none drop-shadow-[0_1px_0_rgba(255,255,255,0.35)] dark:drop-shadow-[0_1px_10px_rgba(255,255,255,0.12)]",
+          compact ? "max-w-[7.5rem]" : "max-w-none",
         )}
         draggable={false}
       />

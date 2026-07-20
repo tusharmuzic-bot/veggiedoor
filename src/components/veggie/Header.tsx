@@ -39,8 +39,10 @@ export function Header() {
   const queryClient = useQueryClient();
   const { user, loading: sessionLoading } = useAuth();
   const [modalOpen, setModalOpen] = useState(false);
+  const [modalMounted, setModalMounted] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
   const [query, setQuery] = useState("");
   // `useDeferredValue` lets React keep the input responsive while the
   // ranked-search recomputes on a lower-priority render.
@@ -53,6 +55,44 @@ export function Header() {
     setRecent(loadRecent());
     setMounted(true);
   }, []);
+
+  useEffect(() => {
+    if (modalOpen) setModalMounted(true);
+  }, [modalOpen]);
+
+  const handleSearchOpenChange = useCallback((nextOpen: boolean) => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    if (nextOpen) {
+      setModalMounted(true);
+      setModalOpen(true);
+      return;
+    }
+    setModalOpen(false);
+    closeTimerRef.current = window.setTimeout(() => {
+      setModalMounted(false);
+      closeTimerRef.current = null;
+    }, 320);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    function onGlobalSearchShortcut(e: KeyboardEvent) {
+      if (e.defaultPrevented || e.key.toLowerCase() !== "k" || (!e.metaKey && !e.ctrlKey)) return;
+      e.preventDefault();
+      handleSearchOpenChange(true);
+    }
+
+    window.addEventListener("keydown", onGlobalSearchShortcut);
+    return () => window.removeEventListener("keydown", onGlobalSearchShortcut);
+  }, [handleSearchOpenChange]);
 
   // Close account menu on outside click / Escape.
   useEffect(() => {
@@ -161,7 +201,7 @@ export function Header() {
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <button
-            onClick={() => setModalOpen(true)}
+            onClick={() => handleSearchOpenChange(true)}
             aria-label="Open command search"
             className="hidden md:inline-flex items-center gap-2 rounded-full border border-border/60 bg-muted/50 px-3 py-2 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
           >
@@ -242,12 +282,13 @@ export function Header() {
         </div>
       </div>
       <FlyToCart />
-      {modalOpen && (
+      {modalMounted && (
         <Suspense fallback={null}>
           <SearchModal
         modal
         open={modalOpen}
-        onOpenChange={setModalOpen}
+        onOpenChange={handleSearchOpenChange}
+        isLoading={query.trim() !== deferredQuery.trim()}
         placeholder="Search vegetables, fruits, herbs…"
         onQueryChange={setQuery}
         results={results}
@@ -265,7 +306,7 @@ export function Header() {
         onSubmitQuery={(q) => {
           if (goToProductByName(q)) {
             pushRecent(q);
-            setModalOpen(false);
+            handleSearchOpenChange(false);
           }
         }}
         onSelectResult={(r) => {
@@ -273,7 +314,7 @@ export function Header() {
           const product = slug ? getProduct(slug) : undefined;
           if (product) {
             pushRecent(product.name);
-            setModalOpen(false);
+            handleSearchOpenChange(false);
             navigate({ to: "/product/$slug", params: { slug: product.slug } });
           }
         }}
@@ -283,7 +324,7 @@ export function Header() {
           icon: <Plus className="h-[15px] w-[15px]" />,
           shortcut: c.slug[0]?.toUpperCase(),
           onClick: () => {
-            setModalOpen(false);
+            handleSearchOpenChange(false);
             navigate({ to: "/category/$slug", params: { slug: c.slug } });
           },
         }))}
