@@ -207,7 +207,18 @@ function CheckoutPage() {
                 className="rounded-[2rem] border border-border/70 bg-card p-6 md:p-8"
                 style={{ boxShadow: "var(--shadow-card)" }}
               >
-                {step === 0 && <AddressStep address={address} setAddress={setAddress} />}
+                {step === 0 && (
+                  <AddressStep
+                    address={address}
+                    setAddress={(a) => {
+                      setAddress(a);
+                      if (selectedAddressId && selectedAddressId !== "new") setSelectedAddressId("new");
+                    }}
+                    savedAddresses={savedAddresses}
+                    selectedId={selectedAddressId}
+                    onPickSaved={handlePickAddress}
+                  />
+                )}
                 {step === 1 && (
                   <DeliveryStep
                     mode={mode} setMode={setMode}
