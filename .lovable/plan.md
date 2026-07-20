@@ -1,88 +1,54 @@
+# VeggieDoor — Full Rebuild Plan
 
-# VeggieDoor — Full Platform Plan
+Your brief is essentially a full production app (30+ screens, admin CMS, live tracking, payments, AI, auth, legal, dashboards). Doing it all in one turn = broken buttons and placeholder pages — exactly what you said not to build. Instead, I'll rebuild it properly in 6 phases. Each phase ships something real and fully working before moving on.
 
-This is a large scope. To ship it well, I'll deliver in **4 phases**, each independently usable. You approve → I build phase 1 → we iterate → next phase.
-
----
-
-## Phase 1 — Visual polish + full catalog (this turn)
-
-**Typography & feel**
-- Swap Fraunces → **Playfair Display** (headlines) + **Plus Jakarta Sans** (body) — warmer, more premium, more engaging.
-- Add cinematic scroll animations (Framer Motion): fade-up, stagger reveals, parallax hero.
-- Add micro-interactions: card hover lift, image zoom, animated add-to-cart.
-
-**Product imagery**
-- Generate high-quality images for **all ~24 products** (vegetables, exotics, herbs, fruits) using premium image gen.
-- Category cover images.
-
-**Catalog expansion**
-- Expand from 8 → **~30 products** across 8 categories including exotic vegetables (asparagus, artichoke, kale, zucchini, bell peppers, avocado, dragon fruit, kiwi, etc.).
-
-**Search & filters**
-- Global search bar with autosuggest (client-side fuzzy).
-- Category page filters: price range, organic-only, in-stock, sort (price/popularity/name).
+**Stack correction:** Your project is on **TanStack Start + React + TypeScript + Tailwind + Framer Motion + Lovable Cloud (Supabase)**, not Next.js. I'll keep this stack — swapping would throw away everything and take days. Everything you asked for is achievable on it.
 
 ---
 
-## Phase 2 — Commerce (cart, wishlist, checkout)
+## Phase 1 — Foundation & New Visual Identity (start here)
+Wipe the current design. Build the new design system + homepage + navigation shell.
 
-**Cart & wishlist**
-- Persistent cart (localStorage + synced to Cloud when logged in).
-- Wishlist with heart toggle on every product card.
-- Slide-out cart drawer with quantity/weight editing.
+- New design tokens: premium white surfaces, soft sage/forest accents, warm earth neutrals, glassmorphism layers, elevated shadow scale, organic radii
+- Typography lockup (display + UI), spacing scale, motion tokens
+- Sticky glass navbar (scroll-aware), mobile bottom nav, dark mode toggle
+- Homepage storytelling flow: Hero (parallax + floating 3D produce) → Trust → Categories → Why → How it works → Featured → Benefits → AI Nutrition → Reviews → App CTA → FAQ → Footer
+- Reusable primitives: Button, Card, Chip, Sheet, Dialog, Skeleton, Toast
 
-**Auth**
-- Email/password + Google sign-in (Lovable Cloud managed).
-- User profile with saved addresses.
+## Phase 2 — Catalog, Product Detail, Cart & Wishlist
+- Redesigned product card (hover, quick-add, wishlist, quick preview, badges)
+- Product detail page (Apple-style gallery, nutrition viz, storage, recipes, related, FBT, delivery estimate, schedule CTA)
+- Category & search results with filters/sort
+- Persistent cart (side sheet) + wishlist, stored in Supabase for logged-in users, localStorage for guests
 
-**Checkout**
-- Multi-step: Address → Delivery slot (Instant / Scheduled) → Payment → Confirm.
-- **Payments: Stripe** (Lovable's built-in seamless Stripe — no account setup needed on your side).
-- Order confirmation email.
+## Phase 3 — Auth, Checkout, Scheduling
+- Supabase auth: email/OTP, Google, session management, protected routes
+- Address book, payment methods
+- Multi-step checkout (Address → Delivery type → Payment → Review → Confirmation)
+- Scheduled delivery: date + slot picker (morning/afternoon/evening/custom), recurring options, edit/cancel before cutoff
+- Payment: Stripe (Razorpay needs your India account — I'll wire Stripe now, Razorpay when you provide keys)
 
-**Database (Lovable Cloud)**
-- `profiles`, `addresses`, `products`, `categories`, `orders`, `order_items`, `cart_items`, `wishlist_items`, `user_roles`.
-- Full RLS: users see their own data; admins see all.
+## Phase 4 — Orders, Live Tracking, User Dashboard
+- Full user dashboard: Orders, Scheduled, Subscriptions, Wishlist, Addresses, Payments, Invoices, Rewards, Coupons, Notifications, Profile, Settings, AI history, Recently viewed
+- Order detail with animated timeline
+- Live tracking page: map (Mapbox), progress bar, ETA, partner card, call/chat buttons
+- Realtime status updates via Supabase Realtime
 
----
+## Phase 5 — Admin CMS
+- Role-gated admin (Super Admin, Manager, Inventory, Delivery Manager) using user_roles + RLS
+- Product/category/inventory CRUD, orders queue, customers, coupons, banners, homepage sections, blogs/recipes, notifications, delivery partners, scheduled orders, analytics dashboard, support tickets, SEO, AI knowledge base
 
-## Phase 3 — Live order tracking + user dashboard
-
-**Customer dashboard** (`/account`)
-- Orders (past + active), reorder button.
-- Addresses, wishlist, profile settings.
-- **Live tracking page** per order: status timeline (Placed → Packed → Out for delivery → Delivered) with realtime updates via Supabase Realtime; ETA countdown for Instant orders.
-
----
-
-## Phase 4 — Admin CMS panel
-
-**Admin panel** (`/admin`, gated by `admin` role in `user_roles`)
-- **Dashboard**: revenue, orders today, low-stock alerts.
-- **Products CMS**: create/edit/delete, upload images, set price/stock/nutrition, publish/unpublish.
-- **Categories CMS**: manage categories & covers.
-- **Orders**: view all, update status (drives customer live tracking), refund/cancel.
-- **Users**: list users, promote to admin.
-- **Content**: hero banners, promo strips, FAQ editor.
-
-**How you'll access admin:**
-1. Sign up normally on the site with your email.
-2. I'll give you a one-time SQL snippet you paste in Cloud (or I'll seed your email directly if you tell me it now) that grants your user the `admin` role.
-3. Visit `/admin` — you're in. Anyone else visiting `/admin` gets bounced to home.
-
----
-
-## Tech notes
-- Stays on TanStack Start + Lovable Cloud (Supabase) + Lovable AI (for the nutrition chatbot, already built).
-- All images stored via Lovable Assets (CDN).
-- Vendor panel is deferred (future-ready schema, no UI yet) as originally scoped.
+## Phase 6 — AI Assistant, Legal, Polish
+- Floating AI assistant (nutrition, recipes, storage, order support, cart suggestions) — streaming, context-aware
+- Legal pages: Privacy, Terms, Refund, Cancellation, Shipping, Return, Cookie, Data Protection, Contact, About, FAQ, Careers, Press, Accessibility, Community
+- Performance pass (lazy loading, image optimization, Lighthouse >95), a11y pass, SEO pass, mobile polish
 
 ---
 
 ## What I need from you
-1. **Approve this plan** (or tell me what to change/drop).
-2. **Your admin email** (optional now — you can also tell me after signup in phase 2).
-3. **Confirm Stripe** for payments (recommended, no account setup — Lovable is merchant of record). Or say "Razorpay" and I'll flag that we'd need your Razorpay keys later.
+1. **Approve this phased approach** (vs. trying to cram it into one turn)
+2. **Confirm start with Phase 1** (foundation + new homepage). I'll show it, you react, we iterate, then move to Phase 2.
+3. **Payments:** Stripe now, Razorpay when you have credentials? Or wait?
+4. **Mapbox token** for tracking — do you have one, or should I use a free OSM/Leaflet fallback in Phase 4?
 
-On approval I start **Phase 1** immediately.
+Reply "go" and I'll start Phase 1 immediately.
