@@ -877,7 +877,7 @@ export function SearchModal({
       onClick={() => setOpen(false)}
       aria-hidden={!actualOpen}
       className={cn(
-        "fixed inset-0 z-50 flex items-start justify-center p-4 pt-[12vh] transition-opacity duration-200",
+        "fixed inset-0 z-[100] flex items-start justify-center p-4 pt-[12vh] transition-opacity duration-200",
         actualOpen ? "opacity-100" : "pointer-events-none opacity-0",
         overlayClassName,
       )}
