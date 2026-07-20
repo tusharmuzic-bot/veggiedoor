@@ -420,9 +420,9 @@ export function SearchModal({
       aria-modal={modal ? true : undefined}
       aria-label={modal ? "Search" : undefined}
       className={cn(
-        "mx-auto w-full max-w-xl overflow-hidden rounded-2xl border backdrop-blur-xl",
-        "border-black/[0.07] bg-white/85 text-neutral-900 shadow-[0_10px_40px_-14px_rgba(0,0,0,0.22)]",
-        "dark:border-white/[0.08] dark:bg-neutral-900/85 dark:text-white dark:shadow-[0_18px_50px_-16px_rgba(0,0,0,0.7)]",
+        "mx-auto w-full max-w-xl overflow-hidden rounded-2xl border",
+        "border-black/[0.07] bg-white text-neutral-900 shadow-[0_20px_60px_-12px_rgba(0,0,0,0.35)]",
+        "dark:border-white/[0.08] dark:bg-neutral-900 dark:text-white dark:shadow-[0_24px_70px_-16px_rgba(0,0,0,0.8)]",
         className,
       )}
     >
@@ -882,7 +882,7 @@ export function SearchModal({
         overlayClassName,
       )}
     >
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm dark:bg-black/60" />
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-md dark:bg-black/75" />
       <div
         onClick={(e) => e.stopPropagation()}
         className={cn(
