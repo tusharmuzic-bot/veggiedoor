@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as WishlistRouteImport } from './routes/wishlist'
 import { Route as TrackRouteImport } from './routes/track'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as HelpRouteImport } from './routes/help'
 import { Route as DeliveryAreasRouteImport } from './routes/delivery-areas'
 import { Route as CheckoutRouteImport } from './routes/checkout'
@@ -37,6 +38,11 @@ const TrackRoute = TrackRouteImport.update({
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HelpRoute = HelpRouteImport.update({
@@ -101,6 +107,7 @@ export interface FileRoutesByFullPath {
   '/checkout': typeof CheckoutRoute
   '/delivery-areas': typeof DeliveryAreasRoute
   '/help': typeof HelpRoute
+  '/privacy': typeof PrivacyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/track': typeof TrackRouteWithChildren
   '/wishlist': typeof WishlistRoute
@@ -116,6 +123,7 @@ export interface FileRoutesByTo {
   '/checkout': typeof CheckoutRoute
   '/delivery-areas': typeof DeliveryAreasRoute
   '/help': typeof HelpRoute
+  '/privacy': typeof PrivacyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/track': typeof TrackRouteWithChildren
   '/wishlist': typeof WishlistRoute
@@ -133,6 +141,7 @@ export interface FileRoutesById {
   '/checkout': typeof CheckoutRoute
   '/delivery-areas': typeof DeliveryAreasRoute
   '/help': typeof HelpRoute
+  '/privacy': typeof PrivacyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/track': typeof TrackRouteWithChildren
   '/wishlist': typeof WishlistRoute
@@ -150,6 +159,7 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/delivery-areas'
     | '/help'
+    | '/privacy'
     | '/sitemap.xml'
     | '/track'
     | '/wishlist'
@@ -165,6 +175,7 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/delivery-areas'
     | '/help'
+    | '/privacy'
     | '/sitemap.xml'
     | '/track'
     | '/wishlist'
@@ -181,6 +192,7 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/delivery-areas'
     | '/help'
+    | '/privacy'
     | '/sitemap.xml'
     | '/track'
     | '/wishlist'
@@ -198,6 +210,7 @@ export interface RootRouteChildren {
   CheckoutRoute: typeof CheckoutRoute
   DeliveryAreasRoute: typeof DeliveryAreasRoute
   HelpRoute: typeof HelpRoute
+  PrivacyRoute: typeof PrivacyRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TrackRoute: typeof TrackRouteWithChildren
   WishlistRoute: typeof WishlistRoute
@@ -226,6 +239,13 @@ declare module '@tanstack/react-router' {
       path: '/sitemap.xml'
       fullPath: '/sitemap.xml'
       preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/help': {
@@ -337,6 +357,7 @@ const rootRouteChildren: RootRouteChildren = {
   CheckoutRoute: CheckoutRoute,
   DeliveryAreasRoute: DeliveryAreasRoute,
   HelpRoute: HelpRoute,
+  PrivacyRoute: PrivacyRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TrackRoute: TrackRouteWithChildren,
   WishlistRoute: WishlistRoute,
