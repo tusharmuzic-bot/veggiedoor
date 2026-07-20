@@ -197,8 +197,8 @@ export function Header() {
           <nav aria-label="Primary" className="hidden md:flex gap-7 text-sm font-medium text-muted-foreground">
             <Link to="/" className="hover:text-foreground transition-colors focus-visible:text-foreground">Market</Link>
             <MegaMenu />
-            <Link to="/recipes" className="hover:text-foreground transition-colors">Recipes</Link>
             <Link to="/delivery-areas" className="hover:text-foreground transition-colors">Delivery</Link>
+            <Link to="/about" className="hover:text-foreground transition-colors">About</Link>
           </nav>
         </div>
         <div className="flex items-center gap-2 shrink-0">
