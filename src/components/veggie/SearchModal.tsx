@@ -444,6 +444,17 @@ export function SearchModal({
           className="min-w-0 flex-1 bg-transparent px-3 text-sm text-current outline-none placeholder:text-neutral-400 dark:placeholder:text-neutral-500"
         />
         <div className="flex shrink-0 items-center gap-2.5">
+          {query ? (
+            <button
+              type="button"
+              onClick={clearQuery}
+              aria-label="Clear search"
+              title="Clear search"
+              className="grid h-6 w-6 place-items-center rounded-full text-neutral-400 transition-colors hover:bg-black/[0.05] hover:text-neutral-700 dark:text-neutral-500 dark:hover:bg-white/[0.06] dark:hover:text-neutral-200"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          ) : null}
           <button type="button" aria-label="Filters" className="text-neutral-400 transition-colors hover:text-neutral-700 dark:text-neutral-500 dark:hover:text-neutral-200">
             <SlidersHorizontal className="h-[18px] w-[18px]" />
           </button>
@@ -454,7 +465,57 @@ export function SearchModal({
         </div>
       </div>
 
-      {activeTags.length > 0 ? (
+      {categoryFilters && categoryFilters.length > 0 ? (
+        <div
+          role="group"
+          aria-label="Filter by category"
+          className="border-b border-black/[0.06] px-4 py-3 dark:border-white/[0.06]"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[13px] text-neutral-400 dark:text-neutral-500">
+              Filter by category
+              {activeCategories.size > 0 ? (
+                <span className="ml-1.5 text-neutral-600 dark:text-neutral-300">
+                  · {activeCategories.size}
+                </span>
+              ) : null}
+            </span>
+            {activeCategories.size > 0 ? (
+              <button
+                type="button"
+                onClick={clearCategories}
+                className="text-[12px] text-neutral-400 transition-colors hover:text-neutral-700 dark:text-neutral-500 dark:hover:text-neutral-200"
+              >
+                Reset
+              </button>
+            ) : null}
+          </div>
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
+            {categoryFilters.map((c) => {
+              const isOn = activeCategories.has(c.slug);
+              return (
+                <button
+                  key={c.slug}
+                  type="button"
+                  role="checkbox"
+                  aria-checked={isOn}
+                  onClick={() => toggleCategory(c.slug)}
+                  className={cn(
+                    "flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] ring-1 ring-inset transition-colors",
+                    isOn
+                      ? "bg-emerald-500/15 text-emerald-800 ring-emerald-500/30 dark:bg-emerald-400/15 dark:text-emerald-200 dark:ring-emerald-400/30"
+                      : "bg-black/[0.03] text-neutral-600 ring-black/[0.05] hover:bg-black/[0.06] dark:bg-white/[0.04] dark:text-neutral-300 dark:ring-white/[0.06] dark:hover:bg-white/[0.07]",
+                  )}
+                >
+                  {c.icon}
+                  <span>{c.label}</span>
+                  {isOn ? <X className="h-3 w-3 opacity-80" /> : null}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : activeTags.length > 0 ? (
         <div className="border-b border-black/[0.06] px-4 py-3.5 dark:border-white/[0.06]">
           <span className="text-[13px] text-neutral-400 dark:text-neutral-500">I&apos;m looking for...</span>
           <div className="mt-3 flex flex-wrap gap-2">
