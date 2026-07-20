@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Buildings,
   ChatTeardropText,
@@ -102,6 +103,7 @@ export interface SearchModalProps {
   hotkey?: string | null;
   closeOnEscape?: boolean;
   overlayClassName?: string;
+  isLoading?: boolean;
 }
 
 const ICON = "h-[18px] w-[18px] text-neutral-400 dark:text-neutral-500";
@@ -199,6 +201,7 @@ export function SearchModal({
   hotkey = "k",
   closeOnEscape = true,
   overlayClassName,
+  isLoading = false,
 }: SearchModalProps) {
   const [query, setQuery] = useState(defaultQuery);
   const [activeTags, setActiveTags] = useState<SearchTag[]>(tags);
@@ -219,6 +222,7 @@ export function SearchModal({
 
   const isControlled = open !== undefined;
   const [internalOpen, setInternalOpen] = useState(defaultOpen);
+  const [portalReady, setPortalReady] = useState(false);
   const actualOpen = isControlled ? open : internalOpen;
 
   const setOpen = useCallback(
@@ -235,6 +239,19 @@ export function SearchModal({
     openRef.current = actualOpen;
     setOpenRef.current = setOpen;
   });
+
+  useEffect(() => {
+    setPortalReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!modal || !actualOpen || typeof document === "undefined") return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [modal, actualOpen]);
 
   useEffect(() => {
     if (!modal) return;
@@ -263,9 +280,12 @@ export function SearchModal({
     return results.filter((r) => (r.category ? activeCategories.has(r.category) : false));
   }, [results, activeCategories]);
 
-  const showRecent = !query.trim() && recent.length > 0;
+  const hasQuery = query.trim().length > 0;
+  const showLoadingState = isLoading && hasQuery;
+  const visibleResults = showLoadingState ? [] : filteredResults;
+  const showRecent = !hasQuery && recent.length > 0;
   const showEmptyState =
-    query.trim().length > 0 && filteredResults.length === 0;
+    hasQuery && !showLoadingState && filteredResults.length === 0;
   const emptyStateItems = showEmptyState ? fallbackResults : [];
 
   const toggleCategory = (slug: string) => {
@@ -300,7 +320,7 @@ export function SearchModal({
         }),
       );
     }
-    filteredResults.forEach((r, i) =>
+    visibleResults.forEach((r, i) =>
       items.push({
         kind: "result",
         index: i,
@@ -333,7 +353,7 @@ export function SearchModal({
       }),
     );
     return items;
-  }, [showRecent, recent, filteredResults, emptyStateItems, quickActions, files, listboxId, onSelectRecent, onSelectResult]);
+  }, [showRecent, recent, visibleResults, emptyStateItems, quickActions, files, listboxId, onSelectRecent, onSelectResult]);
 
   // Clamp the highlight whenever the underlying list length changes.
   useEffect(() => {
@@ -454,6 +474,15 @@ export function SearchModal({
             >
               <X className="h-3.5 w-3.5" />
             </button>
+          ) : null}
+          {showLoadingState ? (
+            <span
+              role="status"
+              aria-label="Searching"
+              className="grid h-5 w-5 place-items-center rounded-full text-emerald-600 dark:text-emerald-300"
+            >
+              <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+            </span>
           ) : null}
           <button type="button" aria-label="Filters" className="text-neutral-400 transition-colors hover:text-neutral-700 dark:text-neutral-500 dark:hover:text-neutral-200">
             <SlidersHorizontal className="h-[18px] w-[18px]" />
@@ -594,14 +623,31 @@ export function SearchModal({
         </div>
       ) : null}
 
-      {filteredResults.length > 0 ? (
+      {showLoadingState ? (
+        <div className="border-b border-black/[0.06] px-4 py-4 dark:border-white/[0.06]" role="status" aria-live="polite">
+          <div className="flex items-center gap-3">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-emerald-500/10 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-200">
+              <MagnifyingGlass className="h-4 w-4" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium text-neutral-700 dark:text-neutral-200">Searching the fresh market…</p>
+              <div className="mt-2 space-y-2" aria-hidden="true">
+                <span className="block h-2.5 w-4/5 animate-pulse rounded-full bg-black/[0.07] dark:bg-white/[0.08]" />
+                <span className="block h-2.5 w-2/3 animate-pulse rounded-full bg-black/[0.05] dark:bg-white/[0.06]" />
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {visibleResults.length > 0 ? (
         <div className="border-b border-black/[0.06] dark:border-white/[0.06]">
           <p className="px-4 pt-3.5 pb-2 text-[13px] text-neutral-400 dark:text-neutral-500">
             {query.trim() ? "Matches" : "Suggestions"}&nbsp;&nbsp;
-            <span className="text-neutral-600 dark:text-neutral-300">{filteredResults.length}</span>
+            <span className="text-neutral-600 dark:text-neutral-300">{visibleResults.length}</span>
           </p>
           <ul className="px-1.5 pb-1.5">
-            {filteredResults.map((result, i) => {
+            {visibleResults.map((result, i) => {
               const flatIdx = (showRecent ? recent.length : 0) + i;
               const isActive = activeIndex === flatIdx;
               return (
@@ -672,7 +718,7 @@ export function SearchModal({
           <p className="px-2.5 pt-2 pb-1 text-[13px] text-neutral-400 dark:text-neutral-500">Quick actions</p>
           {quickActions.map((action, i) => {
             const flatIdx =
-              (showRecent ? recent.length : 0) + filteredResults.length + i;
+              (showRecent ? recent.length : 0) + visibleResults.length + i;
             const isActive = activeIndex === flatIdx;
             return (
             <button
@@ -713,7 +759,7 @@ export function SearchModal({
           {files.map((file, i) => {
             const flatIdx =
               (showRecent ? recent.length : 0) +
-              filteredResults.length +
+              visibleResults.length +
               quickActions.length +
               i;
             const isActive = activeIndex === flatIdx;
@@ -797,7 +843,7 @@ export function SearchModal({
               <ul className="mt-1">
                 {fallbackResults.map((result, i) => {
                   const flatIdx =
-                    (showRecent ? recent.length : 0) + filteredResults.length + i;
+                    (showRecent ? recent.length : 0) + visibleResults.length + i;
                   const isActive = activeIndex === flatIdx;
                   return (
                     <li key={`empty-${result.name}-${i}`}>
@@ -872,28 +918,31 @@ export function SearchModal({
 
   if (!modal) return panel;
 
-  return (
+  const overlay = (
     <div
       onClick={() => setOpen(false)}
       aria-hidden={!actualOpen}
       className={cn(
-        "fixed inset-0 z-[100] flex items-start justify-center p-4 pt-[12vh] transition-opacity duration-200",
+        "fixed inset-0 z-[9999] isolate flex items-start justify-center p-4 pt-[10vh] transition-opacity duration-300 ease-out sm:pt-[12vh]",
         actualOpen ? "opacity-100" : "pointer-events-none opacity-0",
         overlayClassName,
       )}
     >
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-md dark:bg-black/75" />
+      <div className="absolute inset-0 bg-background/80 backdrop-blur-xl supports-[backdrop-filter]:bg-background/55" />
       <div
         onClick={(e) => e.stopPropagation()}
         className={cn(
-          "relative z-10 w-full max-w-xl transition-all duration-200 ease-out",
-          actualOpen ? "translate-y-0 scale-100 opacity-100" : "-translate-y-2 scale-[0.98] opacity-0",
+          "relative z-10 w-full max-w-xl transform-gpu transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
+          actualOpen ? "translate-y-0 scale-100 opacity-100" : "-translate-y-3 scale-[0.96] opacity-0",
         )}
       >
         {panel}
       </div>
     </div>
   );
+
+  if (!portalReady || typeof document === "undefined") return null;
+  return createPortal(overlay, document.body);
 }
 
 export default SearchModal;
