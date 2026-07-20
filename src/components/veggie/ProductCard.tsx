@@ -50,19 +50,19 @@ export function ProductCard({ product, index = 0 }: { product: Product; index?: 
         </div>
         <div className="flex flex-1 flex-col p-4">
           <div className="flex items-start justify-between gap-3">
-            <h3 className="text-sm font-semibold text-foreground truncate">{product.name}</h3>
-            <span className="text-sm font-semibold text-foreground shrink-0">${product.price.toFixed(2)}</span>
+            <h3 className="text-base font-bold text-foreground truncate tracking-tight">{product.name}</h3>
+            <span className="text-base font-black text-primary shrink-0 tracking-tight">${product.price.toFixed(2)}</span>
           </div>
-          <p className="mt-1 text-xs text-muted-foreground truncate">
+          <p className="mt-1 text-xs text-muted-foreground truncate font-medium">
             {product.unit ?? formatWeight(product.defaultWeight)} · {product.origin.split(",")[0]}
           </p>
           <div className="mt-auto flex items-center justify-between gap-3 pt-4">
-            <div className="flex items-center gap-1 text-xs text-muted-foreground">
+            <div className="flex items-center gap-1 text-xs text-muted-foreground font-medium">
               <Star className="size-3 fill-amber-400 text-amber-400" />
-              <span className="font-medium text-foreground">{product.rating}</span>
+              <span className="font-bold text-foreground">{product.rating}</span>
               <span>({product.reviews})</span>
             </div>
-            <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+            <span className="inline-flex min-h-9 items-center gap-1 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
               <Plus className="size-3" /> Add
             </span>
           </div>
