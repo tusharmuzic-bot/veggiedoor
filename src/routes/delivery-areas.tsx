@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { MapPin, Clock, Truck, Search } from "lucide-react";
+import { MapPin, Clock, Truck, Search, CheckCircle2, XCircle, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { PageShell } from "@/components/veggie/PageShell";
 
@@ -44,11 +44,39 @@ const AREAS: Area[] = [
 
 function DeliveryAreasPage() {
   const [q, setQ] = useState("");
+  const [pins, setPins] = useState<string[]>([]);
+
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
     if (!needle) return AREAS;
     return AREAS.filter((a) => a.name.toLowerCase().includes(needle) || a.pincode.includes(needle));
   }, [q]);
+
+  function addPins(raw: string) {
+    const found = Array.from(new Set(raw.match(/\d{6}/g) ?? []));
+    if (found.length === 0) return;
+    setPins((prev) => Array.from(new Set([...prev, ...found])).slice(0, 10));
+  }
+
+  function handleCheck() {
+    addPins(q);
+    setQ("");
+  }
+
+  const checked = useMemo(
+    () =>
+      pins.map((p) => {
+        const match = AREAS.find((a) => a.pincode === p);
+        return { pincode: p, match };
+      }),
+    [pins],
+  );
+
+  const mapQuery = useMemo(() => {
+    const inService = checked.filter((c) => c.match).map((c) => `${c.match!.name} Jammu ${c.pincode}`);
+    if (inService.length === 0) return "Jammu,India";
+    return inService.join("|");
+  }, [checked]);
 
   return (
     <PageShell
@@ -73,8 +101,9 @@ function DeliveryAreasPage() {
       <section className="grid gap-6 md:grid-cols-5">
         <div className="md:col-span-3 rounded-3xl border border-border/60 bg-card/60 backdrop-blur overflow-hidden shadow-[var(--shadow-card)]">
           <iframe
+            key={mapQuery}
             title="VeggieDoor delivery coverage — Jammu"
-            src="https://www.google.com/maps?q=Jammu,India&z=11&output=embed"
+            src={`https://www.google.com/maps?q=${encodeURIComponent(mapQuery)}&z=11&output=embed`}
             className="w-full h-[420px] border-0"
             loading="lazy"
             referrerPolicy="no-referrer-when-downgrade"
@@ -83,35 +112,103 @@ function DeliveryAreasPage() {
 
         <div className="md:col-span-2 rounded-3xl border border-border/60 bg-card/60 backdrop-blur p-6">
           <label className="block">
-            <span className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">Check pincode</span>
+            <span className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">Check pincodes</span>
             <div className="mt-2 flex items-center gap-2 rounded-xl border border-border/70 bg-background px-3">
               <Search className="size-4 text-muted-foreground" />
               <input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="e.g. 180004 or Gandhi Nagar"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === ",") { e.preventDefault(); handleCheck(); }
+                }}
+                onPaste={(e) => {
+                  const text = e.clipboardData.getData("text");
+                  if (/\d{6}/.test(text)) { e.preventDefault(); addPins(text); }
+                }}
+                placeholder="180004, 180012, 180015…"
+                inputMode="numeric"
                 className="w-full bg-transparent py-3 text-sm outline-none"
               />
+              <button
+                type="button"
+                onClick={handleCheck}
+                className="rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90"
+              >
+                Check
+              </button>
             </div>
+            <p className="mt-2 text-[11px] text-muted-foreground">
+              Enter or paste up to 10 pincodes — press Enter or comma to add.
+            </p>
           </label>
 
-          <div className="mt-4 max-h-[320px] overflow-y-auto pr-1 divide-y divide-border/50">
-            {filtered.length === 0 && (
-              <p className="py-6 text-sm text-muted-foreground">
-                We're not there yet — email <a href="mailto:help@veggiedoor.com" className="text-primary hover:underline">help@veggiedoor.com</a> and we'll add your area to the queue.
-              </p>
-            )}
-            {filtered.map((a) => (
-              <div key={`${a.name}-${a.pincode}`} className="py-3 flex items-center justify-between gap-3">
-                <div>
-                  <div className="text-sm font-semibold text-foreground">{a.name}</div>
-                  <div className="text-xs text-muted-foreground">Pincode {a.pincode}</div>
+          {checked.length > 0 && (
+            <div className="mt-4 space-y-2">
+              {checked.map(({ pincode, match }) => (
+                <div
+                  key={pincode}
+                  className={`flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5 ${
+                    match
+                      ? "border-primary/30 bg-primary/5"
+                      : "border-destructive/30 bg-destructive/5"
+                  }`}
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    {match ? (
+                      <CheckCircle2 className="size-4 text-primary shrink-0" />
+                    ) : (
+                      <XCircle className="size-4 text-destructive shrink-0" />
+                    )}
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold text-foreground tabular-nums">{pincode}</div>
+                      <div className="text-[11px] text-muted-foreground truncate">
+                        {match ? `${match.name} · ${match.window}` : "Not in coverage yet"}
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setPins((p) => p.filter((x) => x !== pincode))}
+                    className="rounded-full p-1 text-muted-foreground hover:text-foreground"
+                    aria-label={`Remove ${pincode}`}
+                  >
+                    <X className="size-3.5" />
+                  </button>
                 </div>
-                <span className="rounded-full bg-primary/10 text-primary text-[11px] font-semibold px-2.5 py-1">
-                  {a.window}
-                </span>
-              </div>
-            ))}
+              ))}
+              <button
+                onClick={() => setPins([])}
+                className="text-[11px] text-muted-foreground hover:text-foreground underline underline-offset-2"
+              >
+                Clear all
+              </button>
+            </div>
+          )}
+
+          <div className="mt-5 pt-4 border-t border-border/50">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-muted-foreground mb-2">Or browse coverage</p>
+            <div className="max-h-[240px] overflow-y-auto pr-1 divide-y divide-border/50">
+              {filtered.length === 0 && (
+                <p className="py-6 text-sm text-muted-foreground">
+                  We're not there yet — email <a href="mailto:help@veggiedoor.com" className="text-primary hover:underline">help@veggiedoor.com</a> and we'll add your area.
+                </p>
+              )}
+              {filtered.map((a) => (
+                <button
+                  type="button"
+                  key={`${a.name}-${a.pincode}`}
+                  onClick={() => addPins(a.pincode)}
+                  className="w-full py-2.5 flex items-center justify-between gap-3 text-left hover:bg-primary/5 rounded-lg px-2 -mx-2 transition-colors"
+                >
+                  <div>
+                    <div className="text-sm font-semibold text-foreground">{a.name}</div>
+                    <div className="text-xs text-muted-foreground">Pincode {a.pincode}</div>
+                  </div>
+                  <span className="rounded-full bg-primary/10 text-primary text-[11px] font-semibold px-2.5 py-1">
+                    {a.window}
+                  </span>
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </section>

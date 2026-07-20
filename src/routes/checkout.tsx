@@ -1,8 +1,9 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  ArrowLeft, ArrowRight, Check, MapPin, Zap, CalendarClock,
+  ArrowLeft, ArrowRight, Check, MapPin, Zap, CalendarClock, Home, Briefcase, PlusCircle,
   CreditCard, ShieldCheck, Truck, Sparkles, Package, Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -10,6 +11,8 @@ import { Header } from "@/components/veggie/Header";
 import { Footer } from "@/components/veggie/Footer";
 import { useCart, useOrders, newOrderId, type Order, type DeliveryMode } from "@/lib/store";
 import { useHydrated } from "@/hooks/use-hydrated";
+import { useAuth } from "@/hooks/use-auth";
+import { supabase } from "@/integrations/supabase/client";
 import {
   getProduct, priceFor, formatWeight, formatINR,
   FREE_DELIVERY_THRESHOLD, DELIVERY_FEE,
@@ -34,20 +37,81 @@ const STEP_LABELS = ["Address", "Delivery", "Payment", "Review", "Confirmation"]
 
 type Address = { name: string; phone: string; line1: string; line2: string; city: string; pincode: string };
 
+type SavedAddress = {
+  id: string;
+  label: string;
+  recipient_name: string;
+  phone: string;
+  line1: string;
+  line2: string | null;
+  landmark: string | null;
+  city: string;
+  pincode: string;
+  is_default: boolean;
+};
+
+function toCheckoutAddress(a: SavedAddress): Address {
+  return {
+    name: a.recipient_name,
+    phone: a.phone,
+    line1: a.line1,
+    line2: a.line2 || a.landmark || "",
+    city: a.city,
+    pincode: a.pincode,
+  };
+}
+
 function CheckoutPage() {
   const items = useCart((s) => s.items);
   const clearCart = useCart((s) => s.clear);
   const place = useOrders((s) => s.place);
   const hydrated = useHydrated();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [step, setStep] = useState<Step>(0);
-  const [address, setAddress] = useState<Address>({ name: "", phone: "", line1: "", line2: "", city: "Bengaluru", pincode: "" });
+  const [address, setAddress] = useState<Address>({ name: "", phone: "", line1: "", line2: "", city: "Jammu", pincode: "" });
+  const [selectedAddressId, setSelectedAddressId] = useState<string | "new" | null>(null);
   const [mode, setMode] = useState<DeliveryMode>("instant");
   const [dateISO, setDateISO] = useState<string>(nextDays(1)[0].iso);
   const [slotId, setSlotId] = useState<string | null>(null);
   const [payment, setPayment] = useState<"razorpay" | "cod">("razorpay");
   const [placing, setPlacing] = useState(false);
   const [placedOrder, setPlacedOrder] = useState<Order | null>(null);
+
+  const { data: savedAddresses = [] } = useQuery({
+    queryKey: ["checkout-addresses", user?.id],
+    enabled: !!user,
+    queryFn: async (): Promise<SavedAddress[]> => {
+      const { data, error } = await supabase
+        .from("addresses")
+        .select("id,label,recipient_name,phone,line1,line2,landmark,city,pincode,is_default")
+        .order("is_default", { ascending: false })
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as SavedAddress[];
+    },
+  });
+
+  // Auto-apply the default (or first) saved address once loaded.
+  useEffect(() => {
+    if (selectedAddressId !== null) return;
+    if (savedAddresses.length === 0) return;
+    const pick = savedAddresses.find((a) => a.is_default) ?? savedAddresses[0];
+    setSelectedAddressId(pick.id);
+    setAddress(toCheckoutAddress(pick));
+  }, [savedAddresses, selectedAddressId]);
+
+  function handlePickAddress(id: string) {
+    if (id === "new") {
+      setSelectedAddressId("new");
+      setAddress({ name: "", phone: "", line1: "", line2: "", city: "Jammu", pincode: "" });
+      return;
+    }
+    const found = savedAddresses.find((a) => a.id === id);
+    if (!found) return;
+    setSelectedAddressId(id);
+    setAddress(toCheckoutAddress(found));
+  }
 
   const subtotal = useMemo(
     () => items.reduce((s, i) => {
@@ -143,7 +207,18 @@ function CheckoutPage() {
                 className="rounded-[2rem] border border-border/70 bg-card p-6 md:p-8"
                 style={{ boxShadow: "var(--shadow-card)" }}
               >
-                {step === 0 && <AddressStep address={address} setAddress={setAddress} />}
+                {step === 0 && (
+                  <AddressStep
+                    address={address}
+                    setAddress={(a) => {
+                      setAddress(a);
+                      if (selectedAddressId && selectedAddressId !== "new") setSelectedAddressId("new");
+                    }}
+                    savedAddresses={savedAddresses}
+                    selectedId={selectedAddressId}
+                    onPickSaved={handlePickAddress}
+                  />
+                )}
                 {step === 1 && (
                   <DeliveryStep
                     mode={mode} setMode={setMode}
@@ -256,7 +331,15 @@ function Stepper({ step }: { step: Step }) {
   );
 }
 
-function AddressStep({ address, setAddress }: { address: Address; setAddress: (a: Address) => void }) {
+function AddressStep({
+  address, setAddress, savedAddresses, selectedId, onPickSaved,
+}: {
+  address: Address;
+  setAddress: (a: Address) => void;
+  savedAddresses: SavedAddress[];
+  selectedId: string | "new" | null;
+  onPickSaved: (id: string) => void;
+}) {
   const F = (k: keyof Address, label: string, placeholder: string, opts: { half?: boolean; type?: string; maxLength?: number; inputMode?: "text" | "numeric" | "tel" } = {}) => (
     <label className={`block ${opts.half ? "sm:col-span-1" : "sm:col-span-2"}`}>
       <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{label}</span>
@@ -277,13 +360,65 @@ function AddressStep({ address, setAddress }: { address: Address; setAddress: (a
         <span className="grid size-10 place-items-center rounded-2xl bg-primary/10 text-primary"><MapPin className="size-5" /></span>
         <h2 className="font-serif text-2xl font-normal text-foreground tracking-tight">Where should we deliver?</h2>
       </div>
+
+      {savedAddresses.length > 0 && (
+        <div className="mt-6">
+          <label className="block">
+            <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Deliver to a saved address</span>
+            <div className="mt-1.5 relative">
+              <select
+                value={selectedId ?? ""}
+                onChange={(e) => onPickSaved(e.target.value)}
+                className="w-full appearance-none rounded-2xl border border-border bg-background px-4 py-3 pr-10 text-sm outline-none focus:ring-2 focus:ring-primary/30"
+              >
+                {savedAddresses.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.label} · {a.recipient_name} — {a.line1}, {a.city} {a.pincode}{a.is_default ? "  (Default)" : ""}
+                  </option>
+                ))}
+                <option value="new">+ Use a new address</option>
+              </select>
+              <MapPin className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+            </div>
+          </label>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {savedAddresses.slice(0, 4).map((a) => {
+              const active = selectedId === a.id;
+              const Icon = a.label.toLowerCase() === "work" ? Briefcase : Home;
+              return (
+                <button
+                  key={a.id}
+                  type="button"
+                  onClick={() => onPickSaved(a.id)}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:border-primary/50"
+                  }`}
+                >
+                  <Icon className="size-3.5" /> {a.label}
+                  {a.is_default && <span className={`ml-1 rounded-full px-1.5 text-[10px] ${active ? "bg-primary-foreground/20" : "bg-primary/10 text-primary"}`}>Default</span>}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => onPickSaved("new")}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                selectedId === "new" ? "border-primary bg-primary text-primary-foreground" : "border-dashed border-border bg-card text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <PlusCircle className="size-3.5" /> New address
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
         {F("name", "Full name", "Priya Sharma")}
         {F("phone", "Phone", "10-digit mobile", { half: true, type: "tel", maxLength: 10, inputMode: "tel" })}
-        {F("pincode", "PIN code", "560001", { half: true, maxLength: 6, inputMode: "numeric" })}
+        {F("pincode", "PIN code", "180004", { half: true, maxLength: 6, inputMode: "numeric" })}
         {F("line1", "Address line", "Flat, building, street")}
         {F("line2", "Landmark (optional)", "Near…")}
-        {F("city", "City", "Bengaluru", { half: true })}
+        {F("city", "City", "Jammu", { half: true })}
       </div>
     </div>
   );
