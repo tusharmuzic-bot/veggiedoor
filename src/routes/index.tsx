@@ -1,13 +1,19 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Clock, Leaf, Search, ShieldCheck, Sparkles, Star, Truck, Salad, Carrot, Sprout, Grape, Apple, Flower2, Wheat } from "lucide-react";
 import { motion } from "framer-motion";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { Sparkle, Plus, FileArrowDown } from "@phosphor-icons/react";
 import heroImage from "@/assets/hero-harvest.jpg";
 import { Header } from "@/components/veggie/Header";
 import { Footer } from "@/components/veggie/Footer";
 import { ProductCard } from "@/components/veggie/ProductCard";
-import { SearchModal, type SearchResult, type RecentQuery } from "@/components/veggie/SearchModal";
+import { type SearchResult, type RecentQuery } from "@/components/veggie/SearchModal";
+
+// Lazy — the hero opens the modal only on user interaction, so keep it
+// off the critical path for the landing page.
+const SearchModal = lazy(() =>
+  import("@/components/veggie/SearchModal").then((m) => ({ default: m.SearchModal })),
+);
 import {
   BESTSELLERS,
   CATEGORIES,
@@ -99,6 +105,7 @@ function Home() {
   const navigate = useNavigate();
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const deferredQuery = useDeferredValue(query);
   const [recent, setRecent] = useState<RecentQuery[]>([]);
 
   useEffect(() => {
@@ -128,8 +135,8 @@ function Home() {
   );
 
   const results = useMemo<SearchResult[]>(() => {
-    const list = query.trim()
-      ? searchProductsRanked(query).map((h) => h.product)
+    const list = deferredQuery.trim()
+      ? searchProductsRanked(deferredQuery).map((h) => h.product)
       : PRODUCTS.slice(0, 6);
     return list.map((p) => ({
       name: p.name,
@@ -138,7 +145,7 @@ function Home() {
       href: `/product/${p.slug}`,
       category: p.category,
     }));
-  }, [query]);
+  }, [deferredQuery]);
 
   const fallbackResults = useMemo<SearchResult[]>(
     () =>
@@ -454,9 +461,11 @@ function Home() {
       </section>
       </main>
       <Footer />
-      <SearchModal
-        modal
-        open={searchOpen}
+      {searchOpen && (
+        <Suspense fallback={null}>
+          <SearchModal
+            modal
+            open={searchOpen}
         onOpenChange={setSearchOpen}
         placeholder="Search vegetables, fruits, herbs…"
         onQueryChange={setQuery}
@@ -502,7 +511,9 @@ function Home() {
         files={[
           { name: "Seasonal harvest guide", ext: ".pdf", icon: <FileArrowDown className="h-[15px] w-[15px]" />, verified: true },
         ]}
-      />
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

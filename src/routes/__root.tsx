@@ -11,6 +11,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { initPerfMonitoring } from "../lib/perf";
 import { Toaster } from "sonner";
 import { MobileBottomNav } from "@/components/veggie/MobileBottomNav";
 
@@ -145,6 +146,11 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+
+  // Boot lightweight perf monitoring once per session; safe to call more than once.
+  useEffect(() => {
+    initPerfMonitoring();
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>
