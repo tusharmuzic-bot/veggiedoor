@@ -11,6 +11,8 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { Toaster } from "sonner";
+import { MobileBottomNav } from "@/components/veggie/MobileBottomNav";
 
 function NotFoundComponent() {
   return (
@@ -148,6 +150,8 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
+      <MobileBottomNav />
+      <Toaster position="bottom-center" theme="system" richColors closeButton />
     </QueryClientProvider>
   );
 }

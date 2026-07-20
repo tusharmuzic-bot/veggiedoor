@@ -1,11 +1,32 @@
 import { Link } from "@tanstack/react-router";
-import { Star, Plus, Heart } from "lucide-react";
+import { Star, Plus, Heart, Check } from "lucide-react";
 import { motion } from "framer-motion";
-import { memo } from "react";
+import { memo, useState } from "react";
+import { toast } from "sonner";
 import type { Product } from "@/lib/veggie-data";
 import { formatWeight } from "@/lib/veggie-data";
+import { useCart, useWishlist } from "@/lib/store";
 
 function ProductCardImpl({ product, index = 0 }: { product: Product; index?: number }) {
+  const addToCart = useCart((s) => s.add);
+  const toggleWish = useWishlist((s) => s.toggle);
+  const wished = useWishlist((s) => s.has(product.slug));
+  const [added, setAdded] = useState(false);
+
+  const handleAdd = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    addToCart(product.slug, product.defaultWeight, 1);
+    setAdded(true);
+    toast.success(`${product.name} added to basket`);
+    setTimeout(() => setAdded(false), 1400);
+  };
+
+  const handleWish = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    toggleWish(product.slug);
+  };
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -43,11 +64,12 @@ function ProductCardImpl({ product, index = 0 }: { product: Product; index?: num
           </div>
           <button
             type="button"
-            onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}
-            className="absolute right-3 top-3 grid size-9 place-items-center rounded-full bg-background/90 text-muted-foreground opacity-0 backdrop-blur transition-all group-hover:opacity-100 hover:text-rose-500"
-            aria-label="Add to wishlist"
+            onClick={handleWish}
+            className={`absolute right-3 top-3 grid size-9 place-items-center rounded-full bg-background/90 backdrop-blur transition-all hover:text-rose-500 ${wished ? "text-rose-500 opacity-100" : "text-muted-foreground opacity-0 group-hover:opacity-100"}`}
+            aria-label={wished ? "Remove from wishlist" : "Add to wishlist"}
+            aria-pressed={wished}
           >
-            <Heart className="size-4" />
+            <Heart className={`size-4 ${wished ? "fill-current" : ""}`} />
           </button>
         </div>
         <div className="flex flex-1 flex-col p-4">
@@ -64,9 +86,13 @@ function ProductCardImpl({ product, index = 0 }: { product: Product; index?: num
               <span className="font-semibold text-foreground">{product.rating}</span>
               <span>({product.reviews})</span>
             </div>
-            <span className="inline-flex min-h-9 items-center gap-1 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
-              <Plus className="size-3" /> Add
-            </span>
+            <button
+              type="button"
+              onClick={handleAdd}
+              className={`inline-flex min-h-9 items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${added ? "bg-primary text-primary-foreground" : "bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground"}`}
+            >
+              {added ? <><Check className="size-3" /> Added</> : <><Plus className="size-3" /> Add</>}
+            </button>
           </div>
         </div>
       </Link>
