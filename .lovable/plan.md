@@ -1,78 +1,84 @@
-## Goal
+## Phase 2 — CMS-backed homepage, navigation, footer, and legal pages
 
-Make the database the single source of truth. Nothing rendered on the site should come from a hardcoded TS array. Everything the CMS shows must reflect real site content, and every edit in the CMS must appear instantly on the live site.
-
-This is a multi-phase build. I'll ship Phase 1 first, verify, then move to Phase 2.
+Everything the homepage, header/footer, and legal routes render will come from the database. Admins edit in `/admin`, the storefront reflects changes on the next fetch (and immediately with the existing realtime invalidation).
 
 ---
 
-## Current state (why the CMS looks "empty")
+### New database tables
 
-- `products` and `categories` tables exist and the admin CRUD works — but they are empty. All 30+ products and 8 categories the site renders come from `src/lib/veggie-data.ts` (hardcoded constants: `CATEGORIES`, `PRODUCTS`, `BESTSELLERS`, `SEASONAL_PICKS`).
-- Homepage hero, testimonials, FAQ, footer links, nav menu, legal pages, mega-menu bestsellers — all hardcoded in components.
-- Result: admin creates a product → it saves to DB → but the storefront doesn't read the DB, so nothing shows up. That's the disconnect.
+All tables get `authenticated` full access + `anon` SELECT on active/published rows, plus `updated_at` triggers.
 
----
+1. **`homepage_sections`** — ordered, toggleable page composition
+   - `key` (hero | featured_categories | bestsellers | seasonal | offers | testimonials | faq | cta_banner)
+   - `title`, `subtitle`, `display_order`, `is_active`, `config` (jsonb for per-section knobs like "which category ids to feature")
 
-## Phase 1 — Seed + wire storefront to DB (this turn)
+2. **`site_content`** — key/value JSONB for freeform copy blocks
+   - Seeds: `hero` (eyebrow, title, subtitle, primary CTA, secondary CTA, background image), `cta_banner`, `promo_strip`, `about_snippet`
 
-**Database**
-- Extend `products` with fields the frontend uses but the table is missing: `tagline`, `origin`, `shelf_life`, `storage`, `cooking_tips` (text[]), `benefits` (text[]), `nutrition` (jsonb), `weights` (int[]), `is_bestseller`, `is_seasonal`, `rating`, `reviews_count`, `gallery` (text[]).
-- Extend `categories` with `short_description`, `display_order`, `is_active`.
-- Migration seeds all 8 categories and all ~30 products from `veggie-data.ts` into these tables (images stay as `/src/assets/...` URLs — Phase 3 moves them to Storage).
+3. **`testimonials`** — `name`, `role`, `quote`, `avatar_url`, `rating`, `display_order`, `is_active`
 
-**Frontend rewire — replace hardcoded reads with DB queries**
-- `src/lib/veggie-data.ts` → keep types + helpers (`formatINR`, `priceFor`, `scaleNutrition`, `formatWeight`), delete data constants.
-- New `src/lib/catalog.functions.ts` with public `createServerFn` readers (publishable-key client, `TO anon` SELECT policies):
-  `listCategories`, `listProducts`, `getProductBySlug`, `listBestsellers`, `listSeasonal`, `productsByCategory`, `searchProducts`.
-- Routes converted to `ensureQueryData` + `useSuspenseQuery`:
-  `/` (index), `/shop`, `/category/$slug`, `/product/$slug`, mega-menu, search modal, cart lookups.
-- Realtime: add `products` and `categories` to `supabase_realtime` publication; storefront queries invalidate on change → CMS edits appear live without refresh.
+4. **`faqs`** — `question`, `answer` (markdown), `category`, `display_order`, `is_active`
 
-**Admin polish**
-- Products table already works; make sure new columns (bestseller, seasonal, tagline, gallery, nutrition JSON) are editable in the existing editor.
-- Categories page: add `display_order` drag handle + `is_active` toggle.
+5. **`offers`** — homepage promo cards: `title`, `description`, `image_url`, `cta_label`, `cta_href`, `badge`, `display_order`, `is_active`, optional `starts_at`/`ends_at`
 
-**Verify**
-- Build + typecheck.
-- Playwright: load `/`, `/shop`, `/product/tuscan-kale` — confirm images/prices match pre-migration.
-- Toggle a product to inactive in admin → verify it disappears from storefront on next fetch.
+6. **`nav_menus`** — `key` (header | footer_shop | footer_company | footer_support | mobile), `label`
+   **`nav_items`** — `menu_id`, `label`, `href` OR `route` + `params` (jsonb), `parent_id` (for mega-menu groups), `display_order`, `is_active`, `open_in_new_tab`, optional `icon`
+
+7. **`legal_pages`** — `slug` (privacy | terms | refund | shipping | cookies | accessibility), `title`, `body` (markdown), `seo_title`, `seo_description`, `updated_at`, `is_published`
+
+Seed all tables with the current hardcoded copy so nothing visually changes on deploy.
 
 ---
 
-## Phase 2 — Homepage / nav / footer / legal CMS (next turn)
+### Server functions (`src/lib/site-content.functions.ts`)
 
-New tables + editors:
-- `site_content` (key/value JSONB) for hero title/subtitle/CTAs, testimonials, promotional strips.
-- `homepage_sections` (ordered, toggleable: hero, featured-categories, bestsellers, seasonal, testimonials, faq, cta-banner).
-- `nav_menus` + `nav_items` (header + footer, drag-reorderable).
-- `faqs` (question, answer, category, order).
-- `legal_pages` (privacy, terms, refund, shipping, cookies, accessibility — markdown body + SEO).
-- `testimonials` (name, role, quote, avatar, rating).
-- Admin sections for each. Frontend components read from DB via public server fns.
+Public readers (publishable-key client, anon SELECT):
+- `getHomepageSections()` — sections + hydrated config
+- `getSiteContent(key)` / `getAllSiteContent()`
+- `listTestimonials()`, `listFaqs()`, `listOffers()`
+- `getNavMenu(key)` — tree with children
+- `getLegalPage(slug)`
 
-## Phase 3 — Media library + bulk tools + inventory + audit
-
-- Central media library UI over existing `cms-media` bucket: folders, rename, replace, reuse across products.
-- Product image uploads move from URL fields to Storage picker (Phase 1 keeps existing URLs working).
-- CSV import/export for products (bulk create, bulk price/stock/category update).
-- Low-stock threshold + notifications; auto-decrement on order placement (trigger).
-- `content_revisions` table + audit log UI (already have `admin_activity_log`; extend to record diffs and support restore).
-- Draft / scheduled publish for blog + products.
+All batched into a single `getSiteBundle()` for the root loader so one query hydrates the whole shell.
 
 ---
 
-## Technical notes
+### Frontend rewire
 
-- Public reads use a server-side publishable client + narrow `TO anon` SELECT policies (`is_active = true`). Admin writes stay under `authenticated` + role checks.
-- Server functions live in `src/lib/*.functions.ts` (client-safe path). Admin client stays inside handlers only.
-- Route loaders on public routes (`/`, `/shop`, `/category/$slug`, `/product/$slug`) call the public fns → SSR-safe, no auth token needed. `head()` derives OG tags from loader data for product pages.
-- Realtime subscription in `__root.tsx` invalidates `["catalog", ...]` query keys on `products`/`categories` change.
+- `__root.tsx` loader also primes `siteBundle` cache; realtime subscribes to all new tables → invalidates on change.
+- `Header.tsx` + `MegaMenu.tsx` + `MobileBottomNav.tsx` read `nav_menus`.
+- `Footer.tsx` reads `nav_menus` (shop/company/support columns) + `site_content.footer_tagline`.
+- `routes/index.tsx` renders sections in `homepage_sections` order, each pulling from its table (hero → `site_content.hero`, testimonials → `testimonials`, etc.). Inactive sections skipped.
+- `routes/faq.tsx` renders `faqs` grouped by category.
+- Legal routes (`privacy`, `terms`, `refund`, `shipping`, `cookies`, `accessibility`) become one dynamic pattern reading `legal_pages` by slug, with SEO from the row. `head()` derives title/description from loader data.
 
 ---
 
-## Out of scope for Phase 1
+### Admin CMS additions (`/admin`)
 
-Homepage hero copy, testimonials, FAQ, nav, footer, legal pages, media library, CSV bulk import, version history — all handled in Phase 2/3.
+New pages, all gated by existing RBAC (`admin` or `super_admin`):
+- `/admin/homepage` — reorder sections (drag), toggle active, edit hero copy + CTAs + background image (Storage picker), edit CTA banner and promo strip
+- `/admin/testimonials` — table + editor with avatar upload
+- `/admin/faqs` — table with category grouping + markdown editor
+- `/admin/offers` — table + editor with image upload and schedule window
+- `/admin/navigation` — tabbed by menu (Header / Footer Shop / Footer Company / Footer Support / Mobile), drag-reorder, add/edit/delete items, internal-route picker or external URL
+- `/admin/legal` — list of legal pages, markdown editor with live preview + SEO fields
 
-After Phase 1 lands and you've verified, say "go phase 2" and I'll ship the homepage/nav/footer CMS.
+Sidebar in `admin.tsx` gets links to each.
+
+---
+
+### Verification
+
+- Build + typecheck
+- Playwright: load `/`, verify hero/testimonials/FAQ render from DB; toggle a homepage section off in admin → confirm it disappears on refresh
+- Toggle a nav item inactive → confirm it drops from header/footer
+- Edit `/privacy` markdown → confirm updated content and SEO title render
+
+---
+
+### Out of scope (Phase 3)
+
+Media library UI, CSV bulk import, content revisions/audit diffs, scheduled publishing, draft workflow beyond `is_active`/`is_published`, per-locale content.
+
+Approve and I'll ship the migration first, then the readers, admin pages, and rewired components in follow-up turns.

@@ -1,21 +1,18 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { PageShell, Prose } from "@/components/veggie/PageShell";
+import { getLegalPage } from "@/lib/site-content.functions";
+import { LegalPageView } from "@/components/veggie/LegalPageView";
 
 export const Route = createFileRoute("/cookies")({
-  head: () => ({
+  loader: () => getLegalPage({ data: { slug: "cookies" } }),
+  head: ({ loaderData }) => ({
     meta: [
-      { title: "Cookie Policy — VeggieDoor" },
-      { name: "description", content: "The cookies VeggieDoor uses to keep you signed in, remember your cart, and understand site usage." },
-      { property: "og:title", content: "Cookie Policy — VeggieDoor" },
-      { property: "og:description", content: "Cookies used across VeggieDoor and how to control them." },
+      { title: loaderData?.seo_title ?? loaderData?.title ?? "Cookies — VeggieDoor" },
+      { name: "description", content: loaderData?.seo_description ?? loaderData?.summary ?? "" },
+      { property: "og:title", content: loaderData?.seo_title ?? loaderData?.title ?? "Cookies — VeggieDoor" },
+      { property: "og:description", content: loaderData?.seo_description ?? loaderData?.summary ?? "" },
     ],
   }),
-  component: () => (
-    <PageShell eyebrow="Legal" title="Cookie Policy" description="Small files, clearly explained.">
-      <Prose>
-        <p>We use essential cookies (login, cart), preference cookies (theme, saved address), and analytics cookies (page views, performance). We do not use third-party advertising cookies.</p>
-        <p>You can clear cookies from your browser at any time. Signing out removes the auth session cookie.</p>
-      </Prose>
-    </PageShell>
-  ),
+  component: () => <LegalPageView page={Route.useLoaderData()} />,
+  errorComponent: ({ error }) => <div className="p-8 text-sm text-destructive">Failed to load page: {error.message}</div>,
+  notFoundComponent: () => <LegalPageView page={null} />,
 });

@@ -1,85 +1,83 @@
 import { Link } from "@tanstack/react-router";
-import { Mail, MapPin, Phone, Instagram, Twitter, Facebook, Youtube } from "lucide-react";
+import { Mail, MapPin, Phone, Instagram, Twitter, Facebook, Youtube, type LucideIcon } from "lucide-react";
 import { Logo } from "./Logo";
+import { useNavMenu, useSiteContent } from "@/lib/use-site-bundle";
 
-const shopLinks = [
-  { label: "Leafy Greens", to: "/category/$slug", params: { slug: "leafy" } },
-  { label: "Root Crops", to: "/category/$slug", params: { slug: "root" } },
-  { label: "Seasonal", to: "/category/$slug", params: { slug: "seasonal" } },
-  { label: "Organic", to: "/category/$slug", params: { slug: "organic" } },
-  { label: "Exotic", to: "/category/$slug", params: { slug: "exotic" } },
-  { label: "Herbs", to: "/category/$slug", params: { slug: "herbs" } },
-] as const;
+const SOCIAL_ICONS: Record<string, LucideIcon> = {
+  Instagram, Twitter, Facebook, Youtube, YouTube: Youtube,
+};
 
-const companyLinks = [
-  { label: "About Us", to: "/about" },
-  { label: "Our Farms", to: "/farms" },
-  { label: "Sustainability", to: "/sustainability" },
-  { label: "Careers", to: "/careers" },
-  { label: "Contact", to: "/contact" },
-] as const;
-
-const supportLinks = [
-  { label: "Help Center", to: "/help" },
-  { label: "Delivery Areas", to: "/delivery-areas" },
-  { label: "Track Order", to: "/track" },
-  { label: "Privacy Policy", to: "/privacy" },
-  { label: "Terms of Service", to: "/terms" },
-] as const;
-
-const socials = [
-  { label: "Instagram", href: "https://instagram.com", Icon: Instagram },
-  { label: "Twitter", href: "https://twitter.com", Icon: Twitter },
-  { label: "Facebook", href: "https://facebook.com", Icon: Facebook },
-  { label: "YouTube", href: "https://youtube.com", Icon: Youtube },
-];
+type FooterContent = {
+  tagline?: string;
+  email?: string;
+  partnerships_email?: string;
+  phone?: string;
+  phone_href?: string;
+  region?: string;
+  tagline_bottom?: string;
+  socials?: Array<{ label: string; href: string; icon: string }>;
+};
 
 export function Footer() {
+  const shopLinks = useNavMenu("footer_shop");
+  const companyLinks = useNavMenu("footer_company");
+  const supportLinks = useNavMenu("footer_support");
+  const footer = useSiteContent<FooterContent>("footer", {}) ?? {};
+  const columns = [
+    { title: "Shop", items: shopLinks },
+    { title: "Company", items: companyLinks },
+    { title: "Support", items: supportLinks },
+  ];
   return (
     <footer className="mt-24 border-t border-border/60 bg-muted/40">
       <div className="mx-auto max-w-7xl px-6 py-16">
         <div className="grid gap-12 md:grid-cols-12">
           <div className="md:col-span-4 max-w-sm">
             <Logo />
-            <p className="mt-5 text-sm text-muted-foreground leading-relaxed">
-              Farm-fresh vegetables, fruits and herbs — hand-picked from Jammu growers, delivered the same day, guided by an AI nutrition assistant.
-            </p>
+            {footer.tagline && (
+              <p className="mt-5 text-sm text-muted-foreground leading-relaxed">{footer.tagline}</p>
+            )}
             <div className="mt-6 space-y-3 text-sm">
-              <a href="mailto:help@veggiedoor.com" className="flex items-center gap-3 text-foreground/80 hover:text-primary transition-colors">
-                <Mail className="size-4 text-primary" />
-                <span>help@veggiedoor.com</span>
-              </a>
-              <a href="mailto:brandpartnerships@veggiedoor.com" className="flex items-center gap-3 text-foreground/80 hover:text-primary transition-colors">
-                <Mail className="size-4 text-primary" />
-                <span>brandpartnerships@veggiedoor.com</span>
-              </a>
-              <a href="tel:+911910000000" className="flex items-center gap-3 text-foreground/80 hover:text-primary transition-colors">
-                <Phone className="size-4 text-primary" />
-                <span>+91 191 000 0000</span>
-              </a>
-              <Link to="/delivery-areas" className="flex items-start gap-3 text-foreground/80 hover:text-primary transition-colors">
-                <MapPin className="size-4 text-primary mt-0.5" />
-                <span>Serving Jammu & nearby areas</span>
-              </Link>
+              {footer.email && (
+                <a href={`mailto:${footer.email}`} className="flex items-center gap-3 text-foreground/80 hover:text-primary transition-colors">
+                  <Mail className="size-4 text-primary" /><span>{footer.email}</span>
+                </a>
+              )}
+              {footer.partnerships_email && (
+                <a href={`mailto:${footer.partnerships_email}`} className="flex items-center gap-3 text-foreground/80 hover:text-primary transition-colors">
+                  <Mail className="size-4 text-primary" /><span>{footer.partnerships_email}</span>
+                </a>
+              )}
+              {footer.phone && (
+                <a href={footer.phone_href ?? `tel:${footer.phone.replace(/\s+/g, "")}`} className="flex items-center gap-3 text-foreground/80 hover:text-primary transition-colors">
+                  <Phone className="size-4 text-primary" /><span>{footer.phone}</span>
+                </a>
+              )}
+              {footer.region && (
+                <Link to="/delivery-areas" className="flex items-start gap-3 text-foreground/80 hover:text-primary transition-colors">
+                  <MapPin className="size-4 text-primary mt-0.5" /><span>{footer.region}</span>
+                </Link>
+              )}
             </div>
           </div>
 
-          {[
-            { title: "Shop", items: shopLinks },
-            { title: "Company", items: companyLinks },
-            { title: "Support", items: supportLinks },
-          ].map((col) => (
+          {columns.map((col) => (
             <div key={col.title} className="md:col-span-2">
               <h4 className="text-xs font-bold uppercase tracking-[0.2em] text-foreground mb-4">{col.title}</h4>
               <ul className="space-y-3 text-sm text-muted-foreground">
                 {col.items.map((l) => (
-                  <li key={l.label}>
-                    {"params" in l ? (
-                      <Link to={l.to} params={l.params} className="hover:text-primary transition-colors focus-visible:text-primary">
+                  <li key={l.id}>
+                    {l.href.startsWith("http") ? (
+                      <a
+                        href={l.href}
+                        target={l.open_in_new_tab ? "_blank" : undefined}
+                        rel={l.open_in_new_tab ? "noreferrer" : undefined}
+                        className="hover:text-primary transition-colors focus-visible:text-primary"
+                      >
                         {l.label}
-                      </Link>
+                      </a>
                     ) : (
-                      <Link to={l.to} className="hover:text-primary transition-colors focus-visible:text-primary">
+                      <Link to={l.href} className="hover:text-primary transition-colors focus-visible:text-primary">
                         {l.label}
                       </Link>
                     )}
@@ -93,22 +91,29 @@ export function Footer() {
         <div className="mt-12 pt-8 border-t border-border/60 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex flex-col sm:flex-row items-center gap-3 text-xs text-muted-foreground">
             <span>© {new Date().getFullYear()} VeggieDoor. All rights reserved.</span>
-            <span className="hidden sm:inline">·</span>
-            <span>Made with fresh produce and fresher code in Jammu.</span>
+            {footer.tagline_bottom && (
+              <>
+                <span className="hidden sm:inline">·</span>
+                <span>{footer.tagline_bottom}</span>
+              </>
+            )}
           </div>
           <div className="flex items-center gap-2">
-            {socials.map(({ label, href, Icon }) => (
-              <a
-                key={label}
-                href={href}
-                target="_blank"
-                rel="noreferrer"
-                aria-label={label}
-                className="grid size-9 place-items-center rounded-full border border-border/60 text-muted-foreground hover:text-primary hover:border-primary/60 transition-colors"
-              >
-                <Icon className="size-4" />
-              </a>
-            ))}
+            {(footer.socials ?? []).map((s) => {
+              const Icon = SOCIAL_ICONS[s.icon] ?? Instagram;
+              return (
+                <a
+                  key={s.label}
+                  href={s.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={s.label}
+                  className="grid size-9 place-items-center rounded-full border border-border/60 text-muted-foreground hover:text-primary hover:border-primary/60 transition-colors"
+                >
+                  <Icon className="size-4" />
+                </a>
+              );
+            })}
           </div>
         </div>
       </div>
