@@ -13,9 +13,9 @@ export const Route = createFileRoute("/_authenticated/admin/media")({
 type MediaRow = {
   id: string;
   file_name: string;
-  file_path: string;
-  file_type: string | null;
-  file_size: number | null;
+  path: string;
+  mime_type: string | null;
+  size_bytes: number | null;
   folder: string | null;
   alt_text: string | null;
   tags: string[] | null;
@@ -90,9 +90,9 @@ function MediaLibrary() {
         if (upErr) throw upErr;
         const { error: dbErr } = await supabase.from("media_files").insert({
           file_name: file.name,
-          file_path: path,
-          file_type: file.type,
-          file_size: file.size,
+          path: path,
+          mime_type: file.type,
+          size_bytes: file.size,
           folder: uploadFolder,
           uploaded_by: user?.id,
         } as never);
@@ -109,9 +109,9 @@ function MediaLibrary() {
 
   const replace = async (row: MediaRow, file: File) => {
     try {
-      const { error: upErr } = await supabase.storage.from(BUCKET).upload(row.file_path, file, { upsert: true, contentType: file.type });
+      const { error: upErr } = await supabase.storage.from(BUCKET).upload(row.path, file, { upsert: true, contentType: file.type });
       if (upErr) throw upErr;
-      await supabase.from("media_files").update({ file_size: file.size, file_type: file.type, file_name: file.name } as never).eq("id", row.id);
+      await supabase.from("media_files").update({ size_bytes: file.size, mime_type: file.type, file_name: file.name } as never).eq("id", row.id);
       toast.success("Asset replaced");
       qc.invalidateQueries({ queryKey: ["admin-media"] });
     } catch (e) {
@@ -121,7 +121,7 @@ function MediaLibrary() {
 
   const remove = async (row: MediaRow) => {
     if (!confirm(`Delete "${row.file_name}"? This can break pages that reference it.`)) return;
-    await supabase.storage.from(BUCKET).remove([row.file_path]);
+    await supabase.storage.from(BUCKET).remove([row.path]);
     await supabase.from("media_files").delete().eq("id", row.id);
     toast.success("Deleted");
     setSelected(null);
@@ -129,7 +129,7 @@ function MediaLibrary() {
   };
 
   const copyUrl = (row: MediaRow) => {
-    navigator.clipboard.writeText(publicUrl(row.file_path));
+    navigator.clipboard.writeText(publicUrl(row.path));
     toast.success("URL copied");
   };
 
@@ -204,13 +204,13 @@ function MediaLibrary() {
               className="group relative overflow-hidden rounded-2xl border border-border/60 bg-card text-left transition-shadow hover:shadow-lg"
             >
               <div className="aspect-square w-full bg-muted">
-                <img src={publicUrl(row.file_path)} alt={row.alt_text ?? row.file_name} loading="lazy" className="h-full w-full object-cover" />
+                <img src={publicUrl(row.path)} alt={row.alt_text ?? row.file_name} loading="lazy" className="h-full w-full object-cover" />
               </div>
               <div className="p-2">
                 <p className="truncate text-xs font-medium">{row.file_name}</p>
                 <p className="truncate text-[10px] text-muted-foreground">
                   {row.folder ? <><Folder className="mr-0.5 inline size-2.5" /> {row.folder} · </> : null}
-                  {bytes(row.file_size)}
+                  {bytes(row.size_bytes)}
                 </p>
               </div>
             </button>
@@ -271,7 +271,7 @@ function MediaDetail({ row, onClose, onCopy, onDelete, onReplace, onSaved }: {
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-background/80 p-4 backdrop-blur">
       <div className="grid w-full max-w-4xl grid-cols-1 overflow-hidden rounded-3xl border border-border bg-card shadow-2xl md:grid-cols-[1.2fr,1fr]">
         <div className="relative bg-muted">
-          <img src={publicUrl(row.file_path)} alt={row.alt_text ?? row.file_name} className="h-full max-h-[70vh] w-full object-contain" />
+          <img src={publicUrl(row.path)} alt={row.alt_text ?? row.file_name} className="h-full max-h-[70vh] w-full object-contain" />
           <button onClick={onClose} className="absolute right-3 top-3 rounded-full bg-background/80 p-1.5 backdrop-blur hover:bg-background md:hidden">
             <X className="size-4" />
           </button>
@@ -281,7 +281,7 @@ function MediaDetail({ row, onClose, onCopy, onDelete, onReplace, onSaved }: {
             <div className="min-w-0">
               <p className="truncate font-serif text-lg" title={row.file_name}>{row.file_name}</p>
               <p className="text-xs text-muted-foreground">
-                {row.file_type ?? "—"} · {bytes(row.file_size)}
+                {row.mime_type ?? "—"} · {bytes(row.size_bytes)}
                 {row.width && row.height ? ` · ${row.width}×${row.height}` : ""}
               </p>
             </div>
@@ -304,7 +304,7 @@ function MediaDetail({ row, onClose, onCopy, onDelete, onReplace, onSaved }: {
           </div>
 
           <div className="mt-4 rounded-xl bg-muted p-2 text-[11px] text-muted-foreground">
-            <span className="font-mono break-all">{publicUrl(row.file_path)}</span>
+            <span className="font-mono break-all">{publicUrl(row.path)}</span>
           </div>
 
           <div className="mt-auto flex flex-wrap gap-2 pt-4">
