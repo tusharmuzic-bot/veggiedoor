@@ -21,7 +21,7 @@ import {
   SLOTS, nextDays, isSlotAvailable, seatsAvailable, slotCutoff,
 } from "@/lib/scheduling";
 
-export const Route = createFileRoute("/checkout")({
+export const Route = createFileRoute("/_authenticated/checkout")({
   component: CheckoutPage,
   head: () => ({
     meta: [
