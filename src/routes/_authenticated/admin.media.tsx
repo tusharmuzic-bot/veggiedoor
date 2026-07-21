@@ -362,7 +362,7 @@ function MediaDetail({ row, onClose, onCopy, onDelete, onReplace, onSaved, canDe
             </button>
             <button onClick={onCopy} className="inline-flex items-center gap-1.5 rounded-full border border-border px-4 py-2 text-sm hover:bg-muted"><Copy className="size-4" /> Copy URL</button>
             <button onClick={onReplace} disabled={!canReplace} title={canReplace ? undefined : "No permission"} className="inline-flex items-center gap-1.5 rounded-full border border-border px-4 py-2 text-sm hover:bg-muted disabled:opacity-40"><Pencil className="size-4" /> Replace</button>
-            <button onClick={onDelete} className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-destructive/60 px-4 py-2 text-sm text-destructive hover:bg-destructive/10"><Trash2 className="size-4" /> Delete</button>
+            <button onClick={onDelete} disabled={!canDelete} title={canDelete ? undefined : "No permission"} className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-destructive/60 px-4 py-2 text-sm text-destructive hover:bg-destructive/10 disabled:opacity-40"><Trash2 className="size-4" /> Delete</button>
           </div>
         </div>
       </div>
