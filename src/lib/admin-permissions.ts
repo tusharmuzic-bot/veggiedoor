@@ -7,7 +7,8 @@ export type AppRole =
 /** Section keys used by the admin sidebar + route guards. */
 export type AdminSection =
   | "dashboard" | "products" | "categories" | "orders" | "customers" | "coupons"
-  | "blog" | "recipes" | "messages" | "media" | "seo" | "roles" | "settings" | "activity";
+  | "blog" | "recipes" | "messages" | "media" | "seo" | "roles" | "settings" | "activity"
+  | "import";
 
 /**
  * Which roles may access each admin section. `admin` and `super_admin`
@@ -25,6 +26,7 @@ export const SECTION_ROLES: Record<AdminSection, AppRole[]> = {
   messages: ["customer_support"],
   media: ["content_editor", "marketing_manager", "inventory_manager"],
   seo: ["marketing_manager"],
+  import: ["inventory_manager"],
   roles: [], // super_admin only
   settings: [], // super_admin only
   activity: [], // admin + super_admin only
