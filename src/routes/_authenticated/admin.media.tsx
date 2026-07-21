@@ -9,6 +9,8 @@ import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { logAdminAction } from "@/lib/admin-audit";
 import type { VariantsMeta } from "@/lib/image-variants";
 import { enqueueMediaJob } from "@/lib/media-jobs";
+import { useAdminRoles } from "@/hooks/use-admin-roles";
+import { canPerform } from "@/lib/admin-permissions";
 
 export const Route = createFileRoute("/_authenticated/admin/media")({
   component: MediaLibrary,
@@ -47,6 +49,9 @@ function bytes(n: number | null): string {
 
 function MediaLibrary() {
   const qc = useQueryClient();
+  const { roles } = useAdminRoles();
+  const allowDelete = canPerform(roles, "media.delete");
+  const allowReplace = canPerform(roles, "media.replace");
   const [q, setQ] = useState("");
   const [folder, setFolder] = useState<string>("all");
   const [tag, setTag] = useState<string>("all");
@@ -243,8 +248,10 @@ function MediaLibrary() {
           row={selected}
           onClose={() => setSelected(null)}
           onCopy={() => copyUrl(selected)}
-          onDelete={() => setDeleteTarget(selected)}
-          onReplace={() => replaceRef.current?.click()}
+          onDelete={allowDelete ? () => setDeleteTarget(selected) : () => toast.error("You don't have permission to delete media.")}
+          onReplace={allowReplace ? () => replaceRef.current?.click() : () => toast.error("You don't have permission to replace media.")}
+          canDelete={allowDelete}
+          canReplace={allowReplace}
           onSaved={(updated) => { setSelected(updated); qc.invalidateQueries({ queryKey: ["admin-media"] }); }}
         />
       )}
