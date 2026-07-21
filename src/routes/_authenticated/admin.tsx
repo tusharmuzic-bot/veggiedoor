@@ -10,10 +10,18 @@ import { toast } from "sonner";
 import { fetchUserRoles, hasAdminAccess, canAccess, type AdminSection, type AppRole } from "@/lib/admin-permissions";
 
 export const Route = createFileRoute("/_authenticated/admin")({
-  beforeLoad: async ({ context }) => {
+  beforeLoad: async ({ context, location }) => {
     const roles = await fetchUserRoles(context.user.id);
     if (!hasAdminAccess(roles)) {
       throw redirect({ to: "/", search: { unauthorized: 1 } as never });
+    }
+    // Enforce per-section RBAC on the current path.
+    const section = sectionForPath(location.pathname);
+    if (section && !canAccess(roles, section)) {
+      // Send them to the first section they CAN access.
+      const firstAllowed = SECTION_ORDER.find(s => canAccess(roles, s));
+      const to = firstAllowed ? PATH_FOR_SECTION[firstAllowed] : "/";
+      throw redirect({ to, search: { forbidden: 1 } as never });
     }
     return { roles };
   },
@@ -38,6 +46,20 @@ const NAV: readonly NavItem[] = [
   { to: "/admin/settings", label: "Settings", icon: Settings, section: "settings" },
   { to: "/admin/activity", label: "Activity Log", icon: Activity, section: "activity" },
 ];
+
+const SECTION_ORDER: AdminSection[] = NAV.map(n => n.section);
+const PATH_FOR_SECTION = Object.fromEntries(NAV.map(n => [n.section, n.to])) as Record<AdminSection, string>;
+
+function sectionForPath(pathname: string): AdminSection | null {
+  // Find the most specific (longest) matching nav prefix.
+  let best: NavItem | null = null;
+  for (const n of NAV) {
+    if (n.exact ? pathname === n.to : pathname === n.to || pathname.startsWith(n.to + "/")) {
+      if (!best || n.to.length > best.to.length) best = n;
+    }
+  }
+  return best?.section ?? null;
+}
 
 function AdminLayout() {
   const loc = useLocation();
