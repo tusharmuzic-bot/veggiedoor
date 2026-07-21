@@ -111,7 +111,10 @@ export function NotificationBell() {
                 <li key={n.id} className="flex items-start gap-2 p-3 text-sm">
                   <span className="mt-0.5 shrink-0"><KindIcon kind={n.kind} /></span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium" title={n.title}>{n.title}</p>
+                    <p className="truncate font-medium" title={n.title}>
+                      {n.title}
+                      {n.count && n.count > 1 ? <span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.5 align-middle text-[10px] font-bold text-muted-foreground">×{n.count}</span> : null}
+                    </p>
                     {n.detail && <p className="mt-0.5 truncate text-xs text-muted-foreground" title={n.detail}>{n.detail}</p>}
                     <p className="mt-0.5 text-[10px] uppercase tracking-wider text-muted-foreground">{n.source.replace("-", " ")} · {timeAgo(n.createdAt)}</p>
                   </div>
