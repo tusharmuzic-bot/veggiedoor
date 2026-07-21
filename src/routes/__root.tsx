@@ -23,6 +23,7 @@ import { hydrateCatalog } from "@/lib/veggie-data";
 import { subscribeRealtimeCache } from "@/lib/realtime-cache";
 import { getSiteBundle } from "@/lib/site-content.functions";
 import { initPrefsSync } from "@/lib/prefs-sync";
+import { loadHapticSettings } from "@/lib/haptics";
 
 const catalogQueryOptions = queryOptions({
   queryKey: ["public-catalog"],
