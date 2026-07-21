@@ -201,20 +201,37 @@ export const useOrders = create<OrdersState>()(
   persist(
     (set, g) => ({
       orders: [],
-      place: (order) => set({ orders: [order, ...g().orders] }),
+      place: (order) => {
+        set({ orders: [order, ...g().orders] });
+        void import("@/lib/order-realtime").then((m) =>
+          m.broadcastOrderPatch(order.id, { status: order.status, delivery: order.delivery }),
+        );
+      },
       get: (id) => g().orders.find((o) => o.id === id),
-      cancel: (id) =>
+      cancel: (id) => {
         set({
           orders: g().orders.map((o) => (o.id === id ? { ...o, status: "cancelled" as OrderStatus } : o)),
-        }),
-      reschedule: (id, date, slot) =>
+        });
+        void import("@/lib/order-realtime").then((m) =>
+          m.broadcastOrderPatch(id, { status: "cancelled" }),
+        );
+      },
+      reschedule: (id, date, slot) => {
         set({
           orders: g().orders.map((o) =>
             o.id === id ? { ...o, delivery: { ...o.delivery, date, slot } } : o,
           ),
-        }),
-      advance: (id, status) =>
-        set({ orders: g().orders.map((o) => (o.id === id ? { ...o, status } : o)) }),
+        });
+        void import("@/lib/order-realtime").then((m) =>
+          m.broadcastOrderPatch(id, { delivery: { date, slot } }),
+        );
+      },
+      advance: (id, status) => {
+        set({ orders: g().orders.map((o) => (o.id === id ? { ...o, status } : o)) });
+        void import("@/lib/order-realtime").then((m) =>
+          m.broadcastOrderPatch(id, { status }),
+        );
+      },
     }),
     { name: "veggiedoor:orders", storage: createJSONStorage(() => localStorage) },
   ),
