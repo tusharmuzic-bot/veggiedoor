@@ -1,7 +1,12 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Home, Search, Heart, ShoppingBasket, User } from "lucide-react";
+import { Home, Search, Heart, ShoppingBasket, User, Store, Package, LayoutGrid, type LucideIcon } from "lucide-react";
 import { useCart, useWishlist } from "@/lib/store";
 import { useEffect, useState } from "react";
+import { useNavMenu } from "@/lib/use-site-bundle";
+
+const ICON_MAP: Record<string, LucideIcon> = {
+  Home, Search, Heart, ShoppingBasket, User, Store, Package, LayoutGrid,
+};
 
 export function MobileBottomNav() {
   const { pathname } = useRouterState({ select: (s) => s.location });
@@ -9,14 +14,16 @@ export function MobileBottomNav() {
   const wishCount = useWishlist((s) => s.slugs.length);
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
-
-  const items: Array<{ href: string; icon: typeof Home; label: string; badge?: number }> = [
-    { href: "/", icon: Home, label: "Home" },
-    { href: "/category/seasonal", icon: Search, label: "Shop" },
-    { href: "/wishlist", icon: Heart, label: "Saved", badge: mounted ? wishCount : 0 },
-    { href: "/cart", icon: ShoppingBasket, label: "Cart", badge: mounted ? cartCount : 0 },
-    { href: "/auth", icon: User, label: "Account" },
-  ];
+  const menu = useNavMenu("mobile");
+  const items = menu.map((m) => ({
+    href: m.href,
+    icon: ICON_MAP[m.icon ?? ""] ?? Home,
+    label: m.label,
+    badge:
+      m.href === "/cart" ? (mounted ? cartCount : 0)
+      : m.href === "/wishlist" ? (mounted ? wishCount : 0)
+      : undefined,
+  }));
 
   return (
     <nav

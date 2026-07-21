@@ -10,11 +10,34 @@ import { Logo } from "./Logo";
 import { FlyToCart } from "./FlyToCart";
 import { MegaMenu } from "./MegaMenu";
 import { NotificationBell } from "./NotificationBell";
+import { useNavMenu } from "@/lib/use-site-bundle";
 import { useCart } from "@/lib/store";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+
+function HeaderPrimaryNav() {
+  const items = useNavMenu("header");
+  return (
+    <nav aria-label="Primary" className="hidden md:flex gap-7 text-sm font-medium text-muted-foreground items-center">
+      {items.map((it) => {
+        if (it.href === "/shop" || it.label.toLowerCase() === "shop") {
+          return <MegaMenu key={it.id} />;
+        }
+        return it.href.startsWith("http") ? (
+          <a key={it.id} href={it.href} target={it.open_in_new_tab ? "_blank" : undefined} rel={it.open_in_new_tab ? "noreferrer" : undefined} className="hover:text-foreground transition-colors">
+            {it.label}
+          </a>
+        ) : (
+          <Link key={it.id} to={it.href} className="hover:text-foreground transition-colors focus-visible:text-foreground">
+            {it.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
 
 // Code-split heavy overlays: they only render after user interaction
 // (opening the search palette), so keep them out of the initial header
@@ -194,12 +217,7 @@ export function Header() {
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
         <div className="flex items-center gap-8 min-w-0">
           <Logo />
-          <nav aria-label="Primary" className="hidden md:flex gap-7 text-sm font-medium text-muted-foreground">
-            <Link to="/" className="hover:text-foreground transition-colors focus-visible:text-foreground">Market</Link>
-            <MegaMenu />
-            <Link to="/delivery-areas" className="hover:text-foreground transition-colors">Delivery</Link>
-            <Link to="/about" className="hover:text-foreground transition-colors">About</Link>
-          </nav>
+          <HeaderPrimaryNav />
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <button

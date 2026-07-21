@@ -24,6 +24,7 @@ import {
   getProduct,
   searchProductsRanked,
 } from "@/lib/veggie-data";
+import { useSiteBundle } from "@/lib/use-site-bundle";
 
 const CATEGORY_ICONS: Record<string, React.ComponentType<React.SVGProps<SVGSVGElement>>> = {
   leafy: Salad,
@@ -85,12 +86,6 @@ const TRUST = [
   { icon: Sparkles, label: "AI Nutrition", note: "Guidance on every product" },
 ];
 
-const TESTIMONIALS = [
-  { name: "Anika R.", quote: "The kale was still cold in the box. I've cancelled every other grocery service — VeggieDoor is that good.", city: "Bengaluru" },
-  { name: "Marcus O.", quote: "The AI nutrition assistant is my favorite hidden feature. It answered a diabetes question about tomatoes better than my app.", city: "London" },
-  { name: "Priya S.", quote: "Rainbow carrots so sweet my kids ate them raw. Delivery landed within the exact 20-minute window.", city: "Mumbai" },
-];
-
 const FAQS = [
   { q: "How fresh are your vegetables?", a: "Every order is picked from partner farms within 24 hours of delivery — most within 12. Our cold-chain packing keeps produce at optimal temperature the entire way." },
   { q: "Can I schedule delivery for a specific time?", a: "Yes. Pick any 20-minute slot up to two weeks out, from morning to late night — perfect for meal planning or a dinner party." },
@@ -100,6 +95,14 @@ const FAQS = [
 ];
 
 function Home() {
+  const bundle = useSiteBundle();
+  const heroSection = bundle.sections.find((s) => s.key === "hero");
+  const heroConfig = (heroSection?.config ?? {}) as { primary_cta?: { label: string; href: string }; secondary_cta?: { label: string; href: string }; stats?: Array<{ k: string; v: string }> };
+  const testimonialsSection = bundle.sections.find((s) => s.key === "testimonials");
+  const faqSection = bundle.sections.find((s) => s.key === "faq");
+  const testimonials = bundle.testimonials;
+  const faqs = bundle.faqs.length ? bundle.faqs.map((f) => ({ q: f.question, a: f.answer })) : FAQS;
+  const sectionActive = (key: string) => !!bundle.sections.find((s) => s.key === key);
   const featured = BESTSELLERS;
   const seasonal = SEASONAL_PICKS;
   const navigate = useNavigate();
@@ -180,14 +183,13 @@ function Home() {
               <span className="grid size-4 place-items-center rounded-full bg-primary/15 text-primary">
                 <Leaf className="size-2.5" />
               </span>
-              Harvested this morning · Delivering across your city
+              {heroSection?.eyebrow ?? "Harvested this morning · Delivering across your city"}
             </div>
             <h1 className="mt-6 font-serif text-[3.25rem] font-normal leading-[0.95] tracking-[-0.03em] text-foreground text-balance sm:text-7xl md:text-[5.25rem] lg:text-[6.25rem]">
-              Sourced from the soil,{" "}
-              <em className="not-italic text-primary">delivered in hours.</em>
+              {heroSection?.title ?? "Sourced from the soil, delivered in hours."}
             </h1>
             <p className="mt-6 max-w-xl text-base sm:text-lg text-muted-foreground leading-relaxed text-pretty font-sans">
-              Farm-fresh vegetables, fruits and herbs — direct from growers in your region. Same-day delivery, honest prices, and an AI nutrition assistant on every product.
+              {heroSection?.subtitle ?? "Farm-fresh vegetables, fruits and herbs — direct from growers in your region."}
             </p>
 
             <div className="relative mt-8 max-w-xl">
@@ -218,26 +220,25 @@ function Home() {
 
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">
               <Link
-                to="/shop"
+                to={heroConfig.primary_cta?.href ?? "/shop"}
                 className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)] transition-transform hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2"
               >
-                Instant Delivery <ArrowRight className="size-4" aria-hidden />
+                {heroConfig.primary_cta?.label ?? "Instant Delivery"} <ArrowRight className="size-4" aria-hidden />
               </Link>
               <Link
-                to="/shop"
-                search={{ mode: "scheduled" }}
+                to={heroConfig.secondary_cta?.href ?? "/shop"}
                 className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-border bg-card px-6 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2"
               >
-                <Clock className="size-4" aria-hidden /> Schedule for Later
+                <Clock className="size-4" aria-hidden /> {heroConfig.secondary_cta?.label ?? "Schedule for Later"}
               </Link>
             </div>
 
             <dl className="mt-10 grid max-w-md grid-cols-3 gap-6">
-              {[
+              {(heroConfig.stats ?? [
                 { k: "12", v: "Local farms" },
                 { k: "4h", v: "Avg delivery" },
                 { k: "4.9★", v: "Customer rating" },
-              ].map((s) => (
+              ]).map((s) => (
                 <div key={s.v}>
                   <dt className="font-serif text-4xl font-normal text-primary tracking-tight leading-none">{s.k}</dt>
                   <dd className="mt-2 text-[10px] sm:text-xs text-muted-foreground uppercase tracking-[0.18em] font-semibold">{s.v}</dd>
@@ -433,14 +434,14 @@ function Home() {
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Loved by kitchens</p>
             <h2 className="mt-2 font-serif text-5xl md:text-6xl font-normal text-foreground tracking-[-0.02em] leading-[0.95] max-w-2xl">Real reviews from real customers.</h2>
           <div className="mt-12 grid gap-6 md:grid-cols-3">
-            {TESTIMONIALS.map((t) => (
-              <figure key={t.name} className="rounded-3xl border border-border/60 bg-background p-6" style={{ boxShadow: "var(--shadow-card)" }}>
+            {testimonials.map((t) => (
+              <figure key={t.id} className="rounded-3xl border border-border/60 bg-background p-6" style={{ boxShadow: "var(--shadow-card)" }}>
                 <div className="flex gap-1 text-amber-400">
-                  {[...Array(5)].map((_, i) => <Star key={i} className="size-4 fill-current" />)}
+                  {[...Array(t.rating ?? 5)].map((_, i) => <Star key={i} className="size-4 fill-current" />)}
                 </div>
                 <blockquote className="mt-4 text-sm leading-relaxed text-foreground">"{t.quote}"</blockquote>
                 <figcaption className="mt-6 text-xs text-muted-foreground">
-                  <span className="font-semibold text-foreground">{t.name}</span> · {t.city}
+                  <span className="font-semibold text-foreground">{t.name}</span>{t.city ? ` · ${t.city}` : ""}
                 </figcaption>
               </figure>
             ))}
@@ -455,7 +456,7 @@ function Home() {
             <h2 className="mt-2 font-serif text-4xl md:text-5xl font-black text-foreground tracking-tight">Everything you might ask.</h2>
         </div>
         <div className="mt-12 space-y-3">
-          {FAQS.map((f) => (
+          {faqs.map((f) => (
             <details key={f.q} className="group rounded-2xl border border-border/60 bg-card p-5 open:shadow-[var(--shadow-card)]">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-foreground">
                 {f.q}

@@ -19,10 +19,17 @@ import { PwaUpdatePrompt } from "@/components/veggie/PwaUpdatePrompt";
 import { SiteSeoHandler } from "@/components/veggie/SiteSeoHandler";
 import { getPublicCatalog } from "@/lib/catalog.functions";
 import { hydrateCatalog } from "@/lib/veggie-data";
+import { getSiteBundle } from "@/lib/site-content.functions";
 
 const catalogQueryOptions = queryOptions({
   queryKey: ["public-catalog"],
   queryFn: () => getPublicCatalog(),
+  staleTime: 60_000,
+});
+
+export const siteBundleQueryOptions = queryOptions({
+  queryKey: ["site-bundle"],
+  queryFn: () => getSiteBundle(),
   staleTime: 60_000,
 });
 
@@ -87,7 +94,11 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  loader: ({ context }) => context.queryClient.ensureQueryData(catalogQueryOptions),
+  loader: ({ context }) =>
+    Promise.all([
+      context.queryClient.ensureQueryData(catalogQueryOptions),
+      context.queryClient.ensureQueryData(siteBundleQueryOptions),
+    ]),
   head: () => ({
     meta: [
       { charSet: "utf-8" },
