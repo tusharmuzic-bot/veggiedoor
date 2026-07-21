@@ -1,0 +1,137 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { formatINR } from "@/lib/veggie-data";
+import { Package, ClipboardList, Users, IndianRupee, TrendingUp, AlertTriangle, ShoppingBag, Clock } from "lucide-react";
+
+export const Route = createFileRoute("/_authenticated/admin/")({
+  component: AdminDashboard,
+});
+
+function AdminDashboard() {
+  const q = useQuery({
+    queryKey: ["admin-dashboard-stats"],
+    queryFn: async () => {
+      const now = new Date();
+      const startDay = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
+      const startWeek = new Date(now.getTime() - 7 * 86400000).toISOString();
+      const startMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+      const startYear = new Date(now.getFullYear(), 0, 1).toISOString();
+
+      const [orders, products, customers, lowStock, recent] = await Promise.all([
+        supabase.from("orders").select("total, status, delivery_type, payment_status, created_at"),
+        supabase.from("products").select("id, stock, is_active"),
+        supabase.from("profiles").select("id"),
+        supabase.from("products").select("id, name, stock").lt("stock", 10).eq("is_active", true).order("stock").limit(6),
+        supabase.from("orders").select("id, order_number, total, status, created_at, address_snapshot").order("created_at", { ascending: false }).limit(6),
+      ]);
+
+      const os = orders.data ?? [];
+      const rev = (from: string) => os.filter(o => o.created_at >= from && o.payment_status !== "refunded").reduce((s, o) => s + Number(o.total || 0), 0);
+
+      return {
+        todayOrders: os.filter(o => o.created_at >= startDay).length,
+        totalOrders: os.length,
+        pending: os.filter(o => o.status === "pending").length,
+        confirmed: os.filter(o => o.status === "confirmed").length,
+        delivered: os.filter(o => o.status === "delivered").length,
+        cancelled: os.filter(o => o.status === "cancelled").length,
+        scheduled: os.filter(o => o.delivery_type === "scheduled").length,
+        instant: os.filter(o => o.delivery_type === "instant").length,
+        revToday: rev(startDay),
+        revWeek: rev(startWeek),
+        revMonth: rev(startMonth),
+        revYear: rev(startYear),
+        totalProducts: products.data?.length ?? 0,
+        activeProducts: products.data?.filter(p => p.is_active).length ?? 0,
+        customers: customers.data?.length ?? 0,
+        lowStock: lowStock.data ?? [],
+        recent: recent.data ?? [],
+      };
+    },
+  });
+
+  const s = q.data;
+
+  return (
+    <div>
+      <div className="mb-6">
+        <h1 className="font-serif text-3xl md:text-4xl font-normal tracking-[-0.02em]">Dashboard</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Live business snapshot — everything you need to run VeggieDoor.</p>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Stat icon={IndianRupee} label="Revenue today" value={s ? formatINR(s.revToday) : "—"} sub={s ? `${s.todayOrders} orders` : ""} accent />
+        <Stat icon={TrendingUp} label="Revenue this week" value={s ? formatINR(s.revWeek) : "—"} />
+        <Stat icon={TrendingUp} label="This month" value={s ? formatINR(s.revMonth) : "—"} />
+        <Stat icon={TrendingUp} label="This year" value={s ? formatINR(s.revYear) : "—"} />
+
+        <Stat icon={ClipboardList} label="Total orders" value={s ? String(s.totalOrders) : "—"} />
+        <Stat icon={Clock} label="Pending" value={s ? String(s.pending + s.confirmed) : "—"} sub="Needs action" />
+        <Stat icon={ShoppingBag} label="Delivered" value={s ? String(s.delivered) : "—"} />
+        <Stat icon={AlertTriangle} label="Cancelled" value={s ? String(s.cancelled) : "—"} />
+
+        <Stat icon={Package} label="Products" value={s ? `${s.activeProducts}/${s.totalProducts}` : "—"} sub="active / total" />
+        <Stat icon={Users} label="Customers" value={s ? String(s.customers) : "—"} />
+        <Stat icon={Clock} label="Scheduled" value={s ? String(s.scheduled) : "—"} sub="deliveries" />
+        <Stat icon={ShoppingBag} label="Instant" value={s ? String(s.instant) : "—"} sub="deliveries" />
+      </div>
+
+      <div className="mt-6 grid gap-4 lg:grid-cols-2">
+        <section className="rounded-3xl border border-border/60 bg-card p-5">
+          <h2 className="mb-3 font-serif text-xl">Recent orders</h2>
+          {s?.recent.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No orders yet.</p>
+          ) : (
+            <ul className="divide-y divide-border/60">
+              {s?.recent.map((o) => {
+                const addr = o.address_snapshot as { recipient_name?: string } | null;
+                return (
+                  <li key={o.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold">{o.order_number}</p>
+                      <p className="truncate text-xs text-muted-foreground">{addr?.recipient_name ?? "—"} · {new Date(o.created_at).toLocaleString()}</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="tabular-nums font-semibold">{formatINR(Number(o.total))}</p>
+                      <p className="text-xs capitalize text-muted-foreground">{o.status.replace(/_/g, " ")}</p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+
+        <section className="rounded-3xl border border-border/60 bg-card p-5">
+          <h2 className="mb-3 flex items-center gap-2 font-serif text-xl"><AlertTriangle className="size-4 text-amber-500" /> Low stock</h2>
+          {s?.lowStock.length === 0 ? (
+            <p className="text-sm text-muted-foreground">All products well stocked.</p>
+          ) : (
+            <ul className="divide-y divide-border/60">
+              {s?.lowStock.map((p) => (
+                <li key={p.id} className="flex items-center justify-between py-2.5 text-sm">
+                  <span className="font-semibold">{p.name}</span>
+                  <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-bold text-amber-600 tabular-nums">{p.stock} left</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function Stat({ icon: Icon, label, value, sub, accent }: { icon: typeof Package; label: string; value: string; sub?: string; accent?: boolean }) {
+  return (
+    <div className={`rounded-2xl border p-4 ${accent ? "border-primary/40 bg-primary/5" : "border-border/60 bg-card"}`}>
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-semibold uppercase text-muted-foreground">{label}</span>
+        <Icon className={`size-4 ${accent ? "text-primary" : "text-muted-foreground"}`} />
+      </div>
+      <p className="mt-2 font-serif text-2xl tabular-nums">{value}</p>
+      {sub && <p className="mt-0.5 text-xs text-muted-foreground">{sub}</p>}
+    </div>
+  );
+}

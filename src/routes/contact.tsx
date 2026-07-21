@@ -3,6 +3,7 @@ import { Mail, MapPin, Phone, Send } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { PageShell } from "@/components/veggie/PageShell";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/contact")({
   head: () => ({
@@ -19,7 +20,7 @@ export const Route = createFileRoute("/contact")({
 function ContactPage() {
   const [sending, setSending] = useState(false);
 
-  const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setSending(true);
     const form = e.currentTarget;
@@ -29,23 +30,12 @@ function ContactPage() {
     const subject = String(data.get("subject") ?? "General enquiry").trim();
     const message = String(data.get("message") ?? "").trim();
 
-    const routing: Record<string, string> = {
-      "Brand partnership": "brandpartnerships@veggiedoor.com",
-      "Press": "brandpartnerships@veggiedoor.com",
-    };
-    const to = routing[subject] ?? "help@veggiedoor.com";
-
-    const body = `Hi VeggieDoor team,%0D%0A%0D%0A${encodeURIComponent(message)}%0D%0A%0D%0A—%0D%0AFrom: ${encodeURIComponent(name)} <${encodeURIComponent(email)}>`;
-    const url = `mailto:${to}?subject=${encodeURIComponent(`[${subject}] ${name || "New enquiry"}`)}&body=${body}`;
-
-    // Open the user's mail client with the pre-filled draft.
-    window.location.href = url;
-
-    setTimeout(() => {
-      setSending(false);
-      toast.success(`Opening your mail app to ${to}`);
-      form.reset();
-    }, 400);
+    const kind = subject.toLowerCase().includes("partner") || subject.toLowerCase().includes("press") ? "partnership" : "contact";
+    const { error } = await supabase.from("contact_messages" as never).insert({ kind, name, email, subject, message } as never);
+    setSending(false);
+    if (error) { toast.error("Could not send — try again"); return; }
+    toast.success("Message sent — we'll respond within 2 hours");
+    form.reset();
   };
 
   return (

@@ -74,6 +74,36 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_activity_log: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          entity: string | null
+          entity_id: string | null
+          id: string
+          metadata: Json | null
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          entity?: string | null
+          entity_id?: string | null
+          id?: string
+          metadata?: Json | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          entity?: string | null
+          entity_id?: string | null
+          id?: string
+          metadata?: Json | null
+        }
+        Relationships: []
+      }
       blog_posts: {
         Row: {
           author_id: string | null
@@ -158,6 +188,144 @@ export type Database = {
           slug?: string
           sort_order?: number
           updated_at?: string
+        }
+        Relationships: []
+      }
+      contact_messages: {
+        Row: {
+          admin_notes: string | null
+          created_at: string
+          email: string | null
+          id: string
+          is_archived: boolean
+          is_read: boolean
+          kind: string
+          message: string | null
+          metadata: Json | null
+          name: string | null
+          phone: string | null
+          subject: string | null
+          updated_at: string
+        }
+        Insert: {
+          admin_notes?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          is_archived?: boolean
+          is_read?: boolean
+          kind?: string
+          message?: string | null
+          metadata?: Json | null
+          name?: string | null
+          phone?: string | null
+          subject?: string | null
+          updated_at?: string
+        }
+        Update: {
+          admin_notes?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          is_archived?: boolean
+          is_read?: boolean
+          kind?: string
+          message?: string | null
+          metadata?: Json | null
+          name?: string | null
+          phone?: string | null
+          subject?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      coupons: {
+        Row: {
+          code: string
+          created_at: string
+          description: string | null
+          discount_type: string
+          discount_value: number
+          expires_at: string | null
+          id: string
+          is_active: boolean
+          max_uses: number | null
+          min_purchase: number
+          starts_at: string | null
+          updated_at: string
+          uses_count: number
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          description?: string | null
+          discount_type: string
+          discount_value: number
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean
+          max_uses?: number | null
+          min_purchase?: number
+          starts_at?: string | null
+          updated_at?: string
+          uses_count?: number
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          description?: string | null
+          discount_type?: string
+          discount_value?: number
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean
+          max_uses?: number | null
+          min_purchase?: number
+          starts_at?: string | null
+          updated_at?: string
+          uses_count?: number
+        }
+        Relationships: []
+      }
+      media_files: {
+        Row: {
+          alt_text: string | null
+          bucket: string
+          created_at: string
+          file_name: string
+          folder: string
+          id: string
+          mime_type: string | null
+          path: string
+          size_bytes: number | null
+          uploaded_by: string | null
+          url: string
+        }
+        Insert: {
+          alt_text?: string | null
+          bucket: string
+          created_at?: string
+          file_name: string
+          folder?: string
+          id?: string
+          mime_type?: string | null
+          path: string
+          size_bytes?: number | null
+          uploaded_by?: string | null
+          url: string
+        }
+        Update: {
+          alt_text?: string | null
+          bucket?: string
+          created_at?: string
+          file_name?: string
+          folder?: string
+          id?: string
+          mime_type?: string | null
+          path?: string
+          size_bytes?: number | null
+          uploaded_by?: string | null
+          url?: string
         }
         Relationships: []
       }
@@ -310,21 +478,36 @@ export type Database = {
       }
       products: {
         Row: {
+          barcode: string | null
           base_weight_grams: number
           category_id: string | null
           cooking_tips: string | null
           created_at: string
           description: string | null
+          discount_price: number | null
           farm: string | null
           gallery: string[] | null
+          harvest_date: string | null
           id: string
           image_url: string | null
           is_active: boolean
+          is_bestseller: boolean
+          is_featured: boolean
           is_organic: boolean
+          is_seasonal: boolean
+          max_order: number | null
+          min_order: number
+          mrp: number | null
           name: string
           nutrition: Json | null
+          origin: string | null
           price_per_unit: number
+          seo_description: string | null
+          seo_title: string | null
+          short_description: string | null
+          sku: string | null
           slug: string
+          sort_order: number
           stock: number
           storage_tips: string | null
           tags: string[] | null
@@ -332,21 +515,36 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          barcode?: string | null
           base_weight_grams?: number
           category_id?: string | null
           cooking_tips?: string | null
           created_at?: string
           description?: string | null
+          discount_price?: number | null
           farm?: string | null
           gallery?: string[] | null
+          harvest_date?: string | null
           id?: string
           image_url?: string | null
           is_active?: boolean
+          is_bestseller?: boolean
+          is_featured?: boolean
           is_organic?: boolean
+          is_seasonal?: boolean
+          max_order?: number | null
+          min_order?: number
+          mrp?: number | null
           name: string
           nutrition?: Json | null
+          origin?: string | null
           price_per_unit: number
+          seo_description?: string | null
+          seo_title?: string | null
+          short_description?: string | null
+          sku?: string | null
           slug: string
+          sort_order?: number
           stock?: number
           storage_tips?: string | null
           tags?: string[] | null
@@ -354,21 +552,36 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          barcode?: string | null
           base_weight_grams?: number
           category_id?: string | null
           cooking_tips?: string | null
           created_at?: string
           description?: string | null
+          discount_price?: number | null
           farm?: string | null
           gallery?: string[] | null
+          harvest_date?: string | null
           id?: string
           image_url?: string | null
           is_active?: boolean
+          is_bestseller?: boolean
+          is_featured?: boolean
           is_organic?: boolean
+          is_seasonal?: boolean
+          max_order?: number | null
+          min_order?: number
+          mrp?: number | null
           name?: string
           nutrition?: Json | null
+          origin?: string | null
           price_per_unit?: number
+          seo_description?: string | null
+          seo_title?: string | null
+          short_description?: string | null
+          sku?: string | null
           slug?: string
+          sort_order?: number
           stock?: number
           storage_tips?: string | null
           tags?: string[] | null
@@ -472,6 +685,24 @@ export type Database = {
         }
         Relationships: []
       }
+      site_settings: {
+        Row: {
+          key: string
+          updated_at: string
+          value: Json
+        }
+        Insert: {
+          key: string
+          updated_at?: string
+          value?: Json
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          value?: Json
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -507,7 +738,16 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "customer" | "admin"
+      app_role:
+        | "customer"
+        | "admin"
+        | "super_admin"
+        | "inventory_manager"
+        | "order_manager"
+        | "delivery_manager"
+        | "customer_support"
+        | "content_editor"
+        | "marketing_manager"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -635,7 +875,17 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["customer", "admin"],
+      app_role: [
+        "customer",
+        "admin",
+        "super_admin",
+        "inventory_manager",
+        "order_manager",
+        "delivery_manager",
+        "customer_support",
+        "content_editor",
+        "marketing_manager",
+      ],
     },
   },
 } as const
