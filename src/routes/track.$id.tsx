@@ -1,7 +1,7 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { CheckCircle2, Circle, Truck, MapPin, Phone, MessageCircle, Clock, X, CalendarClock, ArrowLeft } from "lucide-react";
+import { CheckCircle2, Circle, Phone, MessageCircle, Clock, X, CalendarClock, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { Header } from "@/components/veggie/Header";
 import { Footer } from "@/components/veggie/Footer";
