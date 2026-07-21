@@ -8,6 +8,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { validateRows, buildErrorReport, downloadCsv, type CsvMode } from "@/lib/csv-validation";
 import { ImportHistory } from "@/components/admin/ImportHistory";
 import { logAdminAction } from "@/lib/admin-audit";
+import { buildPlan, type Plan } from "@/lib/csv-plan";
+import { ImportPlanModal } from "@/components/admin/ImportPlanModal";
 
 export const Route = createFileRoute("/_authenticated/admin/import")({
   component: BulkImport,
@@ -35,6 +37,9 @@ function BulkImport() {
   const [running, setRunning] = useState(false);
   const [results, setResults] = useState<RowResult[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
+  const [planOpen, setPlanOpen] = useState(false);
+  const [planLoading, setPlanLoading] = useState(false);
+  const [plan, setPlan] = useState<Plan | null>(null);
 
   const { data: categories } = useQuery({
     queryKey: ["admin-categories-min"],
@@ -53,6 +58,69 @@ function BulkImport() {
   );
   const validationErrors = validation.filter((v) => Object.keys(v.errors).length > 0);
   const canImport = rows.length > 0 && validationErrors.length === 0;
+
+  /** Convert a raw CSV row into the same payload we'd upsert. */
+  const buildPayload = (r: Record<string, string>): Record<string, unknown> => {
+    if (mode === "products") {
+      const catSlug = str(r.category_slug);
+      const category_id = catSlug ? catBySlug.get(catSlug) ?? null : null;
+      return {
+        slug: str(r.slug),
+        name: str(r.name),
+        category_id,
+        description: str(r.description) ?? null,
+        short_description: str(r.short_description) ?? null,
+        price_per_unit: num(r.price_per_unit) ?? 0,
+        mrp: num(r.mrp) ?? null,
+        discount_price: num(r.discount_price) ?? null,
+        unit: str(r.unit) ?? "kg",
+        base_weight_grams: num(r.base_weight_grams) ?? 500,
+        stock: num(r.stock) ?? 0,
+        sku: str(r.sku) ?? null,
+        barcode: str(r.barcode) ?? null,
+        is_organic: boolish(r.is_organic) ?? false,
+        is_active: boolish(r.is_active) ?? true,
+        is_featured: boolish(r.is_featured) ?? false,
+        is_bestseller: boolish(r.is_bestseller) ?? false,
+        is_seasonal: boolish(r.is_seasonal) ?? false,
+        image_url: str(r.image_url) ?? null,
+        gallery: arr(r.gallery) ?? null,
+        tags: arr(r.tags) ?? null,
+        origin: str(r.origin) ?? null,
+        shelf_life: str(r.shelf_life) ?? null,
+        emoji: str(r.emoji) ?? null,
+        sort_order: num(r.sort_order) ?? 0,
+      };
+    }
+    return {
+      slug: str(r.slug),
+      name: str(r.name),
+      description: str(r.description) ?? null,
+      short_description: str(r.short_description) ?? null,
+      hero_image_url: str(r.hero_image_url) ?? null,
+      emoji: str(r.emoji) ?? null,
+      gradient: str(r.gradient) ?? null,
+      sort_order: num(r.sort_order) ?? 0,
+      is_active: boolish(r.is_active) ?? true,
+    };
+  };
+
+  const runDryRun = async () => {
+    if (!canImport) return;
+    setPlanOpen(true);
+    setPlanLoading(true);
+    setPlan(null);
+    try {
+      const payloadRows = rows.map((r, index) => ({ index, payload: buildPayload(r) }));
+      const p = await buildPlan(mode, payloadRows);
+      setPlan(p);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Dry run failed");
+      setPlanOpen(false);
+    } finally {
+      setPlanLoading(false);
+    }
+  };
 
   const parseFile = (file: File) => {
     setFileName(file.name);
@@ -133,35 +201,8 @@ function BulkImport() {
           const name = str(r.name);
           if (!slug || !name) throw new Error("slug and name are required");
           const catSlug = str(r.category_slug);
-          const category_id = catSlug ? catBySlug.get(catSlug) : undefined;
-          if (catSlug && !category_id) throw new Error(`Unknown category_slug: ${catSlug}`);
-          const payload: Record<string, unknown> = {
-            slug,
-            name,
-            category_id: category_id ?? null,
-            description: str(r.description) ?? null,
-            short_description: str(r.short_description) ?? null,
-            price_per_unit: num(r.price_per_unit) ?? 0,
-            mrp: num(r.mrp) ?? null,
-            discount_price: num(r.discount_price) ?? null,
-            unit: str(r.unit) ?? "kg",
-            base_weight_grams: num(r.base_weight_grams) ?? 500,
-            stock: num(r.stock) ?? 0,
-            sku: str(r.sku) ?? null,
-            barcode: str(r.barcode) ?? null,
-            is_organic: boolish(r.is_organic) ?? false,
-            is_active: boolish(r.is_active) ?? true,
-            is_featured: boolish(r.is_featured) ?? false,
-            is_bestseller: boolish(r.is_bestseller) ?? false,
-            is_seasonal: boolish(r.is_seasonal) ?? false,
-            image_url: str(r.image_url) ?? null,
-            gallery: arr(r.gallery) ?? null,
-            tags: arr(r.tags) ?? null,
-            origin: str(r.origin) ?? null,
-            shelf_life: str(r.shelf_life) ?? null,
-            emoji: str(r.emoji) ?? null,
-            sort_order: num(r.sort_order) ?? 0,
-          };
+          if (catSlug && !catBySlug.get(catSlug)) throw new Error(`Unknown category_slug: ${catSlug}`);
+          const payload = buildPayload(r) as Record<string, unknown>;
           if (payload.is_active) payload.published_at = new Date().toISOString();
           const { error } = await supabase.from("products").upsert(payload as never, { onConflict: "slug" });
           if (error) throw error;
@@ -170,17 +211,7 @@ function BulkImport() {
           const slug = str(r.slug);
           const name = str(r.name);
           if (!slug || !name) throw new Error("slug and name are required");
-          const payload = {
-            slug,
-            name,
-            description: str(r.description) ?? null,
-            short_description: str(r.short_description) ?? null,
-            hero_image_url: str(r.hero_image_url) ?? null,
-            emoji: str(r.emoji) ?? null,
-            gradient: str(r.gradient) ?? null,
-            sort_order: num(r.sort_order) ?? 0,
-            is_active: boolish(r.is_active) ?? true,
-          };
+          const payload = buildPayload(r);
           const { error } = await supabase.from("categories").upsert(payload as never, { onConflict: "slug" });
           if (error) throw error;
           out.push({ row: i + 1, status: "ok", slug });
@@ -214,6 +245,7 @@ function BulkImport() {
     qc.invalidateQueries({ queryKey: mode === "products" ? ["admin-products"] : ["admin-categories"] });
     qc.invalidateQueries({ queryKey: ["public-catalog"] });
     setRunning(false);
+    setPlanOpen(false);
   };
 
   return (
@@ -268,6 +300,14 @@ function BulkImport() {
 
           <h3 className="mb-1 font-serif text-xl">3. Import</h3>
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              disabled={!canImport || planLoading}
+              onClick={runDryRun}
+              className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-5 py-2.5 text-sm font-semibold text-primary hover:bg-primary/20 disabled:opacity-50"
+            >
+              {planLoading ? <Loader2 className="size-4 animate-spin" /> : <FileSpreadsheet className="size-4" />}
+              Dry run &amp; preview
+            </button>
             <button
               disabled={!canImport || running}
               onClick={runImport}
@@ -363,6 +403,15 @@ function BulkImport() {
       <div className="mt-6">
         <ImportHistory onRerun={loadInlineRows} />
       </div>
+
+      <ImportPlanModal
+        open={planOpen}
+        loading={planLoading}
+        plan={plan}
+        committing={running}
+        onCancel={() => setPlanOpen(false)}
+        onCommit={runImport}
+      />
     </div>
   );
 }

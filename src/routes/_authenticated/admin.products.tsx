@@ -80,13 +80,15 @@ function AdminProducts() {
         const idVal = p.id;
         const { id, ...rest } = payload;
         void id;
-        const { error } = await supabase.from("products").update(rest).eq("id", idVal);
+        // Capture the row before mutating so the audit log can diff and roll back.
+        const { data: before } = await supabase.from("products").select("*").eq("id", idVal).maybeSingle();
+        const { data: after, error } = await supabase.from("products").update(rest).eq("id", idVal).select("*").single();
         if (error) throw error;
-        await logAdminAction("product.update", "products", idVal, { name: payload.name, is_active: payload.is_active });
+        await logAdminAction("product.update", "products", idVal, { name: payload.name, before, after });
       } else {
-        const { data, error } = await supabase.from("products").insert(payload).select("id").single();
+        const { data, error } = await supabase.from("products").insert(payload).select("*").single();
         if (error) throw error;
-        await logAdminAction("product.create", "products", data?.id ?? null, { name: payload.name });
+        await logAdminAction("product.create", "products", data?.id ?? null, { name: payload.name, after: data });
       }
     },
     onSuccess: () => {
@@ -100,12 +102,15 @@ function AdminProducts() {
   const toggleActive = useMutation({
     mutationFn: async (p: Product) => {
       const next = !p.is_active;
-      const { error } = await supabase
+      const { data: before } = await supabase.from("products").select("*").eq("id", p.id).maybeSingle();
+      const { data: after, error } = await supabase
         .from("products")
         .update({ is_active: next, published_at: next ? (p.published_at ?? new Date().toISOString()) : (p.published_at ?? null) })
-        .eq("id", p.id);
+        .eq("id", p.id)
+        .select("*")
+        .single();
       if (error) throw error;
-      await logAdminAction(next ? "product.publish" : "product.unpublish", "products", p.id, { name: p.name });
+      await logAdminAction(next ? "product.publish" : "product.unpublish", "products", p.id, { name: p.name, before, after });
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin-products"] });
@@ -117,10 +122,11 @@ function AdminProducts() {
 
   const del = useMutation({
     mutationFn: async (id: string) => {
-      const target = products.data?.find((x) => x.id === id) ?? null;
+      // Snapshot the full row so rollback can re-insert it.
+      const { data: before } = await supabase.from("products").select("*").eq("id", id).maybeSingle();
       const { error } = await supabase.from("products").delete().eq("id", id);
       if (error) throw error;
-      await logAdminAction("product.delete", "products", id, { name: target?.name ?? null });
+      await logAdminAction("product.delete", "products", id, { name: (before as { name?: string } | null)?.name ?? null, before });
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin-products"] });

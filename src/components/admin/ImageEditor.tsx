@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Loader2, Wand2, X } from "lucide-react";
+import { Wand2, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { PRESETS, centerCrop, loadImage, renderVariants, type Crop, type VariantsMeta } from "@/lib/image-variants";
+import { PRESETS, centerCrop, loadImage, renderVariants, type Crop } from "@/lib/image-variants";
 import { logAdminAction } from "@/lib/admin-audit";
+import { enqueueMediaJob } from "@/lib/media-jobs";
 
 /**
- * Preset-driven image replacement flow. Loads a File, lets the admin nudge
- * the crop, then renders every responsive width via canvas and uploads them
- * next to the source path. Persists a `variants` JSON on `media_files`.
+ * Preset-driven image replacement. The actual variant render + upload runs
+ * in the background queue (MediaJobsPanel) so admins can keep working.
  */
 export function ImageEditor({
   open,
@@ -16,33 +16,32 @@ export function ImageEditor({
   mediaId,
   basePath,
   onClose,
-  onDone,
+  onQueued,
 }: {
   open: boolean;
   file: File | null;
   mediaId: string;
-  basePath: string; // e.g. "product/1712-strawberries.jpg"
+  basePath: string;
   onClose: () => void;
-  onDone: (variants: VariantsMeta) => void;
+  onQueued: () => void;
 }) {
   const [img, setImg] = useState<HTMLImageElement | null>(null);
   const [presetId, setPresetId] = useState<string>("product");
   const [crop, setCrop] = useState<Crop | null>(null);
-  const [saving, setSaving] = useState(false);
   const previewRef = useRef<HTMLCanvasElement>(null);
   const preset = PRESETS[presetId] ?? PRESETS.product;
 
   useEffect(() => {
     if (!open || !file) return;
     let cancelled = false;
-    loadImage(file).then((i) => { if (!cancelled) { setImg(i); setCrop(centerCrop(i, PRESETS[presetId] ?? PRESETS.product)); } }).catch((e) => toast.error(e.message));
+    loadImage(file)
+      .then((i) => { if (!cancelled) { setImg(i); setCrop(centerCrop(i, PRESETS[presetId] ?? PRESETS.product)); } })
+      .catch((e) => toast.error(e.message));
     return () => { cancelled = true; };
   }, [open, file, presetId]);
 
-  // Reset crop when preset changes.
   useEffect(() => { if (img) setCrop(centerCrop(img, preset)); }, [preset, img]);
 
-  // Draw preview.
   useEffect(() => {
     const cvs = previewRef.current;
     if (!cvs || !img || !crop) return;
@@ -60,35 +59,43 @@ export function ImageEditor({
     return { xMax: Math.max(0, img.naturalWidth - crop.w), yMax: Math.max(0, img.naturalHeight - crop.h) };
   }, [img, crop]);
 
-  const save = async () => {
-    if (!img || !crop) return;
-    setSaving(true);
-    try {
-      const variants = await renderVariants(img, crop, preset);
+  const dispatch = () => {
+    if (!img || !crop || !file) return;
+    const currentImg = img;
+    const currentCrop = crop;
+    const currentPreset = preset;
+    const label = `${currentPreset.label} · ${file.name}`;
+    enqueueMediaJob(label, async (onProgress) => {
+      const variants = await renderVariants(currentImg, currentCrop, currentPreset);
       const baseNoExt = basePath.replace(/\.[a-z0-9]+$/i, "");
-      const uploaded: VariantsMeta = { preset: preset.id, sizes: preset.sizes, srcset: [] };
-      for (const v of variants) {
-        const path = `${baseNoExt}--${preset.id}-${v.w}.jpg`;
+      const srcset: { w: number; h: number; url: string }[] = [];
+      for (let i = 0; i < variants.length; i++) {
+        const v = variants[i];
+        const path = `${baseNoExt}--${currentPreset.id}-${v.w}.jpg`;
         const { error } = await supabase.storage.from("cms-media").upload(path, v.blob, { upsert: true, contentType: "image/jpeg", cacheControl: "31536000" });
         if (error) throw error;
         const url = supabase.storage.from("cms-media").getPublicUrl(path).data.publicUrl;
-        uploaded.srcset.push({ w: v.w, h: v.h, url });
+        srcset.push({ w: v.w, h: v.h, url });
+        onProgress((i + 1) / (variants.length + 1));
       }
-      const primary = uploaded.srcset.slice().sort((a, b) => b.w - a.w)[0];
-      // Also replace the canonical asset so old references pick up the new image.
-      const { data: primaryBlob } = await fetch(primary.url).then(async (r) => ({ data: await r.blob() })).catch(() => ({ data: null as Blob | null }));
-      if (primaryBlob) {
-        await supabase.storage.from("cms-media").upload(basePath, primaryBlob, { upsert: true, contentType: "image/jpeg", cacheControl: "31536000" });
+      const primary = [...srcset].sort((a, b) => b.w - a.w)[0];
+      // Replace canonical asset with the largest rendered blob so old URLs update.
+      const largestBlob = variants.slice().sort((a, b) => b.w - a.w)[0]?.blob;
+      if (largestBlob) {
+        await supabase.storage.from("cms-media").upload(basePath, largestBlob, { upsert: true, contentType: "image/jpeg", cacheControl: "31536000" });
       }
-      await supabase.from("media_files" as never).update({ variants: uploaded, preset: preset.id, width: primary.w, height: primary.h, mime_type: "image/jpeg" } as never).eq("id", mediaId);
-      await logAdminAction("media.replace", "media_files", mediaId, { preset: preset.id, widths: preset.widths });
-      toast.success(`Rendered ${preset.widths.length} variants`);
-      onDone(uploaded);
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Render failed");
-    } finally {
-      setSaving(false);
-    }
+      await supabase.from("media_files" as never).update({
+        variants: { preset: currentPreset.id, sizes: currentPreset.sizes, srcset },
+        preset: currentPreset.id,
+        width: primary.w,
+        height: primary.h,
+        mime_type: "image/jpeg",
+      } as never).eq("id", mediaId);
+      await logAdminAction("media.replace", "media_files", mediaId, { preset: currentPreset.id, widths: currentPreset.widths });
+      onProgress(1);
+    });
+    toast.success(`Queued — ${label}`);
+    onQueued();
   };
 
   if (!open) return null;
@@ -98,7 +105,7 @@ export function ImageEditor({
         <div className="flex items-center justify-between border-b border-border/60 px-6 py-4">
           <div>
             <h3 className="font-serif text-2xl">Replace &amp; render variants</h3>
-            <p className="text-xs text-muted-foreground">Pick a preset, nudge the crop, and we'll generate responsive widths.</p>
+            <p className="text-xs text-muted-foreground">Rendering runs in the background — feel free to keep working.</p>
           </div>
           <button onClick={onClose} className="grid size-9 place-items-center rounded-full hover:bg-muted"><X className="size-4" /></button>
         </div>
@@ -120,8 +127,8 @@ export function ImageEditor({
                 <p className="text-[11px] text-muted-foreground">Widths: {preset.widths.join(" · ")}px</p>
               </>
             )}
-            <button disabled={!img || saving} onClick={save} className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60">
-              {saving ? <Loader2 className="size-4 animate-spin" /> : <Wand2 className="size-4" />} Render &amp; upload
+            <button disabled={!img} onClick={dispatch} className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60">
+              <Wand2 className="size-4" /> Queue background render
             </button>
           </div>
         </div>
