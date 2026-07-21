@@ -51,22 +51,48 @@ async function unregisterAppSW() {
   }
 }
 
-export function registerVeggieSW(handler: UpdateHandler): (() => Promise<void>) | null {
+import { trackPwa } from "./pwa-analytics";
+
+export function registerVeggieSW(handler: UpdateHandler): ((reload?: boolean) => Promise<void>) | null {
   if (isPreviewOrDev()) {
     void unregisterAppSW();
     return null;
   }
+  trackPwa("pwa_register_start");
   let updater: ((reload?: boolean) => Promise<void>) | null = null;
-  void import("virtual:pwa-register").then(({ registerSW }) => {
-    updater = registerSW({
-      immediate: true,
-      onNeedRefresh: handler.onNeedRefresh,
-      onOfflineReady: handler.onOfflineReady,
+  void import("virtual:pwa-register")
+    .then(({ registerSW }) => {
+      updater = registerSW({
+        immediate: true,
+        onNeedRefresh: () => {
+          trackPwa("pwa_update_available");
+          handler.onNeedRefresh();
+        },
+        onOfflineReady: () => {
+          trackPwa("pwa_offline_ready");
+          handler.onOfflineReady();
+        },
+        onRegisteredSW: (url) => trackPwa("pwa_register_success", { url }),
+        onRegisterError: (error: unknown) =>
+          trackPwa("pwa_register_failed", {
+            message: (error as Error)?.message ?? String(error),
+          }),
+      });
+    })
+    .catch((error: unknown) => {
+      trackPwa("pwa_register_failed", {
+        message: (error as Error)?.message ?? "virtual:pwa-register unavailable",
+      });
     });
-  }).catch(() => {
-    /* module unavailable — silent */
-  });
   return async (reload = true) => {
-    if (updater) await updater(reload);
+    if (!updater) return;
+    try {
+      await updater(reload);
+    } catch (error) {
+      trackPwa("pwa_update_reload_failed", {
+        message: (error as Error)?.message ?? String(error),
+      });
+      throw error;
+    }
   };
 }
