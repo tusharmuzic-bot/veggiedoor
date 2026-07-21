@@ -48,14 +48,14 @@ export const Route = createFileRoute("/sitemap.xml")({
         );
 
         const entries: SitemapEntry[] = [
-          { path: "/", changefreq: "weekly", priority: "1.0" },
-          { path: "/shop", changefreq: "daily", priority: "0.9" },
-          { path: "/about", changefreq: "monthly", priority: "0.5" },
-          { path: "/contact", changefreq: "monthly", priority: "0.5" },
-          { path: "/help", changefreq: "monthly", priority: "0.4" },
-          { path: "/delivery-areas", changefreq: "monthly", priority: "0.4" },
-          { path: "/privacy", changefreq: "yearly", priority: "0.3" },
-          { path: "/terms", changefreq: "yearly", priority: "0.3" },
+          { path: "/", changefreq: "weekly" as const, priority: "1.0" },
+          { path: "/shop", changefreq: "daily" as const, priority: "0.9" },
+          { path: "/about", changefreq: "monthly" as const, priority: "0.5" },
+          { path: "/contact", changefreq: "monthly" as const, priority: "0.5" },
+          { path: "/help", changefreq: "monthly" as const, priority: "0.4" },
+          { path: "/delivery-areas", changefreq: "monthly" as const, priority: "0.4" },
+          { path: "/privacy", changefreq: "yearly" as const, priority: "0.3" },
+          { path: "/terms", changefreq: "yearly" as const, priority: "0.3" },
           ...CATEGORIES.map((c) => ({
             path: `/category/${c.slug}`,
             changefreq: "weekly" as const,
