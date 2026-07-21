@@ -1,5 +1,5 @@
-import { CheckCircle2, AlertTriangle, Loader2, X, Layers } from "lucide-react";
-import { useMediaJobs, dismissJob } from "@/lib/media-jobs";
+import { CheckCircle2, AlertTriangle, Loader2, X, Layers, XCircle, RotateCcw, Ban } from "lucide-react";
+import { useMediaJobs, dismissJob, cancelJob, retryJob } from "@/lib/media-jobs";
 
 /**
  * Floating status panel for background media jobs. Mount once inside the
@@ -25,6 +25,8 @@ export function MediaJobsPanel() {
                   <CheckCircle2 className="size-4 text-primary" />
                 ) : j.status === "error" ? (
                   <AlertTriangle className="size-4 text-destructive" />
+                ) : j.status === "cancelled" ? (
+                  <Ban className="size-4 text-muted-foreground" />
                 ) : (
                   <Loader2 className="size-4 animate-spin text-muted-foreground" />
                 )}
@@ -33,6 +35,8 @@ export function MediaJobsPanel() {
                 <p className="truncate font-medium" title={j.label}>{j.label}</p>
                 {j.status === "error" ? (
                   <p className="mt-0.5 truncate text-xs text-destructive" title={j.error}>{j.error}</p>
+                ) : j.status === "cancelled" ? (
+                  <p className="mt-0.5 truncate text-xs text-muted-foreground">Cancelled</p>
                 ) : (
                   <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-muted">
                     <div
@@ -41,8 +45,26 @@ export function MediaJobsPanel() {
                     />
                   </div>
                 )}
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {(j.status === "queued" || j.status === "running") && (
+                    <button
+                      onClick={() => cancelJob(j.id)}
+                      className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[10px] font-semibold text-muted-foreground hover:bg-muted"
+                    >
+                      <XCircle className="size-3" /> Cancel
+                    </button>
+                  )}
+                  {(j.status === "error" || j.status === "cancelled") && (
+                    <button
+                      onClick={() => retryJob(j.id)}
+                      className="inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary hover:bg-primary/20"
+                    >
+                      <RotateCcw className="size-3" /> Retry
+                    </button>
+                  )}
+                </div>
               </div>
-              {(j.status === "done" || j.status === "error") && (
+              {(j.status === "done" || j.status === "error" || j.status === "cancelled") && (
                 <button
                   onClick={() => dismissJob(j.id)}
                   className="shrink-0 rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground"

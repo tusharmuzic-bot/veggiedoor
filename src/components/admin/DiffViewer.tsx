@@ -1,8 +1,10 @@
-import { ArrowRight, Loader2, RotateCcw, X } from "lucide-react";
+import { ArrowRight, Loader2, RotateCcw, X, ShieldAlert } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { logAdminAction } from "@/lib/admin-audit";
+import { useAdminRoles } from "@/hooks/use-admin-roles";
+import { canPerform } from "@/lib/admin-permissions";
 
 /**
  * Renders a field-by-field diff between two JSON snapshots and (for
@@ -55,11 +57,13 @@ function diffFields(before: Record<string, unknown>, after: Record<string, unkno
 
 export function DiffViewer({ row, open, onClose, onRolledBack }: { row: DiffRow | null; open: boolean; onClose: () => void; onRolledBack: () => void }) {
   const [rolling, setRolling] = useState(false);
+  const { roles } = useAdminRoles();
+  const allowRollback = canPerform(roles, "audit.rollback");
   if (!open || !row) return null;
   const before = (row.metadata?.before ?? {}) as Record<string, unknown>;
   const after = (row.metadata?.after ?? {}) as Record<string, unknown>;
   const changes = diffFields(before, after);
-  const rollbackable = canRollback(row);
+  const rollbackable = canRollback(row) && allowRollback;
 
   const rollback = async () => {
     if (!rollbackable || !row.entity_id) return;
@@ -130,7 +134,11 @@ export function DiffViewer({ row, open, onClose, onRolledBack }: { row: DiffRow 
         </div>
         <div className="flex items-center justify-between border-t border-border/60 bg-muted/30 px-6 py-3">
           <p className="text-xs text-muted-foreground">
-            {rollbackable ? "Rollback will restore the “before” snapshot exactly and log a new audit entry." : "This event doesn't include a rollback-safe snapshot."}
+            {rollbackable
+              ? "Rollback will restore the “before” snapshot exactly and log a new audit entry."
+              : canRollback(row) && !allowRollback
+                ? (<span className="inline-flex items-center gap-1 text-amber-700"><ShieldAlert className="size-3" /> Only admins can roll back changes.</span>)
+                : "This event doesn't include a rollback-safe snapshot."}
           </p>
           <div className="flex gap-2">
             <button onClick={onClose} className="rounded-full border border-border px-4 py-2 text-sm font-semibold hover:bg-muted">Close</button>

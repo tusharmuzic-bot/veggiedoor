@@ -1,14 +1,22 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Activity, Search, Route as RouteIcon, User, GitCompare, RotateCcw } from "lucide-react";
+import { Loader2, Activity, Search, Route as RouteIcon, User, GitCompare, RotateCcw, Download } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { DiffViewer, canRollback, type DiffRow } from "@/components/admin/DiffViewer";
+import { useAdminRoles } from "@/hooks/use-admin-roles";
+import { canPerform } from "@/lib/admin-permissions";
+import { toast } from "sonner";
+import { downloadCsv } from "@/lib/csv-validation";
+import { logAdminAction } from "@/lib/admin-audit";
 
 export const Route = createFileRoute("/_authenticated/admin/activity")({ component: AdminActivity });
 
 function AdminActivity() {
   const qc = useQueryClient();
+  const { roles } = useAdminRoles();
+  const allowRollback = canPerform(roles, "audit.rollback");
+  const allowExport = canPerform(roles, "audit.export");
   const [needle, setNeedle] = useState("");
   const [action, setAction] = useState<string>("all");
   const [selected, setSelected] = useState<DiffRow | null>(null);
@@ -45,6 +53,21 @@ function AdminActivity() {
     qc.invalidateQueries({ queryKey: ["public-catalog"] });
   };
 
+  const exportCsv = () => {
+    if (!allowExport) { toast.error("You don't have permission to export the audit log."); return; }
+    if (!filtered.length) { toast.info("Nothing to export with current filters."); return; }
+    const cols = ["created_at", "actor_email", "action", "entity", "entity_id", "route", "metadata"] as const;
+    const esc = (v: unknown): string => {
+      if (v === null || v === undefined) return "";
+      const s = typeof v === "object" ? JSON.stringify(v) : String(v);
+      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const header = cols.join(",");
+    const body = filtered.map((r) => cols.map((c) => esc((r as unknown as Record<string, unknown>)[c])).join(",")).join("\n");
+    downloadCsv(`admin-activity-${new Date().toISOString().slice(0, 10)}.csv`, `${header}\n${body}\n`);
+    void logAdminAction("audit.export", "admin_activity_log", null, { count: filtered.length, filter: { action, q: needle } });
+  };
+
   return (
     <section>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
@@ -61,6 +84,14 @@ function AdminActivity() {
             <option value="all">All actions</option>
             {actions.map((a) => <option key={a} value={a}>{a}</option>)}
           </select>
+          <button
+            onClick={exportCsv}
+            disabled={!allowExport}
+            title={allowExport ? "Export filtered rows as CSV" : "Admins only"}
+            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-2 text-sm font-semibold hover:bg-muted disabled:opacity-40"
+          >
+            <Download className="size-4" /> Export CSV
+          </button>
         </div>
       </div>
       {q.isLoading ? (
@@ -96,7 +127,7 @@ function AdminActivity() {
                         <GitCompare className="size-3" /> Diff
                       </button>
                     )}
-                    {rollbackable && (
+                    {rollbackable && allowRollback && (
                       <button
                         onClick={() => setSelected(l)}
                         className="inline-flex items-center gap-1 rounded-full border border-destructive/40 bg-destructive/5 px-2.5 py-1 text-[11px] font-semibold text-destructive hover:bg-destructive/10"

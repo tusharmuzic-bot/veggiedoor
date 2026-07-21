@@ -9,6 +9,8 @@ import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { logAdminAction } from "@/lib/admin-audit";
 import type { VariantsMeta } from "@/lib/image-variants";
 import { enqueueMediaJob } from "@/lib/media-jobs";
+import { useAdminRoles } from "@/hooks/use-admin-roles";
+import { canPerform } from "@/lib/admin-permissions";
 
 export const Route = createFileRoute("/_authenticated/admin/media")({
   component: MediaLibrary,
@@ -47,6 +49,9 @@ function bytes(n: number | null): string {
 
 function MediaLibrary() {
   const qc = useQueryClient();
+  const { roles } = useAdminRoles();
+  const allowDelete = canPerform(roles, "media.delete");
+  const allowReplace = canPerform(roles, "media.replace");
   const [q, setQ] = useState("");
   const [folder, setFolder] = useState<string>("all");
   const [tag, setTag] = useState<string>("all");
@@ -243,8 +248,10 @@ function MediaLibrary() {
           row={selected}
           onClose={() => setSelected(null)}
           onCopy={() => copyUrl(selected)}
-          onDelete={() => setDeleteTarget(selected)}
-          onReplace={() => replaceRef.current?.click()}
+          onDelete={allowDelete ? () => setDeleteTarget(selected) : () => toast.error("You don't have permission to delete media.")}
+          onReplace={allowReplace ? () => replaceRef.current?.click() : () => toast.error("You don't have permission to replace media.")}
+          canDelete={allowDelete}
+          canReplace={allowReplace}
           onSaved={(updated) => { setSelected(updated); qc.invalidateQueries({ queryKey: ["admin-media"] }); }}
         />
       )}
@@ -279,13 +286,15 @@ function MediaLibrary() {
   );
 }
 
-function MediaDetail({ row, onClose, onCopy, onDelete, onReplace, onSaved }: {
+function MediaDetail({ row, onClose, onCopy, onDelete, onReplace, onSaved, canDelete = true, canReplace = true }: {
   row: MediaRow;
   onClose: () => void;
   onCopy: () => void;
   onDelete: () => void;
   onReplace: () => void;
   onSaved: (r: MediaRow) => void;
+  canDelete?: boolean;
+  canReplace?: boolean;
 }) {
   const [alt, setAlt] = useState(row.alt_text ?? "");
   const [folder, setFolder] = useState(row.folder ?? "");
@@ -352,8 +361,8 @@ function MediaDetail({ row, onClose, onCopy, onDelete, onReplace, onSaved }: {
               {saving ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />} Save
             </button>
             <button onClick={onCopy} className="inline-flex items-center gap-1.5 rounded-full border border-border px-4 py-2 text-sm hover:bg-muted"><Copy className="size-4" /> Copy URL</button>
-            <button onClick={onReplace} className="inline-flex items-center gap-1.5 rounded-full border border-border px-4 py-2 text-sm hover:bg-muted"><Pencil className="size-4" /> Replace</button>
-            <button onClick={onDelete} className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-destructive/60 px-4 py-2 text-sm text-destructive hover:bg-destructive/10"><Trash2 className="size-4" /> Delete</button>
+            <button onClick={onReplace} disabled={!canReplace} title={canReplace ? undefined : "No permission"} className="inline-flex items-center gap-1.5 rounded-full border border-border px-4 py-2 text-sm hover:bg-muted disabled:opacity-40"><Pencil className="size-4" /> Replace</button>
+            <button onClick={onDelete} disabled={!canDelete} title={canDelete ? undefined : "No permission"} className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-destructive/60 px-4 py-2 text-sm text-destructive hover:bg-destructive/10 disabled:opacity-40"><Trash2 className="size-4" /> Delete</button>
           </div>
         </div>
       </div>
