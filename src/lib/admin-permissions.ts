@@ -7,7 +7,7 @@ export type AppRole =
 /** Section keys used by the admin sidebar + route guards. */
 export type AdminSection =
   | "dashboard" | "products" | "categories" | "orders" | "customers" | "coupons"
-  | "blog" | "recipes" | "messages" | "media" | "seo" | "roles" | "settings" | "activity"
+  | "blog" | "recipes" | "videos" | "messages" | "media" | "seo" | "roles" | "settings" | "activity"
   | "import" | "diagnostics";
 
 /**
@@ -23,6 +23,7 @@ export const SECTION_ROLES: Record<AdminSection, AppRole[]> = {
   coupons: ["marketing_manager"],
   blog: ["content_editor", "marketing_manager"],
   recipes: ["content_editor", "marketing_manager"],
+  videos: ["content_editor", "marketing_manager"],
   messages: ["customer_support"],
   media: ["content_editor", "marketing_manager", "inventory_manager"],
   seo: ["marketing_manager"],
