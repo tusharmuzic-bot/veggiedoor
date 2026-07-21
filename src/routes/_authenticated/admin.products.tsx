@@ -221,6 +221,7 @@ function Editor({
   onSave: () => void;
   saving: boolean;
 }) {
+  const [pickerOpen, setPickerOpen] = useState(false);
   return (
     <div className="fixed inset-0 z-[100] grid place-items-center bg-black/60 p-4">
       <div className="w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-3xl border border-border/60 bg-card shadow-2xl">
@@ -259,11 +260,32 @@ function Editor({
             <F label="Weight (g)" type="number" value={String(value.base_weight_grams)} onChange={(v) => onChange({ ...value, base_weight_grams: Number(v) || 0 })} />
             <F label="Stock" type="number" value={String(value.stock)} onChange={(v) => onChange({ ...value, stock: Number(v) || 0 })} />
           </div>
-          <ImageUpload
-            value={value.image_url ?? null}
-            onChange={(url) => onChange({ ...value, image_url: url ?? "" })}
-            folder="products"
-            label="Product image"
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase text-muted-foreground">Product image</span>
+              <button
+                type="button"
+                onClick={() => setPickerOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-semibold hover:bg-muted"
+              >
+                <FolderOpen className="size-3.5" /> Browse library
+              </button>
+            </div>
+            <ImageUpload
+              value={value.image_url ?? null}
+              onChange={(url) => onChange({ ...value, image_url: url ?? "" })}
+              folder="product"
+              label=""
+            />
+          </div>
+          <MediaPicker
+            open={pickerOpen}
+            defaultFolder="product"
+            onClose={() => setPickerOpen(false)}
+            onSelect={(url) => {
+              onChange({ ...value, image_url: url });
+              setPickerOpen(false);
+            }}
           />
           <div className="flex gap-6 text-sm">
             <label className="flex items-center gap-2"><input type="checkbox" checked={value.is_active} onChange={(e) => onChange({ ...value, is_active: e.target.checked })} /> Active</label>
