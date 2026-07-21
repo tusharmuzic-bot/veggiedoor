@@ -3,12 +3,13 @@ import { supabase } from "@/integrations/supabase/client";
 import {
   Package, LayoutGrid, ClipboardList, LayoutDashboard, Users, Ticket, Mail,
   Image as ImageIcon, Settings, Activity, Menu, X, LogOut, Home,
-  FileText, ChefHat, UserCog, Search, Eye, Upload,
+  FileText, ChefHat, UserCog, Search, Eye, Upload, Stethoscope,
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { fetchUserRoles, hasAdminAccess, canAccess, type AdminSection, type AppRole } from "@/lib/admin-permissions";
 import { MediaJobsPanel } from "@/components/admin/MediaJobsPanel";
+import { NotificationBell } from "@/components/admin/NotificationBell";
 import { Logo } from "@/components/veggie/Logo";
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -48,6 +49,7 @@ const NAV: readonly NavItem[] = [
   { to: "/admin/roles", label: "Roles & Access", icon: UserCog, section: "roles" },
   { to: "/admin/settings", label: "Settings", icon: Settings, section: "settings" },
   { to: "/admin/activity", label: "Activity Log", icon: Activity, section: "activity" },
+  { to: "/admin/diagnostics", label: "Diagnostics", icon: Stethoscope, section: "diagnostics" },
 ];
 
 const SECTION_ORDER: AdminSection[] = NAV.map(n => n.section);
@@ -131,7 +133,10 @@ function AdminLayout() {
           <p className="text-sm text-muted-foreground">
             {items.find(active)?.label ?? "Admin"}
           </p>
-          <div className="ml-auto text-xs font-semibold uppercase tracking-wider text-muted-foreground">{label.replace(/_/g, " ")}</div>
+          <div className="ml-auto flex items-center gap-3">
+            <NotificationBell />
+            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{label.replace(/_/g, " ")}</span>
+          </div>
         </header>
         <main className="px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           <Outlet />
