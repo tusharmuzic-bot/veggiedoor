@@ -1,83 +1,68 @@
-# VeggieDoor — Production Rebuild Plan
+# VeggieDoor V2 — Production Rebuild Plan
 
-Your existing app is a polished frontend prototype: cart, wishlist, checkout, tracking, search, and AI nutrition all work — but state lives in `localStorage`, there's no real auth, no payments, no admin, no live tracking, no legal pages, and no backend catalog. Delivering everything you listed as one shipment isn't realistic; I'll ship it in tight phases you can review after each.
+This is a large, multi-phase rebuild. I'll ship it in ordered phases so you can review as we go instead of one giant unreviewable dump. Each phase ends in a working, deployable state.
 
-Before I start: a few decisions I need from you (see questions after this plan).
+## Phase 0 — Audit (no code changes)
+I'll do a full sweep and post findings before touching code:
+- Every route: does it exist, load, and do something real?
+- Every button/link in Header, Hero, Footer, ProductCard, Cart, Checkout, Account, Admin.
+- Auth bypass paths (esp. checkout as guest).
+- Broken forms, missing validation, dead links, placeholder pages.
+- Console/network errors on each key route.
+- Mobile layout defects.
 
-## Phase 0 — Audit & foundation (this turn)
+Deliverable: updated `.lovable/audit.md` with a P1/P2/P3 list.
 
-- Full route-by-route audit: broken links, empty pages, unfinished flows, a11y, responsive, console errors. Written report in `.lovable/audit.md`.
-- Add ambient depth layer used site-wide: floating gradient orbs, subtle mesh gradient, frosted card tokens. Keep it tasteful, not busy.
-- Move catalog + orders + wishlist + addresses off `localStorage` into Lovable Cloud (Supabase) so admin, tracking, and dashboard are possible.
+## Phase 1 — Auth-gated checkout (CRITICAL)
+- Force sign-in before `/checkout`. Unauthenticated users are redirected to `/auth?redirect=/checkout` and returned automatically after login.
+- Registration form: Full Name, Email, Mobile, Password, Confirm Password with unique email/phone validation (client + DB constraint).
+- Keep Google OAuth; add phone field to `profiles`; email verification message on signup.
+- Forgot password + `/reset-password` route.
+- Header/Hero CTAs reflect session (Sign in vs account menu — already partly done, harden it).
 
-## Phase 1 — Auth + real accounts
+## Phase 2 — `/shop` catalogue + Hero CTAs
+- New `/shop` route: full product grid pulled from DB (`products` table), with search, category filter chips, sort (price/name/rating), organic/stock filters, pagination or infinite scroll.
+- Hero "Instant Delivery" → `/shop`. "Schedule Delivery" → `/shop?mode=scheduled` (checkout defaults to scheduled).
+- Product cards: image, name, category, price, weight selector, organic badge, stock, rating, AI shortcut, add-to-cart, wishlist, quick-view modal.
+- Migrate hardcoded `veggie-data.ts` reads to DB queries (with a one-time seed migration mirroring current catalogue so nothing disappears).
 
-- Email/password + Google sign-in (Google is default per Lovable Cloud).
-- Profiles table, `user_roles` (customer / admin) with security-definer `has_role`.
-- Protected `/account/*` under `_authenticated/` gate.
-- Redirect-back after sign-in.
+## Phase 3 — Cart + Checkout hardening
+- `/cart`: keep dedicated page; add save-for-later, recommended products strip, AI nutrition summary (already exists — verify).
+- `/checkout`: 5 steps (Address → Delivery → Payment → Review → Confirmation), Instant vs Scheduled with date + Morning/Afternoon/Evening/Night slots, delivery instructions, saved-address dropdown, Maps picker for new addresses. Auth-gated (from Phase 1).
+- On success: write order to `orders` + `order_items`, generate order id, persist invoice snapshot, show premium confirmation screen with CTA to `/track/:id` and `/account`.
 
-## Phase 2 — Catalog + shopping flow on the backend
+## Phase 4 — Dashboard + Live tracking
+- `/account`: overview, profile edit (name/phone), My Orders list from DB (not localStorage), addresses, wishlist, notifications.
+- Order card actions: Track, Reorder, Cancel (if `status in ('pending','confirmed')`), download invoice.
+- `/track/$id`: dedicated route (already exists with `LiveTrackingMap` + realtime). Verify Zomato-style timeline, ETA, delivery-partner card, chat/call stubs, live status.
 
-- Tables: `products`, `categories`, `carts`, `cart_items`, `wishlists`, `addresses`, `orders`, `order_items`, `coupons`, `reviews`.
-- Migrate the current 24 products into `products` (seed migration).
-- Cart & wishlist read/write via Supabase (still snappy via TanStack Query optimistic updates).
-- Homepage story sections wired to real data.
+## Phase 5 — Admin CMS completeness
+- `/admin` (role-gated — done). Verify CRUD for: Products, Categories, Orders, Customers, Coupons, Banners, Recipes, Blogs, Delivery slots, Delivery areas, Notifications broadcast.
+- Missing pieces get built out; nothing hardcoded that admin should own.
 
-## Phase 3 — Checkout, payments, order lifecycle
+## Phase 6 — Legal, footer, misc pages
+- Verify + polish every page: About, Contact, Careers, FAQs, Privacy, Terms, Refund, Shipping, Cancellation, Cookie, Accessibility, Community Guidelines, Press, Investor Relations (new), Delivery Areas, Help, Blog, Recipes.
+- Every footer link resolves to a real, styled page. No dead links.
 
-- Multi-step checkout keeps current shape; adds saved addresses, coupons, delivery instructions.
-- **Payments**: Lovable's built-in Stripe payments (test mode first). One-time payment per order; COD toggle.
-- Order confirmation writes a real order row; email receipt via Resend (if you add a domain later).
-- Google Maps address picker — needs a `GOOGLE_MAPS_API_KEY` from you.
+## Phase 7 — Design polish + responsive + perf QA
+- Global depth pass: glassmorphism cards, layered gradients, floating orbs (already scaffolded — extend), scroll animations, hover states, smooth page transitions.
+- Full responsive sweep at 360 / 390 / 768 / 1024 / 1440 via Playwright screenshots; fix overflows, tap targets, clipped text.
+- Perf: verify lazy loading, code-splitting, image sizes, no console errors.
 
-## Phase 4 — Live order tracking + notifications
+## Phase 8 — Final QA checklist
+Run through your final checklist item-by-item, with Playwright evidence where possible, and post a pass/fail report.
 
-- Zomato-style tracker: animated timeline + map. Map uses same Google Maps key.
-- Realtime status updates via Supabase Realtime on `orders.status`.
-- Browser push notifications (Web Push) opt-in.
-- Delivery-partner profile card (mock partner data — real dispatch is out of scope).
+---
 
-## Phase 5 — Customer dashboard
+## Technical notes
+- Stack stays TanStack Start + Supabase (Lovable Cloud). No framework changes.
+- Payments stay simulated for now (Razorpay/Stripe requires enabling built-in payments — I'll ask before wiring real money).
+- OTP SMS login isn't natively supported on Lovable Cloud; email/password + Google + email OTP magic links are. I'll use those unless you want to add a Twilio connector.
+- Catalogue migration: I'll seed the DB from the current `veggie-data.ts` so the site never shows an empty shop mid-migration.
 
-- `/account`: orders, scheduled orders, wishlist, recently viewed, addresses, invoices (PDF-on-demand), rewards, coupons, AI conversations, notifications, settings, delete account, sign out.
+## What I need from you before I start
+1. **Green-light the plan** (or tell me to reorder / drop phases).
+2. **Payments**: keep simulated for now, or enable Lovable's built-in Stripe/Paddle so checkout takes real money?
+3. **Phone OTP**: skip (email + Google only) or add Twilio later?
 
-## Phase 6 — Admin CMS
-
-- `/admin` gated by `admin` role.
-- CRUD for products, categories, inventory, coupons, banners, recipes, blogs.
-- Orders queue with status transitions, customers list, basic analytics (orders/day, revenue, top products), SEO fields per product, homepage banner editor.
-- Roles & permissions UI.
-
-## Phase 7 — AI upgrades
-
-- Keep product-page nutrition assistant.
-- Add global assistant (bottom-right) using `openai/gpt-5.5` via Lovable AI Gateway, with tools: `search_products`, `analyze_cart`, `suggest_recipe`, `nutrition_lookup`.
-- Persist conversations under the signed-in user.
-
-## Phase 8 — Legal, marketing, polish
-
-- Pages: Privacy, Terms, Refund, Cancellation, Shipping, Cookie, Accessibility, Contact, About, Careers, Press, FAQ. App-owned content — I'll draft placeholders you must review before publishing.
-- Contact form → stores in `contact_messages`, emails admin.
-- Newsletter signup (double opt-in — needs Resend).
-- Final a11y pass (WCAG AA), Lighthouse pass, SEO metadata per route, sitemap already exists.
-
-## What I will NOT do
-
-- **Native mobile app** — you have a "Download App" section; I'll build it as a coming-soon marketing card, not a real iOS/Android build.
-- **Real delivery-partner dispatch, SMS OTP, call/chat with driver** — these need third-party services (Twilio, dispatch software). I'll build the UI and mock the data; real integration is a separate project.
-- **True 360° product photography** — needs multi-angle photos per product. I'll add a smooth hover-tilt "pseudo-3D" that reads as premium; a real 360° spinner would be dishonest with single images.
-- **Three.js floating 3D vegetables** everywhere — heavy, brittle on mobile, and ages badly. I'll use CSS/SVG depth + one tasteful 3D hero moment. If you want more, tell me and I'll add per-section.
-
-## Technical notes (skip if non-technical)
-
-- Stack stays TanStack Start + Supabase (Lovable Cloud) + Tailwind v4. No framework change.
-- All writes via `createServerFn` with `requireSupabaseAuth`; RLS on every table; `user_roles` pattern for admin.
-- Payments via built-in Stripe integration (not BYOK).
-- Real-time via Supabase Realtime on the `orders` table.
-- Existing E2E tests extended per phase.
-- Every phase ends with a working, deployable state — you can stop at any phase and still have a shippable site.
-
-## Rough sequencing
-
-Phase 0 + 1 together in the first build turn. Then one phase per turn, with a review checkpoint between each. Total ~7–8 turns of substantial work.
+Once you confirm, I'll start with Phase 0 (audit) and post findings before writing code.

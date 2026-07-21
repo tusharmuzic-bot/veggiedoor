@@ -217,12 +217,19 @@ function Home() {
             </div>
 
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-              <button className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)] transition-transform hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2">
+              <Link
+                to="/shop"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)] transition-transform hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2"
+              >
                 Instant Delivery <ArrowRight className="size-4" aria-hidden />
-              </button>
-              <button className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-border bg-card px-6 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2">
+              </Link>
+              <Link
+                to="/shop"
+                search={{ mode: "scheduled" }}
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-border bg-card px-6 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2"
+              >
                 <Clock className="size-4" aria-hidden /> Schedule for Later
-              </button>
+              </Link>
             </div>
 
             <dl className="mt-10 grid max-w-md grid-cols-3 gap-6">
