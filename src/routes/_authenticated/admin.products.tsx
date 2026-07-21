@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Plus, Pencil, Trash2, Loader2, X, Package } from "lucide-react";
+import { ImageUpload } from "@/components/veggie/ImageUpload";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { formatINR } from "@/lib/veggie-data";
@@ -227,7 +228,12 @@ function Editor({
             <F label="Weight (g)" type="number" value={String(value.base_weight_grams)} onChange={(v) => onChange({ ...value, base_weight_grams: Number(v) || 0 })} />
             <F label="Stock" type="number" value={String(value.stock)} onChange={(v) => onChange({ ...value, stock: Number(v) || 0 })} />
           </div>
-          <F label="Image URL" value={value.image_url ?? ""} onChange={(v) => onChange({ ...value, image_url: v })} />
+          <ImageUpload
+            value={value.image_url ?? null}
+            onChange={(url) => onChange({ ...value, image_url: url ?? "" })}
+            folder="products"
+            label="Product image"
+          />
           <div className="flex gap-6 text-sm">
             <label className="flex items-center gap-2"><input type="checkbox" checked={value.is_active} onChange={(e) => onChange({ ...value, is_active: e.target.checked })} /> Active</label>
             <label className="flex items-center gap-2"><input type="checkbox" checked={value.is_organic} onChange={(e) => onChange({ ...value, is_organic: e.target.checked })} /> Organic</label>
