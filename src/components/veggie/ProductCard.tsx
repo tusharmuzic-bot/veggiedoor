@@ -7,6 +7,7 @@ import type { Product } from "@/lib/veggie-data";
 import { formatWeight, formatINR, basePriceINR } from "@/lib/veggie-data";
 import { useCart, useWishlist } from "@/lib/store";
 import { flyToCart } from "@/lib/fly-to-cart";
+import { playSfx } from "@/lib/sfx";
 
 function ProductCardImpl({ product, index = 0 }: { product: Product; index?: number }) {
   const addToCart = useCart((s) => s.add);
@@ -18,6 +19,7 @@ function ProductCardImpl({ product, index = 0 }: { product: Product; index?: num
   const handleAdd = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    playSfx("add");
     flyToCart(btnRef.current, product.image);
     addToCart(product.slug, product.defaultWeight, 1);
     setAdded(true);
@@ -28,6 +30,7 @@ function ProductCardImpl({ product, index = 0 }: { product: Product; index?: num
   const handleWish = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    playSfx("click");
     toggleWish(product.slug);
   };
   return (
