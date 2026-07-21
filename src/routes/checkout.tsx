@@ -381,6 +381,13 @@ function AddressStep({
   const line1Valid = address.line1.trim().length >= 3;
   const cityValid = address.city.trim().length >= 2;
 
+  const errors: string[] = [];
+  if (address.name.length > 0 && !nameValid) errors.push("Full name is required.");
+  if (address.phone.length > 0 && !phoneValid) errors.push("Phone must be 10 digits.");
+  if (address.pincode.length > 0 && !pincodeValid) errors.push("PIN code must be 6 digits.");
+  if (address.line1.length > 0 && !line1Valid) errors.push("Address line is required.");
+  if (address.city.length > 0 && !cityValid) errors.push("City is required.");
+
   type FieldOpts = {
     half?: boolean;
     type?: string;
