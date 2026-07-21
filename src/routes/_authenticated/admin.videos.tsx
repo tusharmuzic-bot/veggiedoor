@@ -120,13 +120,13 @@ function AdminVideos() {
       if (!payload.title) throw new Error("Title is required.");
 
       if (form.id) {
-        const { error } = await supabase.from("videos" as never).update(payload).eq("id", form.id);
+        const { error } = await supabase.from("videos" as never).update(payload as never).eq("id", form.id);
         if (error) throw error;
         await logAdminAction("video.update", "videos", form.id, { slug: payload.slug });
       } else {
         const { data, error } = await supabase
           .from("videos" as never)
-          .insert(payload)
+          .insert(payload as never)
           .select("id")
           .single();
         if (error) throw error;
@@ -155,7 +155,7 @@ function AdminVideos() {
         .update({
           is_published: next,
           published_at: next ? (v.published_at ?? new Date().toISOString()) : null,
-        })
+        } as never)
         .eq("id", v.id);
       if (error) throw error;
       await logAdminAction(next ? "video.publish" : "video.unpublish", "videos", v.id, {});
@@ -171,7 +171,7 @@ function AdminVideos() {
     mutationFn: async (v: DbVideo) => {
       const { error } = await supabase
         .from("videos" as never)
-        .update({ is_featured: !v.is_featured })
+        .update({ is_featured: !v.is_featured } as never)
         .eq("id", v.id);
       if (error) throw error;
     },
