@@ -2,7 +2,8 @@
 // One channel, subscribes to all CMS tables, and invalidates matching
 // TanStack Query keys so any admin edit hits the storefront live.
 import type { QueryClient } from "@tanstack/react-query";
-import type { Router } from "@tanstack/react-router";
+
+type RouterLike = { invalidate: () => void };
 
 // Table → list of query keys (prefix match) to invalidate on any change.
 const TABLE_INVALIDATIONS: Record<string, string[][]> = {
@@ -26,7 +27,7 @@ const TABLE_INVALIDATIONS: Record<string, string[][]> = {
 
 export function subscribeRealtimeCache(
   queryClient: QueryClient,
-  router: Router<Record<string, unknown>, string>,
+  router: RouterLike,
 ) {
   let cleanup: (() => void) | null = null;
   let disposed = false;
