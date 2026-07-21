@@ -18,7 +18,8 @@ export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({ meta: [{ title: "Admin CMS · VeggieDoor" }, { name: "robots", content: "noindex, nofollow" }] }),
 });
 
-const NAV = [
+type NavItem = { to: string; label: string; icon: typeof LayoutDashboard; exact?: boolean };
+const NAV: readonly NavItem[] = [
   { to: "/admin", exact: true, label: "Dashboard", icon: LayoutDashboard },
   { to: "/admin/products", label: "Products", icon: Package },
   { to: "/admin/categories", label: "Categories", icon: LayoutGrid },
@@ -29,7 +30,7 @@ const NAV = [
   { to: "/admin/media", label: "Media Library", icon: ImageIcon },
   { to: "/admin/settings", label: "Settings", icon: Settings },
   { to: "/admin/activity", label: "Activity Log", icon: Activity },
-] as const;
+];
 
 function AdminLayout() {
   const loc = useLocation();
@@ -37,7 +38,7 @@ function AdminLayout() {
   const [open, setOpen] = useState(false);
   const path = loc.pathname;
 
-  const active = (t: (typeof NAV)[number]) => t.exact ? path === t.to : path.startsWith(t.to);
+  const active = (t: NavItem) => t.exact ? path === t.to : path.startsWith(t.to);
 
   const signOut = async () => {
     await supabase.auth.signOut();
@@ -65,7 +66,7 @@ function AdminLayout() {
           {NAV.map((t) => (
             <Link
               key={t.to}
-              to={t.to}
+              to={t.to as never}
               onClick={() => setOpen(false)}
               className={`mb-0.5 flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors ${
                 active(t) ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground hover:bg-muted"
