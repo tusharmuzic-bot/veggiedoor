@@ -129,7 +129,7 @@ export function MediaPicker({
                     onDoubleClick={() => onSelect(m.url, m)}
                     className={`group relative aspect-square overflow-hidden rounded-2xl border-2 bg-muted transition ${isSelected ? "border-primary ring-2 ring-primary/40" : "border-border/60 hover:border-primary/50"}`}
                   >
-                    <img src={m.url} alt={m.alt_text ?? m.file_name} loading="lazy" className="h-full w-full object-cover" />
+                    <SmartImage src={m.url} alt={m.alt_text ?? m.file_name} loading="lazy" className="h-full w-full object-cover" />
                     {isSelected && (
                       <span className="absolute right-2 top-2 grid size-6 place-items-center rounded-full bg-primary text-primary-foreground">
                         <Check className="size-3.5" />
