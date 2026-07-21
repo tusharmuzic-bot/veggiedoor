@@ -7,6 +7,7 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
+import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
@@ -16,6 +17,14 @@ import { Toaster } from "sonner";
 import { MobileBottomNav } from "@/components/veggie/MobileBottomNav";
 import { PwaUpdatePrompt } from "@/components/veggie/PwaUpdatePrompt";
 import { SiteSeoHandler } from "@/components/veggie/SiteSeoHandler";
+import { getPublicCatalog } from "@/lib/catalog.functions";
+import { hydrateCatalog } from "@/lib/veggie-data";
+
+const catalogQueryOptions = queryOptions({
+  queryKey: ["public-catalog"],
+  queryFn: () => getPublicCatalog(),
+  staleTime: 60_000,
+});
 
 function NotFoundComponent() {
   return (
@@ -78,6 +87,7 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  loader: ({ context }) => context.queryClient.ensureQueryData(catalogQueryOptions),
   head: () => ({
     meta: [
       { charSet: "utf-8" },
@@ -158,6 +168,12 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
+
+  // Hydrate the shared catalog cache (PRODUCTS / CATEGORIES / BESTSELLERS / …)
+  // before any child route renders. Runs both during SSR and on the client;
+  // hydrateCatalog is idempotent so re-runs are safe.
+  const { data: catalog } = useSuspenseQuery(catalogQueryOptions);
+  hydrateCatalog(catalog);
 
   // Boot lightweight perf monitoring once per session; safe to call more than once.
   useEffect(() => {

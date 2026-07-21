@@ -1,68 +1,78 @@
-# VeggieDoor V2 — Production Rebuild Plan
+## Goal
 
-This is a large, multi-phase rebuild. I'll ship it in ordered phases so you can review as we go instead of one giant unreviewable dump. Each phase ends in a working, deployable state.
+Make the database the single source of truth. Nothing rendered on the site should come from a hardcoded TS array. Everything the CMS shows must reflect real site content, and every edit in the CMS must appear instantly on the live site.
 
-## Phase 0 — Audit (no code changes)
-I'll do a full sweep and post findings before touching code:
-- Every route: does it exist, load, and do something real?
-- Every button/link in Header, Hero, Footer, ProductCard, Cart, Checkout, Account, Admin.
-- Auth bypass paths (esp. checkout as guest).
-- Broken forms, missing validation, dead links, placeholder pages.
-- Console/network errors on each key route.
-- Mobile layout defects.
+This is a multi-phase build. I'll ship Phase 1 first, verify, then move to Phase 2.
 
-Deliverable: updated `.lovable/audit.md` with a P1/P2/P3 list.
+---
 
-## Phase 1 — Auth-gated checkout (CRITICAL)
-- Force sign-in before `/checkout`. Unauthenticated users are redirected to `/auth?redirect=/checkout` and returned automatically after login.
-- Registration form: Full Name, Email, Mobile, Password, Confirm Password with unique email/phone validation (client + DB constraint).
-- Keep Google OAuth; add phone field to `profiles`; email verification message on signup.
-- Forgot password + `/reset-password` route.
-- Header/Hero CTAs reflect session (Sign in vs account menu — already partly done, harden it).
+## Current state (why the CMS looks "empty")
 
-## Phase 2 — `/shop` catalogue + Hero CTAs
-- New `/shop` route: full product grid pulled from DB (`products` table), with search, category filter chips, sort (price/name/rating), organic/stock filters, pagination or infinite scroll.
-- Hero "Instant Delivery" → `/shop`. "Schedule Delivery" → `/shop?mode=scheduled` (checkout defaults to scheduled).
-- Product cards: image, name, category, price, weight selector, organic badge, stock, rating, AI shortcut, add-to-cart, wishlist, quick-view modal.
-- Migrate hardcoded `veggie-data.ts` reads to DB queries (with a one-time seed migration mirroring current catalogue so nothing disappears).
+- `products` and `categories` tables exist and the admin CRUD works — but they are empty. All 30+ products and 8 categories the site renders come from `src/lib/veggie-data.ts` (hardcoded constants: `CATEGORIES`, `PRODUCTS`, `BESTSELLERS`, `SEASONAL_PICKS`).
+- Homepage hero, testimonials, FAQ, footer links, nav menu, legal pages, mega-menu bestsellers — all hardcoded in components.
+- Result: admin creates a product → it saves to DB → but the storefront doesn't read the DB, so nothing shows up. That's the disconnect.
 
-## Phase 3 — Cart + Checkout hardening
-- `/cart`: keep dedicated page; add save-for-later, recommended products strip, AI nutrition summary (already exists — verify).
-- `/checkout`: 5 steps (Address → Delivery → Payment → Review → Confirmation), Instant vs Scheduled with date + Morning/Afternoon/Evening/Night slots, delivery instructions, saved-address dropdown, Maps picker for new addresses. Auth-gated (from Phase 1).
-- On success: write order to `orders` + `order_items`, generate order id, persist invoice snapshot, show premium confirmation screen with CTA to `/track/:id` and `/account`.
+---
 
-## Phase 4 — Dashboard + Live tracking
-- `/account`: overview, profile edit (name/phone), My Orders list from DB (not localStorage), addresses, wishlist, notifications.
-- Order card actions: Track, Reorder, Cancel (if `status in ('pending','confirmed')`), download invoice.
-- `/track/$id`: dedicated route (already exists with `LiveTrackingMap` + realtime). Verify Zomato-style timeline, ETA, delivery-partner card, chat/call stubs, live status.
+## Phase 1 — Seed + wire storefront to DB (this turn)
 
-## Phase 5 — Admin CMS completeness
-- `/admin` (role-gated — done). Verify CRUD for: Products, Categories, Orders, Customers, Coupons, Banners, Recipes, Blogs, Delivery slots, Delivery areas, Notifications broadcast.
-- Missing pieces get built out; nothing hardcoded that admin should own.
+**Database**
+- Extend `products` with fields the frontend uses but the table is missing: `tagline`, `origin`, `shelf_life`, `storage`, `cooking_tips` (text[]), `benefits` (text[]), `nutrition` (jsonb), `weights` (int[]), `is_bestseller`, `is_seasonal`, `rating`, `reviews_count`, `gallery` (text[]).
+- Extend `categories` with `short_description`, `display_order`, `is_active`.
+- Migration seeds all 8 categories and all ~30 products from `veggie-data.ts` into these tables (images stay as `/src/assets/...` URLs — Phase 3 moves them to Storage).
 
-## Phase 6 — Legal, footer, misc pages
-- Verify + polish every page: About, Contact, Careers, FAQs, Privacy, Terms, Refund, Shipping, Cancellation, Cookie, Accessibility, Community Guidelines, Press, Investor Relations (new), Delivery Areas, Help, Blog, Recipes.
-- Every footer link resolves to a real, styled page. No dead links.
+**Frontend rewire — replace hardcoded reads with DB queries**
+- `src/lib/veggie-data.ts` → keep types + helpers (`formatINR`, `priceFor`, `scaleNutrition`, `formatWeight`), delete data constants.
+- New `src/lib/catalog.functions.ts` with public `createServerFn` readers (publishable-key client, `TO anon` SELECT policies):
+  `listCategories`, `listProducts`, `getProductBySlug`, `listBestsellers`, `listSeasonal`, `productsByCategory`, `searchProducts`.
+- Routes converted to `ensureQueryData` + `useSuspenseQuery`:
+  `/` (index), `/shop`, `/category/$slug`, `/product/$slug`, mega-menu, search modal, cart lookups.
+- Realtime: add `products` and `categories` to `supabase_realtime` publication; storefront queries invalidate on change → CMS edits appear live without refresh.
 
-## Phase 7 — Design polish + responsive + perf QA
-- Global depth pass: glassmorphism cards, layered gradients, floating orbs (already scaffolded — extend), scroll animations, hover states, smooth page transitions.
-- Full responsive sweep at 360 / 390 / 768 / 1024 / 1440 via Playwright screenshots; fix overflows, tap targets, clipped text.
-- Perf: verify lazy loading, code-splitting, image sizes, no console errors.
+**Admin polish**
+- Products table already works; make sure new columns (bestseller, seasonal, tagline, gallery, nutrition JSON) are editable in the existing editor.
+- Categories page: add `display_order` drag handle + `is_active` toggle.
 
-## Phase 8 — Final QA checklist
-Run through your final checklist item-by-item, with Playwright evidence where possible, and post a pass/fail report.
+**Verify**
+- Build + typecheck.
+- Playwright: load `/`, `/shop`, `/product/tuscan-kale` — confirm images/prices match pre-migration.
+- Toggle a product to inactive in admin → verify it disappears from storefront on next fetch.
+
+---
+
+## Phase 2 — Homepage / nav / footer / legal CMS (next turn)
+
+New tables + editors:
+- `site_content` (key/value JSONB) for hero title/subtitle/CTAs, testimonials, promotional strips.
+- `homepage_sections` (ordered, toggleable: hero, featured-categories, bestsellers, seasonal, testimonials, faq, cta-banner).
+- `nav_menus` + `nav_items` (header + footer, drag-reorderable).
+- `faqs` (question, answer, category, order).
+- `legal_pages` (privacy, terms, refund, shipping, cookies, accessibility — markdown body + SEO).
+- `testimonials` (name, role, quote, avatar, rating).
+- Admin sections for each. Frontend components read from DB via public server fns.
+
+## Phase 3 — Media library + bulk tools + inventory + audit
+
+- Central media library UI over existing `cms-media` bucket: folders, rename, replace, reuse across products.
+- Product image uploads move from URL fields to Storage picker (Phase 1 keeps existing URLs working).
+- CSV import/export for products (bulk create, bulk price/stock/category update).
+- Low-stock threshold + notifications; auto-decrement on order placement (trigger).
+- `content_revisions` table + audit log UI (already have `admin_activity_log`; extend to record diffs and support restore).
+- Draft / scheduled publish for blog + products.
 
 ---
 
 ## Technical notes
-- Stack stays TanStack Start + Supabase (Lovable Cloud). No framework changes.
-- Payments stay simulated for now (Razorpay/Stripe requires enabling built-in payments — I'll ask before wiring real money).
-- OTP SMS login isn't natively supported on Lovable Cloud; email/password + Google + email OTP magic links are. I'll use those unless you want to add a Twilio connector.
-- Catalogue migration: I'll seed the DB from the current `veggie-data.ts` so the site never shows an empty shop mid-migration.
 
-## What I need from you before I start
-1. **Green-light the plan** (or tell me to reorder / drop phases).
-2. **Payments**: keep simulated for now, or enable Lovable's built-in Stripe/Paddle so checkout takes real money?
-3. **Phone OTP**: skip (email + Google only) or add Twilio later?
+- Public reads use a server-side publishable client + narrow `TO anon` SELECT policies (`is_active = true`). Admin writes stay under `authenticated` + role checks.
+- Server functions live in `src/lib/*.functions.ts` (client-safe path). Admin client stays inside handlers only.
+- Route loaders on public routes (`/`, `/shop`, `/category/$slug`, `/product/$slug`) call the public fns → SSR-safe, no auth token needed. `head()` derives OG tags from loader data for product pages.
+- Realtime subscription in `__root.tsx` invalidates `["catalog", ...]` query keys on `products`/`categories` change.
 
-Once you confirm, I'll start with Phase 0 (audit) and post findings before writing code.
+---
+
+## Out of scope for Phase 1
+
+Homepage hero copy, testimonials, FAQ, nav, footer, legal pages, media library, CSV bulk import, version history — all handled in Phase 2/3.
+
+After Phase 1 lands and you've verified, say "go phase 2" and I'll ship the homepage/nav/footer CMS.

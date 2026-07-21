@@ -168,10 +168,13 @@ export type Database = {
         Row: {
           created_at: string
           description: string | null
+          emoji: string | null
+          gradient: string | null
           hero_image_url: string | null
           id: string
           is_active: boolean
           name: string
+          short_description: string | null
           slug: string
           sort_order: number
           updated_at: string
@@ -179,10 +182,13 @@ export type Database = {
         Insert: {
           created_at?: string
           description?: string | null
+          emoji?: string | null
+          gradient?: string | null
           hero_image_url?: string | null
           id?: string
           is_active?: boolean
           name: string
+          short_description?: string | null
           slug: string
           sort_order?: number
           updated_at?: string
@@ -190,10 +196,13 @@ export type Database = {
         Update: {
           created_at?: string
           description?: string | null
+          emoji?: string | null
+          gradient?: string | null
           hero_image_url?: string | null
           id?: string
           is_active?: boolean
           name?: string
+          short_description?: string | null
           slug?: string
           sort_order?: number
           updated_at?: string
@@ -537,11 +546,15 @@ export type Database = {
         Row: {
           barcode: string | null
           base_weight_grams: number
+          benefits: string[] | null
           category_id: string | null
+          color_gradient: string | null
           cooking_tips: string | null
+          cooking_tips_list: string[] | null
           created_at: string
           description: string | null
           discount_price: number | null
+          emoji: string | null
           farm: string | null
           gallery: string[] | null
           harvest_date: string | null
@@ -559,26 +572,35 @@ export type Database = {
           nutrition: Json | null
           origin: string | null
           price_per_unit: number
+          rating: number | null
+          reviews_count: number | null
           seo_description: string | null
           seo_title: string | null
+          shelf_life: string | null
           short_description: string | null
           sku: string | null
           slug: string
           sort_order: number
           stock: number
           storage_tips: string | null
+          tagline: string | null
           tags: string[] | null
           unit: string
           updated_at: string
+          weights: number[] | null
         }
         Insert: {
           barcode?: string | null
           base_weight_grams?: number
+          benefits?: string[] | null
           category_id?: string | null
+          color_gradient?: string | null
           cooking_tips?: string | null
+          cooking_tips_list?: string[] | null
           created_at?: string
           description?: string | null
           discount_price?: number | null
+          emoji?: string | null
           farm?: string | null
           gallery?: string[] | null
           harvest_date?: string | null
@@ -596,26 +618,35 @@ export type Database = {
           nutrition?: Json | null
           origin?: string | null
           price_per_unit: number
+          rating?: number | null
+          reviews_count?: number | null
           seo_description?: string | null
           seo_title?: string | null
+          shelf_life?: string | null
           short_description?: string | null
           sku?: string | null
           slug: string
           sort_order?: number
           stock?: number
           storage_tips?: string | null
+          tagline?: string | null
           tags?: string[] | null
           unit?: string
           updated_at?: string
+          weights?: number[] | null
         }
         Update: {
           barcode?: string | null
           base_weight_grams?: number
+          benefits?: string[] | null
           category_id?: string | null
+          color_gradient?: string | null
           cooking_tips?: string | null
+          cooking_tips_list?: string[] | null
           created_at?: string
           description?: string | null
           discount_price?: number | null
+          emoji?: string | null
           farm?: string | null
           gallery?: string[] | null
           harvest_date?: string | null
@@ -633,17 +664,22 @@ export type Database = {
           nutrition?: Json | null
           origin?: string | null
           price_per_unit?: number
+          rating?: number | null
+          reviews_count?: number | null
           seo_description?: string | null
           seo_title?: string | null
+          shelf_life?: string | null
           short_description?: string | null
           sku?: string | null
           slug?: string
           sort_order?: number
           stock?: number
           storage_tips?: string | null
+          tagline?: string | null
           tags?: string[] | null
           unit?: string
           updated_at?: string
+          weights?: number[] | null
         }
         Relationships: [
           {
