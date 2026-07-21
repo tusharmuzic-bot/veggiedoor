@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { hydrateCatalog } from "@/lib/veggie-data";
 import { usePreviewMode } from "@/hooks/use-preview-mode";
 import { useAuth } from "@/hooks/use-auth";
+import { fetchUserRoles, hasAdminAccess, type AppRole } from "@/lib/admin-permissions";
 
 // When ?preview=1 is present AND the caller is an admin, refetch the
 // full catalog (including drafts) via the authenticated Supabase client
@@ -11,11 +12,19 @@ import { useAuth } from "@/hooks/use-auth";
 // unpublished data as it would look post-publish.
 export function PreviewGate() {
   const on = usePreviewMode();
-  const { user, roles } = useAuth();
+  const { user } = useAuth();
+  const [roles, setRoles] = useState<AppRole[]>([]);
   const [loading, setLoading] = useState(false);
   const [count, setCount] = useState<{ p: number; c: number } | null>(null);
 
-  const isAdmin = !!user && (roles?.includes("admin") || roles?.includes("super_admin"));
+  const isAdmin = !!user && hasAdminAccess(roles);
+
+  useEffect(() => {
+    if (!user) { setRoles([]); return; }
+    let cancelled = false;
+    fetchUserRoles(user.id).then((r) => { if (!cancelled) setRoles(r); });
+    return () => { cancelled = true; };
+  }, [user]);
 
   useEffect(() => {
     if (!on || !isAdmin) return;
