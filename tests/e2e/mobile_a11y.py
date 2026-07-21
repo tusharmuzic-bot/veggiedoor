@@ -137,14 +137,19 @@ async def check_offline_queue(page):
     """Enqueue an address:save while offline, verify it drains on online."""
     await page.goto(BASE, wait_until="domcontentloaded")
     await page.evaluate("localStorage.removeItem('veggiedoor:sync-queue')")
-    await page.context.set_offline(True)
+    # Pre-load the module while still online — dynamic imports fail when the
+    # network is offline, and we want to exercise the queue itself, not Vite.
     await page.evaluate(
         """
         (async () => {
-          const mod = await import('/src/lib/sync-queue.ts');
-          await mod.enqueueMutation('test:noop', { hello: 'world' });
+          window.__sync = await import('/src/lib/sync-queue.ts');
         })()
         """
+    )
+    await page.wait_for_function("!!window.__sync")
+    await page.context.set_offline(True)
+    await page.evaluate(
+        "window.__sync.enqueueMutation('test:noop', { hello: 'world' })"
     )
     queued = await page.evaluate("localStorage.getItem('veggiedoor:sync-queue')")
     assert queued and "test:noop" in queued, "mutation should persist while offline"
@@ -154,10 +159,9 @@ async def check_offline_queue(page):
     await page.evaluate(
         """
         (async () => {
-          const mod = await import('/src/lib/sync-queue.ts');
           window.__drained = [];
-          mod.registerSyncHandler('test:noop', async (p) => { window.__drained.push(p); });
-          await mod.flushQueue();
+          window.__sync.registerSyncHandler('test:noop', async (p) => { window.__drained.push(p); });
+          await window.__sync.flushQueue();
         })()
         """
     )
