@@ -5,6 +5,7 @@ import { CheckCircle2, Circle, Truck, MapPin, Phone, MessageCircle, Clock, X, Ca
 import { toast } from "sonner";
 import { Header } from "@/components/veggie/Header";
 import { Footer } from "@/components/veggie/Footer";
+import { LiveTrackingMap } from "@/components/veggie/LiveTrackingMap";
 import { useOrders, type OrderStatus } from "@/lib/store";
 import { formatINR, getProduct, formatWeight } from "@/lib/veggie-data";
 import { SLOTS, nextDays, isSlotAvailable, seatsAvailable, canEditOrCancel, minutesUntil, slotCutoff } from "@/lib/scheduling";
@@ -91,24 +92,12 @@ function TrackDetail() {
 
         <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
           <div className="rounded-[2rem] overflow-hidden border border-border/70 bg-card" style={{ boxShadow: "var(--shadow-card)" }}>
-            <div className="relative h-72 bg-gradient-to-br from-primary/20 via-accent-warm/10 to-primary/5 grid place-items-center">
-              <div className="absolute inset-0 opacity-30" style={{ backgroundImage: "radial-gradient(circle at 20% 30%, currentColor 1px, transparent 1px), radial-gradient(circle at 70% 60%, currentColor 1px, transparent 1px)", backgroundSize: "24px 24px", color: "var(--color-primary)" }} aria-hidden />
-              <motion.div animate={{ y: [0, -8, 0] }} transition={{ duration: 2, repeat: Infinity }} className="relative grid size-16 place-items-center rounded-full bg-primary text-primary-foreground shadow-[var(--shadow-soft)]">
-                <Truck className="size-7" />
-              </motion.div>
-              <div className="absolute bottom-4 left-4 right-4 rounded-2xl bg-background/90 backdrop-blur px-4 py-3 flex items-center gap-3 border border-border/60">
-                <MapPin className="size-4 text-primary" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs text-muted-foreground">Arriving at</p>
-                  <p className="text-sm font-semibold text-foreground truncate">{order.address.line1}, {order.address.city}</p>
-                </div>
-                <div className="text-right shrink-0">
-                  <p className="text-xs text-muted-foreground">{order.delivery.mode === "instant" ? "ETA" : "Slot"}</p>
-                  <p className="font-serif text-xl text-primary leading-none">
-                    {order.delivery.mode === "instant" ? `${order.delivery.etaMinutes ?? 30} min` : order.delivery.slot?.split(" ")[0]}
-                  </p>
-                </div>
-              </div>
+            <div className="p-3 sm:p-4">
+              <LiveTrackingMap
+                status={order.status}
+                etaMinutes={order.delivery.etaMinutes}
+                destinationLabel={`${order.address.line1}, ${order.address.city}`}
+              />
             </div>
             <div className="p-6">
               <ol className="space-y-5">
