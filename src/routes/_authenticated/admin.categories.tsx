@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Plus, Pencil, Trash2, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { ImageUpload } from "@/components/veggie/ImageUpload";
 
 export const Route = createFileRoute("/_authenticated/admin/categories")({
   component: AdminCategories,
