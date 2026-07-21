@@ -7,41 +7,68 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { fetchUserRoles, hasAdminAccess, canAccess, type AdminSection, type AppRole } from "@/lib/admin-permissions";
 
 export const Route = createFileRoute("/_authenticated/admin")({
-  beforeLoad: async ({ context }) => {
-    const { data, error } = await supabase.rpc("has_role", { _user_id: context.user.id, _role: "admin" });
-    if (error || !data) {
+  beforeLoad: async ({ context, location }) => {
+    const roles = await fetchUserRoles(context.user.id);
+    if (!hasAdminAccess(roles)) {
       throw redirect({ to: "/", search: { unauthorized: 1 } as never });
     }
+    // Enforce per-section RBAC on the current path.
+    const section = sectionForPath(location.pathname);
+    if (section && !canAccess(roles, section)) {
+      // Send them to the first section they CAN access.
+      const firstAllowed = SECTION_ORDER.find(s => canAccess(roles, s));
+      const to = firstAllowed ? PATH_FOR_SECTION[firstAllowed] : "/";
+      throw redirect({ to, search: { forbidden: 1 } as never });
+    }
+    return { roles };
   },
   component: AdminLayout,
   head: () => ({ meta: [{ title: "Admin CMS · VeggieDoor" }, { name: "robots", content: "noindex, nofollow" }] }),
 });
 
-type NavItem = { to: string; label: string; icon: typeof LayoutDashboard; exact?: boolean };
+type NavItem = { to: string; label: string; icon: typeof LayoutDashboard; exact?: boolean; section: AdminSection };
 const NAV: readonly NavItem[] = [
-  { to: "/admin", exact: true, label: "Dashboard", icon: LayoutDashboard },
-  { to: "/admin/products", label: "Products", icon: Package },
-  { to: "/admin/categories", label: "Categories", icon: LayoutGrid },
-  { to: "/admin/orders", label: "Orders", icon: ClipboardList },
-  { to: "/admin/customers", label: "Customers", icon: Users },
-  { to: "/admin/coupons", label: "Coupons", icon: Ticket },
-  { to: "/admin/blog", label: "Blog", icon: FileText },
-  { to: "/admin/recipes", label: "Recipes", icon: ChefHat },
-  { to: "/admin/messages", label: "Messages", icon: Mail },
-  { to: "/admin/media", label: "Media Library", icon: ImageIcon },
-  { to: "/admin/seo", label: "SEO", icon: Search },
-  { to: "/admin/roles", label: "Roles & Access", icon: UserCog },
-  { to: "/admin/settings", label: "Settings", icon: Settings },
-  { to: "/admin/activity", label: "Activity Log", icon: Activity },
+  { to: "/admin", exact: true, label: "Dashboard", icon: LayoutDashboard, section: "dashboard" },
+  { to: "/admin/products", label: "Products", icon: Package, section: "products" },
+  { to: "/admin/categories", label: "Categories", icon: LayoutGrid, section: "categories" },
+  { to: "/admin/orders", label: "Orders", icon: ClipboardList, section: "orders" },
+  { to: "/admin/customers", label: "Customers", icon: Users, section: "customers" },
+  { to: "/admin/coupons", label: "Coupons", icon: Ticket, section: "coupons" },
+  { to: "/admin/blog", label: "Blog", icon: FileText, section: "blog" },
+  { to: "/admin/recipes", label: "Recipes", icon: ChefHat, section: "recipes" },
+  { to: "/admin/messages", label: "Messages", icon: Mail, section: "messages" },
+  { to: "/admin/media", label: "Media Library", icon: ImageIcon, section: "media" },
+  { to: "/admin/seo", label: "SEO", icon: Search, section: "seo" },
+  { to: "/admin/roles", label: "Roles & Access", icon: UserCog, section: "roles" },
+  { to: "/admin/settings", label: "Settings", icon: Settings, section: "settings" },
+  { to: "/admin/activity", label: "Activity Log", icon: Activity, section: "activity" },
 ];
+
+const SECTION_ORDER: AdminSection[] = NAV.map(n => n.section);
+const PATH_FOR_SECTION = Object.fromEntries(NAV.map(n => [n.section, n.to])) as Record<AdminSection, string>;
+
+function sectionForPath(pathname: string): AdminSection | null {
+  // Find the most specific (longest) matching nav prefix.
+  let best: NavItem | null = null;
+  for (const n of NAV) {
+    if (n.exact ? pathname === n.to : pathname === n.to || pathname.startsWith(n.to + "/")) {
+      if (!best || n.to.length > best.to.length) best = n;
+    }
+  }
+  return best?.section ?? null;
+}
 
 function AdminLayout() {
   const loc = useLocation();
   const nav = useNavigate();
   const [open, setOpen] = useState(false);
   const path = loc.pathname;
+  const { roles } = Route.useRouteContext() as { roles: AppRole[] };
+  const items = NAV.filter(t => canAccess(roles, t.section));
+  const label = roles.includes("super_admin") ? "Super Admin" : roles.includes("admin") ? "Admin" : roles[0] ?? "Staff";
 
   const active = (t: NavItem) => t.exact ? path === t.to : path.startsWith(t.to);
 
@@ -68,7 +95,7 @@ function AdminLayout() {
           </button>
         </div>
         <nav className="flex-1 overflow-y-auto p-3">
-          {NAV.map((t) => (
+          {items.map((t) => (
             <Link
               key={t.to}
               to={t.to as never}
@@ -99,9 +126,9 @@ function AdminLayout() {
             <Menu className="size-4" />
           </button>
           <p className="text-sm text-muted-foreground">
-            {NAV.find(active)?.label ?? "Admin"}
+            {items.find(active)?.label ?? "Admin"}
           </p>
-          <div className="ml-auto text-xs text-muted-foreground">Super Admin</div>
+          <div className="ml-auto text-xs font-semibold uppercase tracking-wider text-muted-foreground">{label.replace(/_/g, " ")}</div>
         </header>
         <main className="px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           <Outlet />

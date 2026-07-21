@@ -1,0 +1,50 @@
+import { supabase } from "@/integrations/supabase/client";
+
+export type AppRole =
+  | "customer" | "content_editor" | "customer_support" | "inventory_manager"
+  | "order_manager" | "delivery_manager" | "marketing_manager" | "admin" | "super_admin";
+
+/** Section keys used by the admin sidebar + route guards. */
+export type AdminSection =
+  | "dashboard" | "products" | "categories" | "orders" | "customers" | "coupons"
+  | "blog" | "recipes" | "messages" | "media" | "seo" | "roles" | "settings" | "activity";
+
+/**
+ * Which roles may access each admin section. `admin` and `super_admin`
+ * implicitly get all sections (see `canAccess`).
+ */
+export const SECTION_ROLES: Record<AdminSection, AppRole[]> = {
+  dashboard: ["admin", "super_admin", "order_manager", "marketing_manager", "inventory_manager"],
+  products: ["inventory_manager"],
+  categories: ["inventory_manager"],
+  orders: ["order_manager", "delivery_manager", "customer_support"],
+  customers: ["customer_support", "marketing_manager"],
+  coupons: ["marketing_manager"],
+  blog: ["content_editor", "marketing_manager"],
+  recipes: ["content_editor", "marketing_manager"],
+  messages: ["customer_support"],
+  media: ["content_editor", "marketing_manager", "inventory_manager"],
+  seo: ["marketing_manager"],
+  roles: [], // super_admin only
+  settings: [], // super_admin only
+  activity: [], // admin + super_admin only
+};
+
+export function canAccess(roles: AppRole[], section: AdminSection): boolean {
+  if (roles.includes("super_admin")) return true;
+  if (roles.includes("admin")) return true;
+  return SECTION_ROLES[section].some(r => roles.includes(r));
+}
+
+/** Fetch every role the current user holds. */
+export async function fetchUserRoles(userId: string): Promise<AppRole[]> {
+  const { data, error } = await supabase.from("user_roles").select("role").eq("user_id", userId);
+  if (error || !data) return [];
+  return data.map(r => r.role as AppRole);
+}
+
+/** True if the user has any admin-panel access at all. */
+export function hasAdminAccess(roles: AppRole[]): boolean {
+  if (roles.includes("super_admin") || roles.includes("admin")) return true;
+  return (Object.keys(SECTION_ROLES) as AdminSection[]).some(s => canAccess(roles, s));
+}

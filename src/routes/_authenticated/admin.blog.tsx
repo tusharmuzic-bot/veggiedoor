@@ -5,6 +5,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { ImageUpload } from "@/components/veggie/ImageUpload";
 import { toast } from "sonner";
 import { Plus, Trash2, Save, Eye, FileText, X } from "lucide-react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 
 export const Route = createFileRoute("/_authenticated/admin/blog")({
   component: BlogAdmin,
@@ -113,12 +115,28 @@ function BlogAdmin() {
             </div>
 
             {preview ? (
-              <article className="prose prose-sm max-w-none dark:prose-invert">
-                {editing.hero_image_url && <img src={editing.hero_image_url} alt="" className="mb-4 w-full rounded-xl" />}
-                <h1>{editing.title}</h1>
-                <p className="lead">{editing.excerpt}</p>
-                <pre className="whitespace-pre-wrap font-sans text-sm">{editing.body_md}</pre>
-              </article>
+              <div>
+                <div className="mb-4 rounded-2xl border border-border/60 bg-muted/30 p-4">
+                  <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Search / Social preview</p>
+                  <p className="truncate text-xs text-emerald-700 dark:text-emerald-400">veggiedoor.com › blog › {editing.slug || "…"}</p>
+                  <p className="mt-1 text-lg font-semibold text-blue-700 dark:text-blue-400">{editing.seo_title || editing.title || "Untitled"}</p>
+                  <p className="mt-0.5 text-sm text-muted-foreground line-clamp-2">{editing.seo_description || editing.excerpt || "—"}</p>
+                  {(editing.og_image_url || editing.hero_image_url) && (
+                    <img src={editing.og_image_url || editing.hero_image_url || ""} alt="" className="mt-3 aspect-[1.91/1] w-full max-w-md rounded-xl object-cover" />
+                  )}
+                  <div className="mt-3 flex flex-wrap gap-2 text-[10px]">
+                    <span className={`rounded-full px-2 py-0.5 font-bold uppercase ${editing.is_published ? "bg-primary/15 text-primary" : "bg-amber-500/15 text-amber-600"}`}>{editing.is_published ? "Ready to publish" : "Draft"}</span>
+                    {editing.category && <span className="rounded-full bg-muted px-2 py-0.5 font-semibold text-muted-foreground">{editing.category}</span>}
+                    {(editing.tags ?? []).map(t => <span key={t} className="rounded-full bg-muted px-2 py-0.5 text-muted-foreground">#{t}</span>)}
+                  </div>
+                </div>
+                <article className="prose prose-sm max-w-none dark:prose-invert md:prose-base">
+                  {editing.hero_image_url && <img src={editing.hero_image_url} alt="" className="mb-6 aspect-[16/9] w-full rounded-2xl object-cover" />}
+                  <h1 className="!font-serif">{editing.title || "Untitled"}</h1>
+                  {editing.excerpt && <p className="lead text-lg text-muted-foreground">{editing.excerpt}</p>}
+                  <ReactMarkdown remarkPlugins={[remarkGfm]}>{editing.body_md ?? ""}</ReactMarkdown>
+                </article>
+              </div>
             ) : (
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="md:col-span-2">
