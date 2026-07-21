@@ -114,8 +114,11 @@ export type Database = {
           hero_image_url: string | null
           id: string
           is_published: boolean
+          og_image_url: string | null
           published_at: string | null
           reading_time_min: number | null
+          seo_description: string | null
+          seo_title: string | null
           slug: string
           tags: string[] | null
           title: string
@@ -130,8 +133,11 @@ export type Database = {
           hero_image_url?: string | null
           id?: string
           is_published?: boolean
+          og_image_url?: string | null
           published_at?: string | null
           reading_time_min?: number | null
+          seo_description?: string | null
+          seo_title?: string | null
           slug: string
           tags?: string[] | null
           title: string
@@ -146,8 +152,11 @@ export type Database = {
           hero_image_url?: string | null
           id?: string
           is_published?: boolean
+          og_image_url?: string | null
           published_at?: string | null
           reading_time_min?: number | null
+          seo_description?: string | null
+          seo_title?: string | null
           slug?: string
           tags?: string[] | null
           title?: string
@@ -476,6 +485,54 @@ export type Database = {
         }
         Relationships: []
       }
+      page_seo: {
+        Row: {
+          canonical_url: string | null
+          created_at: string
+          description: string | null
+          id: string
+          og_description: string | null
+          og_image_url: string | null
+          og_title: string | null
+          path: string
+          robots: string | null
+          schema_json: Json | null
+          title: string | null
+          twitter_card: string | null
+          updated_at: string
+        }
+        Insert: {
+          canonical_url?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          og_description?: string | null
+          og_image_url?: string | null
+          og_title?: string | null
+          path: string
+          robots?: string | null
+          schema_json?: Json | null
+          title?: string | null
+          twitter_card?: string | null
+          updated_at?: string
+        }
+        Update: {
+          canonical_url?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          og_description?: string | null
+          og_image_url?: string | null
+          og_title?: string | null
+          path?: string
+          robots?: string | null
+          schema_json?: Json | null
+          title?: string | null
+          twitter_card?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       products: {
         Row: {
           barcode: string | null
@@ -635,9 +692,15 @@ export type Database = {
           hero_image_url: string | null
           id: string
           ingredients: Json
+          is_featured: boolean
           is_published: boolean
+          nutrition: Json | null
+          og_image_url: string | null
           prep_time_min: number | null
           published_at: string | null
+          related_product_ids: string[] | null
+          seo_description: string | null
+          seo_title: string | null
           servings: number | null
           slug: string
           steps: Json
@@ -654,9 +717,15 @@ export type Database = {
           hero_image_url?: string | null
           id?: string
           ingredients?: Json
+          is_featured?: boolean
           is_published?: boolean
+          nutrition?: Json | null
+          og_image_url?: string | null
           prep_time_min?: number | null
           published_at?: string | null
+          related_product_ids?: string[] | null
+          seo_description?: string | null
+          seo_title?: string | null
           servings?: number | null
           slug: string
           steps?: Json
@@ -673,14 +742,50 @@ export type Database = {
           hero_image_url?: string | null
           id?: string
           ingredients?: Json
+          is_featured?: boolean
           is_published?: boolean
+          nutrition?: Json | null
+          og_image_url?: string | null
           prep_time_min?: number | null
           published_at?: string | null
+          related_product_ids?: string[] | null
+          seo_description?: string | null
+          seo_title?: string | null
           servings?: number | null
           slug?: string
           steps?: Json
           tags?: string[] | null
           title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      redirects: {
+        Row: {
+          created_at: string
+          from_path: string
+          id: string
+          is_active: boolean
+          status_code: number
+          to_path: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          from_path: string
+          id?: string
+          is_active?: boolean
+          status_code?: number
+          to_path: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          from_path?: string
+          id?: string
+          is_active?: boolean
+          status_code?: number
+          to_path?: string
           updated_at?: string
         }
         Relationships: []
@@ -700,6 +805,36 @@ export type Database = {
           key?: string
           updated_at?: string
           value?: Json
+        }
+        Relationships: []
+      }
+      site_visits: {
+        Row: {
+          id: string
+          path: string
+          referrer: string | null
+          session_id: string | null
+          user_agent: string | null
+          user_id: string | null
+          visited_at: string
+        }
+        Insert: {
+          id?: string
+          path: string
+          referrer?: string | null
+          session_id?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+          visited_at?: string
+        }
+        Update: {
+          id?: string
+          path?: string
+          referrer?: string | null
+          session_id?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+          visited_at?: string
         }
         Relationships: []
       }
