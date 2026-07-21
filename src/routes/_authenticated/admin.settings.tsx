@@ -1,11 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Loader2, Save, Volume2, VolumeX, Bell, MessageSquare, Play } from "lucide-react";
+import { Loader2, Save, Volume2, VolumeX, Bell, MessageSquare, Play, Vibrate, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { useSfxPrefs, setSfxEnabled, setSfxVolume, playSfx } from "@/lib/sfx";
+import { useSfxPrefs, setSfxEnabled, setSfxVolume, setSfxReducedMotion, setSfxHaptics, playSfx, type SfxName } from "@/lib/sfx";
 import { useNotifPrefs, setChannelEnabled, SOURCE_LABELS, type NotifSource } from "@/lib/notif-prefs";
+import { vibrate } from "@/lib/haptics";
 
 export const Route = createFileRoute("/_authenticated/admin/settings")({ component: AdminSettings });
 
@@ -124,12 +125,22 @@ function NotificationSoundPrefs() {
   const sfx = useSfxPrefs();
   const notif = useNotifPrefs();
   const sources = Object.keys(SOURCE_LABELS) as NotifSource[];
+  const canVibrate = typeof navigator !== "undefined" && typeof navigator.vibrate === "function";
+
+  const testSounds: { name: SfxName; label: string; essential: boolean }[] = [
+    { name: "click", label: "Click", essential: false },
+    { name: "add", label: "Add", essential: false },
+    { name: "success", label: "Success", essential: true },
+    { name: "error", label: "Error", essential: true },
+    { name: "notify", label: "Bell", essential: false },
+    { name: "checkout", label: "Checkout", essential: true },
+  ];
 
   return (
     <section className="mt-10 space-y-6">
       <div>
         <h3 className="font-serif text-xl">Sound &amp; notifications</h3>
-        <p className="text-sm text-muted-foreground">Choose which admin events surface as toasts vs. the bell inbox, and control interface sound.</p>
+        <p className="text-sm text-muted-foreground">Choose which admin events surface as toasts vs. the bell inbox, and control interface sound. Preferences sync to your profile and follow you across devices.</p>
       </div>
 
       <fieldset className="rounded-2xl border border-border/60 bg-card p-5">
@@ -147,10 +158,22 @@ function NotificationSoundPrefs() {
             />
             <span className="w-8 text-xs tabular-nums text-muted-foreground">{Math.round(sfx.volume * 100)}%</span>
           </div>
-          <div className="ml-auto flex gap-1">
-            {(["click", "add", "success", "notify", "checkout"] as const).map((s) => (
-              <button key={s} type="button" onClick={() => playSfx(s)} disabled={!sfx.enabled} className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-1 text-[11px] font-semibold hover:bg-muted disabled:opacity-40">
-                <Play className="size-3" /> {s}
+        </div>
+        <div className="mt-4 border-t border-border/40 pt-4">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Sound test panel</p>
+          <p className="mb-3 text-xs text-muted-foreground">Preview each cue at the current volume. Sounds marked <span className="rounded bg-primary/10 px-1 text-primary">critical</span> keep playing even in reduced-motion mode.</p>
+          <div className="flex flex-wrap gap-2">
+            {testSounds.map((s) => (
+              <button
+                key={s.name}
+                type="button"
+                onClick={() => playSfx(s.name)}
+                disabled={!sfx.enabled || (sfx.reducedMotion && !s.essential)}
+                title={sfx.reducedMotion && !s.essential ? "Silenced by reduced-motion mode" : `Play ${s.label}`}
+                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-semibold hover:bg-muted disabled:opacity-40"
+              >
+                <Play className="size-3" /> {s.label}
+                {s.essential && <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[9px] uppercase tracking-wider text-primary">critical</span>}
               </button>
             ))}
           </div>
@@ -158,8 +181,43 @@ function NotificationSoundPrefs() {
       </fieldset>
 
       <fieldset className="rounded-2xl border border-border/60 bg-card p-5">
+        <legend className="px-2 font-serif text-lg">Accessibility</legend>
+        <div className="space-y-3">
+          <label className="flex items-start gap-3">
+            <span className="mt-0.5 grid size-9 place-items-center rounded-full bg-muted"><Sparkles className="size-4 text-muted-foreground" /></span>
+            <span className="flex-1">
+              <span className="flex items-center justify-between gap-2">
+                <span className="text-sm font-semibold">Reduced motion &amp; sound</span>
+                <Toggle checked={sfx.reducedMotion} onChange={setSfxReducedMotion} label="" />
+              </span>
+              <span className="mt-1 block text-xs text-muted-foreground">Silences ambient SFX (clicks, add-to-cart, bell chimes) and softens non-essential UI motion. Critical confirmations, errors, and order alerts stay audible.</span>
+            </span>
+          </label>
+          <label className="flex items-start gap-3">
+            <span className="mt-0.5 grid size-9 place-items-center rounded-full bg-muted"><Vibrate className="size-4 text-muted-foreground" /></span>
+            <span className="flex-1">
+              <span className="flex items-center justify-between gap-2">
+                <span className="text-sm font-semibold">Mobile vibration haptics</span>
+                <Toggle checked={sfx.haptics} onChange={setSfxHaptics} label="" />
+              </span>
+              <span className="mt-1 block text-xs text-muted-foreground">
+                Adds a short buzz to bell alerts and order confirmation on supported devices.{" "}
+                {canVibrate ? (
+                  <button type="button" onClick={() => vibrate("celebrate")} disabled={!sfx.haptics} className="font-semibold text-primary hover:underline disabled:no-underline disabled:opacity-40">
+                    Test vibration
+                  </button>
+                ) : (
+                  <span className="italic">Your current browser does not expose the vibration API.</span>
+                )}
+              </span>
+            </span>
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset className="rounded-2xl border border-border/60 bg-card p-5">
         <legend className="px-2 font-serif text-lg">Notification channels</legend>
-        <p className="mb-3 text-xs text-muted-foreground">Toggle toasts and the bell inbox independently per source. Preferences are stored on this device.</p>
+        <p className="mb-3 text-xs text-muted-foreground">Toggle toasts and the bell inbox independently per source. Repeated retries within a few seconds are automatically coalesced with a count badge so a flapping job can't spam you.</p>
         <table className="w-full text-sm">
           <thead>
             <tr className="text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
