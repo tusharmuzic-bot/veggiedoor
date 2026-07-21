@@ -1,0 +1,151 @@
+import { ArrowRight, Loader2, RotateCcw, X } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { logAdminAction } from "@/lib/admin-audit";
+
+/**
+ * Renders a field-by-field diff between two JSON snapshots and (for
+ * supported entity/action pairs) offers a one-click rollback.
+ */
+export type DiffMeta = {
+  before?: Record<string, unknown> | null;
+  after?: Record<string, unknown> | null;
+};
+
+export type DiffRow = {
+  id: string;
+  action: string;
+  entity: string | null;
+  entity_id: string | null;
+  metadata: (Record<string, unknown> & DiffMeta) | null;
+  actor_email?: string | null;
+  created_at: string;
+};
+
+const ROLLBACKABLE = new Set([
+  "product.update", "product.publish", "product.unpublish", "product.delete",
+  "category.update", "category.delete",
+]);
+
+export function canRollback(row: DiffRow): boolean {
+  if (!ROLLBACKABLE.has(row.action)) return false;
+  if (!row.entity_id) return false;
+  return !!row.metadata?.before;
+}
+
+function fmt(v: unknown): string {
+  if (v === null || v === undefined) return "—";
+  if (Array.isArray(v)) return v.join(", ");
+  if (typeof v === "object") return JSON.stringify(v);
+  return String(v);
+}
+
+function diffFields(before: Record<string, unknown>, after: Record<string, unknown>): { field: string; from: unknown; to: unknown }[] {
+  const keys = new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})]);
+  const rows: { field: string; from: unknown; to: unknown }[] = [];
+  for (const k of keys) {
+    if (["id", "created_at", "updated_at"].includes(k)) continue;
+    const a = before?.[k];
+    const b = after?.[k];
+    if (JSON.stringify(a ?? null) !== JSON.stringify(b ?? null)) rows.push({ field: k, from: a, to: b });
+  }
+  return rows.sort((a, b) => a.field.localeCompare(b.field));
+}
+
+export function DiffViewer({ row, open, onClose, onRolledBack }: { row: DiffRow | null; open: boolean; onClose: () => void; onRolledBack: () => void }) {
+  const [rolling, setRolling] = useState(false);
+  if (!open || !row) return null;
+  const before = (row.metadata?.before ?? {}) as Record<string, unknown>;
+  const after = (row.metadata?.after ?? {}) as Record<string, unknown>;
+  const changes = diffFields(before, after);
+  const rollbackable = canRollback(row);
+
+  const rollback = async () => {
+    if (!rollbackable || !row.entity_id) return;
+    setRolling(true);
+    try {
+      const table = row.entity as "products" | "categories" | null;
+      if (!table) throw new Error("Unknown entity");
+
+      if (row.action.endsWith(".delete")) {
+        // Re-insert the pre-delete snapshot.
+        const payload = { ...before } as Record<string, unknown>;
+        const { error } = await supabase.from(table).insert(payload as never);
+        if (error) throw error;
+      } else {
+        // Update rows to their previous state; drop server-managed keys.
+        const payload: Record<string, unknown> = { ...before };
+        delete payload.id;
+        delete payload.created_at;
+        delete payload.updated_at;
+        const { error } = await supabase.from(table).update(payload as never).eq("id", row.entity_id);
+        if (error) throw error;
+      }
+
+      await logAdminAction(`${row.entity}.rollback`, row.entity, row.entity_id, {
+        source_log_id: row.id,
+        source_action: row.action,
+        restored_from: before,
+      });
+      toast.success("Rolled back");
+      onRolledBack();
+      onClose();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Rollback failed");
+    } finally {
+      setRolling(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-[130] grid place-items-center bg-black/60 p-4" role="dialog" aria-modal="true">
+      <div className="flex w-full max-w-3xl max-h-[92vh] flex-col overflow-hidden rounded-3xl border border-border/60 bg-card shadow-2xl">
+        <div className="flex items-center justify-between border-b border-border/60 px-6 py-4">
+          <div className="min-w-0">
+            <h3 className="font-serif text-2xl">Change diff</h3>
+            <p className="truncate text-xs text-muted-foreground">
+              {row.action} · {row.entity} {row.entity_id ? `· ${row.entity_id}` : ""} · {new Date(row.created_at).toLocaleString()}
+            </p>
+          </div>
+          <button onClick={onClose} className="grid size-9 place-items-center rounded-full hover:bg-muted"><X className="size-4" /></button>
+        </div>
+        <div className="flex-1 overflow-y-auto p-6">
+          {changes.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No field-level changes captured for this event.</p>
+          ) : (
+            <ul className="space-y-2 text-sm">
+              {changes.map((c) => (
+                <li key={c.field} className="grid grid-cols-[10rem,1fr] gap-2 rounded-xl bg-muted/40 p-2">
+                  <span className="font-mono text-xs text-muted-foreground">{c.field}</span>
+                  <span className="min-w-0 text-xs">
+                    <span className="mr-1 rounded bg-destructive/10 px-1 text-destructive line-through">{fmt(c.from)}</span>
+                    <ArrowRight className="mx-1 inline size-3 text-muted-foreground" />
+                    <span className="ml-1 rounded bg-primary/10 px-1 text-primary">{fmt(c.to)}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <div className="flex items-center justify-between border-t border-border/60 bg-muted/30 px-6 py-3">
+          <p className="text-xs text-muted-foreground">
+            {rollbackable ? "Rollback will restore the “before” snapshot exactly and log a new audit entry." : "This event doesn't include a rollback-safe snapshot."}
+          </p>
+          <div className="flex gap-2">
+            <button onClick={onClose} className="rounded-full border border-border px-4 py-2 text-sm font-semibold hover:bg-muted">Close</button>
+            {rollbackable && (
+              <button
+                onClick={rollback}
+                disabled={rolling}
+                className="inline-flex items-center gap-1.5 rounded-full bg-destructive px-5 py-2 text-sm font-semibold text-destructive-foreground disabled:opacity-60"
+              >
+                {rolling ? <Loader2 className="size-4 animate-spin" /> : <RotateCcw className="size-4" />} Roll back
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

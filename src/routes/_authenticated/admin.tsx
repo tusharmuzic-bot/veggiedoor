@@ -8,6 +8,7 @@ import {
 import { useState } from "react";
 import { toast } from "sonner";
 import { fetchUserRoles, hasAdminAccess, canAccess, type AdminSection, type AppRole } from "@/lib/admin-permissions";
+import { MediaJobsPanel } from "@/components/admin/MediaJobsPanel";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   beforeLoad: async ({ context, location }) => {
@@ -138,6 +139,7 @@ function AdminLayout() {
           <Outlet />
         </main>
       </div>
+      <MediaJobsPanel />
     </div>
   );
 }

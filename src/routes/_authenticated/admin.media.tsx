@@ -8,6 +8,7 @@ import { ImageEditor } from "@/components/admin/ImageEditor";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { logAdminAction } from "@/lib/admin-audit";
 import type { VariantsMeta } from "@/lib/image-variants";
+import { enqueueMediaJob } from "@/lib/media-jobs";
 
 export const Route = createFileRoute("/_authenticated/admin/media")({
   component: MediaLibrary,
@@ -92,23 +93,29 @@ function MediaLibrary() {
     setUploading(true);
     try {
       const user = (await supabase.auth.getUser()).data.user;
-      for (const file of Array.from(files)) {
-        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-        const path = `${uploadFolder}/${Date.now()}-${safeName}`;
-        const { error: upErr } = await supabase.storage.from(BUCKET).upload(path, file, { upsert: false, contentType: file.type });
-        if (upErr) throw upErr;
-        const { error: dbErr } = await supabase.from("media_files").insert({
-          file_name: file.name,
-          path: path,
-          mime_type: file.type,
-          size_bytes: file.size,
-          folder: uploadFolder,
-          uploaded_by: user?.id,
-        } as never);
-        if (dbErr) throw dbErr;
+      const list = Array.from(files);
+      for (const file of list) {
+        enqueueMediaJob(`Uploading ${file.name}`, async (onProgress) => {
+          const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+          const path = `${uploadFolder}/${Date.now()}-${safeName}`;
+          onProgress(0.1);
+          const { error: upErr } = await supabase.storage.from(BUCKET).upload(path, file, { upsert: false, contentType: file.type });
+          if (upErr) throw upErr;
+          onProgress(0.7);
+          const { error: dbErr } = await supabase.from("media_files").insert({
+            file_name: file.name,
+            path,
+            mime_type: file.type,
+            size_bytes: file.size,
+            folder: uploadFolder,
+            uploaded_by: user?.id,
+          } as never);
+          if (dbErr) throw dbErr;
+          onProgress(1);
+          qc.invalidateQueries({ queryKey: ["admin-media"] });
+        });
       }
-      toast.success(`Uploaded ${files.length} file(s)`);
-      qc.invalidateQueries({ queryKey: ["admin-media"] });
+      toast.success(`Queued ${list.length} upload${list.length === 1 ? "" : "s"} — see status panel`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Upload failed");
     } finally {
@@ -255,7 +262,7 @@ function MediaLibrary() {
           mediaId={selected.id}
           basePath={selected.path}
           onClose={() => setReplaceFile(null)}
-          onDone={() => { setReplaceFile(null); qc.invalidateQueries({ queryKey: ["admin-media"] }); }}
+          onQueued={() => { setReplaceFile(null); qc.invalidateQueries({ queryKey: ["admin-media"] }); }}
         />
       )}
       <ConfirmDialog
