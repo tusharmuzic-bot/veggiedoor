@@ -219,6 +219,9 @@ function RootComponent() {
   // Cross-device sync for Sound & notification preferences.
   useEffect(() => initPrefsSync(), []);
 
+  // Load admin-controlled haptic policy (intensity + per-scope toggles).
+  useEffect(() => { void loadHapticSettings(); }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
       <div className="ambient-depth" aria-hidden />
