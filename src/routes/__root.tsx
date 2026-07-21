@@ -15,6 +15,7 @@ import { initPerfMonitoring } from "../lib/perf";
 import { Toaster } from "sonner";
 import { MobileBottomNav } from "@/components/veggie/MobileBottomNav";
 import { PwaUpdatePrompt } from "@/components/veggie/PwaUpdatePrompt";
+import { SiteSeoHandler } from "@/components/veggie/SiteSeoHandler";
 
 function NotFoundComponent() {
   return (
@@ -192,6 +193,7 @@ function RootComponent() {
       <Outlet />
       <MobileBottomNav />
       <PwaUpdatePrompt />
+      <SiteSeoHandler />
       <Toaster position="bottom-center" theme="system" richColors closeButton />
     </QueryClientProvider>
   );
