@@ -22,6 +22,7 @@ import { getPublicCatalog } from "@/lib/catalog.functions";
 import { hydrateCatalog } from "@/lib/veggie-data";
 import { subscribeRealtimeCache } from "@/lib/realtime-cache";
 import { getSiteBundle } from "@/lib/site-content.functions";
+import { initPrefsSync } from "@/lib/prefs-sync";
 
 const catalogQueryOptions = queryOptions({
   queryKey: ["public-catalog"],
@@ -213,6 +214,9 @@ function RootComponent() {
   useEffect(() => {
     return subscribeRealtimeCache(queryClient, router);
   }, [queryClient, router]);
+
+  // Cross-device sync for Sound & notification preferences.
+  useEffect(() => initPrefsSync(), []);
 
   return (
     <QueryClientProvider client={queryClient}>
