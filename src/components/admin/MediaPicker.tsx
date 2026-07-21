@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { Loader2, Upload, X, Search, ImageIcon, Check } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { SmartImage } from "@/components/veggie/SmartImage";
 
 type Media = {
   id: string;
