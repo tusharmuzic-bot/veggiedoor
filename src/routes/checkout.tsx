@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -78,9 +78,39 @@ function CheckoutPage() {
   const [placing, setPlacing] = useState(false);
   const [placedOrder, setPlacedOrder] = useState<Order | null>(null);
 
+const SAVED_ADDR_CACHE_KEY = "veggiedoor:addresses-cache";
+
+function readCachedSaved(): SavedAddress[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(SAVED_ADDR_CACHE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? (parsed as Array<Record<string, unknown>>).map((a) => ({
+          id: String(a.id ?? ""),
+          label: String(a.label ?? "Home"),
+          recipient_name: String(a.recipient_name ?? ""),
+          phone: String(a.phone ?? ""),
+          line1: String(a.line1 ?? ""),
+          line2: (a.line2 as string | null) ?? null,
+          landmark: (a.landmark as string | null) ?? null,
+          city: String(a.city ?? ""),
+          pincode: String(a.pincode ?? ""),
+          is_default: Boolean(a.is_default),
+        }))
+      : [];
+  } catch {
+    return [];
+  }
+}
+
   const { data: savedAddresses = [] } = useQuery({
     queryKey: ["checkout-addresses", user?.id],
     enabled: !!user,
+    // Offline-safe: seed with any addresses cached by the address book so
+    // returning users can complete checkout on a spotty connection.
+    placeholderData: () => readCachedSaved(),
     queryFn: async (): Promise<SavedAddress[]> => {
       const { data, error } = await supabase
         .from("addresses")
@@ -340,18 +370,54 @@ function AddressStep({
   selectedId: string | "new" | null;
   onPickSaved: (id: string) => void;
 }) {
-  const F = (k: keyof Address, label: string, placeholder: string, opts: { half?: boolean; type?: string; maxLength?: number; inputMode?: "text" | "numeric" | "tel" } = {}) => (
+  const phoneRef = useRef<HTMLInputElement | null>(null);
+  const pincodeRef = useRef<HTMLInputElement | null>(null);
+  const line1Ref = useRef<HTMLInputElement | null>(null);
+  const cityRef = useRef<HTMLInputElement | null>(null);
+
+  const phoneValid = /^\d{10}$/.test(address.phone);
+  const pincodeValid = /^\d{6}$/.test(address.pincode);
+  const nameValid = address.name.trim().length >= 2;
+  const line1Valid = address.line1.trim().length >= 3;
+  const cityValid = address.city.trim().length >= 2;
+
+  type FieldOpts = {
+    half?: boolean;
+    type?: string;
+    maxLength?: number;
+    inputMode?: "text" | "numeric" | "tel" | "email";
+    autoComplete?: string;
+    pattern?: string;
+    error?: string;
+    ref?: React.RefObject<HTMLInputElement | null>;
+    onChange?: (v: string) => void;
+  };
+  const F = (k: keyof Address, label: string, placeholder: string, opts: FieldOpts = {}) => (
     <label className={`block ${opts.half ? "sm:col-span-1" : "sm:col-span-2"}`}>
       <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{label}</span>
       <input
+        ref={opts.ref}
         type={opts.type ?? "text"}
         value={address[k]}
         maxLength={opts.maxLength}
         inputMode={opts.inputMode}
-        onChange={(e) => setAddress({ ...address, [k]: e.target.value })}
+        autoComplete={opts.autoComplete}
+        pattern={opts.pattern}
+        aria-invalid={opts.error ? true : undefined}
+        aria-describedby={opts.error ? `${label}-err` : undefined}
+        onChange={(e) => (opts.onChange ? opts.onChange(e.target.value) : setAddress({ ...address, [k]: e.target.value }))}
         placeholder={placeholder}
-        className="mt-1.5 w-full rounded-2xl border border-border bg-background px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30"
+        className={`mt-1.5 min-h-11 w-full rounded-2xl border bg-background px-4 py-3 text-base outline-none focus:ring-2 sm:text-sm ${
+          opts.error
+            ? "border-destructive focus:ring-destructive/30"
+            : "border-border focus:ring-primary/30"
+        }`}
       />
+      {opts.error ? (
+        <span id={`${label}-err`} className="mt-1 block text-xs font-medium text-destructive">
+          {opts.error}
+        </span>
+      ) : null}
     </label>
   );
   return (
@@ -413,12 +479,46 @@ function AddressStep({
       )}
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
-        {F("name", "Full name", "Priya Sharma")}
-        {F("phone", "Phone", "10-digit mobile", { half: true, type: "tel", maxLength: 10, inputMode: "tel" })}
-        {F("pincode", "PIN code", "180004", { half: true, maxLength: 6, inputMode: "numeric" })}
-        {F("line1", "Address line", "Flat, building, street")}
-        {F("line2", "Landmark (optional)", "Near…")}
-        {F("city", "City", "Jammu", { half: true })}
+        {F("name", "Full name", "Priya Sharma", {
+          autoComplete: "name",
+          error: address.name.length > 0 && !nameValid ? "Enter a valid name" : undefined,
+        })}
+        {F("phone", "Phone", "10-digit mobile", {
+          half: true,
+          type: "tel",
+          maxLength: 10,
+          inputMode: "tel",
+          autoComplete: "tel-national",
+          pattern: "\\d{10}",
+          ref: phoneRef,
+          onChange: (v) => {
+            const digits = v.replace(/\D/g, "").slice(0, 10);
+            setAddress({ ...address, phone: digits });
+            if (digits.length === 10) pincodeRef.current?.focus();
+          },
+          error: address.phone.length > 0 && !phoneValid ? "10 digits, numbers only" : undefined,
+        })}
+        {F("pincode", "PIN code", "180004", {
+          half: true,
+          maxLength: 6,
+          inputMode: "numeric",
+          autoComplete: "postal-code",
+          pattern: "\\d{6}",
+          ref: pincodeRef,
+          onChange: (v) => {
+            const digits = v.replace(/\D/g, "").slice(0, 6);
+            setAddress({ ...address, pincode: digits });
+            if (digits.length === 6) line1Ref.current?.focus();
+          },
+          error: address.pincode.length > 0 && !pincodeValid ? "6 digits" : undefined,
+        })}
+        {F("line1", "Address line", "Flat, building, street", {
+          autoComplete: "street-address",
+          ref: line1Ref,
+          error: address.line1.length > 0 && !line1Valid ? "Add flat / street" : undefined,
+        })}
+        {F("line2", "Landmark (optional)", "Near…", { autoComplete: "address-line2" })}
+        {F("city", "City", "Jammu", { half: true, autoComplete: "address-level2", ref: cityRef, error: address.city.length > 0 && !cityValid ? "Enter city" : undefined })}
       </div>
     </div>
   );
