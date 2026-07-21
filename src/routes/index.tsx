@@ -56,10 +56,10 @@ export const Route = createFileRoute("/")({
   component: Home,
   head: () => ({
     meta: [
-      { property: "og:url", content: "https://hello-world-hug-3012.lovable.app/" },
+      { property: "og:url", content: "https://www.veggiedoor.com/" },
     ],
     links: [
-      { rel: "canonical", href: "https://hello-world-hug-3012.lovable.app/" },
+      { rel: "canonical", href: "https://www.veggiedoor.com/" },
       { rel: "preload", as: "image", href: heroImage, fetchPriority: "high" },
     ],
     scripts: [

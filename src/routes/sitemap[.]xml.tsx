@@ -3,7 +3,7 @@ import type {} from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { CATEGORIES, PRODUCTS } from "@/lib/veggie-data";
 
-const BASE_URL = "https://hello-world-hug-3012.lovable.app";
+const BASE_URL = "https://www.veggiedoor.com";
 
 interface SitemapEntry {
   path: string;
