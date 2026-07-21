@@ -211,7 +211,7 @@ function readCachedSaved(): SavedAddress[] {
     setPlacing(false);
     setStep(4);
     playSfx("checkout");
-    vibrate("celebrate");
+    vibrate("celebrate", "order");
   }
 
   return (
