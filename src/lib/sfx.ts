@@ -13,9 +13,18 @@ export type SfxName =
   | "notify"       // notification bell alert
   | "checkout";    // order confirmation (celebratory)
 
-type Prefs = { enabled: boolean; volume: number };
+// `reducedMotion` silences non-essential ambient SFX (click, add, notify)
+// while keeping critical alerts (error, success, checkout) audible so
+// accessibility mode never hides confirmations. `haptics` opts into
+// vibration on capable devices for the same critical alerts.
+type Prefs = { enabled: boolean; volume: number; reducedMotion: boolean; haptics: boolean };
 const KEY = "veggiedoor.sfx.v1";
-const DEFAULT: Prefs = { enabled: true, volume: 0.4 };
+const DEFAULT: Prefs = { enabled: true, volume: 0.4, reducedMotion: false, haptics: true };
+
+const ESSENTIAL: Record<SfxName, boolean> = {
+  click: false, add: false, notify: false,
+  success: true, error: true, checkout: true,
+};
 
 function load(): Prefs {
   if (typeof window === "undefined") return DEFAULT;
@@ -23,7 +32,12 @@ function load(): Prefs {
     const raw = localStorage.getItem(KEY);
     if (!raw) return DEFAULT;
     const p = JSON.parse(raw) as Partial<Prefs>;
-    return { enabled: p.enabled ?? DEFAULT.enabled, volume: typeof p.volume === "number" ? p.volume : DEFAULT.volume };
+    return {
+      enabled: p.enabled ?? DEFAULT.enabled,
+      volume: typeof p.volume === "number" ? p.volume : DEFAULT.volume,
+      reducedMotion: p.reducedMotion ?? DEFAULT.reducedMotion,
+      haptics: p.haptics ?? DEFAULT.haptics,
+    };
   } catch { return DEFAULT; }
 }
 
@@ -35,6 +49,18 @@ function emit(): void { prefs = { ...prefs }; persist(); listeners.forEach((l) =
 export function getSfxPrefs(): Prefs { return prefs; }
 export function setSfxEnabled(enabled: boolean): void { prefs = { ...prefs, enabled }; emit(); }
 export function setSfxVolume(v: number): void { prefs = { ...prefs, volume: Math.max(0, Math.min(1, v)) }; emit(); }
+export function setSfxReducedMotion(reducedMotion: boolean): void { prefs = { ...prefs, reducedMotion }; emit(); }
+export function setSfxHaptics(haptics: boolean): void { prefs = { ...prefs, haptics }; emit(); }
+/** Merge a remote prefs snapshot (e.g. from the user's cloud profile). */
+export function mergeSfxPrefs(patch: Partial<Prefs>): void {
+  prefs = {
+    enabled: patch.enabled ?? prefs.enabled,
+    volume: typeof patch.volume === "number" ? Math.max(0, Math.min(1, patch.volume)) : prefs.volume,
+    reducedMotion: patch.reducedMotion ?? prefs.reducedMotion,
+    haptics: patch.haptics ?? prefs.haptics,
+  };
+  emit();
+}
 
 export function useSfxPrefs(): Prefs {
   return useSyncExternalStore(
@@ -85,9 +111,11 @@ function playBlip(ac: AudioContext, b: Blip, master: number, when: number): void
   osc.stop(when + b.dur + 0.02);
 }
 
-/** Play a named SFX. Silent no-op when disabled or before first user gesture. */
+/** Play a named SFX. Silent no-op when disabled, when reduced-motion mode
+ * suppresses non-essential cues, or before the first user gesture. */
 export function playSfx(name: SfxName): void {
   if (!prefs.enabled) return;
+  if (prefs.reducedMotion && !ESSENTIAL[name]) return;
   const ac = getCtx();
   if (!ac) return;
   // Some browsers keep the context suspended until a gesture; resume() lazily.

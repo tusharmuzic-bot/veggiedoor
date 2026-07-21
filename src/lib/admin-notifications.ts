@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { isChannelEnabled } from "@/lib/notif-prefs";
 import { playSfx } from "@/lib/sfx";
+import { vibrate } from "@/lib/haptics";
 
 /**
  * Lightweight in-memory notification center for admin background work
@@ -19,11 +20,21 @@ export type AdminNotif = {
   source: "media-job" | "scheduled-import" | "system";
   createdAt: number;
   read: boolean;
+  /** Present when repeat entries within the throttle window are coalesced. */
+  count?: number;
 };
 
 const KEY = "veggiedoor.admin.notifs.v1";
 let items: AdminNotif[] = load();
 const listeners = new Set<() => void>();
+
+// Throttle repeated notifications from the same source+title so a
+// retry loop (e.g. a media job flapping every second) can't spam the
+// bell inbox or bury the toast stack. Coalesces into the most recent
+// entry within the window and bumps a `count` badge instead.
+const THROTTLE_MS = 4000;
+const lastEmit = new Map<string, number>();
+function throttleKey(source: string, title: string): string { return `${source}::${title}`; }
 
 function load(): AdminNotif[] {
   if (typeof window === "undefined") return [];
@@ -48,12 +59,37 @@ export function useAdminNotifications(): AdminNotif[] {
 
 export function notify(input: Omit<AdminNotif, "id" | "createdAt" | "read"> & { silent?: boolean }): void {
   const id = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `n-${Date.now()}-${Math.random()}`;
-  const n: AdminNotif = { id, createdAt: Date.now(), read: false, kind: input.kind, title: input.title, detail: input.detail, source: input.source };
+  const now = Date.now();
+  const key = throttleKey(input.source, input.title);
+  const prev = lastEmit.get(key) ?? 0;
+  const throttled = now - prev < THROTTLE_MS;
+  lastEmit.set(key, now);
+
+  const n: AdminNotif = { id, createdAt: now, read: false, kind: input.kind, title: input.title, detail: input.detail, source: input.source };
   if (isChannelEnabled(n.source, "bell")) {
-    items = [n, ...items].slice(0, 50);
-    emit();
+    if (throttled) {
+      // Coalesce: bump the most recent matching entry with a repeat count.
+      const idx = items.findIndex((i) => i.source === n.source && i.title === n.title);
+      if (idx >= 0) {
+        const existing = items[idx];
+        const count = (existing.count ?? 1) + 1;
+        items = [{ ...existing, count, detail: n.detail ?? existing.detail, createdAt: now, read: false }, ...items.filter((_, i) => i !== idx)];
+        emit();
+      } else {
+        items = [n, ...items].slice(0, 50);
+        emit();
+      }
+    } else {
+      items = [n, ...items].slice(0, 50);
+      emit();
+      // Only fire haptics on the leading edge, not on every throttled repeat.
+      if (input.kind === "error") vibrate("error");
+      else if (input.kind === "warning") vibrate("warning");
+      else vibrate("notify");
+    }
   }
   if (input.silent) return;
+  if (throttled) return;
   if (!isChannelEnabled(n.source, "toast")) return;
   const msg = input.detail ? { description: input.detail } : undefined;
   if (input.kind === "success") { toast.success(input.title, msg); playSfx("success"); }
