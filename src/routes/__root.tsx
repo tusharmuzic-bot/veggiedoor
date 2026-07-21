@@ -17,6 +17,7 @@ import { Toaster } from "sonner";
 import { MobileBottomNav } from "@/components/veggie/MobileBottomNav";
 import { PwaUpdatePrompt } from "@/components/veggie/PwaUpdatePrompt";
 import { SiteSeoHandler } from "@/components/veggie/SiteSeoHandler";
+import { PreviewGate } from "@/components/veggie/PreviewGate";
 import { getPublicCatalog } from "@/lib/catalog.functions";
 import { hydrateCatalog } from "@/lib/veggie-data";
 import { subscribeRealtimeCache } from "@/lib/realtime-cache";
@@ -223,6 +224,7 @@ function RootComponent() {
       <MobileBottomNav />
       <PwaUpdatePrompt />
       <SiteSeoHandler />
+      <PreviewGate />
       <Toaster position="bottom-center" theme="system" richColors closeButton />
     </QueryClientProvider>
   );

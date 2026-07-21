@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import {
   Package, LayoutGrid, ClipboardList, ShieldCheck, LayoutDashboard, Users, Ticket, Mail,
   Image as ImageIcon, Settings, Activity, Menu, X, LogOut, Home,
-  FileText, ChefHat, UserCog, Search,
+  FileText, ChefHat, UserCog, Search, Eye, Upload,
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -41,6 +41,7 @@ const NAV: readonly NavItem[] = [
   { to: "/admin/recipes", label: "Recipes", icon: ChefHat, section: "recipes" },
   { to: "/admin/messages", label: "Messages", icon: Mail, section: "messages" },
   { to: "/admin/media", label: "Media Library", icon: ImageIcon, section: "media" },
+  { to: "/admin/import", label: "Bulk Import", icon: Upload, section: "import" },
   { to: "/admin/seo", label: "SEO", icon: Search, section: "seo" },
   { to: "/admin/roles", label: "Roles & Access", icon: UserCog, section: "roles" },
   { to: "/admin/settings", label: "Settings", icon: Settings, section: "settings" },
@@ -109,6 +110,9 @@ function AdminLayout() {
           ))}
         </nav>
         <div className="border-t border-border/60 p-3">
+          <a href="/?preview=1" target="_blank" rel="noreferrer" className="mb-1 flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-amber-700 hover:bg-amber-500/10">
+            <Eye className="size-4" /> Preview storefront
+          </a>
           <Link to="/" className="mb-1 flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-muted-foreground hover:bg-muted hover:text-foreground">
             <Home className="size-4" /> View storefront
           </Link>
