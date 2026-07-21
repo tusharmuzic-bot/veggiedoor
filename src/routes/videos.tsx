@@ -81,7 +81,7 @@ function VideosPage() {
     <PageShell
       eyebrow="Video gallery"
       title="Fields, harvests and doorstep stories"
-      subtitle="A behind-the-scenes look at how fresh produce moves from our partner farms to your kitchen."
+      description="A behind-the-scenes look at how fresh produce moves from our partner farms to your kitchen."
     >
       {/* Filters */}
       <div className="mb-8 flex flex-wrap items-center gap-3 text-sm">

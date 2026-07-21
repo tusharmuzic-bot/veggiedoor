@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as WishlistRouteImport } from './routes/wishlist'
+import { Route as VideosRouteImport } from './routes/videos'
 import { Route as TrackRouteImport } from './routes/track'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as SustainabilityRouteImport } from './routes/sustainability'
@@ -60,6 +61,11 @@ import { Route as AuthenticatedAccountAddressesRouteImport } from './routes/_aut
 const WishlistRoute = WishlistRouteImport.update({
   id: '/wishlist',
   path: '/wishlist',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VideosRoute = VideosRouteImport.update({
+  id: '/videos',
+  path: '/videos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TrackRoute = TrackRouteImport.update({
@@ -327,6 +333,7 @@ export interface FileRoutesByFullPath {
   '/sustainability': typeof SustainabilityRoute
   '/terms': typeof TermsRoute
   '/track': typeof TrackRouteWithChildren
+  '/videos': typeof VideosRoute
   '/wishlist': typeof WishlistRoute
   '/account': typeof AuthenticatedAccountRouteWithChildren
   '/admin': typeof AuthenticatedAdminRouteWithChildren
@@ -375,6 +382,7 @@ export interface FileRoutesByTo {
   '/sustainability': typeof SustainabilityRoute
   '/terms': typeof TermsRoute
   '/track': typeof TrackRouteWithChildren
+  '/videos': typeof VideosRoute
   '/wishlist': typeof WishlistRoute
   '/account': typeof AuthenticatedAccountRouteWithChildren
   '/checkout': typeof AuthenticatedCheckoutRoute
@@ -424,6 +432,7 @@ export interface FileRoutesById {
   '/sustainability': typeof SustainabilityRoute
   '/terms': typeof TermsRoute
   '/track': typeof TrackRouteWithChildren
+  '/videos': typeof VideosRoute
   '/wishlist': typeof WishlistRoute
   '/_authenticated/account': typeof AuthenticatedAccountRouteWithChildren
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
@@ -474,6 +483,7 @@ export interface FileRouteTypes {
     | '/sustainability'
     | '/terms'
     | '/track'
+    | '/videos'
     | '/wishlist'
     | '/account'
     | '/admin'
@@ -522,6 +532,7 @@ export interface FileRouteTypes {
     | '/sustainability'
     | '/terms'
     | '/track'
+    | '/videos'
     | '/wishlist'
     | '/account'
     | '/checkout'
@@ -570,6 +581,7 @@ export interface FileRouteTypes {
     | '/sustainability'
     | '/terms'
     | '/track'
+    | '/videos'
     | '/wishlist'
     | '/_authenticated/account'
     | '/_authenticated/admin'
@@ -620,6 +632,7 @@ export interface RootRouteChildren {
   SustainabilityRoute: typeof SustainabilityRoute
   TermsRoute: typeof TermsRoute
   TrackRoute: typeof TrackRouteWithChildren
+  VideosRoute: typeof VideosRoute
   WishlistRoute: typeof WishlistRoute
   CategorySlugRoute: typeof CategorySlugRoute
   ProductSlugRoute: typeof ProductSlugRoute
@@ -632,6 +645,13 @@ declare module '@tanstack/react-router' {
       path: '/wishlist'
       fullPath: '/wishlist'
       preLoaderRoute: typeof WishlistRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/videos': {
+      id: '/videos'
+      path: '/videos'
+      fullPath: '/videos'
+      preLoaderRoute: typeof VideosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/track': {
@@ -1060,6 +1080,7 @@ const rootRouteChildren: RootRouteChildren = {
   SustainabilityRoute: SustainabilityRoute,
   TermsRoute: TermsRoute,
   TrackRoute: TrackRouteWithChildren,
+  VideosRoute: VideosRoute,
   WishlistRoute: WishlistRoute,
   CategorySlugRoute: CategorySlugRoute,
   ProductSlugRoute: ProductSlugRoute,
