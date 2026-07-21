@@ -32,14 +32,16 @@ export const Route = createFileRoute("/sitemap.xml")({
         }) : null;
 
         // Pull published blog posts and recipes + any per-page SEO overrides.
-        const [blogRes, recipeRes, seoRes] = supa
+        const [blogRes, recipeRes, videoRes, seoRes] = supa
           ? await Promise.all([
               supa.from("blog_posts").select("slug, updated_at, published_at").eq("is_published", true),
               supa.from("recipes").select("slug, updated_at").eq("is_published", true),
+              supa.from("videos" as never).select("slug, updated_at, published_at").eq("is_published", true),
               supa.from("page_seo").select("path, robots"),
             ])
           : [{ data: [] as { slug: string; updated_at: string | null; published_at: string | null }[] },
              { data: [] as { slug: string; updated_at: string | null }[] },
+             { data: [] as { slug: string; updated_at: string | null; published_at: string | null }[] },
              { data: [] as { path: string; robots: string | null }[] }];
 
         // Any page marked noindex in the SEO editor is excluded from the sitemap.
@@ -50,6 +52,7 @@ export const Route = createFileRoute("/sitemap.xml")({
         const entries: SitemapEntry[] = [
           { path: "/", changefreq: "weekly" as const, priority: "1.0" },
           { path: "/shop", changefreq: "daily" as const, priority: "0.9" },
+          { path: "/videos", changefreq: "weekly" as const, priority: "0.6" },
           { path: "/about", changefreq: "monthly" as const, priority: "0.5" },
           { path: "/contact", changefreq: "monthly" as const, priority: "0.5" },
           { path: "/help", changefreq: "monthly" as const, priority: "0.4" },
@@ -78,6 +81,12 @@ export const Route = createFileRoute("/sitemap.xml")({
             priority: "0.6",
             lastmod: r.updated_at ?? undefined,
           })),
+          ...(((videoRes?.data ?? []) as { slug: string; updated_at: string | null; published_at: string | null }[]).map(v => ({
+            path: `/videos/${v.slug}`,
+            changefreq: "monthly" as const,
+            priority: "0.6",
+            lastmod: (v.updated_at ?? v.published_at) ?? undefined,
+          }))),
         ].filter(e => !noindex.has(e.path));
 
         const urls = entries.map((e) =>
