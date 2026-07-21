@@ -29,13 +29,13 @@ export const Route = createFileRoute("/product/$slug")({
           { name: "description", content: `${loaderData.product.name} — ${loaderData.product.tagline}. ${loaderData.product.description}`.slice(0, 158) },
           { property: "og:title", content: `${loaderData.product.name} — VeggieDoor` },
           { property: "og:description", content: `${loaderData.product.tagline}. ${loaderData.product.description}`.slice(0, 200) },
-          { property: "og:url", content: `https://hello-world-hug-3012.lovable.app/product/${loaderData.product.slug}` },
+          { property: "og:url", content: `https://www.veggiedoor.com/product/${loaderData.product.slug}` },
           { property: "og:type", content: "product" },
-          { property: "og:image", content: `https://hello-world-hug-3012.lovable.app${loaderData.product.image}` },
+          { property: "og:image", content: `https://www.veggiedoor.com${loaderData.product.image}` },
         ]
       : [],
     links: loaderData
-      ? [{ rel: "canonical", href: `https://hello-world-hug-3012.lovable.app/product/${loaderData.product.slug}` }]
+      ? [{ rel: "canonical", href: `https://www.veggiedoor.com/product/${loaderData.product.slug}` }]
       : [],
     scripts: loaderData
       ? [
@@ -46,7 +46,7 @@ export const Route = createFileRoute("/product/$slug")({
               "@type": "Product",
               name: loaderData.product.name,
               description: loaderData.product.description,
-              image: `https://hello-world-hug-3012.lovable.app${loaderData.product.image}`,
+              image: `https://www.veggiedoor.com${loaderData.product.image}`,
               category: loaderData.product.category,
               aggregateRating: {
                 "@type": "AggregateRating",
@@ -58,7 +58,7 @@ export const Route = createFileRoute("/product/$slug")({
                 price: basePriceINR(loaderData.product),
                 priceCurrency: "INR",
                 availability: "https://schema.org/InStock",
-                url: `https://hello-world-hug-3012.lovable.app/product/${loaderData.product.slug}`,
+                url: `https://www.veggiedoor.com/product/${loaderData.product.slug}`,
               },
             }),
           },

@@ -28,11 +28,11 @@ export const Route = createFileRoute("/category/$slug")({
           { name: "description", content: `Shop ${loaderData.category.name.toLowerCase()} at VeggieDoor — ${loaderData.category.short}. Farm-fresh, hand-picked from certified growers with same-day delivery and an AI nutrition assistant on every product.` },
           { property: "og:title", content: `${loaderData.category.name} — VeggieDoor` },
           { property: "og:description", content: `${loaderData.category.short} Browse ${loaderData.items.length} farm-fresh picks in the ${loaderData.category.name} collection with same-day delivery from VeggieDoor.` },
-          { property: "og:url", content: `https://hello-world-hug-3012.lovable.app/category/${loaderData.category.slug}` },
+          { property: "og:url", content: `https://www.veggiedoor.com/category/${loaderData.category.slug}` },
         ]
       : [],
     links: loaderData
-      ? [{ rel: "canonical", href: `https://hello-world-hug-3012.lovable.app/category/${loaderData.category.slug}` }]
+      ? [{ rel: "canonical", href: `https://www.veggiedoor.com/category/${loaderData.category.slug}` }]
       : [],
   }),
   component: CategoryPage,
