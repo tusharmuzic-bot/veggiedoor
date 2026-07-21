@@ -4,6 +4,8 @@ import { useState } from "react";
 import { Plus, Pencil, Trash2, Loader2, X, Package, Eye, EyeOff, FolderOpen } from "lucide-react";
 import { ImageUpload } from "@/components/veggie/ImageUpload";
 import { MediaPicker } from "@/components/admin/MediaPicker";
+import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
+import { logAdminAction } from "@/lib/admin-audit";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { formatINR } from "@/lib/veggie-data";
@@ -47,6 +49,8 @@ const EMPTY: Omit<Product, "id"> = {
 function AdminProducts() {
   const qc = useQueryClient();
   const [editing, setEditing] = useState<(Partial<Product> & Omit<Product, "id">) | null>(null);
+  const [publishTarget, setPublishTarget] = useState<Product | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
 
   const products = useQuery({
     queryKey: ["admin-products"],
@@ -78,9 +82,11 @@ function AdminProducts() {
         void id;
         const { error } = await supabase.from("products").update(rest).eq("id", idVal);
         if (error) throw error;
+        await logAdminAction("product.update", "products", idVal, { name: payload.name, is_active: payload.is_active });
       } else {
-        const { error } = await supabase.from("products").insert(payload);
+        const { data, error } = await supabase.from("products").insert(payload).select("id").single();
         if (error) throw error;
+        await logAdminAction("product.create", "products", data?.id ?? null, { name: payload.name });
       }
     },
     onSuccess: () => {
@@ -99,23 +105,29 @@ function AdminProducts() {
         .update({ is_active: next, published_at: next ? (p.published_at ?? new Date().toISOString()) : (p.published_at ?? null) })
         .eq("id", p.id);
       if (error) throw error;
+      await logAdminAction(next ? "product.publish" : "product.unpublish", "products", p.id, { name: p.name });
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin-products"] });
       toast.success("Updated");
+      setPublishTarget(null);
     },
     onError: (e: Error) => toast.error(e.message),
   });
 
   const del = useMutation({
     mutationFn: async (id: string) => {
+      const target = products.data?.find((x) => x.id === id) ?? null;
       const { error } = await supabase.from("products").delete().eq("id", id);
       if (error) throw error;
+      await logAdminAction("product.delete", "products", id, { name: target?.name ?? null });
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin-products"] });
       toast.success("Deleted");
+      setDeleteTarget(null);
     },
+    onError: (e: Error) => toast.error(e.message),
   });
 
   return (
@@ -169,9 +181,9 @@ function AdminProducts() {
                   <td className="px-4 py-3">
                     <button
                       type="button"
-                      onClick={() => toggleActive.mutate(p)}
+                      onClick={() => (p.is_active ? toggleActive.mutate(p) : setPublishTarget(p))}
                       className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition ${p.is_active ? "bg-primary/10 text-primary hover:bg-primary/20" : "bg-muted text-muted-foreground hover:bg-muted/70"}`}
-                      title="Click to toggle publish"
+                      title={p.is_active ? "Click to unpublish" : "Click to publish (confirm)"}
                     >
                       {p.is_active ? <Eye className="size-3" /> : <EyeOff className="size-3" />}
                       {p.is_active ? "Published" : "Draft"}
@@ -181,7 +193,7 @@ function AdminProducts() {
                     <button onClick={() => setEditing({ ...p, description: p.description ?? "", image_url: p.image_url ?? "" })} className="mr-2 inline-flex items-center gap-1 rounded-full border border-border px-3 py-1.5 text-xs font-semibold hover:bg-muted">
                       <Pencil className="size-3" /> Edit
                     </button>
-                    <button onClick={() => confirm(`Delete ${p.name}?`) && del.mutate(p.id)} className="inline-flex items-center gap-1 rounded-full border border-destructive/30 px-3 py-1.5 text-xs font-semibold text-destructive hover:bg-destructive/10">
+                    <button onClick={() => setDeleteTarget(p)} className="inline-flex items-center gap-1 rounded-full border border-destructive/30 px-3 py-1.5 text-xs font-semibold text-destructive hover:bg-destructive/10">
                       <Trash2 className="size-3" />
                     </button>
                   </td>
@@ -202,6 +214,27 @@ function AdminProducts() {
           saving={save.isPending}
         />
       )}
+
+      <ConfirmDialog
+        open={!!publishTarget}
+        title="Publish this product?"
+        tone="publish"
+        confirmLabel="Publish now"
+        message={<>The product <strong>{publishTarget?.name}</strong> will become visible to every shopper and appear in search, category, and homepage listings.</>}
+        loading={toggleActive.isPending}
+        onCancel={() => setPublishTarget(null)}
+        onConfirm={() => publishTarget && toggleActive.mutate(publishTarget)}
+      />
+      <ConfirmDialog
+        open={!!deleteTarget}
+        title="Delete this product?"
+        tone="danger"
+        confirmLabel="Delete permanently"
+        message={<>Removes <strong>{deleteTarget?.name}</strong> from the catalog. This can't be undone and may break orders that reference it.</>}
+        loading={del.isPending}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => deleteTarget && del.mutate(deleteTarget.id)}
+      />
     </section>
   );
 }
