@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
-import { LogOut, Package, Heart, MapPin, ReceiptText, Bell, Settings, ShieldCheck, Sparkles } from "lucide-react";
+import { LogOut, Package, Heart, MapPin, ReceiptText, Bell, Settings, ShieldCheck, Sparkles, LayoutDashboard } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Header } from "@/components/veggie/Header";
@@ -24,6 +24,7 @@ function AccountPage() {
   const orders = useOrders((s) => s.orders);
   const wishSlugs = useWishlist((s) => s.slugs);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -33,6 +34,9 @@ function AccountPage() {
       .eq("id", user.id)
       .maybeSingle()
       .then(({ data }) => alive && setProfile(data ?? null));
+    supabase
+      .rpc("has_role", { _user_id: user.id, _role: "admin" })
+      .then(({ data }) => { if (alive) setIsAdmin(Boolean(data)); });
     return () => { alive = false; };
   }, [user.id]);
 
@@ -154,6 +158,29 @@ function AccountPage() {
             </ul>
           </div>
         </section>
+
+        {isAdmin && (
+          <section className="mt-8">
+            <Link
+              to="/admin/products"
+              className="group flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-primary/30 bg-gradient-to-br from-primary/10 via-card to-accent-warm/10 p-6 md:p-7 card-lift"
+            >
+              <div className="flex items-center gap-4">
+                <span className="grid size-12 place-items-center rounded-2xl bg-primary text-primary-foreground">
+                  <LayoutDashboard className="size-5" />
+                </span>
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Admin CMS</p>
+                  <h3 className="font-serif text-2xl text-foreground tracking-tight">Manage your catalogue</h3>
+                  <p className="text-sm text-muted-foreground">Add products, edit categories, and track live orders in one place.</p>
+                </div>
+              </div>
+              <span className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground group-hover:translate-x-0.5 transition-transform">
+                Open dashboard →
+              </span>
+            </Link>
+          </section>
+        )}
       </main>
       <Footer />
     </div>
