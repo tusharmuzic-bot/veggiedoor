@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Activity, Search, Route as RouteIcon, User, GitCompare, RotateCcw, Download } from "lucide-react";
+import { Loader2, Activity, Search, Route as RouteIcon, User, GitCompare, RotateCcw, Download, Save, Star, Trash2, ArrowUpDown } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { DiffViewer, canRollback, type DiffRow } from "@/components/admin/DiffViewer";
 import { useAdminRoles } from "@/hooks/use-admin-roles";
@@ -12,6 +12,18 @@ import { logAdminAction } from "@/lib/admin-audit";
 
 export const Route = createFileRoute("/_authenticated/admin/activity")({ component: AdminActivity });
 
+type SortKey = "newest" | "oldest";
+type Preset = { id: string; name: string; needle: string; action: string; from: string; to: string; sort: SortKey };
+const PRESETS_KEY = "veggiedoor.admin.activity.presets.v1";
+
+function loadPresets(): Preset[] {
+  if (typeof window === "undefined") return [];
+  try { return JSON.parse(localStorage.getItem(PRESETS_KEY) ?? "[]") as Preset[]; } catch { return []; }
+}
+function savePresets(list: Preset[]): void {
+  try { localStorage.setItem(PRESETS_KEY, JSON.stringify(list)); } catch { /* quota */ }
+}
+
 function AdminActivity() {
   const qc = useQueryClient();
   const { roles } = useAdminRoles();
@@ -19,7 +31,13 @@ function AdminActivity() {
   const allowExport = canPerform(roles, "audit.export");
   const [needle, setNeedle] = useState("");
   const [action, setAction] = useState<string>("all");
+  const [from, setFrom] = useState<string>(""); // YYYY-MM-DD
+  const [to, setTo] = useState<string>("");
+  const [sort, setSort] = useState<SortKey>("newest");
   const [selected, setSelected] = useState<DiffRow | null>(null);
+  const [presets, setPresets] = useState<Preset[]>(() => loadPresets());
+
+  useEffect(() => { savePresets(presets); }, [presets]);
 
   const q = useQuery({
     queryKey: ["admin-activity"],
@@ -38,13 +56,37 @@ function AdminActivity() {
 
   const filtered = useMemo(() => {
     const t = needle.trim().toLowerCase();
-    return (q.data ?? []).filter((l) => {
+    const fromMs = from ? new Date(from + "T00:00:00").getTime() : null;
+    const toMs = to ? new Date(to + "T23:59:59.999").getTime() : null;
+    const rows = (q.data ?? []).filter((l) => {
       if (action !== "all" && l.action !== action) return false;
+      const ts = new Date(l.created_at).getTime();
+      if (fromMs !== null && ts < fromMs) return false;
+      if (toMs !== null && ts > toMs) return false;
       if (!t) return true;
       const hay = `${l.action} ${l.entity ?? ""} ${l.entity_id ?? ""} ${l.actor_email ?? ""} ${(l as { route?: string }).route ?? ""} ${JSON.stringify(l.metadata ?? {})}`.toLowerCase();
       return hay.includes(t);
     });
-  }, [q.data, needle, action]);
+    rows.sort((a, b) => {
+      const av = new Date(a.created_at).getTime();
+      const bv = new Date(b.created_at).getTime();
+      return sort === "newest" ? bv - av : av - bv;
+    });
+    return rows;
+  }, [q.data, needle, action, from, to, sort]);
+
+  const applyPreset = (p: Preset) => {
+    setNeedle(p.needle); setAction(p.action); setFrom(p.from); setTo(p.to); setSort(p.sort);
+  };
+  const savePreset = () => {
+    const name = window.prompt("Preset name")?.trim();
+    if (!name) return;
+    const id = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `p-${Date.now()}`;
+    setPresets((prev) => [...prev, { id, name, needle, action, from, to, sort }]);
+    toast.success(`Preset "${name}" saved`);
+  };
+  const removePreset = (id: string) => setPresets((prev) => prev.filter((p) => p.id !== id));
+  const resetFilters = () => { setNeedle(""); setAction("all"); setFrom(""); setTo(""); setSort("newest"); };
 
   const invalidateAll = () => {
     qc.invalidateQueries({ queryKey: ["admin-activity"] });
@@ -84,6 +126,14 @@ function AdminActivity() {
             <option value="all">All actions</option>
             {actions.map((a) => <option key={a} value={a}>{a}</option>)}
           </select>
+          <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} title="From date" className="rounded-full border border-border bg-background px-3 py-2 text-sm" />
+          <input type="date" value={to} onChange={(e) => setTo(e.target.value)} title="To date" className="rounded-full border border-border bg-background px-3 py-2 text-sm" />
+          <button onClick={() => setSort((s) => (s === "newest" ? "oldest" : "newest"))} title="Toggle sort" className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-2 text-sm font-semibold hover:bg-muted">
+            <ArrowUpDown className="size-4" /> {sort === "newest" ? "Newest" : "Oldest"}
+          </button>
+          <button onClick={savePreset} title="Save current filters as preset" className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-2 text-sm font-semibold hover:bg-muted">
+            <Save className="size-4" /> Save preset
+          </button>
           <button
             onClick={exportCsv}
             disabled={!allowExport}
@@ -94,6 +144,20 @@ function AdminActivity() {
           </button>
         </div>
       </div>
+
+      {presets.length > 0 && (
+        <div className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl border border-border/60 bg-muted/30 px-3 py-2 text-xs">
+          <span className="font-semibold uppercase tracking-wider text-muted-foreground">Saved views</span>
+          {presets.map((p) => (
+            <span key={p.id} className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2 py-1">
+              <button onClick={() => applyPreset(p)} className="inline-flex items-center gap-1 font-semibold hover:text-primary"><Star className="size-3" /> {p.name}</button>
+              <button onClick={() => removePreset(p.id)} className="text-muted-foreground hover:text-destructive" aria-label={`Delete preset ${p.name}`}><Trash2 className="size-3" /></button>
+            </span>
+          ))}
+          <button onClick={resetFilters} className="ml-auto text-muted-foreground hover:text-foreground">Reset filters</button>
+        </div>
+      )}
+
       {q.isLoading ? (
         <div className="grid place-items-center rounded-3xl border border-border/60 bg-card p-16"><Loader2 className="size-5 animate-spin text-muted-foreground" /></div>
       ) : filtered.length === 0 ? (
