@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
 import Papa from "papaparse";
-import { Upload, Download, FileSpreadsheet, Loader2, CheckCircle2, AlertTriangle, Package, LayoutGrid, ShieldAlert } from "lucide-react";
+import { Upload, Download, FileSpreadsheet, Loader2, CheckCircle2, AlertTriangle, Package, LayoutGrid, ShieldAlert, CalendarClock } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { validateRows, buildErrorReport, downloadCsv, type CsvMode } from "@/lib/csv-validation";
@@ -10,6 +10,10 @@ import { ImportHistory } from "@/components/admin/ImportHistory";
 import { logAdminAction } from "@/lib/admin-audit";
 import { buildPlan, type Plan } from "@/lib/csv-plan";
 import { ImportPlanModal } from "@/components/admin/ImportPlanModal";
+import { ScheduledImports } from "@/components/admin/ScheduledImports";
+import { scheduleImport } from "@/lib/import-scheduler";
+import { useAdminRoles } from "@/hooks/use-admin-roles";
+import { canPerform } from "@/lib/admin-permissions";
 
 export const Route = createFileRoute("/_authenticated/admin/import")({
   component: BulkImport,
@@ -31,6 +35,9 @@ const CATEGORY_TEMPLATE = [
 
 function BulkImport() {
   const qc = useQueryClient();
+  const { roles } = useAdminRoles();
+  const allowCommit = canPerform(roles, "import.commit");
+  const allowSchedule = canPerform(roles, "import.schedule");
   const [mode, setMode] = useState<Mode>("products");
   const [rows, setRows] = useState<Record<string, string>[]>([]);
   const [fileName, setFileName] = useState<string | null>(null);
@@ -40,6 +47,7 @@ function BulkImport() {
   const [planOpen, setPlanOpen] = useState(false);
   const [planLoading, setPlanLoading] = useState(false);
   const [plan, setPlan] = useState<Plan | null>(null);
+  const [scheduleAt, setScheduleAt] = useState<string>("");
 
   const { data: categories } = useQuery({
     queryKey: ["admin-categories-min"],
@@ -191,6 +199,7 @@ function BulkImport() {
 
   const runImport = async () => {
     if (!rows.length) return;
+    if (!allowCommit) { toast.error("You don't have permission to commit imports."); return; }
     setRunning(true);
     const out: RowResult[] = [];
     for (let i = 0; i < rows.length; i++) {
@@ -246,6 +255,21 @@ function BulkImport() {
     qc.invalidateQueries({ queryKey: ["public-catalog"] });
     setRunning(false);
     setPlanOpen(false);
+  };
+
+  const scheduleRun = () => {
+    if (!canImport) return;
+    if (!allowSchedule) { toast.error("You don't have permission to schedule imports."); return; }
+    if (!scheduleAt) { toast.error("Pick a date and time first."); return; }
+    const runAt = new Date(scheduleAt).getTime();
+    if (!Number.isFinite(runAt) || runAt <= Date.now() + 30_000) {
+      toast.error("Schedule at least 30 seconds in the future.");
+      return;
+    }
+    scheduleImport({ mode, rows, fileName, runAt });
+    void logAdminAction("import.schedule", mode, null, { runAt: new Date(runAt).toISOString(), rows: rows.length, file: fileName });
+    toast.success(`Import scheduled for ${new Date(runAt).toLocaleString()}`);
+    setScheduleAt("");
   };
 
   return (
@@ -309,10 +333,10 @@ function BulkImport() {
               Dry run &amp; preview
             </button>
             <button
-              disabled={!canImport || running}
+              disabled={!canImport || running || !allowCommit}
               onClick={runImport}
               className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50"
-              title={!canImport && rows.length ? "Fix validation errors first" : undefined}
+              title={!allowCommit ? "You don't have permission to commit imports" : !canImport && rows.length ? "Fix validation errors first" : undefined}
             >
               {running ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle2 className="size-4" />}
               {running ? "Importing…" : `Import ${rows.length} row${rows.length === 1 ? "" : "s"}`}
@@ -326,6 +350,31 @@ function BulkImport() {
               </button>
             )}
           </div>
+          {allowSchedule && (
+            <div className="mt-4 rounded-2xl border border-border/60 bg-muted/30 p-3">
+              <p className="mb-2 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <CalendarClock className="size-3.5" /> Schedule for later
+              </p>
+              <p className="mb-2 text-xs text-muted-foreground">
+                Queue this commit to run at a later time. Stays active while you have the admin open — closing the browser cancels pending runs.
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="datetime-local"
+                  value={scheduleAt}
+                  onChange={(e) => setScheduleAt(e.target.value)}
+                  className="rounded-full border border-border bg-background px-3 py-2 text-sm"
+                />
+                <button
+                  onClick={scheduleRun}
+                  disabled={!canImport || !scheduleAt}
+                  className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-4 py-2 text-sm font-semibold text-primary hover:bg-primary/20 disabled:opacity-50"
+                >
+                  <CalendarClock className="size-4" /> Schedule import
+                </button>
+              </div>
+            </div>
+          )}
           {validationErrors.length > 0 && (
             <div className="mt-4 rounded-2xl border border-amber-500/40 bg-amber-500/5 p-3 text-xs text-amber-900">
               <p className="mb-2 inline-flex items-center gap-1.5 font-semibold uppercase tracking-wider">
