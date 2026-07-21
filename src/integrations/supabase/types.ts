@@ -1282,6 +1282,78 @@ export type Database = {
         }
         Relationships: []
       }
+      videos: {
+        Row: {
+          category: string | null
+          created_at: string
+          description: string | null
+          display_order: number
+          duration_seconds: number | null
+          id: string
+          is_featured: boolean
+          is_published: boolean
+          og_image_url: string | null
+          provider: string
+          published_at: string | null
+          seo_description: string | null
+          seo_title: string | null
+          slug: string
+          tags: string[]
+          thumbnail_url: string | null
+          title: string
+          updated_at: string
+          upload_date: string | null
+          video_id: string
+          video_url: string | null
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string
+          description?: string | null
+          display_order?: number
+          duration_seconds?: number | null
+          id?: string
+          is_featured?: boolean
+          is_published?: boolean
+          og_image_url?: string | null
+          provider?: string
+          published_at?: string | null
+          seo_description?: string | null
+          seo_title?: string | null
+          slug: string
+          tags?: string[]
+          thumbnail_url?: string | null
+          title: string
+          updated_at?: string
+          upload_date?: string | null
+          video_id: string
+          video_url?: string | null
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          description?: string | null
+          display_order?: number
+          duration_seconds?: number | null
+          id?: string
+          is_featured?: boolean
+          is_published?: boolean
+          og_image_url?: string | null
+          provider?: string
+          published_at?: string | null
+          seo_description?: string | null
+          seo_title?: string | null
+          slug?: string
+          tags?: string[]
+          thumbnail_url?: string | null
+          title?: string
+          updated_at?: string
+          upload_date?: string | null
+          video_id?: string
+          video_url?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
