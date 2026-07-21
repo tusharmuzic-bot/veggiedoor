@@ -73,8 +73,10 @@ function AdminProducts() {
         payload.published_at = new Date().toISOString();
       }
       if (p.id) {
+        const idVal = p.id;
         const { id, ...rest } = payload;
-        const { error } = await supabase.from("products").update(rest).eq("id", id);
+        void id;
+        const { error } = await supabase.from("products").update(rest).eq("id", idVal);
         if (error) throw error;
       } else {
         const { error } = await supabase.from("products").insert(payload);
