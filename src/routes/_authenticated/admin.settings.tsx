@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useSfxPrefs, setSfxEnabled, setSfxVolume, setSfxReducedMotion, setSfxHaptics, playSfx, type SfxName } from "@/lib/sfx";
 import { useNotifPrefs, setChannelEnabled, SOURCE_LABELS, type NotifSource } from "@/lib/notif-prefs";
-import { vibrate } from "@/lib/haptics";
+import { vibrate, useHapticSettings, saveHapticSettings, type HapticSettings } from "@/lib/haptics";
 
 export const Route = createFileRoute("/_authenticated/admin/settings")({ component: AdminSettings });
 
@@ -237,6 +237,81 @@ function NotificationSoundPrefs() {
           </tbody>
         </table>
       </fieldset>
+
+      <HapticPolicyPanel />
     </section>
+  );
+}
+
+function HapticPolicyPanel() {
+  const current = useHapticSettings();
+  const [draft, setDraft] = useState<HapticSettings>(current);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => { setDraft(current); }, [current]);
+  const canVibrate = typeof navigator !== "undefined" && typeof navigator.vibrate === "function";
+  const dirty = draft.intensity !== current.intensity || draft.bell !== current.bell || draft.order !== current.order;
+
+  async function onSave() {
+    setSaving(true);
+    try { await saveHapticSettings(draft); toast.success("Haptic policy updated for all users"); }
+    catch (e) { toast.error((e as Error).message); }
+    finally { setSaving(false); }
+  }
+
+  const intensityLabel = draft.intensity === 0 ? "Off" : draft.intensity < 0.75 ? "Subtle" : draft.intensity < 1.25 ? "Normal" : draft.intensity < 1.75 ? "Firm" : "Strong";
+
+  return (
+    <fieldset className="rounded-2xl border border-border/60 bg-card p-5">
+      <legend className="px-2 font-serif text-lg">Haptic policy (admin-controlled)</legend>
+      <p className="mb-4 text-xs text-muted-foreground">Global vibration behaviour for every user on supported mobile devices. Individual users cannot override this from the storefront.</p>
+
+      <div className="space-y-4">
+        <div>
+          <div className="mb-1 flex items-center justify-between">
+            <span className="text-sm font-semibold">Intensity</span>
+            <span className="text-xs text-muted-foreground">{intensityLabel} · {Math.round(draft.intensity * 100)}%</span>
+          </div>
+          <input
+            type="range" min={0} max={2} step={0.25}
+            value={draft.intensity}
+            onChange={(e) => setDraft({ ...draft, intensity: Number(e.target.value) })}
+            className="w-full accent-primary"
+            aria-label="Haptic intensity"
+          />
+          <div className="mt-1 flex justify-between text-[10px] uppercase tracking-wider text-muted-foreground"><span>Off</span><span>Normal</span><span>Strong</span></div>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="flex items-start gap-3 rounded-xl border border-border/60 p-3">
+            <Bell className="mt-0.5 size-4 text-muted-foreground" />
+            <span className="flex-1">
+              <span className="flex items-center justify-between gap-2">
+                <span className="text-sm font-semibold">Notification bell</span>
+                <Toggle checked={draft.bell} onChange={(v) => setDraft({ ...draft, bell: v })} label="" />
+              </span>
+              <span className="mt-1 block text-xs text-muted-foreground">Buzz when a bell alert (job / import) arrives.</span>
+              {canVibrate && <button type="button" onClick={() => vibrate("notify", "bell")} className="mt-1 text-xs font-semibold text-primary hover:underline">Test bell buzz</button>}
+            </span>
+          </label>
+          <label className="flex items-start gap-3 rounded-xl border border-border/60 p-3">
+            <Vibrate className="mt-0.5 size-4 text-muted-foreground" />
+            <span className="flex-1">
+              <span className="flex items-center justify-between gap-2">
+                <span className="text-sm font-semibold">Order confirmation</span>
+                <Toggle checked={draft.order} onChange={(v) => setDraft({ ...draft, order: v })} label="" />
+              </span>
+              <span className="mt-1 block text-xs text-muted-foreground">Celebratory pattern after checkout success.</span>
+              {canVibrate && <button type="button" onClick={() => vibrate("celebrate", "order")} className="mt-1 text-xs font-semibold text-primary hover:underline">Test order buzz</button>}
+            </span>
+          </label>
+        </div>
+
+        <div className="flex justify-end">
+          <button type="button" onClick={onSave} disabled={!dirty || saving} className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">
+            {saving ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />} Save haptic policy
+          </button>
+        </div>
+      </div>
+    </fieldset>
   );
 }

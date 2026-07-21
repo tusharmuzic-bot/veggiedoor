@@ -83,9 +83,9 @@ export function notify(input: Omit<AdminNotif, "id" | "createdAt" | "read"> & { 
       items = [n, ...items].slice(0, 50);
       emit();
       // Only fire haptics on the leading edge, not on every throttled repeat.
-      if (input.kind === "error") vibrate("error");
-      else if (input.kind === "warning") vibrate("warning");
-      else vibrate("notify");
+      if (input.kind === "error") vibrate("error", "bell");
+      else if (input.kind === "warning") vibrate("warning", "bell");
+      else vibrate("notify", "bell");
     }
   }
   if (input.silent) return;
