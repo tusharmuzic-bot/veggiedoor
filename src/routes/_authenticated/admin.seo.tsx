@@ -79,6 +79,7 @@ function PagesTab() {
     toast.success("SEO saved");
     setEditing(null);
     qc.invalidateQueries({ queryKey: ["admin-page-seo"] });
+    (window as unknown as { __veggiedoorInvalidateSeo?: () => void }).__veggiedoorInvalidateSeo?.();
   };
 
   const remove = async (id: string) => {
@@ -169,16 +170,19 @@ function RedirectsTab() {
     if (error) { toast.error(error.message); return; }
     setDraft({ status_code: 301, is_active: true });
     qc.invalidateQueries({ queryKey: ["admin-redirects"] });
+    (window as unknown as { __veggiedoorInvalidateSeo?: () => void }).__veggiedoorInvalidateSeo?.();
   };
 
   const toggle = async (r: Redirect) => {
     await supabase.from("redirects" as never).update({ is_active: !r.is_active } as never).eq("id", r.id);
     qc.invalidateQueries({ queryKey: ["admin-redirects"] });
+    (window as unknown as { __veggiedoorInvalidateSeo?: () => void }).__veggiedoorInvalidateSeo?.();
   };
 
   const remove = async (id: string) => {
     await supabase.from("redirects" as never).delete().eq("id", id);
     qc.invalidateQueries({ queryKey: ["admin-redirects"] });
+    (window as unknown as { __veggiedoorInvalidateSeo?: () => void }).__veggiedoorInvalidateSeo?.();
   };
 
   return (
