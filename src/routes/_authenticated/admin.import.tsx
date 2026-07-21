@@ -452,6 +452,7 @@ function BulkImport() {
       <div className="mt-6">
         <ImportHistory onRerun={loadInlineRows} />
       </div>
+      <ScheduledImports />
 
       <ImportPlanModal
         open={planOpen}
