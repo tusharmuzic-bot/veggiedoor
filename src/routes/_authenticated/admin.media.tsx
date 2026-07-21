@@ -4,6 +4,10 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Upload, Search, Trash2, Copy, Tag, Folder, Loader2, Pencil, Check, X, Image as ImageIcon } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { ImageEditor } from "@/components/admin/ImageEditor";
+import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
+import { logAdminAction } from "@/lib/admin-audit";
+import type { VariantsMeta } from "@/lib/image-variants";
 
 export const Route = createFileRoute("/_authenticated/admin/media")({
   component: MediaLibrary,
@@ -22,6 +26,8 @@ type MediaRow = {
   width: number | null;
   height: number | null;
   created_at: string;
+  variants?: VariantsMeta | null;
+  preset?: string | null;
 };
 
 const BUCKET = "cms-media";
@@ -48,6 +54,9 @@ function MediaLibrary() {
   const [uploadFolder, setUploadFolder] = useState("general");
   const fileRef = useRef<HTMLInputElement>(null);
   const replaceRef = useRef<HTMLInputElement>(null);
+  const [replaceFile, setReplaceFile] = useState<File | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<MediaRow | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const { data: rows = [], isLoading } = useQuery({
     queryKey: ["admin-media"],
@@ -107,25 +116,29 @@ function MediaLibrary() {
     }
   };
 
-  const replace = async (row: MediaRow, file: File) => {
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
     try {
-      const { error: upErr } = await supabase.storage.from(BUCKET).upload(row.path, file, { upsert: true, contentType: file.type });
-      if (upErr) throw upErr;
-      await supabase.from("media_files").update({ size_bytes: file.size, mime_type: file.type, file_name: file.name } as never).eq("id", row.id);
-      toast.success("Asset replaced");
+      const paths = [deleteTarget.path];
+      const variants = deleteTarget.variants?.srcset ?? [];
+      variants.forEach((v) => {
+        // Rebuild the storage path from the public URL suffix.
+        const idx = v.url.indexOf(`/${BUCKET}/`);
+        if (idx >= 0) paths.push(v.url.slice(idx + BUCKET.length + 2));
+      });
+      await supabase.storage.from(BUCKET).remove(paths);
+      await supabase.from("media_files").delete().eq("id", deleteTarget.id);
+      await logAdminAction("media.delete", "media_files", deleteTarget.id, { file: deleteTarget.file_name });
+      toast.success("Deleted");
+      if (selected?.id === deleteTarget.id) setSelected(null);
+      setDeleteTarget(null);
       qc.invalidateQueries({ queryKey: ["admin-media"] });
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Replace failed");
+      toast.error(e instanceof Error ? e.message : "Delete failed");
+    } finally {
+      setDeleting(false);
     }
-  };
-
-  const remove = async (row: MediaRow) => {
-    if (!confirm(`Delete "${row.file_name}"? This can break pages that reference it.`)) return;
-    await supabase.storage.from(BUCKET).remove([row.path]);
-    await supabase.from("media_files").delete().eq("id", row.id);
-    toast.success("Deleted");
-    setSelected(null);
-    qc.invalidateQueries({ queryKey: ["admin-media"] });
   };
 
   const copyUrl = (row: MediaRow) => {
@@ -223,7 +236,7 @@ function MediaLibrary() {
           row={selected}
           onClose={() => setSelected(null)}
           onCopy={() => copyUrl(selected)}
-          onDelete={() => remove(selected)}
+          onDelete={() => setDeleteTarget(selected)}
           onReplace={() => replaceRef.current?.click()}
           onSaved={(updated) => { setSelected(updated); qc.invalidateQueries({ queryKey: ["admin-media"] }); }}
         />
@@ -233,7 +246,27 @@ function MediaLibrary() {
         type="file"
         accept="image/*"
         className="hidden"
-        onChange={(e) => { if (selected && e.target.files?.[0]) replace(selected, e.target.files[0]); e.target.value = ""; }}
+        onChange={(e) => { if (selected && e.target.files?.[0]) setReplaceFile(e.target.files[0]); e.target.value = ""; }}
+      />
+      {selected && (
+        <ImageEditor
+          open={!!replaceFile}
+          file={replaceFile}
+          mediaId={selected.id}
+          basePath={selected.path}
+          onClose={() => setReplaceFile(null)}
+          onDone={() => { setReplaceFile(null); qc.invalidateQueries({ queryKey: ["admin-media"] }); }}
+        />
+      )}
+      <ConfirmDialog
+        open={!!deleteTarget}
+        title="Delete this asset?"
+        tone="danger"
+        confirmLabel="Delete permanently"
+        loading={deleting}
+        message={<>Removes <strong>{deleteTarget?.file_name}</strong> and its rendered variants from storage. Pages or products using this URL will render a broken image.</>}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={confirmDelete}
       />
     </div>
   );
