@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { formatINR } from "@/lib/veggie-data";
 import { Package, ClipboardList, Users, IndianRupee, TrendingUp, AlertTriangle, ShoppingBag, Clock } from "lucide-react";
+import { AreaChart, Area, BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid } from "recharts";
 
 export const Route = createFileRoute("/_authenticated/admin/")({
   component: AdminDashboard,
@@ -19,15 +20,65 @@ function AdminDashboard() {
       const startYear = new Date(now.getFullYear(), 0, 1).toISOString();
 
       const [orders, products, customers, lowStock, recent] = await Promise.all([
-        supabase.from("orders").select("total, status, delivery_type, payment_status, created_at"),
+        supabase.from("orders").select("id, total, status, delivery_type, payment_status, created_at, items:order_items(product_id, product_name, quantity, subtotal)"),
         supabase.from("products").select("id, stock, is_active"),
         supabase.from("profiles").select("id"),
         supabase.from("products").select("id, name, stock").lt("stock", 10).eq("is_active", true).order("stock").limit(6),
         supabase.from("orders").select("id, order_number, total, status, created_at, address_snapshot").order("created_at", { ascending: false }).limit(6),
       ]);
+      const visits = await supabase.from("site_visits" as never).select("visited_at, session_id").gte("visited_at", startWeek);
 
       const os = orders.data ?? [];
       const rev = (from: string) => os.filter(o => o.created_at >= from && o.payment_status !== "refunded").reduce((s, o) => s + Number(o.total || 0), 0);
+
+      // 14-day revenue & orders trend
+      const days: { day: string; revenue: number; orders: number }[] = [];
+      for (let i = 13; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+        const key = d.toISOString().slice(0, 10);
+        const dayOrders = os.filter(o => o.created_at.slice(0, 10) === key);
+        days.push({
+          day: d.toLocaleDateString("en-IN", { day: "numeric", month: "short" }),
+          revenue: dayOrders.reduce((s, o) => s + Number(o.total || 0), 0),
+          orders: dayOrders.length,
+        });
+      }
+
+      const statusPie = [
+        { name: "Pending", value: os.filter(o => o.status === "pending").length, color: "hsl(38 92% 50%)" },
+        { name: "Confirmed", value: os.filter(o => o.status === "confirmed").length, color: "hsl(217 91% 60%)" },
+        { name: "Delivered", value: os.filter(o => o.status === "delivered").length, color: "hsl(142 71% 45%)" },
+        { name: "Cancelled", value: os.filter(o => o.status === "cancelled").length, color: "hsl(0 84% 60%)" },
+      ].filter(s => s.value > 0);
+
+      // Top products
+      const productAgg = new Map<string, { name: string; qty: number; revenue: number }>();
+      for (const o of os) {
+        for (const it of (o as unknown as { items?: { product_name: string; quantity: number; subtotal: number }[] }).items ?? []) {
+          const cur = productAgg.get(it.product_name) ?? { name: it.product_name, qty: 0, revenue: 0 };
+          cur.qty += Number(it.quantity || 0);
+          cur.revenue += Number(it.subtotal || 0);
+          productAgg.set(it.product_name, cur);
+        }
+      }
+      const topProducts = [...productAgg.values()].sort((a, b) => b.revenue - a.revenue).slice(0, 6);
+
+      // Visitors (last 7 days)
+      const vs = (visits.data ?? []) as { visited_at: string; session_id: string | null }[];
+      const visitorDays: { day: string; visits: number; sessions: number }[] = [];
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+        const key = d.toISOString().slice(0, 10);
+        const daily = vs.filter(v => v.visited_at.slice(0, 10) === key);
+        visitorDays.push({
+          day: d.toLocaleDateString("en-IN", { weekday: "short" }),
+          visits: daily.length,
+          sessions: new Set(daily.map(v => v.session_id).filter(Boolean)).size,
+        });
+      }
+      const totalSessions = new Set(vs.map(v => v.session_id).filter(Boolean)).size;
+      const weekOrders = os.filter(o => o.created_at >= startWeek).length;
+      const conversion = totalSessions > 0 ? (weekOrders / totalSessions) * 100 : 0;
 
       return {
         todayOrders: os.filter(o => o.created_at >= startDay).length,
@@ -47,6 +98,7 @@ function AdminDashboard() {
         customers: customers.data?.length ?? 0,
         lowStock: lowStock.data ?? [],
         recent: recent.data ?? [],
+        days, statusPie, topProducts, visitorDays, totalSessions, weekOrders, conversion,
       };
     },
   });
@@ -78,6 +130,84 @@ function AdminDashboard() {
       </div>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
+        <section className="rounded-3xl border border-border/60 bg-card p-5 lg:col-span-2">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="font-serif text-xl">Revenue & orders — last 14 days</h2>
+            <div className="text-xs text-muted-foreground">INR</div>
+          </div>
+          <div className="h-72">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={s?.days ?? []}>
+                <defs>
+                  <linearGradient id="rev" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.5} />
+                    <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <XAxis dataKey="day" stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 12 }} />
+                <Area type="monotone" dataKey="revenue" stroke="hsl(var(--primary))" fill="url(#rev)" strokeWidth={2} />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </section>
+
+        <section className="rounded-3xl border border-border/60 bg-card p-5">
+          <h2 className="mb-3 font-serif text-xl">Visitors (7 days)</h2>
+          <div className="mb-3 flex items-baseline gap-4 text-sm">
+            <div><span className="font-serif text-2xl tabular-nums">{s?.totalSessions ?? 0}</span> <span className="text-muted-foreground">sessions</span></div>
+            <div><span className="font-serif text-2xl tabular-nums">{s?.conversion.toFixed(1) ?? "0.0"}%</span> <span className="text-muted-foreground">conversion</span></div>
+          </div>
+          <div className="h-56">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={s?.visitorDays ?? []}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <XAxis dataKey="day" stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 12 }} />
+                <Line type="monotone" dataKey="visits" stroke="hsl(var(--primary))" strokeWidth={2} />
+                <Line type="monotone" dataKey="sessions" stroke="hsl(217 91% 60%)" strokeWidth={2} />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </section>
+
+        <section className="rounded-3xl border border-border/60 bg-card p-5">
+          <h2 className="mb-3 font-serif text-xl">Order status</h2>
+          <div className="h-56">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie data={s?.statusPie ?? []} dataKey="value" nameKey="name" innerRadius={50} outerRadius={80} paddingAngle={2}>
+                  {(s?.statusPie ?? []).map((e, i) => <Cell key={i} fill={e.color} />)}
+                </Pie>
+                <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 12 }} />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+          <div className="mt-2 flex flex-wrap justify-center gap-3 text-xs">
+            {(s?.statusPie ?? []).map(p => (
+              <span key={p.name} className="flex items-center gap-1.5"><span className="size-2 rounded-full" style={{ background: p.color }} /> {p.name} ({p.value})</span>
+            ))}
+          </div>
+        </section>
+
+        <section className="rounded-3xl border border-border/60 bg-card p-5 lg:col-span-2">
+          <h2 className="mb-3 font-serif text-xl">Top products by revenue</h2>
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={s?.topProducts ?? []}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <XAxis dataKey="name" stroke="hsl(var(--muted-foreground))" fontSize={11} interval={0} angle={-15} textAnchor="end" height={60} />
+                <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 12 }} />
+                <Bar dataKey="revenue" fill="hsl(var(--primary))" radius={[8, 8, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </section>
+
         <section className="rounded-3xl border border-border/60 bg-card p-5">
           <h2 className="mb-3 font-serif text-xl">Recent orders</h2>
           {s?.recent.length === 0 ? (

@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import {
   Package, LayoutGrid, ClipboardList, ShieldCheck, LayoutDashboard, Users, Ticket, Mail,
   Image as ImageIcon, Settings, Activity, Menu, X, LogOut, Home,
+  FileText, ChefHat, UserCog, Search,
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -26,8 +27,12 @@ const NAV: readonly NavItem[] = [
   { to: "/admin/orders", label: "Orders", icon: ClipboardList },
   { to: "/admin/customers", label: "Customers", icon: Users },
   { to: "/admin/coupons", label: "Coupons", icon: Ticket },
+  { to: "/admin/blog", label: "Blog", icon: FileText },
+  { to: "/admin/recipes", label: "Recipes", icon: ChefHat },
   { to: "/admin/messages", label: "Messages", icon: Mail },
   { to: "/admin/media", label: "Media Library", icon: ImageIcon },
+  { to: "/admin/seo", label: "SEO", icon: Search },
+  { to: "/admin/roles", label: "Roles & Access", icon: UserCog },
   { to: "/admin/settings", label: "Settings", icon: Settings },
   { to: "/admin/activity", label: "Activity Log", icon: Activity },
 ];
