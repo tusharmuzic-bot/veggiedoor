@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Plus, Pencil, Trash2, Loader2, X, Package } from "lucide-react";
+import { Plus, Pencil, Trash2, Loader2, X, Package, Eye, EyeOff, FolderOpen } from "lucide-react";
 import { ImageUpload } from "@/components/veggie/ImageUpload";
+import { MediaPicker } from "@/components/admin/MediaPicker";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { formatINR } from "@/lib/veggie-data";
@@ -24,6 +25,7 @@ type Product = {
   is_organic: boolean;
   is_active: boolean;
   stock: number;
+  published_at?: string | null;
 };
 
 type Category = { id: string; name: string; slug: string };
@@ -65,12 +67,19 @@ function AdminProducts() {
 
   const save = useMutation({
     mutationFn: async (p: Partial<Product> & Omit<Product, "id">) => {
+      // Stamp published_at when transitioning to active.
+      const payload: Partial<Product> & Omit<Product, "id"> = { ...p };
+      if (payload.is_active && !payload.published_at) {
+        payload.published_at = new Date().toISOString();
+      }
       if (p.id) {
-        const { id, ...rest } = p;
-        const { error } = await supabase.from("products").update(rest).eq("id", id);
+        const idVal = p.id;
+        const { id, ...rest } = payload;
+        void id;
+        const { error } = await supabase.from("products").update(rest).eq("id", idVal);
         if (error) throw error;
       } else {
-        const { error } = await supabase.from("products").insert(p);
+        const { error } = await supabase.from("products").insert(payload);
         if (error) throw error;
       }
     },
@@ -78,6 +87,22 @@ function AdminProducts() {
       qc.invalidateQueries({ queryKey: ["admin-products"] });
       setEditing(null);
       toast.success("Saved");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const toggleActive = useMutation({
+    mutationFn: async (p: Product) => {
+      const next = !p.is_active;
+      const { error } = await supabase
+        .from("products")
+        .update({ is_active: next, published_at: next ? (p.published_at ?? new Date().toISOString()) : (p.published_at ?? null) })
+        .eq("id", p.id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-products"] });
+      toast.success("Updated");
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -142,9 +167,15 @@ function AdminProducts() {
                   <td className="px-4 py-3 tabular-nums text-foreground">{formatINR(p.price_per_unit)}/{p.unit}</td>
                   <td className="px-4 py-3 tabular-nums text-muted-foreground">{p.stock}</td>
                   <td className="px-4 py-3">
-                    <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${p.is_active ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>
-                      {p.is_active ? "Active" : "Draft"}
-                    </span>
+                    <button
+                      type="button"
+                      onClick={() => toggleActive.mutate(p)}
+                      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition ${p.is_active ? "bg-primary/10 text-primary hover:bg-primary/20" : "bg-muted text-muted-foreground hover:bg-muted/70"}`}
+                      title="Click to toggle publish"
+                    >
+                      {p.is_active ? <Eye className="size-3" /> : <EyeOff className="size-3" />}
+                      {p.is_active ? "Published" : "Draft"}
+                    </button>
                   </td>
                   <td className="px-4 py-3 text-right">
                     <button onClick={() => setEditing({ ...p, description: p.description ?? "", image_url: p.image_url ?? "" })} className="mr-2 inline-flex items-center gap-1 rounded-full border border-border px-3 py-1.5 text-xs font-semibold hover:bg-muted">
@@ -190,6 +221,7 @@ function Editor({
   onSave: () => void;
   saving: boolean;
 }) {
+  const [pickerOpen, setPickerOpen] = useState(false);
   return (
     <div className="fixed inset-0 z-[100] grid place-items-center bg-black/60 p-4">
       <div className="w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-3xl border border-border/60 bg-card shadow-2xl">
@@ -228,11 +260,32 @@ function Editor({
             <F label="Weight (g)" type="number" value={String(value.base_weight_grams)} onChange={(v) => onChange({ ...value, base_weight_grams: Number(v) || 0 })} />
             <F label="Stock" type="number" value={String(value.stock)} onChange={(v) => onChange({ ...value, stock: Number(v) || 0 })} />
           </div>
-          <ImageUpload
-            value={value.image_url ?? null}
-            onChange={(url) => onChange({ ...value, image_url: url ?? "" })}
-            folder="products"
-            label="Product image"
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase text-muted-foreground">Product image</span>
+              <button
+                type="button"
+                onClick={() => setPickerOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-semibold hover:bg-muted"
+              >
+                <FolderOpen className="size-3.5" /> Browse library
+              </button>
+            </div>
+            <ImageUpload
+              value={value.image_url ?? null}
+              onChange={(url) => onChange({ ...value, image_url: url ?? "" })}
+              folder="product"
+              label=""
+            />
+          </div>
+          <MediaPicker
+            open={pickerOpen}
+            defaultFolder="product"
+            onClose={() => setPickerOpen(false)}
+            onSelect={(url) => {
+              onChange({ ...value, image_url: url });
+              setPickerOpen(false);
+            }}
           />
           <div className="flex gap-6 text-sm">
             <label className="flex items-center gap-2"><input type="checkbox" checked={value.is_active} onChange={(e) => onChange({ ...value, is_active: e.target.checked })} /> Active</label>

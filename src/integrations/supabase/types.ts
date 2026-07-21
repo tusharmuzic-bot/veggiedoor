@@ -426,12 +426,16 @@ export type Database = {
           created_at: string
           file_name: string
           folder: string
+          height: number | null
           id: string
           mime_type: string | null
           path: string
           size_bytes: number | null
+          updated_at: string
           uploaded_by: string | null
           url: string
+          used_in: Json
+          width: number | null
         }
         Insert: {
           alt_text?: string | null
@@ -439,12 +443,16 @@ export type Database = {
           created_at?: string
           file_name: string
           folder?: string
+          height?: number | null
           id?: string
           mime_type?: string | null
           path: string
           size_bytes?: number | null
+          updated_at?: string
           uploaded_by?: string | null
           url: string
+          used_in?: Json
+          width?: number | null
         }
         Update: {
           alt_text?: string | null
@@ -452,12 +460,16 @@ export type Database = {
           created_at?: string
           file_name?: string
           folder?: string
+          height?: number | null
           id?: string
           mime_type?: string | null
           path?: string
           size_bytes?: number | null
+          updated_at?: string
           uploaded_by?: string | null
           url?: string
+          used_in?: Json
+          width?: number | null
         }
         Relationships: []
       }
@@ -815,6 +827,7 @@ export type Database = {
           nutrition: Json | null
           origin: string | null
           price_per_unit: number
+          published_at: string | null
           rating: number | null
           reviews_count: number | null
           seo_description: string | null
@@ -861,6 +874,7 @@ export type Database = {
           nutrition?: Json | null
           origin?: string | null
           price_per_unit: number
+          published_at?: string | null
           rating?: number | null
           reviews_count?: number | null
           seo_description?: string | null
@@ -907,6 +921,7 @@ export type Database = {
           nutrition?: Json | null
           origin?: string | null
           price_per_unit?: number
+          published_at?: string | null
           rating?: number | null
           reviews_count?: number | null
           seo_description?: string | null
