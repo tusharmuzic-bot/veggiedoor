@@ -220,13 +220,13 @@ function Home() {
 
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">
               <Link
-                to={heroConfig.primary_cta?.href ?? "/shop"}
+                to={(heroConfig.primary_cta?.href ?? "/shop") as string}
                 className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)] transition-transform hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2"
               >
                 {heroConfig.primary_cta?.label ?? "Instant Delivery"} <ArrowRight className="size-4" aria-hidden />
               </Link>
               <Link
-                to={heroConfig.secondary_cta?.href ?? "/shop"}
+                to={(heroConfig.secondary_cta?.href ?? "/shop") as string}
                 className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-border bg-card px-6 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2"
               >
                 <Clock className="size-4" aria-hidden /> {heroConfig.secondary_cta?.label ?? "Schedule for Later"}
