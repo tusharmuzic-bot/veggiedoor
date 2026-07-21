@@ -431,6 +431,7 @@ export type Database = {
           mime_type: string | null
           path: string
           size_bytes: number | null
+          tags: string[] | null
           updated_at: string
           uploaded_by: string | null
           url: string
@@ -448,6 +449,7 @@ export type Database = {
           mime_type?: string | null
           path: string
           size_bytes?: number | null
+          tags?: string[] | null
           updated_at?: string
           uploaded_by?: string | null
           url: string
@@ -465,6 +467,7 @@ export type Database = {
           mime_type?: string | null
           path?: string
           size_bytes?: number | null
+          tags?: string[] | null
           updated_at?: string
           uploaded_by?: string | null
           url?: string
