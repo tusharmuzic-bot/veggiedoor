@@ -9,6 +9,8 @@ import { logAdminAction } from "@/lib/admin-audit";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { formatINR } from "@/lib/veggie-data";
+import { resolveAssetUrl } from "@/lib/asset-url";
+import { SmartImage } from "@/components/veggie/SmartImage";
 
 export const Route = createFileRoute("/_authenticated/admin/products")({
   component: AdminProducts,
@@ -171,11 +173,7 @@ function AdminProducts() {
                 <tr key={p.id}>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
-                      {p.image_url ? (
-                        <img src={p.image_url} alt="" className="size-10 rounded-lg object-cover" />
-                      ) : (
-                        <div className="size-10 rounded-lg bg-muted" />
-                      )}
+                       <SmartImage src={resolveAssetUrl(p.image_url)} alt={p.name} className="size-10 rounded-lg object-cover" loading="lazy" />
                       <div>
                         <p className="font-semibold text-foreground">{p.name}</p>
                         <p className="text-xs text-muted-foreground">{p.slug}</p>

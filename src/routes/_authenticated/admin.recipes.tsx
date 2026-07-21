@@ -3,6 +3,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { ImageUpload } from "@/components/veggie/ImageUpload";
+import { SmartImage } from "@/components/veggie/SmartImage";
+import { resolveAssetUrl } from "@/lib/asset-url";
 import { toast } from "sonner";
 import { Plus, Trash2, Save, ChefHat, X, GripVertical } from "lucide-react";
 
@@ -106,7 +108,7 @@ function RecipesAdmin() {
         {(recipes ?? []).map(r => (
           <div key={r.id} className="flex items-center gap-4 rounded-2xl border border-border/60 bg-card p-4">
             {r.hero_image_url
-              ? <img src={r.hero_image_url} alt="" className="size-16 flex-none rounded-lg object-cover" />
+              ? <SmartImage src={resolveAssetUrl(r.hero_image_url)} alt={r.title} className="size-16 flex-none rounded-lg object-cover" loading="lazy" />
               : <div className="grid size-16 flex-none place-items-center rounded-lg bg-muted"><ChefHat className="size-5 text-muted-foreground" /></div>}
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">

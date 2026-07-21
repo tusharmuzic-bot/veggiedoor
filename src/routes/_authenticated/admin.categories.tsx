@@ -5,6 +5,8 @@ import { Plus, Pencil, Trash2, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { ImageUpload } from "@/components/veggie/ImageUpload";
+import { SmartImage } from "@/components/veggie/SmartImage";
+import { resolveAssetUrl } from "@/lib/asset-url";
 
 export const Route = createFileRoute("/_authenticated/admin/categories")({
   component: AdminCategories,
@@ -68,7 +70,7 @@ function AdminCategories() {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {q.data?.map((c) => (
             <article key={c.id} className="rounded-3xl border border-border/60 bg-card p-5 card-lift">
-              {c.hero_image_url && <img src={c.hero_image_url} alt="" className="mb-3 h-32 w-full rounded-xl object-cover" />}
+              {c.hero_image_url && <SmartImage src={resolveAssetUrl(c.hero_image_url)} alt={c.name} className="mb-3 h-32 w-full rounded-xl object-cover" loading="lazy" />}
               <div className="flex items-center justify-between">
                 <h3 className="font-serif text-xl">{c.name}</h3>
                 <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${c.is_active ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>{c.is_active ? "Active" : "Hidden"}</span>

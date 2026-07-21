@@ -5,27 +5,7 @@
 // getProduct, searchProducts, BESTSELLERS, SEASONAL_PICKS, …) so no page
 // or component needed to change when we moved to database-backed content.
 import type { DbProduct, DbCategory, PublicCatalog } from "@/lib/catalog.functions";
-
-// Vite resolves bundled asset URLs at build time. DB rows store the source
-// path (`/src/assets/products/tuscan-kale.jpg`); we map that back to the
-// hashed production URL here. Falls back to the raw string when the asset
-// isn't bundled (external URLs uploaded via the CMS).
-const PRODUCT_IMG_MAP = import.meta.glob("/src/assets/products/*.jpg", {
-  eager: true,
-  query: "?url",
-  import: "default",
-}) as Record<string, string>;
-const CATEGORY_IMG_MAP = import.meta.glob("/src/assets/categories/*.jpg", {
-  eager: true,
-  query: "?url",
-  import: "default",
-}) as Record<string, string>;
-
-function resolveImage(path: string | null | undefined, map: Record<string, string>): string {
-  if (!path) return "";
-  if (/^https?:\/\//.test(path)) return path;
-  return map[path] ?? path;
-}
+import { resolveAssetUrl } from "@/lib/asset-url";
 
 export type Nutrient = { label: string; value: number; unit: string };
 
@@ -198,7 +178,7 @@ function mapDbCategory(c: DbCategory): Category {
     short: c.short_description ?? c.description ?? "",
     emoji: c.emoji ?? "🥬",
     gradient: c.gradient ?? "from-emerald-100 to-lime-100",
-    image: resolveImage(c.hero_image_url, CATEGORY_IMG_MAP),
+    image: resolveAssetUrl(c.hero_image_url),
   };
 }
 
@@ -216,7 +196,7 @@ function mapDbProduct(p: DbProduct, cats: DbCategory[]): Product {
     weights: weights.length ? weights : [p.base_weight_grams ?? 250],
     unit: p.unit ?? undefined,
     emoji: p.emoji ?? "🥬",
-    image: resolveImage(p.image_url, PRODUCT_IMG_MAP),
+    image: resolveAssetUrl(p.image_url),
     color: p.color_gradient ?? "from-emerald-50 to-lime-50",
     origin: p.origin ?? "",
     shelfLife: p.shelf_life ?? "",
