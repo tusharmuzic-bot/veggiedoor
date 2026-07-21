@@ -77,30 +77,36 @@ export type Database = {
       admin_activity_log: {
         Row: {
           action: string
+          actor_email: string | null
           actor_id: string | null
           created_at: string
           entity: string | null
           entity_id: string | null
           id: string
           metadata: Json | null
+          route: string | null
         }
         Insert: {
           action: string
+          actor_email?: string | null
           actor_id?: string | null
           created_at?: string
           entity?: string | null
           entity_id?: string | null
           id?: string
           metadata?: Json | null
+          route?: string | null
         }
         Update: {
           action?: string
+          actor_email?: string | null
           actor_id?: string | null
           created_at?: string
           entity?: string | null
           entity_id?: string | null
           id?: string
           metadata?: Json | null
+          route?: string | null
         }
         Relationships: []
       }
@@ -377,6 +383,48 @@ export type Database = {
         }
         Relationships: []
       }
+      import_runs: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          error_count: number
+          failed_rows: Json
+          file_name: string | null
+          id: string
+          mode: string
+          ok_count: number
+          results: Json
+          total: number
+          updated_at: string
+        }
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          error_count?: number
+          failed_rows?: Json
+          file_name?: string | null
+          id?: string
+          mode: string
+          ok_count?: number
+          results?: Json
+          total?: number
+          updated_at?: string
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          error_count?: number
+          failed_rows?: Json
+          file_name?: string | null
+          id?: string
+          mode?: string
+          ok_count?: number
+          results?: Json
+          total?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       legal_pages: {
         Row: {
           body: string
@@ -430,12 +478,14 @@ export type Database = {
           id: string
           mime_type: string | null
           path: string
+          preset: string | null
           size_bytes: number | null
           tags: string[] | null
           updated_at: string
           uploaded_by: string | null
           url: string
           used_in: Json
+          variants: Json
           width: number | null
         }
         Insert: {
@@ -448,12 +498,14 @@ export type Database = {
           id?: string
           mime_type?: string | null
           path: string
+          preset?: string | null
           size_bytes?: number | null
           tags?: string[] | null
           updated_at?: string
           uploaded_by?: string | null
           url: string
           used_in?: Json
+          variants?: Json
           width?: number | null
         }
         Update: {
@@ -466,12 +518,14 @@ export type Database = {
           id?: string
           mime_type?: string | null
           path?: string
+          preset?: string | null
           size_bytes?: number | null
           tags?: string[] | null
           updated_at?: string
           uploaded_by?: string | null
           url?: string
           used_in?: Json
+          variants?: Json
           width?: number | null
         }
         Relationships: []
