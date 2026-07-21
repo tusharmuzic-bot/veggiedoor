@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
+import { createClient } from "@supabase/supabase-js";
 import { CATEGORIES, PRODUCTS } from "@/lib/veggie-data";
 
 const BASE_URL = "https://hello-world-hug-3012.lovable.app";
@@ -8,14 +9,53 @@ interface SitemapEntry {
   path: string;
   changefreq?: "always" | "hourly" | "daily" | "weekly" | "monthly" | "yearly" | "never";
   priority?: string;
+  lastmod?: string;
 }
 
 export const Route = createFileRoute("/sitemap.xml")({
   server: {
     handlers: {
       GET: async () => {
+        // Server client — public read only. Opaque sb_ keys must not send Authorization: Bearer.
+        const key = process.env.SUPABASE_PUBLISHABLE_KEY ?? process.env.SUPABASE_ANON_KEY ?? "";
+        const url = process.env.SUPABASE_URL ?? "";
+        const supa = url && key ? createClient(url, key, {
+          auth: { persistSession: false, autoRefreshToken: false },
+          global: {
+            fetch: (input, init) => {
+              const h = new Headers(init?.headers);
+              if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`) h.delete("Authorization");
+              h.set("apikey", key);
+              return fetch(input, { ...init, headers: h });
+            },
+          },
+        }) : null;
+
+        // Pull published blog posts and recipes + any per-page SEO overrides.
+        const [blogRes, recipeRes, seoRes] = supa
+          ? await Promise.all([
+              supa.from("blog_posts").select("slug, updated_at, published_at").eq("is_published", true),
+              supa.from("recipes").select("slug, updated_at").eq("is_published", true),
+              supa.from("page_seo").select("path, robots"),
+            ])
+          : [{ data: [] as { slug: string; updated_at: string | null; published_at: string | null }[] },
+             { data: [] as { slug: string; updated_at: string | null }[] },
+             { data: [] as { path: string; robots: string | null }[] }];
+
+        // Any page marked noindex in the SEO editor is excluded from the sitemap.
+        const noindex = new Set(
+          (seoRes.data ?? []).filter(r => (r.robots ?? "").toLowerCase().includes("noindex")).map(r => r.path),
+        );
+
         const entries: SitemapEntry[] = [
           { path: "/", changefreq: "weekly", priority: "1.0" },
+          { path: "/shop", changefreq: "daily", priority: "0.9" },
+          { path: "/about", changefreq: "monthly", priority: "0.5" },
+          { path: "/contact", changefreq: "monthly", priority: "0.5" },
+          { path: "/help", changefreq: "monthly", priority: "0.4" },
+          { path: "/delivery-areas", changefreq: "monthly", priority: "0.4" },
+          { path: "/privacy", changefreq: "yearly", priority: "0.3" },
+          { path: "/terms", changefreq: "yearly", priority: "0.3" },
           ...CATEGORIES.map((c) => ({
             path: `/category/${c.slug}`,
             changefreq: "weekly" as const,
@@ -26,12 +66,25 @@ export const Route = createFileRoute("/sitemap.xml")({
             changefreq: "weekly" as const,
             priority: "0.7",
           })),
-        ];
+          ...(blogRes.data ?? []).map(b => ({
+            path: `/blog/${b.slug}`,
+            changefreq: "monthly" as const,
+            priority: "0.6",
+            lastmod: (b.updated_at ?? b.published_at) ?? undefined,
+          })),
+          ...(recipeRes.data ?? []).map(r => ({
+            path: `/recipes/${r.slug}`,
+            changefreq: "monthly" as const,
+            priority: "0.6",
+            lastmod: r.updated_at ?? undefined,
+          })),
+        ].filter(e => !noindex.has(e.path));
 
         const urls = entries.map((e) =>
           [
             `  <url>`,
             `    <loc>${BASE_URL}${e.path}</loc>`,
+            e.lastmod ? `    <lastmod>${new Date(e.lastmod).toISOString().slice(0, 10)}</lastmod>` : null,
             e.changefreq ? `    <changefreq>${e.changefreq}</changefreq>` : null,
             e.priority ? `    <priority>${e.priority}</priority>` : null,
             `  </url>`,
@@ -50,7 +103,7 @@ export const Route = createFileRoute("/sitemap.xml")({
         return new Response(xml, {
           headers: {
             "Content-Type": "application/xml",
-            "Cache-Control": "public, max-age=3600",
+            "Cache-Control": "public, max-age=600",
           },
         });
       },
