@@ -30,6 +30,31 @@ export async function resolveSignedUrl(bucket: string, path: string): Promise<st
   return p;
 }
 
+/** Force-invalidate a cached signed URL (e.g. after bucket policy change). */
+export function invalidateSignedUrl(bucket: string, path: string): void {
+  cache.delete(key(bucket, path));
+  inflight.delete(key(bucket, path));
+}
+
+/** Clear every cached signed URL. */
+export function clearSignedUrlCache(): void { cache.clear(); inflight.clear(); }
+
+/** Re-sign a batch of storage objects. Returns per-item outcome so callers
+ *  can render success/failure counts in a bulk-action toast. */
+export async function resignBatch(items: Array<{ bucket: string; path: string }>): Promise<
+  Array<{ bucket: string; path: string; ok: boolean; url?: string; error?: string }>
+> {
+  return Promise.all(items.map(async (it) => {
+    invalidateSignedUrl(it.bucket, it.path);
+    try {
+      const url = await resolveSignedUrl(it.bucket, it.path);
+      return { ...it, ok: true, url };
+    } catch (e) {
+      return { ...it, ok: false, error: e instanceof Error ? e.message : String(e) };
+    }
+  }));
+}
+
 /** Returns the public URL immediately. Callers should also register an
  *  onError fallback that calls `resolveSignedUrl` when the CDN 400s. */
 export function publicUrl(bucket: string, path: string): string {
