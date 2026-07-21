@@ -1,17 +1,20 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Papa from "papaparse";
-import { Upload, Download, FileSpreadsheet, Loader2, CheckCircle2, AlertTriangle, Package, LayoutGrid } from "lucide-react";
+import { Upload, Download, FileSpreadsheet, Loader2, CheckCircle2, AlertTriangle, Package, LayoutGrid, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { validateRows, buildErrorReport, downloadCsv, type CsvMode } from "@/lib/csv-validation";
+import { ImportHistory } from "@/components/admin/ImportHistory";
+import { logAdminAction } from "@/lib/admin-audit";
 
 export const Route = createFileRoute("/_authenticated/admin/import")({
   component: BulkImport,
   head: () => ({ meta: [{ title: "Bulk import · Admin" }, { name: "robots", content: "noindex, nofollow" }] }),
 });
 
-type Mode = "products" | "categories";
+type Mode = CsvMode;
 
 type RowResult = { row: number; status: "ok" | "error"; message?: string; slug?: string };
 
@@ -42,6 +45,14 @@ function BulkImport() {
   });
 
   const catBySlug = new Map((categories ?? []).map((c) => [c.slug, c.id]));
+  const knownCategorySlugs = useMemo(() => new Set((categories ?? []).map((c) => c.slug)), [categories]);
+
+  const validation = useMemo(
+    () => (rows.length ? validateRows(rows, mode, { knownCategorySlugs }) : []),
+    [rows, mode, knownCategorySlugs],
+  );
+  const validationErrors = validation.filter((v) => Object.keys(v.errors).length > 0);
+  const canImport = rows.length > 0 && validationErrors.length === 0;
 
   const parseFile = (file: File) => {
     setFileName(file.name);
@@ -56,6 +67,23 @@ function BulkImport() {
       },
       error: (err) => toast.error(`Parse failed: ${err.message}`),
     });
+  };
+
+  const loadInlineRows = (next: Record<string, string>[], nextMode: string, nextName: string) => {
+    if (nextMode !== mode) setMode(nextMode as Mode);
+    setRows(next);
+    setFileName(nextName);
+    setResults([]);
+    toast.success(`Loaded ${next.length} row(s) for re-run`);
+  };
+
+  const downloadPreValidationReport = () => {
+    const failed = validationErrors.map((v) => ({
+      index: v.index,
+      message: Object.entries(v.errors).map(([k, m]) => `${k}: ${m}`).join(" | "),
+    }));
+    const csv = buildErrorReport(rows, failed);
+    downloadCsv(`${mode}-validation-errors.csv`, csv);
   };
 
   const downloadTemplate = () => {
@@ -168,6 +196,21 @@ function BulkImport() {
     const err = out.length - ok;
     if (err === 0) toast.success(`Imported ${ok} row(s)`);
     else toast.warning(`${ok} ok · ${err} failed`);
+    // Persist a history run + audit trail.
+    const failedRows = out.filter((r) => r.status === "error").map((r) => rows[r.row - 1]).filter(Boolean);
+    const user = (await supabase.auth.getUser()).data.user;
+    await supabase.from("import_runs" as never).insert({
+      actor_id: user?.id ?? null,
+      mode,
+      file_name: fileName,
+      total: out.length,
+      ok_count: ok,
+      error_count: err,
+      results: out,
+      failed_rows: failedRows,
+    } as never);
+    await logAdminAction("import.run", mode, null, { total: out.length, ok, err, file: fileName });
+    qc.invalidateQueries({ queryKey: ["import-runs"] });
     qc.invalidateQueries({ queryKey: mode === "products" ? ["admin-products"] : ["admin-categories"] });
     qc.invalidateQueries({ queryKey: ["public-catalog"] });
     setRunning(false);
@@ -224,14 +267,40 @@ function BulkImport() {
           <div className="my-5 h-px bg-border/60" />
 
           <h3 className="mb-1 font-serif text-xl">3. Import</h3>
-          <button
-            disabled={!rows.length || running}
-            onClick={runImport}
-            className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50"
-          >
-            {running ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle2 className="size-4" />}
-            {running ? "Importing…" : `Import ${rows.length} row${rows.length === 1 ? "" : "s"}`}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              disabled={!canImport || running}
+              onClick={runImport}
+              className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+              title={!canImport && rows.length ? "Fix validation errors first" : undefined}
+            >
+              {running ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle2 className="size-4" />}
+              {running ? "Importing…" : `Import ${rows.length} row${rows.length === 1 ? "" : "s"}`}
+            </button>
+            {validationErrors.length > 0 && (
+              <button
+                onClick={downloadPreValidationReport}
+                className="inline-flex items-center gap-2 rounded-full border border-amber-500/60 bg-amber-500/10 px-4 py-2 text-sm font-semibold text-amber-800 hover:bg-amber-500/20"
+              >
+                <Download className="size-4" /> Download error report ({validationErrors.length})
+              </button>
+            )}
+          </div>
+          {validationErrors.length > 0 && (
+            <div className="mt-4 rounded-2xl border border-amber-500/40 bg-amber-500/5 p-3 text-xs text-amber-900">
+              <p className="mb-2 inline-flex items-center gap-1.5 font-semibold uppercase tracking-wider">
+                <ShieldAlert className="size-3.5" /> {validationErrors.length} row{validationErrors.length === 1 ? "" : "s"} need fixes
+              </p>
+              <ul className="max-h-40 space-y-1 overflow-y-auto pl-2">
+                {validationErrors.slice(0, 20).map((v) => (
+                  <li key={v.index}>
+                    <span className="font-mono">Row {v.index + 2}</span> — {Object.entries(v.errors).map(([k, m]) => `${k}: ${m}`).join("; ")}
+                  </li>
+                ))}
+                {validationErrors.length > 20 && <li>…and {validationErrors.length - 20} more (download the report).</li>}
+              </ul>
+            </div>
+          )}
         </div>
 
         <div className="rounded-3xl border border-border/60 bg-card p-6">
@@ -289,6 +358,10 @@ function BulkImport() {
             </div>
           )}
         </div>
+      </div>
+
+      <div className="mt-6">
+        <ImportHistory onRerun={loadInlineRows} />
       </div>
     </div>
   );
