@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import {
   Package, LayoutGrid, ClipboardList, LayoutDashboard, Users, Ticket, Mail,
   Image as ImageIcon, Settings, Activity, Menu, X, LogOut, Home,
-  FileText, ChefHat, UserCog, Search, Eye, Upload, Stethoscope,
+  FileText, ChefHat, UserCog, Search, Eye, Upload, Stethoscope, Video,
   ChevronLeft, ChevronRight,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -43,6 +43,7 @@ const NAV: readonly NavItem[] = [
   { to: "/admin/coupons", label: "Coupons", icon: Ticket, section: "coupons" },
   { to: "/admin/blog", label: "Blog", icon: FileText, section: "blog" },
   { to: "/admin/recipes", label: "Recipes", icon: ChefHat, section: "recipes" },
+  { to: "/admin/videos", label: "Videos", icon: Video, section: "videos" },
   { to: "/admin/messages", label: "Messages", icon: Mail, section: "messages" },
   { to: "/admin/media", label: "Media Library", icon: ImageIcon, section: "media" },
   { to: "/admin/import", label: "Bulk Import", icon: Upload, section: "import" },
