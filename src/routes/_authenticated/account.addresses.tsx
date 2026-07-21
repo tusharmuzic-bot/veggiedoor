@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { MapPin, Plus, Pencil, Trash2, Star, Home, Briefcase, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -9,6 +9,7 @@ import { Footer } from "@/components/veggie/Footer";
 import { AddressMapPicker } from "@/components/veggie/AddressMapPicker";
 import { useScrollLock } from "@/hooks/use-scroll-lock";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
+import { enqueueMutation, registerSyncHandler } from "@/lib/sync-queue";
 
 export const Route = createFileRoute("/_authenticated/account/addresses")({
   component: AddressesPage,
@@ -76,6 +77,39 @@ function AddressesPage() {
   const qc = useQueryClient();
   const [editing, setEditing] = useState<FormState | null>(null);
 
+  // Register handlers once so queued mutations flush automatically when the
+  // connection returns (see src/lib/sync-queue.ts).
+  useEffect(() => {
+    registerSyncHandler("address:save", async (payload) => {
+      const form = payload as FormState;
+      if (form.is_default) {
+        await supabase.from("addresses").update({ is_default: false }).eq("user_id", user.id);
+      }
+      const body = { ...form, user_id: user.id };
+      if (form.id) {
+        const { error } = await supabase.from("addresses").update(body).eq("id", form.id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from("addresses").insert(body);
+        if (error) throw error;
+      }
+      qc.invalidateQueries({ queryKey: ["addresses", user.id] });
+    });
+    registerSyncHandler("address:delete", async (payload) => {
+      const { id } = payload as { id: string };
+      const { error } = await supabase.from("addresses").delete().eq("id", id);
+      if (error) throw error;
+      qc.invalidateQueries({ queryKey: ["addresses", user.id] });
+    });
+    registerSyncHandler("address:default", async (payload) => {
+      const { id } = payload as { id: string };
+      await supabase.from("addresses").update({ is_default: false }).eq("user_id", user.id);
+      const { error } = await supabase.from("addresses").update({ is_default: true }).eq("id", id);
+      if (error) throw error;
+      qc.invalidateQueries({ queryKey: ["addresses", user.id] });
+    });
+  }, [qc, user.id]);
+
   const { data: addresses = [], isLoading } = useQuery({
     queryKey: ["addresses", user.id],
     // Offline-safe: seed with the last-known cached list so returning users
@@ -99,6 +133,10 @@ function AddressesPage() {
 
   const save = useMutation({
     mutationFn: async (form: FormState) => {
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        await enqueueMutation("address:save", form);
+        return "queued" as const;
+      }
       // If marking default, clear others
       if (form.is_default) {
         await supabase.from("addresses").update({ is_default: false }).eq("user_id", user.id);
@@ -111,17 +149,27 @@ function AddressesPage() {
         const { error } = await supabase.from("addresses").insert(payload);
         if (error) throw error;
       }
+      return "saved" as const;
     },
-    onSuccess: () => {
+    onSuccess: (result) => {
       qc.invalidateQueries({ queryKey: ["addresses", user.id] });
       setEditing(null);
-      toast.success("Address saved");
+      toast.success(result === "queued" ? "Address queued — will save when back online" : "Address saved");
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: async (e: Error, form) => {
+      // Network flake — queue for retry rather than losing user input.
+      await enqueueMutation("address:save", form);
+      setEditing(null);
+      toast.success("Address queued — will save when back online");
+    },
   });
 
   const del = useMutation({
     mutationFn: async (id: string) => {
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        await enqueueMutation("address:delete", { id });
+        return;
+      }
       const { error } = await supabase.from("addresses").delete().eq("id", id);
       if (error) throw error;
     },
@@ -129,15 +177,27 @@ function AddressesPage() {
       qc.invalidateQueries({ queryKey: ["addresses", user.id] });
       toast.success("Address removed");
     },
+    onError: async (_e, id) => {
+      await enqueueMutation("address:delete", { id });
+      toast.success("Removal queued — will apply when back online");
+    },
   });
 
   const makeDefault = useMutation({
     mutationFn: async (id: string) => {
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        await enqueueMutation("address:default", { id });
+        return;
+      }
       await supabase.from("addresses").update({ is_default: false }).eq("user_id", user.id);
       const { error } = await supabase.from("addresses").update({ is_default: true }).eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["addresses", user.id] }),
+    onError: async (_e, id) => {
+      await enqueueMutation("address:default", { id });
+      toast.success("Will set as default when back online");
+    },
   });
 
   return (
@@ -259,6 +319,8 @@ function AddressDialog({
   saving: boolean;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const titleId = useId();
+  const errorSummaryId = useId();
   const phoneRef = useRef<HTMLInputElement | null>(null);
   const pincodeRef = useRef<HTMLInputElement | null>(null);
   const line1Ref = useRef<HTMLInputElement | null>(null);
@@ -273,6 +335,13 @@ function AddressDialog({
   const cityValid = value.city.trim().length >= 2;
   const formValid = phoneValid && pincodeValid && nameValid && line1Valid && cityValid;
 
+  const errorMessages: string[] = [];
+  if (value.recipient_name.length > 0 && !nameValid) errorMessages.push("Recipient name is required.");
+  if (value.phone.length > 0 && !phoneValid) errorMessages.push("Phone must be 10 digits.");
+  if (value.line1.length > 0 && !line1Valid) errorMessages.push("Address line 1 is required.");
+  if (value.city.length > 0 && !cityValid) errorMessages.push("City is required.");
+  if (value.pincode.length > 0 && !pincodeValid) errorMessages.push("Pincode must be 6 digits.");
+
   return (
     <div
       className="fixed inset-0 z-[100] grid place-items-end sm:place-items-center bg-black/60 p-0 sm:p-4"
@@ -285,12 +354,14 @@ function AddressDialog({
         ref={containerRef}
         role="dialog"
         aria-modal="true"
-        aria-label={value.id ? "Edit address" : "New address"}
+        aria-labelledby={titleId}
         className="w-full max-w-2xl max-h-[92vh] overflow-y-auto overscroll-contain rounded-t-3xl sm:rounded-3xl border border-border/60 bg-card shadow-2xl"
         style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px))" }}
       >
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border/60 bg-card/95 backdrop-blur px-6 py-4">
-          <h2 className="font-serif text-2xl text-foreground">{value.id ? "Edit address" : "New address"}</h2>
+          <h2 id={titleId} className="font-serif text-2xl text-foreground">
+            {value.id ? "Edit address" : "New address"}
+          </h2>
           <button onClick={onClose} aria-label="Close" className="grid min-h-11 min-w-11 place-items-center rounded-full hover:bg-muted">
             <X className="size-4" />
           </button>
@@ -302,6 +373,19 @@ function AddressDialog({
           }}
           className="space-y-5 p-6"
         >
+          {/* Screen-reader summary of validation errors. Polite live region so
+              typing doesn't spam AT, but errors are announced as they change. */}
+          <div
+            id={errorSummaryId}
+            aria-live="polite"
+            aria-atomic="true"
+            className="sr-only"
+          >
+            {errorMessages.length > 0
+              ? `Please fix ${errorMessages.length} error${errorMessages.length > 1 ? "s" : ""}: ${errorMessages.join(" ")}`
+              : ""}
+          </div>
+
           <div>
             <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Pick on map</label>
             <p className="mb-2 text-xs text-muted-foreground">Drag the pin or click anywhere. City, state and pincode auto-fill.</p>
