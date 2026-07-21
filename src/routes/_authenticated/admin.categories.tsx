@@ -99,7 +99,13 @@ function AdminCategories() {
                 <span className="text-xs font-semibold uppercase text-muted-foreground">Description</span>
                 <textarea value={editing.description ?? ""} onChange={(e) => setEditing({ ...editing, description: e.target.value })} rows={3} className="mt-1 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm" />
               </label>
-              <F label="Hero image URL" value={editing.hero_image_url ?? ""} onChange={(v) => setEditing({ ...editing, hero_image_url: v })} />
+              <ImageUpload
+                value={editing.hero_image_url ?? null}
+                onChange={(url) => setEditing({ ...editing, hero_image_url: url ?? "" })}
+                folder="categories"
+                bucket="cms-media"
+                label="Hero image"
+              />
               <div className="grid gap-3 sm:grid-cols-2">
                 <F label="Sort order" type="number" value={String(editing.sort_order)} onChange={(v) => setEditing({ ...editing, sort_order: Number(v) || 0 })} />
                 <label className="flex items-center gap-2 pt-6 text-sm"><input type="checkbox" checked={editing.is_active} onChange={(e) => setEditing({ ...editing, is_active: e.target.checked })} /> Active</label>
