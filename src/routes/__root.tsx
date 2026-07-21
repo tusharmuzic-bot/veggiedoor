@@ -14,6 +14,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { initPerfMonitoring } from "../lib/perf";
 import { Toaster } from "sonner";
 import { MobileBottomNav } from "@/components/veggie/MobileBottomNav";
+import { PwaUpdatePrompt } from "@/components/veggie/PwaUpdatePrompt";
 
 function NotFoundComponent() {
   return (
@@ -190,6 +191,7 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
       <MobileBottomNav />
+      <PwaUpdatePrompt />
       <Toaster position="bottom-center" theme="system" richColors closeButton />
     </QueryClientProvider>
   );
