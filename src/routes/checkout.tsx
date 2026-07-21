@@ -434,6 +434,14 @@ function AddressStep({
         <h2 className="font-serif text-2xl font-normal text-foreground tracking-tight">Where should we deliver?</h2>
       </div>
 
+      {/* Screen-reader validation summary. Announces changes as the user
+          fills the form, without visual duplication. */}
+      <div aria-live="polite" aria-atomic="true" className="sr-only" role="status">
+        {errors.length > 0
+          ? `Please fix ${errors.length} error${errors.length > 1 ? "s" : ""}: ${errors.join(" ")}`
+          : ""}
+      </div>
+
       {savedAddresses.length > 0 && (
         <div className="mt-6">
           <label className="block">
