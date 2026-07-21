@@ -122,8 +122,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "VeggieDoor — Farm-fresh vegetables, delivered in hours" },
       { name: "twitter:description", content: "Premium farm-to-home vegetables, fruits and herbs with same-day delivery and an AI nutrition assistant." },
-      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/c6a9ecdf-d2fd-451c-934d-23bc3a8d85bf/id-preview-30c34f38--6d63e987-2e38-494e-b066-c9a3a70899c3.lovable.app-1784548732937.png" },
-      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/c6a9ecdf-d2fd-451c-934d-23bc3a8d85bf/id-preview-30c34f38--6d63e987-2e38-494e-b066-c9a3a70899c3.lovable.app-1784548732937.png" },
     ],
     links: [
       {
