@@ -7,6 +7,7 @@ import { Header } from "@/components/veggie/Header";
 import { Footer } from "@/components/veggie/Footer";
 import { LiveTrackingMap } from "@/components/veggie/LiveTrackingMap";
 import { useOrders, type OrderStatus } from "@/lib/store";
+import { useOrderRealtime } from "@/lib/order-realtime";
 import { formatINR, getProduct, formatWeight } from "@/lib/veggie-data";
 import { SLOTS, nextDays, isSlotAvailable, seatsAvailable, canEditOrCancel, minutesUntil, slotCutoff } from "@/lib/scheduling";
 
@@ -38,6 +39,7 @@ const FLOW: { key: OrderStatus; label: string }[] = [
 
 function TrackDetail() {
   const { id } = Route.useParams();
+  useOrderRealtime(id);
   const order = useOrders((s) => s.orders.find((o) => o.id === id));
   const cancel = useOrders((s) => s.cancel);
   const reschedule = useOrders((s) => s.reschedule);
