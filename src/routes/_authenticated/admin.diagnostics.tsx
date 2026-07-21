@@ -1,7 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { Loader2, ShieldCheck, ShieldAlert, RefreshCw, Play } from "lucide-react";
+import { Loader2, ShieldCheck, ShieldAlert, RefreshCw, Play, Download } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+import { playSfx } from "@/lib/sfx";
 
 export const Route = createFileRoute("/_authenticated/admin/diagnostics")({
   component: Diagnostics,
@@ -97,6 +99,7 @@ function Pill({ ok, label }: { ok: boolean | null; label: string }) {
 function Diagnostics() {
   const [results, setResults] = useState<Record<string, Check | "running">>({});
   const runAll = async () => {
+    playSfx("click");
     const next: Record<string, Check | "running"> = {};
     BUCKETS.forEach((b) => { next[b] = "running"; });
     setResults({ ...next });
@@ -104,9 +107,37 @@ function Diagnostics() {
       const c = await runCheck(b);
       setResults((prev) => ({ ...prev, [b]: c }));
     }));
+    playSfx("success");
   };
 
   const anyRun = Object.values(results).length > 0;
+  const completed = Object.values(results).filter((r): r is Check => r !== "running" && !!r);
+
+  const download = (blob: Blob, filename: string) => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const exportJson = () => {
+    if (completed.length === 0) return toast.error("Run checks first");
+    const payload = { generated_at: new Date().toISOString(), results: completed };
+    download(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }), `bucket-diagnostics-${Date.now()}.json`);
+    playSfx("success");
+  };
+  const exportCsv = () => {
+    if (completed.length === 0) return toast.error("Run checks first");
+    const headers = ["bucket", "exists", "isPublic", "listOk", "sampledPath", "publicStatus", "publicUrlOk", "signedStatus", "signedUrlOk", "reason"] as const;
+    const rows = completed.map((r) => headers.map((h) => {
+      const v = r[h as keyof Check];
+      const s = v === null || v === undefined ? "" : String(v);
+      return `"${s.replace(/"/g, '""')}"`;
+    }).join(","));
+    const csv = [headers.join(","), ...rows].join("\n");
+    download(new Blob([csv], { type: "text/csv;charset=utf-8" }), `bucket-diagnostics-${Date.now()}.csv`);
+    playSfx("success");
+  };
 
   return (
     <section>
@@ -115,9 +146,17 @@ function Diagnostics() {
           <h2 className="font-serif text-2xl">Media diagnostics</h2>
           <p className="text-xs text-muted-foreground">Checks each media bucket's accessibility and explains why images may be broken.</p>
         </div>
-        <button onClick={runAll} className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90">
-          {anyRun ? <RefreshCw className="size-4" /> : <Play className="size-4" />} {anyRun ? "Re-run checks" : "Run checks"}
-        </button>
+        <div className="flex items-center gap-2">
+          <button onClick={exportCsv} disabled={completed.length === 0} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-2 text-xs font-semibold hover:bg-muted disabled:opacity-40">
+            <Download className="size-3.5" /> CSV
+          </button>
+          <button onClick={exportJson} disabled={completed.length === 0} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-2 text-xs font-semibold hover:bg-muted disabled:opacity-40">
+            <Download className="size-3.5" /> JSON
+          </button>
+          <button onClick={runAll} className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90">
+            {anyRun ? <RefreshCw className="size-4" /> : <Play className="size-4" />} {anyRun ? "Re-run checks" : "Run checks"}
+          </button>
+        </div>
       </div>
       <div className="grid gap-4 md:grid-cols-2">
         {BUCKETS.map((b) => {

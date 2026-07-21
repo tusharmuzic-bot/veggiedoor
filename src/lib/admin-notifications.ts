@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
+import { isChannelEnabled } from "@/lib/notif-prefs";
+import { playSfx } from "@/lib/sfx";
 
 /**
  * Lightweight in-memory notification center for admin background work
@@ -47,14 +49,17 @@ export function useAdminNotifications(): AdminNotif[] {
 export function notify(input: Omit<AdminNotif, "id" | "createdAt" | "read"> & { silent?: boolean }): void {
   const id = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `n-${Date.now()}-${Math.random()}`;
   const n: AdminNotif = { id, createdAt: Date.now(), read: false, kind: input.kind, title: input.title, detail: input.detail, source: input.source };
-  items = [n, ...items].slice(0, 50);
-  emit();
+  if (isChannelEnabled(n.source, "bell")) {
+    items = [n, ...items].slice(0, 50);
+    emit();
+  }
   if (input.silent) return;
+  if (!isChannelEnabled(n.source, "toast")) return;
   const msg = input.detail ? { description: input.detail } : undefined;
-  if (input.kind === "success") toast.success(input.title, msg);
-  else if (input.kind === "error") toast.error(input.title, msg);
-  else if (input.kind === "warning") toast.warning(input.title, msg);
-  else toast(input.title, msg);
+  if (input.kind === "success") { toast.success(input.title, msg); playSfx("success"); }
+  else if (input.kind === "error") { toast.error(input.title, msg); playSfx("error"); }
+  else if (input.kind === "warning") { toast.warning(input.title, msg); playSfx("notify"); }
+  else { toast(input.title, msg); playSfx("notify"); }
 }
 
 export function markAllRead(): void {

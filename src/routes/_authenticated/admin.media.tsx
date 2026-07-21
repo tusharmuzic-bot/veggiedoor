@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Upload, Search, Trash2, Copy, Tag, Folder, Loader2, Pencil, Check, X, Image as ImageIcon } from "lucide-react";
+import { Upload, Search, Trash2, Copy, Tag, Folder, Loader2, Pencil, Check, X, Image as ImageIcon, RefreshCw, CheckSquare, Square } from "lucide-react";
 import { SmartImage } from "@/components/veggie/SmartImage";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,6 +12,8 @@ import type { VariantsMeta } from "@/lib/image-variants";
 import { enqueueMediaJob } from "@/lib/media-jobs";
 import { useAdminRoles } from "@/hooks/use-admin-roles";
 import { canPerform } from "@/lib/admin-permissions";
+import { resignBatch } from "@/lib/storage-url";
+import { playSfx } from "@/lib/sfx";
 
 export const Route = createFileRoute("/_authenticated/admin/media")({
   component: MediaLibrary,
@@ -64,6 +66,8 @@ function MediaLibrary() {
   const [replaceFile, setReplaceFile] = useState<File | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<MediaRow | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [resigning, setResigning] = useState(false);
 
   const { data: rows = [], isLoading } = useQuery({
     queryKey: ["admin-media"],
@@ -94,6 +98,34 @@ function MediaLibrary() {
       return true;
     });
   }, [rows, q, folder, tag]);
+
+  const togglePick = (id: string, e: React.MouseEvent) => {
+    e.preventDefault(); e.stopPropagation();
+    setPicked((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+  const pickAllVisible = () => setPicked(new Set(filtered.map((r) => r.id)));
+  const clearPicks = () => setPicked(new Set());
+
+  const resignSelected = async () => {
+    const targets = rows.filter((r) => picked.has(r.id));
+    if (targets.length === 0) return toast.error("Select assets first");
+    setResigning(true);
+    playSfx("click");
+    try {
+      const results = await resignBatch(targets.map((r) => ({ bucket: BUCKET, path: r.path })));
+      const ok = results.filter((r) => r.ok).length;
+      const fail = results.length - ok;
+      qc.invalidateQueries({ queryKey: ["admin-media"] });
+      if (fail === 0) { toast.success(`Re-signed ${ok} asset${ok === 1 ? "" : "s"}`); playSfx("success"); }
+      else { toast.warning(`Re-signed ${ok}, ${fail} failed`); playSfx("error"); }
+    } finally {
+      setResigning(false);
+    }
+  };
 
   const upload = async (files: FileList) => {
     setUploading(true);
@@ -212,6 +244,25 @@ function MediaLibrary() {
           <option value="all">All tags</option>
           {tags.map((t) => <option key={t} value={t}>#{t}</option>)}
         </select>
+        <div className="ml-auto flex items-center gap-2">
+          {picked.size > 0 && (
+            <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+              {picked.size} selected
+            </span>
+          )}
+          <button onClick={picked.size === filtered.length && filtered.length > 0 ? clearPicks : pickAllVisible} className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs hover:bg-muted">
+            {picked.size === filtered.length && filtered.length > 0 ? <><CheckSquare className="size-3.5" /> Clear</> : <><Square className="size-3.5" /> Select visible</>}
+          </button>
+          <button
+            onClick={resignSelected}
+            disabled={picked.size === 0 || resigning}
+            title="Re-check accessibility and re-sign URLs for selected assets"
+            className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-40"
+          >
+            {resigning ? <Loader2 className="size-3.5 animate-spin" /> : <RefreshCw className="size-3.5" />}
+            Re-sign URLs
+          </button>
+        </div>
       </div>
 
       {isLoading ? (
@@ -224,11 +275,18 @@ function MediaLibrary() {
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
           {filtered.map((row) => (
-            <button
+            <div
               key={row.id}
-              onClick={() => setSelected(row)}
-              className="group relative overflow-hidden rounded-2xl border border-border/60 bg-card text-left transition-shadow hover:shadow-lg"
+              className={`group relative overflow-hidden rounded-2xl border bg-card text-left transition-shadow hover:shadow-lg ${picked.has(row.id) ? "border-primary ring-2 ring-primary/40" : "border-border/60"}`}
             >
+              <button
+                onClick={(e) => togglePick(row.id, e)}
+                aria-label={picked.has(row.id) ? "Deselect" : "Select"}
+                className={`absolute left-2 top-2 z-10 grid size-6 place-items-center rounded-md border backdrop-blur transition-opacity ${picked.has(row.id) ? "border-primary bg-primary text-primary-foreground opacity-100" : "border-border/80 bg-background/90 opacity-0 group-hover:opacity-100"}`}
+              >
+                {picked.has(row.id) ? <CheckSquare className="size-3.5" /> : <Square className="size-3.5" />}
+              </button>
+              <button onClick={() => setSelected(row)} className="block w-full text-left">
               <div className="aspect-square w-full bg-muted">
                 <SmartImage src={publicUrl(row.path)} alt={row.alt_text ?? row.file_name} loading="lazy" className="h-full w-full object-cover" />
               </div>
@@ -239,7 +297,8 @@ function MediaLibrary() {
                   {bytes(row.size_bytes)}
                 </p>
               </div>
-            </button>
+              </button>
+            </div>
           ))}
         </div>
       )}

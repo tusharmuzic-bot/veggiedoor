@@ -1,0 +1,102 @@
+// Lightweight WebAudio SFX engine — no assets, no network cost.
+// Sounds are synthesized on demand from short oscillator envelopes so the
+// site works offline and every click stays snappy. Volume + enabled state
+// persist to localStorage so the user's choice sticks across sessions.
+
+import { useSyncExternalStore } from "react";
+
+export type SfxName =
+  | "click"        // any button tap
+  | "add"          // add-to-cart / add-to-wishlist
+  | "success"      // form save, order placed
+  | "error"        // failed action
+  | "notify"       // notification bell alert
+  | "checkout";    // order confirmation (celebratory)
+
+type Prefs = { enabled: boolean; volume: number };
+const KEY = "veggiedoor.sfx.v1";
+const DEFAULT: Prefs = { enabled: true, volume: 0.4 };
+
+function load(): Prefs {
+  if (typeof window === "undefined") return DEFAULT;
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return DEFAULT;
+    const p = JSON.parse(raw) as Partial<Prefs>;
+    return { enabled: p.enabled ?? DEFAULT.enabled, volume: typeof p.volume === "number" ? p.volume : DEFAULT.volume };
+  } catch { return DEFAULT; }
+}
+
+let prefs: Prefs = load();
+const listeners = new Set<() => void>();
+function persist(): void { try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch { /* ignore quota */ } }
+function emit(): void { prefs = { ...prefs }; persist(); listeners.forEach((l) => l()); }
+
+export function getSfxPrefs(): Prefs { return prefs; }
+export function setSfxEnabled(enabled: boolean): void { prefs = { ...prefs, enabled }; emit(); }
+export function setSfxVolume(v: number): void { prefs = { ...prefs, volume: Math.max(0, Math.min(1, v)) }; emit(); }
+
+export function useSfxPrefs(): Prefs {
+  return useSyncExternalStore(
+    (fn) => { listeners.add(fn); return () => { listeners.delete(fn); }; },
+    () => prefs,
+    () => prefs,
+  );
+}
+
+let ctx: AudioContext | null = null;
+function getCtx(): AudioContext | null {
+  if (typeof window === "undefined") return null;
+  if (ctx) return ctx;
+  const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AC) return null;
+  try { ctx = new AC(); } catch { ctx = null; }
+  return ctx;
+}
+
+type Blip = { freq: number; type?: OscillatorType; dur: number; gain?: number; delay?: number; slideTo?: number };
+
+const RECIPES: Record<SfxName, Blip[]> = {
+  click:    [{ freq: 620, type: "triangle", dur: 0.05, gain: 0.35 }],
+  add:      [{ freq: 520, type: "sine", dur: 0.07, gain: 0.5 }, { freq: 780, type: "sine", dur: 0.09, gain: 0.5, delay: 0.05 }],
+  success:  [{ freq: 660, type: "sine", dur: 0.09, gain: 0.5 }, { freq: 880, type: "sine", dur: 0.14, gain: 0.55, delay: 0.08 }],
+  error:    [{ freq: 260, type: "sawtooth", dur: 0.16, gain: 0.35, slideTo: 180 }],
+  notify:   [{ freq: 880, type: "triangle", dur: 0.08, gain: 0.4 }, { freq: 1180, type: "triangle", dur: 0.1, gain: 0.4, delay: 0.09 }],
+  checkout: [
+    { freq: 523.25, type: "triangle", dur: 0.12, gain: 0.5 },                 // C5
+    { freq: 659.25, type: "triangle", dur: 0.12, gain: 0.5, delay: 0.11 },    // E5
+    { freq: 783.99, type: "triangle", dur: 0.14, gain: 0.55, delay: 0.22 },   // G5
+    { freq: 1046.5, type: "triangle", dur: 0.22, gain: 0.6, delay: 0.35 },    // C6
+  ],
+};
+
+function playBlip(ac: AudioContext, b: Blip, master: number, when: number): void {
+  const osc = ac.createOscillator();
+  const g = ac.createGain();
+  osc.type = b.type ?? "sine";
+  osc.frequency.setValueAtTime(b.freq, when);
+  if (typeof b.slideTo === "number") osc.frequency.exponentialRampToValueAtTime(Math.max(30, b.slideTo), when + b.dur);
+  const peak = (b.gain ?? 0.5) * master;
+  g.gain.setValueAtTime(0.0001, when);
+  g.gain.exponentialRampToValueAtTime(peak, when + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001, when + b.dur);
+  osc.connect(g).connect(ac.destination);
+  osc.start(when);
+  osc.stop(when + b.dur + 0.02);
+}
+
+/** Play a named SFX. Silent no-op when disabled or before first user gesture. */
+export function playSfx(name: SfxName): void {
+  if (!prefs.enabled) return;
+  const ac = getCtx();
+  if (!ac) return;
+  // Some browsers keep the context suspended until a gesture; resume() lazily.
+  if (ac.state === "suspended") { void ac.resume().catch(() => {}); }
+  const now = ac.currentTime + 0.001;
+  RECIPES[name].forEach((b) => playBlip(ac, b, prefs.volume, now + (b.delay ?? 0)));
+}
+
+/** Convenience for buttons: `<button onClick={onClickSfx(() => ...)}>`. */
+export function onClickSfx<T extends (...a: never[]) => unknown>(handler?: T, sound: SfxName = "click"): (...a: Parameters<T>) => void {
+  return (...a) => { playSfx(sound); handler?.(...a); };
+}

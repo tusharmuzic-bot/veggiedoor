@@ -7,6 +7,7 @@ import {
   CreditCard, ShieldCheck, Truck, Sparkles, Package, Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
+import { playSfx } from "@/lib/sfx";
 import { Header } from "@/components/veggie/Header";
 import { Footer } from "@/components/veggie/Footer";
 import { useCart, useOrders, newOrderId, type Order, type DeliveryMode } from "@/lib/store";
@@ -208,6 +209,7 @@ function readCachedSaved(): SavedAddress[] {
     setPlacedOrder(order);
     setPlacing(false);
     setStep(4);
+    playSfx("checkout");
   }
 
   return (

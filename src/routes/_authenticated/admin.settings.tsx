@@ -1,9 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Loader2, Save } from "lucide-react";
+import { Loader2, Save, Volume2, VolumeX, Bell, MessageSquare, Play } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { useSfxPrefs, setSfxEnabled, setSfxVolume, playSfx } from "@/lib/sfx";
+import { useNotifPrefs, setChannelEnabled, SOURCE_LABELS, type NotifSource } from "@/lib/notif-prefs";
 
 export const Route = createFileRoute("/_authenticated/admin/settings")({ component: AdminSettings });
 
@@ -99,6 +101,84 @@ function AdminSettings() {
           </button>
         </div>
       </form>
+
+      <NotificationSoundPrefs />
+    </section>
+  );
+}
+
+function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <label className="flex cursor-pointer items-center gap-2 text-sm">
+      <span className="relative inline-flex h-5 w-9 items-center">
+        <input type="checkbox" className="peer sr-only" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+        <span className="absolute inset-0 rounded-full bg-muted transition-colors peer-checked:bg-primary" />
+        <span className="absolute left-0.5 size-4 rounded-full bg-background shadow transition-transform peer-checked:translate-x-4" />
+      </span>
+      <span>{label}</span>
+    </label>
+  );
+}
+
+function NotificationSoundPrefs() {
+  const sfx = useSfxPrefs();
+  const notif = useNotifPrefs();
+  const sources = Object.keys(SOURCE_LABELS) as NotifSource[];
+
+  return (
+    <section className="mt-10 space-y-6">
+      <div>
+        <h3 className="font-serif text-xl">Sound &amp; notifications</h3>
+        <p className="text-sm text-muted-foreground">Choose which admin events surface as toasts vs. the bell inbox, and control interface sound.</p>
+      </div>
+
+      <fieldset className="rounded-2xl border border-border/60 bg-card p-5">
+        <legend className="px-2 font-serif text-lg">Interface sound</legend>
+        <div className="flex flex-wrap items-center gap-4">
+          <Toggle checked={sfx.enabled} onChange={setSfxEnabled} label={sfx.enabled ? "Sounds enabled" : "Sounds muted"} />
+          <div className="flex items-center gap-2">
+            {sfx.enabled ? <Volume2 className="size-4 text-muted-foreground" /> : <VolumeX className="size-4 text-muted-foreground" />}
+            <input
+              type="range" min={0} max={1} step={0.05}
+              value={sfx.volume}
+              onChange={(e) => setSfxVolume(Number(e.target.value))}
+              disabled={!sfx.enabled}
+              className="w-40 accent-primary disabled:opacity-40"
+            />
+            <span className="w-8 text-xs tabular-nums text-muted-foreground">{Math.round(sfx.volume * 100)}%</span>
+          </div>
+          <div className="ml-auto flex gap-1">
+            {(["click", "add", "success", "notify", "checkout"] as const).map((s) => (
+              <button key={s} type="button" onClick={() => playSfx(s)} disabled={!sfx.enabled} className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-1 text-[11px] font-semibold hover:bg-muted disabled:opacity-40">
+                <Play className="size-3" /> {s}
+              </button>
+            ))}
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset className="rounded-2xl border border-border/60 bg-card p-5">
+        <legend className="px-2 font-serif text-lg">Notification channels</legend>
+        <p className="mb-3 text-xs text-muted-foreground">Toggle toasts and the bell inbox independently per source. Preferences are stored on this device.</p>
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <th className="py-2">Source</th>
+              <th className="py-2"><span className="inline-flex items-center gap-1"><MessageSquare className="size-3.5" /> Toast</span></th>
+              <th className="py-2"><span className="inline-flex items-center gap-1"><Bell className="size-3.5" /> Bell</span></th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border/40">
+            {sources.map((src) => (
+              <tr key={src}>
+                <td className="py-2.5">{SOURCE_LABELS[src]}</td>
+                <td className="py-2.5"><Toggle checked={notif[src].toast} onChange={(v) => setChannelEnabled(src, "toast", v)} label="" /></td>
+                <td className="py-2.5"><Toggle checked={notif[src].bell} onChange={(v) => setChannelEnabled(src, "bell", v)} label="" /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </fieldset>
     </section>
   );
 }
