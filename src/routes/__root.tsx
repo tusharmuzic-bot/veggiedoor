@@ -19,6 +19,7 @@ import { PwaUpdatePrompt } from "@/components/veggie/PwaUpdatePrompt";
 import { SiteSeoHandler } from "@/components/veggie/SiteSeoHandler";
 import { getPublicCatalog } from "@/lib/catalog.functions";
 import { hydrateCatalog } from "@/lib/veggie-data";
+import { subscribeRealtimeCache } from "@/lib/realtime-cache";
 import { getSiteBundle } from "@/lib/site-content.functions";
 
 const catalogQueryOptions = queryOptions({
@@ -206,6 +207,11 @@ function RootComponent() {
       unsubscribe?.();
     };
   }, [router, queryClient]);
+
+  // Live CMS → storefront sync. Subscribes once per session.
+  useEffect(() => {
+    return subscribeRealtimeCache(queryClient, router);
+  }, [queryClient, router]);
 
   return (
     <QueryClientProvider client={queryClient}>
