@@ -20,6 +20,8 @@ export type AdminNotif = {
   source: "media-job" | "scheduled-import" | "system";
   createdAt: number;
   read: boolean;
+  /** Present when repeat entries within the throttle window are coalesced. */
+  count?: number;
 };
 
 const KEY = "veggiedoor.admin.notifs.v1";
