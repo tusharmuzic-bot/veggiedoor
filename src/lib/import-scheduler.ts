@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
-import { toast } from "sonner";
 import type { CsvMode } from "@/lib/csv-validation";
 import { commitRows } from "@/lib/csv-commit";
+import { notify } from "@/lib/admin-notifications";
 
 /**
  * Lightweight, in-memory scheduler for CSV imports. Admins can queue a
@@ -80,11 +80,11 @@ async function runOne(item: ScheduledImport): Promise<void> {
     const ok = results.filter((r) => r.status === "ok").length;
     const err = results.length - ok;
     patch(item.id, { status: "done", message: `${ok} ok · ${err} failed` });
-    if (err === 0) toast.success(`Scheduled import (${item.mode}) committed · ${ok} rows`);
-    else toast.warning(`Scheduled import committed with ${err} failed row(s)`);
+    if (err === 0) notify({ kind: "success", title: `Scheduled import (${item.mode}) committed`, detail: `${ok} rows`, source: "scheduled-import" });
+    else notify({ kind: "warning", title: `Scheduled import committed with ${err} failed row(s)`, detail: `${ok} ok · ${err} failed`, source: "scheduled-import" });
   } catch (e) {
     patch(item.id, { status: "error", message: e instanceof Error ? e.message : "Import failed" });
-    toast.error("Scheduled import failed");
+    notify({ kind: "error", title: "Scheduled import failed", detail: e instanceof Error ? e.message : undefined, source: "scheduled-import" });
   }
 }
 

@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Upload, Search, Trash2, Copy, Tag, Folder, Loader2, Pencil, Check, X, Image as ImageIcon } from "lucide-react";
+import { SmartImage } from "@/components/veggie/SmartImage";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { ImageEditor } from "@/components/admin/ImageEditor";
@@ -229,7 +230,7 @@ function MediaLibrary() {
               className="group relative overflow-hidden rounded-2xl border border-border/60 bg-card text-left transition-shadow hover:shadow-lg"
             >
               <div className="aspect-square w-full bg-muted">
-                <img src={publicUrl(row.path)} alt={row.alt_text ?? row.file_name} loading="lazy" className="h-full w-full object-cover" />
+                <SmartImage src={publicUrl(row.path)} alt={row.alt_text ?? row.file_name} loading="lazy" className="h-full w-full object-cover" />
               </div>
               <div className="p-2">
                 <p className="truncate text-xs font-medium">{row.file_name}</p>
@@ -320,7 +321,7 @@ function MediaDetail({ row, onClose, onCopy, onDelete, onReplace, onSaved, canDe
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-background/80 p-4 backdrop-blur">
       <div className="grid w-full max-w-4xl grid-cols-1 overflow-hidden rounded-3xl border border-border bg-card shadow-2xl md:grid-cols-[1.2fr,1fr]">
         <div className="relative bg-muted">
-          <img src={publicUrl(row.path)} alt={row.alt_text ?? row.file_name} className="h-full max-h-[70vh] w-full object-contain" />
+          <SmartImage src={publicUrl(row.path)} alt={row.alt_text ?? row.file_name} className="h-full max-h-[70vh] w-full object-contain" />
           <button onClick={onClose} className="absolute right-3 top-3 rounded-full bg-background/80 p-1.5 backdrop-blur hover:bg-background md:hidden">
             <X className="size-4" />
           </button>

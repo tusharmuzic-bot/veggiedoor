@@ -8,7 +8,7 @@ export type AppRole =
 export type AdminSection =
   | "dashboard" | "products" | "categories" | "orders" | "customers" | "coupons"
   | "blog" | "recipes" | "messages" | "media" | "seo" | "roles" | "settings" | "activity"
-  | "import";
+  | "import" | "diagnostics";
 
 /**
  * Which roles may access each admin section. `admin` and `super_admin`
@@ -30,6 +30,7 @@ export const SECTION_ROLES: Record<AdminSection, AppRole[]> = {
   roles: [], // super_admin only
   settings: [], // super_admin only
   activity: [], // admin + super_admin only
+  diagnostics: [], // admin + super_admin only
 };
 
 export function canAccess(roles: AppRole[], section: AdminSection): boolean {

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { notify } from "@/lib/admin-notifications";
 
 /**
  * Tiny in-memory job queue for long-running media work (variant rendering,
@@ -75,18 +76,27 @@ function runJob(id: string): void {
       );
       if (controller.signal.aborted) {
         patch(id, { status: "cancelled", error: "Cancelled" });
+        notify({ kind: "info", title: "Media job cancelled", detail: labelOf(id), source: "media-job" });
         return;
       }
       patch(id, { status: "done", progress: 1 });
+      notify({ kind: "success", title: "Media job complete", detail: labelOf(id), source: "media-job" });
       setTimeout(() => dismissJob(id), 4000);
     } catch (e) {
       if (controller.signal.aborted) {
         patch(id, { status: "cancelled", error: "Cancelled" });
+        notify({ kind: "info", title: "Media job cancelled", detail: labelOf(id), source: "media-job" });
       } else {
-        patch(id, { status: "error", error: e instanceof Error ? e.message : "Job failed" });
+        const err = e instanceof Error ? e.message : "Job failed";
+        patch(id, { status: "error", error: err });
+        notify({ kind: "error", title: "Media job failed", detail: `${labelOf(id)} — ${err}`, source: "media-job" });
       }
     }
   })();
+}
+
+function labelOf(id: string): string {
+  return jobs.find((j) => j.id === id)?.label ?? "Background job";
 }
 
 /**
