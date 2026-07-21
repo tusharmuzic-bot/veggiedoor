@@ -50,3 +50,31 @@ export function hasAdminAccess(roles: AppRole[]): boolean {
   if (roles.includes("super_admin") || roles.includes("admin")) return true;
   return (Object.keys(SECTION_ROLES) as AdminSection[]).some(s => canAccess(roles, s));
 }
+
+/**
+ * Sensitive admin actions gated separately from section access. A user may
+ * see the Media library but not be allowed to delete assets; may see the
+ * Import page but not commit rows; may see the Activity log but not roll
+ * back changes. `admin` and `super_admin` implicitly get everything.
+ */
+export type AdminAction =
+  | "audit.rollback"
+  | "audit.export"
+  | "media.delete"
+  | "media.replace"
+  | "import.commit"
+  | "import.schedule";
+
+const ACTION_ROLES: Record<AdminAction, AppRole[]> = {
+  "audit.rollback": [], // admin + super_admin only
+  "audit.export": [], // admin + super_admin only
+  "media.delete": ["content_editor"],
+  "media.replace": ["content_editor", "inventory_manager", "marketing_manager"],
+  "import.commit": ["inventory_manager"],
+  "import.schedule": ["inventory_manager"],
+};
+
+export function canPerform(roles: AppRole[], action: AdminAction): boolean {
+  if (roles.includes("super_admin") || roles.includes("admin")) return true;
+  return ACTION_ROLES[action].some((r) => roles.includes(r));
+}
