@@ -286,13 +286,15 @@ function MediaLibrary() {
   );
 }
 
-function MediaDetail({ row, onClose, onCopy, onDelete, onReplace, onSaved }: {
+function MediaDetail({ row, onClose, onCopy, onDelete, onReplace, onSaved, canDelete = true, canReplace = true }: {
   row: MediaRow;
   onClose: () => void;
   onCopy: () => void;
   onDelete: () => void;
   onReplace: () => void;
   onSaved: (r: MediaRow) => void;
+  canDelete?: boolean;
+  canReplace?: boolean;
 }) {
   const [alt, setAlt] = useState(row.alt_text ?? "");
   const [folder, setFolder] = useState(row.folder ?? "");
@@ -359,7 +361,7 @@ function MediaDetail({ row, onClose, onCopy, onDelete, onReplace, onSaved }: {
               {saving ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />} Save
             </button>
             <button onClick={onCopy} className="inline-flex items-center gap-1.5 rounded-full border border-border px-4 py-2 text-sm hover:bg-muted"><Copy className="size-4" /> Copy URL</button>
-            <button onClick={onReplace} className="inline-flex items-center gap-1.5 rounded-full border border-border px-4 py-2 text-sm hover:bg-muted"><Pencil className="size-4" /> Replace</button>
+            <button onClick={onReplace} disabled={!canReplace} title={canReplace ? undefined : "No permission"} className="inline-flex items-center gap-1.5 rounded-full border border-border px-4 py-2 text-sm hover:bg-muted disabled:opacity-40"><Pencil className="size-4" /> Replace</button>
             <button onClick={onDelete} className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-destructive/60 px-4 py-2 text-sm text-destructive hover:bg-destructive/10"><Trash2 className="size-4" /> Delete</button>
           </div>
         </div>
