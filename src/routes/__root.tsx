@@ -7,6 +7,7 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
+import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
@@ -16,6 +17,14 @@ import { Toaster } from "sonner";
 import { MobileBottomNav } from "@/components/veggie/MobileBottomNav";
 import { PwaUpdatePrompt } from "@/components/veggie/PwaUpdatePrompt";
 import { SiteSeoHandler } from "@/components/veggie/SiteSeoHandler";
+import { getPublicCatalog } from "@/lib/catalog.functions";
+import { hydrateCatalog } from "@/lib/veggie-data";
+
+const catalogQueryOptions = queryOptions({
+  queryKey: ["public-catalog"],
+  queryFn: () => getPublicCatalog(),
+  staleTime: 60_000,
+});
 
 function NotFoundComponent() {
   return (
@@ -78,6 +87,7 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  loader: ({ context }) => context.queryClient.ensureQueryData(catalogQueryOptions),
   head: () => ({
     meta: [
       { charSet: "utf-8" },
@@ -189,12 +199,24 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <div className="ambient-depth" aria-hidden />
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+      <CatalogHydrator>
+        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+        <Outlet />
+      </CatalogHydrator>
       <MobileBottomNav />
       <PwaUpdatePrompt />
       <SiteSeoHandler />
       <Toaster position="bottom-center" theme="system" richColors closeButton />
     </QueryClientProvider>
   );
+}
+
+// Hydrate the shared catalog cache (PRODUCTS / CATEGORIES / BESTSELLERS / …)
+// before any child route renders. Runs both during SSR and on the client;
+// hydrateCatalog is idempotent so re-runs are safe. Must live inside the
+// QueryClientProvider tree so useSuspenseQuery can find the client.
+function CatalogHydrator({ children }: { children: ReactNode }) {
+  const { data: catalog } = useSuspenseQuery(catalogQueryOptions);
+  hydrateCatalog(catalog);
+  return <>{children}</>;
 }
