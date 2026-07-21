@@ -3,6 +3,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { ImageUpload } from "@/components/veggie/ImageUpload";
+import { SmartImage } from "@/components/veggie/SmartImage";
+import { resolveAssetUrl } from "@/lib/asset-url";
 import { toast } from "sonner";
 import { Plus, Trash2, Save, Eye, FileText, X } from "lucide-react";
 import ReactMarkdown from "react-markdown";
@@ -84,7 +86,7 @@ function BlogAdmin() {
         {(posts ?? []).map(p => (
           <div key={p.id} className="flex items-center gap-4 rounded-2xl border border-border/60 bg-card p-4">
             {p.hero_image_url ? (
-              <img src={p.hero_image_url} alt="" className="size-16 flex-none rounded-lg object-cover" />
+              <SmartImage src={resolveAssetUrl(p.hero_image_url)} alt={p.title} className="size-16 flex-none rounded-lg object-cover" loading="lazy" />
             ) : (
               <div className="grid size-16 flex-none place-items-center rounded-lg bg-muted"><FileText className="size-5 text-muted-foreground" /></div>
             )}
@@ -122,7 +124,7 @@ function BlogAdmin() {
                   <p className="mt-1 text-lg font-semibold text-blue-700 dark:text-blue-400">{editing.seo_title || editing.title || "Untitled"}</p>
                   <p className="mt-0.5 text-sm text-muted-foreground line-clamp-2">{editing.seo_description || editing.excerpt || "—"}</p>
                   {(editing.og_image_url || editing.hero_image_url) && (
-                    <img src={editing.og_image_url || editing.hero_image_url || ""} alt="" className="mt-3 aspect-[1.91/1] w-full max-w-md rounded-xl object-cover" />
+                    <SmartImage src={resolveAssetUrl(editing.og_image_url || editing.hero_image_url)} alt="" className="mt-3 aspect-[1.91/1] w-full max-w-md rounded-xl object-cover" />
                   )}
                   <div className="mt-3 flex flex-wrap gap-2 text-[10px]">
                     <span className={`rounded-full px-2 py-0.5 font-bold uppercase ${editing.is_published ? "bg-primary/15 text-primary" : "bg-amber-500/15 text-amber-600"}`}>{editing.is_published ? "Ready to publish" : "Draft"}</span>
@@ -131,7 +133,7 @@ function BlogAdmin() {
                   </div>
                 </div>
                 <article className="prose prose-sm max-w-none dark:prose-invert md:prose-base">
-                  {editing.hero_image_url && <img src={editing.hero_image_url} alt="" className="mb-6 aspect-[16/9] w-full rounded-2xl object-cover" />}
+                  {editing.hero_image_url && <SmartImage src={resolveAssetUrl(editing.hero_image_url)} alt="" className="mb-6 aspect-[16/9] w-full rounded-2xl object-cover" />}
                   <h1 className="!font-serif">{editing.title || "Untitled"}</h1>
                   {editing.excerpt && <p className="lead text-lg text-muted-foreground">{editing.excerpt}</p>}
                   <ReactMarkdown remarkPlugins={[remarkGfm]}>{editing.body_md ?? ""}</ReactMarkdown>
