@@ -1,12 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MapPin, Plus, Pencil, Trash2, Star, Home, Briefcase, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Header } from "@/components/veggie/Header";
 import { Footer } from "@/components/veggie/Footer";
 import { AddressMapPicker } from "@/components/veggie/AddressMapPicker";
+import { useScrollLock } from "@/hooks/use-scroll-lock";
+import { useFocusTrap } from "@/hooks/use-focus-trap";
 
 export const Route = createFileRoute("/_authenticated/account/addresses")({
   component: AddressesPage,
@@ -48,6 +50,27 @@ const EMPTY: FormState = {
   is_default: false,
 };
 
+const ADDRESSES_CACHE_KEY = "veggiedoor:addresses-cache";
+
+function readCachedAddresses(): Address[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(ADDRESSES_CACHE_KEY);
+    return raw ? (JSON.parse(raw) as Address[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeCachedAddresses(data: Address[]) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(ADDRESSES_CACHE_KEY, JSON.stringify(data));
+  } catch {
+    /* quota — silent */
+  }
+}
+
 function AddressesPage() {
   const { user } = Route.useRouteContext();
   const qc = useQueryClient();
@@ -55,6 +78,9 @@ function AddressesPage() {
 
   const { data: addresses = [], isLoading } = useQuery({
     queryKey: ["addresses", user.id],
+    // Offline-safe: seed with the last-known cached list so returning users
+    // see their addresses even on a spotty connection.
+    placeholderData: () => readCachedAddresses(),
     queryFn: async () => {
       const { data, error } = await supabase
         .from("addresses")
@@ -65,6 +91,11 @@ function AddressesPage() {
       return data as Address[];
     },
   });
+
+  // Mirror successful loads into localStorage for the offline seed above.
+  useEffect(() => {
+    if (addresses && addresses.length >= 0) writeCachedAddresses(addresses);
+  }, [addresses]);
 
   const save = useMutation({
     mutationFn: async (form: FormState) => {
@@ -227,19 +258,47 @@ function AddressDialog({
   onSave: () => void;
   saving: boolean;
 }) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const phoneRef = useRef<HTMLInputElement | null>(null);
+  const pincodeRef = useRef<HTMLInputElement | null>(null);
+  const line1Ref = useRef<HTMLInputElement | null>(null);
+  const cityRef = useRef<HTMLInputElement | null>(null);
+  useScrollLock(true);
+  useFocusTrap(containerRef, true, onClose);
+
+  const phoneValid = /^\d{10}$/.test(value.phone);
+  const pincodeValid = /^\d{6}$/.test(value.pincode);
+  const nameValid = value.recipient_name.trim().length >= 2;
+  const line1Valid = value.line1.trim().length >= 3;
+  const cityValid = value.city.trim().length >= 2;
+  const formValid = phoneValid && pincodeValid && nameValid && line1Valid && cityValid;
+
   return (
-    <div className="fixed inset-0 z-[100] grid place-items-end sm:place-items-center bg-black/60 p-0 sm:p-4">
-      <div className="w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-border/60 bg-card shadow-2xl">
+    <div
+      className="fixed inset-0 z-[100] grid place-items-end sm:place-items-center bg-black/60 p-0 sm:p-4"
+      role="presentation"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        ref={containerRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={value.id ? "Edit address" : "New address"}
+        className="w-full max-w-2xl max-h-[92vh] overflow-y-auto overscroll-contain rounded-t-3xl sm:rounded-3xl border border-border/60 bg-card shadow-2xl"
+        style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px))" }}
+      >
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border/60 bg-card/95 backdrop-blur px-6 py-4">
           <h2 className="font-serif text-2xl text-foreground">{value.id ? "Edit address" : "New address"}</h2>
-          <button onClick={onClose} aria-label="Close" className="grid size-9 place-items-center rounded-full hover:bg-muted">
+          <button onClick={onClose} aria-label="Close" className="grid min-h-11 min-w-11 place-items-center rounded-full hover:bg-muted">
             <X className="size-4" />
           </button>
         </div>
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            onSave();
+            if (formValid) onSave();
           }}
           className="space-y-5 p-6"
         >
@@ -278,20 +337,63 @@ function AddressDialog({
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Recipient name" value={value.recipient_name} onChange={(v) => onChange({ ...value, recipient_name: v })} required />
-            <Field label="Phone" value={value.phone} onChange={(v) => onChange({ ...value, phone: v })} required />
+            <Field
+              label="Recipient name"
+              value={value.recipient_name}
+              onChange={(v) => onChange({ ...value, recipient_name: v })}
+              required
+              autoComplete="name"
+              error={value.recipient_name.length > 0 && !nameValid ? "Enter a valid name" : undefined}
+            />
+            <Field
+              label="Phone"
+              value={value.phone}
+              onChange={(v) => {
+                const digits = v.replace(/\D/g, "").slice(0, 10);
+                onChange({ ...value, phone: digits });
+                if (digits.length === 10) pincodeRef.current?.focus();
+              }}
+              inputRef={phoneRef}
+              required
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel-national"
+              maxLength={10}
+              pattern="\d{10}"
+              placeholder="10-digit mobile"
+              error={value.phone.length > 0 && !phoneValid ? "Enter a 10-digit number" : undefined}
+            />
           </div>
-          <Field label="Address line 1" value={value.line1} onChange={(v) => onChange({ ...value, line1: v })} required />
+          <Field
+            label="Address line 1"
+            value={value.line1}
+            onChange={(v) => onChange({ ...value, line1: v })}
+            inputRef={line1Ref}
+            required
+            autoComplete="address-line1"
+            error={value.line1.length > 0 && !line1Valid ? "Add house / street" : undefined}
+          />
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Apartment / floor" value={value.line2 || ""} onChange={(v) => onChange({ ...value, line2: v })} />
-            <Field label="Landmark" value={value.landmark || ""} onChange={(v) => onChange({ ...value, landmark: v })} />
+            <Field label="Apartment / floor" value={value.line2 || ""} onChange={(v) => onChange({ ...value, line2: v })} autoComplete="address-line2" />
+            <Field label="Landmark" value={value.landmark || ""} onChange={(v) => onChange({ ...value, landmark: v })} autoComplete="off" />
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
-            <Field label="City" value={value.city} onChange={(v) => onChange({ ...value, city: v })} required />
-            <Field label="State" value={value.state} onChange={(v) => onChange({ ...value, state: v })} required />
-            <Field label="Pincode" value={value.pincode} onChange={(v) => onChange({ ...value, pincode: v })} required />
+            <Field label="City" value={value.city} onChange={(v) => onChange({ ...value, city: v })} required autoComplete="address-level2" inputRef={cityRef} />
+            <Field label="State" value={value.state} onChange={(v) => onChange({ ...value, state: v })} required autoComplete="address-level1" />
+            <Field
+              label="Pincode"
+              value={value.pincode}
+              onChange={(v) => onChange({ ...value, pincode: v.replace(/\D/g, "").slice(0, 6) })}
+              inputRef={pincodeRef}
+              required
+              inputMode="numeric"
+              autoComplete="postal-code"
+              maxLength={6}
+              pattern="\d{6}"
+              error={value.pincode.length > 0 && !pincodeValid ? "6 digits" : undefined}
+            />
           </div>
-          <Field label="Delivery instructions" value={value.instructions || ""} onChange={(v) => onChange({ ...value, instructions: v })} />
+          <Field label="Delivery instructions" value={value.instructions || ""} onChange={(v) => onChange({ ...value, instructions: v })} autoComplete="off" />
 
           <label className="flex items-center gap-2 text-sm text-foreground">
             <input
@@ -303,14 +405,14 @@ function AddressDialog({
             Set as default delivery address
           </label>
 
-          <div className="flex justify-end gap-2 border-t border-border/60 pt-4">
-            <button type="button" onClick={onClose} className="rounded-full border border-border px-5 py-2.5 text-sm font-semibold text-foreground hover:bg-muted">
+          <div className="sticky bottom-0 -mx-6 -mb-6 flex justify-end gap-2 border-t border-border/60 bg-card/95 px-6 py-4 backdrop-blur">
+            <button type="button" onClick={onClose} className="min-h-11 rounded-full border border-border px-5 py-2.5 text-sm font-semibold text-foreground hover:bg-muted">
               Cancel
             </button>
             <button
               type="submit"
-              disabled={saving}
-              className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground hover:-translate-y-0.5 transition-transform disabled:opacity-60"
+              disabled={saving || !formValid}
+              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground hover:-translate-y-0.5 transition-transform disabled:opacity-60"
             >
               {saving && <Loader2 className="size-4 animate-spin" />}
               Save address
@@ -327,21 +429,55 @@ function Field({
   value,
   onChange,
   required,
+  type = "text",
+  inputMode,
+  autoComplete,
+  maxLength,
+  pattern,
+  placeholder,
+  error,
+  inputRef,
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
   required?: boolean;
+  type?: string;
+  inputMode?: "text" | "numeric" | "tel" | "email" | "search" | "url" | "decimal";
+  autoComplete?: string;
+  maxLength?: number;
+  pattern?: string;
+  placeholder?: string;
+  error?: string;
+  inputRef?: React.RefObject<HTMLInputElement | null>;
 }) {
   return (
     <label className="block">
       <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{label}</span>
       <input
+        ref={inputRef}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         required={required}
-        className="mt-1 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+        type={type}
+        inputMode={inputMode}
+        autoComplete={autoComplete}
+        maxLength={maxLength}
+        pattern={pattern}
+        placeholder={placeholder}
+        aria-invalid={!!error || undefined}
+        aria-describedby={error ? `${label}-error` : undefined}
+        className={`mt-1 min-h-11 w-full rounded-xl border bg-background px-3.5 py-2.5 text-base text-foreground focus:outline-none focus:ring-2 sm:text-sm ${
+          error
+            ? "border-destructive focus:border-destructive focus:ring-destructive/30"
+            : "border-border focus:border-primary focus:ring-primary/30"
+        }`}
       />
+      {error ? (
+        <span id={`${label}-error`} className="mt-1 block text-xs font-medium text-destructive">
+          {error}
+        </span>
+      ) : null}
     </label>
   );
 }
