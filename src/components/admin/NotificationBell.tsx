@@ -26,6 +26,31 @@ export function NotificationBell() {
   const [kind, setKind] = useState<"all" | AdminNotifKind>("all");
   const [range, setRange] = useState<"all" | "24h" | "7d" | "30d">("all");
   const [showFilters, setShowFilters] = useState(false);
+  // Screen-reader live announcements. Errors/warnings go through an
+  // assertive region so they interrupt; info/success stays polite.
+  const [politeMsg, setPoliteMsg] = useState("");
+  const [assertiveMsg, setAssertiveMsg] = useState("");
+  const lastAnnouncedId = useRef<string | null>(null);
+  useEffect(() => {
+    const latest = items[0];
+    if (!latest || latest.id === lastAnnouncedId.current) return;
+    lastAnnouncedId.current = latest.id;
+    const label = SOURCE_LABELS[latest.source] ?? latest.source;
+    const prefix =
+      latest.kind === "error" ? "Error"
+      : latest.kind === "warning" ? "Warning"
+      : latest.kind === "success" ? "Success"
+      : "Notification";
+    const repeat = latest.count && latest.count > 1 ? ` (repeated ${latest.count} times)` : "";
+    const msg = `${prefix} from ${label}: ${latest.title}${latest.detail ? `. ${latest.detail}` : ""}${repeat}`;
+    if (latest.kind === "error" || latest.kind === "warning") {
+      setAssertiveMsg(msg);
+      window.setTimeout(() => setAssertiveMsg(""), 1500);
+    } else {
+      setPoliteMsg(msg);
+      window.setTimeout(() => setPoliteMsg(""), 1500);
+    }
+  }, [items]);
 
   const filtered = useMemo<AdminNotif[]>(() => {
     const cutoff = range === "24h" ? Date.now() - 24 * 3600_000
@@ -50,6 +75,8 @@ export function NotificationBell() {
 
   return (
     <div className="relative" ref={ref}>
+      <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">{politeMsg}</div>
+      <div role="alert" aria-live="assertive" aria-atomic="true" className="sr-only">{assertiveMsg}</div>
       <button
         onClick={() => { setOpen((o) => !o); if (!open) markAllRead(); }}
         aria-label={`Notifications${unread ? ` (${unread} unread)` : ""}`}
