@@ -1,7 +1,7 @@
 import { createFileRoute, Link, Outlet, redirect, useLocation, useNavigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import {
-  Package, LayoutGrid, ClipboardList, ShieldCheck, LayoutDashboard, Users, Ticket, Mail,
+  Package, LayoutGrid, ClipboardList, LayoutDashboard, Users, Ticket, Mail,
   Image as ImageIcon, Settings, Activity, Menu, X, LogOut, Home,
   FileText, ChefHat, UserCog, Search, Eye, Upload,
 } from "lucide-react";
@@ -9,6 +9,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { fetchUserRoles, hasAdminAccess, canAccess, type AdminSection, type AppRole } from "@/lib/admin-permissions";
 import { MediaJobsPanel } from "@/components/admin/MediaJobsPanel";
+import { Logo } from "@/components/veggie/Logo";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   beforeLoad: async ({ context, location }) => {
@@ -84,14 +85,11 @@ function AdminLayout() {
     <div className="min-h-screen bg-muted/30">
       {/* Sidebar */}
       <aside className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-border/60 bg-card transition-transform lg:translate-x-0 ${open ? "translate-x-0" : "-translate-x-full"}`}>
-        <div className="flex items-center gap-2.5 border-b border-border/60 px-5 py-4">
-          <span className="grid size-9 place-items-center rounded-xl bg-primary text-primary-foreground">
-            <ShieldCheck className="size-4" />
+        <div className="flex items-center gap-2 border-b border-border/60 px-4 py-3">
+          <Logo className="h-9 w-auto" />
+          <span className="ml-1 rounded-full bg-primary/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.18em] text-primary">
+            Admin
           </span>
-          <div className="min-w-0">
-            <p className="truncate text-[10px] font-bold uppercase tracking-[0.18em] text-primary">Admin CMS</p>
-            <p className="truncate font-serif text-lg leading-tight">VeggieDoor</p>
-          </div>
           <button onClick={() => setOpen(false)} className="ml-auto grid size-8 place-items-center rounded-full hover:bg-muted lg:hidden">
             <X className="size-4" />
           </button>
