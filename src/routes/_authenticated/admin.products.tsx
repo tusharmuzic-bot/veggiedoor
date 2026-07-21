@@ -94,7 +94,7 @@ function AdminProducts() {
       const next = !p.is_active;
       const { error } = await supabase
         .from("products")
-        .update({ is_active: next, published_at: next ? (p.published_at ?? new Date().toISOString()) : p.published_at })
+        .update({ is_active: next, published_at: next ? (p.published_at ?? new Date().toISOString()) : (p.published_at ?? null) })
         .eq("id", p.id);
       if (error) throw error;
     },
