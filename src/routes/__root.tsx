@@ -169,12 +169,6 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
 
-  // Hydrate the shared catalog cache (PRODUCTS / CATEGORIES / BESTSELLERS / …)
-  // before any child route renders. Runs both during SSR and on the client;
-  // hydrateCatalog is idempotent so re-runs are safe.
-  const { data: catalog } = useSuspenseQuery(catalogQueryOptions);
-  hydrateCatalog(catalog);
-
   // Boot lightweight perf monitoring once per session; safe to call more than once.
   useEffect(() => {
     initPerfMonitoring();
@@ -205,12 +199,24 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <div className="ambient-depth" aria-hidden />
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+      <CatalogHydrator>
+        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+        <Outlet />
+      </CatalogHydrator>
       <MobileBottomNav />
       <PwaUpdatePrompt />
       <SiteSeoHandler />
       <Toaster position="bottom-center" theme="system" richColors closeButton />
     </QueryClientProvider>
   );
+}
+
+// Hydrate the shared catalog cache (PRODUCTS / CATEGORIES / BESTSELLERS / …)
+// before any child route renders. Runs both during SSR and on the client;
+// hydrateCatalog is idempotent so re-runs are safe. Must live inside the
+// QueryClientProvider tree so useSuspenseQuery can find the client.
+function CatalogHydrator({ children }: { children: ReactNode }) {
+  const { data: catalog } = useSuspenseQuery(catalogQueryOptions);
+  hydrateCatalog(catalog);
+  return <>{children}</>;
 }
