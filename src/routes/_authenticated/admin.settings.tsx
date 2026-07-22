@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { Loader2, Save, Volume2, VolumeX, Bell, MessageSquare, Play, Vibrate, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { useSfxPrefs, setSfxEnabled, setSfxVolume, setSfxReducedMotion, setSfxHaptics, playSfx, type SfxName } from "@/lib/sfx";
+import { useSfxPrefs, setSfxEnabled, setSfxVolume, setSfxReducedMotion, setSfxHaptics, setSfxAction, setSfxCustomUrl, playSfx, type SfxName } from "@/lib/sfx";
+import { Upload, Trash2 } from "lucide-react";
 import { useNotifPrefs, setChannelEnabled, SOURCE_LABELS, type NotifSource } from "@/lib/notif-prefs";
 import { vibrate, useHapticSettings, saveHapticSettings, type HapticSettings } from "@/lib/haptics";
 
@@ -161,20 +162,10 @@ function NotificationSoundPrefs() {
         </div>
         <div className="mt-4 border-t border-border/40 pt-4">
           <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Sound test panel</p>
-          <p className="mb-3 text-xs text-muted-foreground">Preview each cue at the current volume. Sounds marked <span className="rounded bg-primary/10 px-1 text-primary">critical</span> keep playing even in reduced-motion mode.</p>
-          <div className="flex flex-wrap gap-2">
+          <p className="mb-3 text-xs text-muted-foreground">Toggle each cue, upload a custom clip, and preview. Sounds marked <span className="rounded bg-primary/10 px-1 text-primary">critical</span> keep playing even in reduced-motion mode.</p>
+          <div className="divide-y divide-border/40 rounded-xl border border-border/60">
             {testSounds.map((s) => (
-              <button
-                key={s.name}
-                type="button"
-                onClick={() => playSfx(s.name)}
-                disabled={!sfx.enabled || (sfx.reducedMotion && !s.essential)}
-                title={sfx.reducedMotion && !s.essential ? "Silenced by reduced-motion mode" : `Play ${s.label}`}
-                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-semibold hover:bg-muted disabled:opacity-40"
-              >
-                <Play className="size-3" /> {s.label}
-                {s.essential && <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[9px] uppercase tracking-wider text-primary">critical</span>}
-              </button>
+              <SoundRow key={s.name} s={s} sfx={sfx} />
             ))}
           </div>
         </div>
@@ -313,5 +304,83 @@ function HapticPolicyPanel() {
         </div>
       </div>
     </fieldset>
+  );
+}
+
+function SoundRow({
+  s,
+  sfx,
+}: {
+  s: { name: SfxName; label: string; essential: boolean };
+  sfx: ReturnType<typeof useSfxPrefs>;
+}) {
+  const [uploading, setUploading] = useState(false);
+  const on = sfx.actions[s.name] !== false;
+  const custom = sfx.customUrls[s.name];
+
+  async function upload(file: File) {
+    if (!file.type.startsWith("audio/")) { toast.error("Only audio files"); return; }
+    if (file.size > 2 * 1024 * 1024) { toast.error("Max 2 MB"); return; }
+    setUploading(true);
+    try {
+      const ext = file.name.split(".").pop()?.toLowerCase() || "mp3";
+      const path = `sounds/${s.name}-${crypto.randomUUID()}.${ext}`;
+      const { error } = await supabase.storage.from("cms-media").upload(path, file, { cacheControl: "31536000", upsert: false, contentType: file.type });
+      if (error) throw error;
+      const { data } = supabase.storage.from("cms-media").getPublicUrl(path);
+      setSfxCustomUrl(s.name, data.publicUrl);
+      toast.success(`Custom ${s.label} sound uploaded`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Upload failed");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  return (
+    <div className="flex items-center gap-3 p-3">
+      <Toggle checked={on} onChange={(v) => setSfxAction(s.name, v)} label="" />
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-semibold text-foreground">
+          {s.label}
+          {s.essential && <span className="ml-2 rounded-full bg-primary/10 px-1.5 py-0.5 text-[9px] uppercase tracking-wider text-primary">critical</span>}
+          {custom && <span className="ml-2 rounded-full bg-emerald-500/10 px-1.5 py-0.5 text-[9px] uppercase tracking-wider text-emerald-700 dark:text-emerald-300">custom</span>}
+        </p>
+        <p className="truncate text-[11px] text-muted-foreground">{custom ?? "Synthesized default cue"}</p>
+      </div>
+      <button
+        type="button"
+        onClick={() => playSfx(s.name)}
+        disabled={!sfx.enabled || !on || (sfx.reducedMotion && !s.essential)}
+        title={sfx.reducedMotion && !s.essential ? "Silenced by reduced-motion mode" : `Preview ${s.label}`}
+        className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-semibold hover:bg-muted disabled:opacity-40"
+      >
+        <Play className="size-3" /> Preview
+      </button>
+      <label className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-semibold hover:bg-muted ${uploading ? "opacity-60" : ""}`}>
+        {uploading ? <Loader2 className="size-3 animate-spin" /> : <Upload className="size-3" />} {custom ? "Replace" : "Upload"}
+        <input
+          type="file"
+          accept="audio/*"
+          className="hidden"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            e.currentTarget.value = "";
+            if (f) void upload(f);
+          }}
+        />
+      </label>
+      {custom && (
+        <button
+          type="button"
+          onClick={() => { setSfxCustomUrl(s.name, null); toast.success("Reverted to default cue"); }}
+          className="grid size-8 place-items-center rounded-full border border-border text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+          aria-label={`Remove custom ${s.label} sound`}
+          title="Revert to default"
+        >
+          <Trash2 className="size-3.5" />
+        </button>
+      )}
+    </div>
   );
 }
