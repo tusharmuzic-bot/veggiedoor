@@ -9,6 +9,9 @@ import { resolveAssetUrl } from "@/lib/asset-url";
 
 export type Nutrient = { label: string; value: number; unit: string };
 
+export type PricingMode = "variants" | "per_kg" | "per_gram" | "per_unit";
+export type WeightVariant = { grams: number; price: number; label?: string };
+
 export type Product = {
   slug: string;
   name: string;
@@ -19,6 +22,18 @@ export type Product = {
   defaultWeight: number;
   weights: number[];
   unit?: string;
+  // ---- Flexible pricing (V2) ----
+  pricingMode: PricingMode;
+  pricePerKg?: number;
+  pricePerGram?: number;
+  pricePerUnit?: number;
+  minQtyG: number;
+  maxQtyG: number;
+  defaultQtyG: number;
+  stepG: number;
+  weightVariants: WeightVariant[];
+  allowCustomQty: boolean;
+  unitLabel?: string;
   emoji: string;
   image: string;
   color: string;
@@ -81,8 +96,46 @@ export function formatWeight(g: number): string {
 export const INR_RATE = 82;
 
 export function priceFor(product: Product, grams: number): number {
-  const ratio = grams / product.defaultWeight;
+  return priceForGrams(product, grams);
+}
+
+/**
+ * Canonical price calculator. Honours the CMS-configured `pricingMode`:
+ *  - variants → look up exact grams in weightVariants (linear interp fallback)
+ *  - per_kg / per_gram → linear on the configured unit price
+ *  - per_unit → treat product as a countable item; grams collapses to 1 unit
+ * Falls back to the legacy ratio math so any unmigrated seed row still works.
+ */
+export function priceForGrams(product: Product, grams: number): number {
+  const g = Math.max(1, Math.round(grams));
+  if (product.pricingMode === "per_kg" && product.pricePerKg) {
+    return Math.round((product.pricePerKg * g) / 1000);
+  }
+  if (product.pricingMode === "per_gram" && product.pricePerGram) {
+    return Math.round(product.pricePerGram * g);
+  }
+  if (product.pricingMode === "per_unit" && product.pricePerUnit) {
+    return Math.round(product.pricePerUnit);
+  }
+  if (product.pricingMode === "variants" && product.weightVariants.length > 0) {
+    const exact = product.weightVariants.find((v) => v.grams === g);
+    if (exact) return Math.round(exact.price);
+    // Linear interpolation from the nearest variant (kg-normalised).
+    const sorted = [...product.weightVariants].sort((a, b) => a.grams - b.grams);
+    const anchor = sorted.find((v) => v.grams >= g) ?? sorted[sorted.length - 1];
+    return Math.round((anchor.price / anchor.grams) * g);
+  }
+  // Legacy fallback
+  const ratio = g / product.defaultWeight;
   return Math.round(product.price * ratio);
+}
+
+/** Savings vs the notional per-kg base, used by the slider callout. */
+export function savingsAt(product: Product, grams: number): number {
+  if (!product.pricePerKg) return 0;
+  const baseline = (product.pricePerKg * grams) / 1000;
+  const actual = priceForGrams(product, grams);
+  return Math.max(0, Math.round(baseline - actual));
 }
 
 export function basePriceINR(product: Product): number {
@@ -185,6 +238,24 @@ function mapDbCategory(c: DbCategory): Category {
 function mapDbProduct(p: DbProduct, cats: DbCategory[]): Product {
   const cat = cats.find((c) => c.id === p.category_id);
   const weights = safeArray<number>(p.weights);
+  // The extended pricing columns are added via migration but not yet reflected
+  // in the generated Database types — read them defensively.
+  const px = p as unknown as Record<string, unknown>;
+  const pricingMode = (px.pricing_mode as PricingMode) ?? "variants";
+  const pricePerKg = numOrUndef(px.price_per_kg);
+  const pricePerGram = numOrUndef(px.price_per_gram);
+  const pricePerUnit = numOrUndef(px.price_per_unit_each);
+  const rawVariants = Array.isArray(px.weight_variants) ? (px.weight_variants as unknown[]) : [];
+  const weightVariants: WeightVariant[] = rawVariants
+    .map((v) => {
+      const o = v as Record<string, unknown>;
+      const grams = Number(o.grams);
+      const price = Number(o.price);
+      if (!Number.isFinite(grams) || !Number.isFinite(price)) return null;
+      return { grams, price, label: typeof o.label === "string" ? o.label : undefined };
+    })
+    .filter((v): v is WeightVariant => v !== null);
+  const baseWeight = p.base_weight_grams ?? 250;
   return {
     slug: p.slug,
     name: p.name,
@@ -192,9 +263,20 @@ function mapDbProduct(p: DbProduct, cats: DbCategory[]): Product {
     description: p.description ?? "",
     category: cat?.slug ?? "essentials",
     price: Number(p.price_per_unit) || 0,
-    defaultWeight: p.base_weight_grams ?? 250,
-    weights: weights.length ? weights : [p.base_weight_grams ?? 250],
+    defaultWeight: baseWeight,
+    weights: weights.length ? weights : weightVariants.map((v) => v.grams).slice() || [baseWeight],
     unit: p.unit ?? undefined,
+    pricingMode,
+    pricePerKg,
+    pricePerGram,
+    pricePerUnit,
+    minQtyG: (numOrUndef(px.min_qty_g) ?? 100),
+    maxQtyG: (numOrUndef(px.max_qty_g) ?? 5000),
+    defaultQtyG: (numOrUndef(px.default_qty_g) ?? baseWeight),
+    stepG: (numOrUndef(px.step_g) ?? 50),
+    weightVariants,
+    allowCustomQty: px.allow_custom_qty !== false,
+    unitLabel: typeof px.unit_label === "string" ? px.unit_label : undefined,
     emoji: p.emoji ?? "🥬",
     image: resolveAssetUrl(p.image_url),
     color: p.color_gradient ?? "from-emerald-50 to-lime-50",
@@ -210,6 +292,11 @@ function mapDbProduct(p: DbProduct, cats: DbCategory[]): Product {
     benefits: safeArray<string>(p.benefits),
     cookingTips: safeArray<string>(p.cooking_tips_list),
   };
+}
+
+function numOrUndef(v: unknown): number | undefined {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : undefined;
 }
 
 let _hydrated = false;
