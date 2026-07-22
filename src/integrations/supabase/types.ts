@@ -856,6 +856,7 @@ export type Database = {
       }
       products: {
         Row: {
+          allow_custom_qty: boolean
           barcode: string | null
           base_weight_grams: number
           benefits: string[] | null
@@ -864,6 +865,7 @@ export type Database = {
           cooking_tips: string | null
           cooking_tips_list: string[] | null
           created_at: string
+          default_qty_g: number | null
           description: string | null
           discount_price: number | null
           emoji: string | null
@@ -878,12 +880,18 @@ export type Database = {
           is_organic: boolean
           is_seasonal: boolean
           max_order: number | null
+          max_qty_g: number | null
           min_order: number
+          min_qty_g: number | null
           mrp: number | null
           name: string
           nutrition: Json | null
           origin: string | null
+          price_per_gram: number | null
+          price_per_kg: number | null
           price_per_unit: number
+          price_per_unit_each: number | null
+          pricing_mode: string
           published_at: string | null
           rating: number | null
           reviews_count: number | null
@@ -894,15 +902,19 @@ export type Database = {
           sku: string | null
           slug: string
           sort_order: number
+          step_g: number | null
           stock: number
           storage_tips: string | null
           tagline: string | null
           tags: string[] | null
           unit: string
+          unit_label: string | null
           updated_at: string
+          weight_variants: Json | null
           weights: number[] | null
         }
         Insert: {
+          allow_custom_qty?: boolean
           barcode?: string | null
           base_weight_grams?: number
           benefits?: string[] | null
@@ -911,6 +923,7 @@ export type Database = {
           cooking_tips?: string | null
           cooking_tips_list?: string[] | null
           created_at?: string
+          default_qty_g?: number | null
           description?: string | null
           discount_price?: number | null
           emoji?: string | null
@@ -925,12 +938,18 @@ export type Database = {
           is_organic?: boolean
           is_seasonal?: boolean
           max_order?: number | null
+          max_qty_g?: number | null
           min_order?: number
+          min_qty_g?: number | null
           mrp?: number | null
           name: string
           nutrition?: Json | null
           origin?: string | null
+          price_per_gram?: number | null
+          price_per_kg?: number | null
           price_per_unit: number
+          price_per_unit_each?: number | null
+          pricing_mode?: string
           published_at?: string | null
           rating?: number | null
           reviews_count?: number | null
@@ -941,15 +960,19 @@ export type Database = {
           sku?: string | null
           slug: string
           sort_order?: number
+          step_g?: number | null
           stock?: number
           storage_tips?: string | null
           tagline?: string | null
           tags?: string[] | null
           unit?: string
+          unit_label?: string | null
           updated_at?: string
+          weight_variants?: Json | null
           weights?: number[] | null
         }
         Update: {
+          allow_custom_qty?: boolean
           barcode?: string | null
           base_weight_grams?: number
           benefits?: string[] | null
@@ -958,6 +981,7 @@ export type Database = {
           cooking_tips?: string | null
           cooking_tips_list?: string[] | null
           created_at?: string
+          default_qty_g?: number | null
           description?: string | null
           discount_price?: number | null
           emoji?: string | null
@@ -972,12 +996,18 @@ export type Database = {
           is_organic?: boolean
           is_seasonal?: boolean
           max_order?: number | null
+          max_qty_g?: number | null
           min_order?: number
+          min_qty_g?: number | null
           mrp?: number | null
           name?: string
           nutrition?: Json | null
           origin?: string | null
+          price_per_gram?: number | null
+          price_per_kg?: number | null
           price_per_unit?: number
+          price_per_unit_each?: number | null
+          pricing_mode?: string
           published_at?: string | null
           rating?: number | null
           reviews_count?: number | null
@@ -988,12 +1018,15 @@ export type Database = {
           sku?: string | null
           slug?: string
           sort_order?: number
+          step_g?: number | null
           stock?: number
           storage_tips?: string | null
           tagline?: string | null
           tags?: string[] | null
           unit?: string
+          unit_label?: string | null
           updated_at?: string
+          weight_variants?: Json | null
           weights?: number[] | null
         }
         Relationships: [

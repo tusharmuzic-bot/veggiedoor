@@ -9,8 +9,9 @@ import { Footer } from "@/components/veggie/Footer";
 import { ProductCard } from "@/components/veggie/ProductCard";
 import type { Product } from "@/lib/veggie-data";
 import {
-  formatWeight, getProduct, priceFor, PRODUCTS, scaleNutrition, formatINR, basePriceINR,
+  formatWeight, getProduct, priceForGrams, PRODUCTS, scaleNutrition, formatINR, basePriceINR,
 } from "@/lib/veggie-data";
+import { QuantitySelector } from "@/components/veggie/QuantitySelector";
 import { nutritionChat } from "@/lib/ai-chat.functions";
 import { useCart, useWishlist } from "@/lib/store";
 import { flyToCart } from "@/lib/fly-to-cart";
@@ -106,11 +107,11 @@ const DAILY_TARGETS: Record<string, { target: number; unit: string; tone: string
 
 function ProductPage() {
   const { product, related } = Route.useLoaderData();
-  const [grams, setGrams] = useState(product.defaultWeight);
+  const [grams, setGrams] = useState(product.defaultQtyG || product.defaultWeight);
   const [qty, setQty] = useState(1);
   const [activeImage, setActiveImage] = useState(0);
   const scaled = useMemo(() => scaleNutrition(product.nutrition, grams), [product, grams]);
-  const unitPrice = useMemo(() => priceFor(product, grams), [product, grams]);
+  const unitPrice = useMemo(() => priceForGrams(product, grams), [product, grams]);
   const context = useMemo(() => buildContext(product, grams), [product, grams]);
   const addToCart = useCart((s) => s.add);
   const toggleWish = useWishlist((s) => s.toggle);
@@ -200,25 +201,7 @@ function ProductPage() {
             </div>
 
             <div className="mt-8">
-              <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-3">Select weight</p>
-              <div className="flex flex-wrap gap-2">
-                {product.weights.map((w: number) => (
-                  <button
-                    key={w}
-                    onClick={() => setGrams(w)}
-                    className={`min-h-11 rounded-full px-4 py-2 text-sm font-semibold ring-1 transition-all ${
-                      grams === w
-                        ? "bg-primary text-primary-foreground ring-primary shadow-[var(--shadow-soft)]"
-                        : "bg-card ring-border text-muted-foreground hover:text-foreground hover:ring-primary/40"
-                    }`}
-                  >
-                    {formatWeight(w)}
-                    <span className={`ml-2 text-[11px] font-normal ${grams === w ? "text-primary-foreground/80" : "text-muted-foreground/70"}`}>
-                      {formatINR(priceFor(product, w))}
-                    </span>
-                  </button>
-                ))}
-              </div>
+              <QuantitySelector product={product} grams={grams} onGramsChange={setGrams} />
             </div>
 
             <div className="mt-6 flex items-center gap-3">

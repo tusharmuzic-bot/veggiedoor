@@ -1,44 +1,74 @@
-## Scope
+This is a large multi-turn upgrade. I'll ship it in ordered phases so each one lands stable and testable. Nothing here breaks existing routes, orders, or checkout — additive schema + progressive UI replacement.
 
-Four connected admin/CMS upgrades:
+## Phase 1 — Flexible product weight & pricing (foundation)
 
-### 1. Import history + validation
-- New table `import_runs` (mode, file_name, total/ok/error counts, results jsonb, source_csv text, actor_id).
-- Pre-import CSV validator with per-column, per-row error messages (required fields, numeric/boolean parsing, unknown `category_slug`, duplicate slug in file, URL sanity for image_url).
-- "Download error report" button → CSV of failed rows with an added `_error` column.
-- Import history panel on `/admin/import`: recent runs with row totals, success/fail counts, timestamp, actor.
-  - "Re-run failed rows" → loads only the failed rows back into the parser.
-  - "Download failed rows" → same CSV as above from history.
-- Every completed run writes a row into `import_runs` and an entry into `admin_activity_log`.
+Extend `products` with pricing/quantity config:
 
-### 2. Admin audit log everywhere
-- Client helper `logAdminAction(action, entity, entity_id?, metadata?)` writing to `admin_activity_log` with the current route path in metadata.
-- Instrument existing CMS mutation sites: products (create/update/delete/publish), categories, blog, recipes, coupons, offers, homepage_sections, faqs, testimonials, nav menus/items, legal pages, SEO, roles, media (upload/replace/delete/tag).
-- Extend the existing Activity Log page to show actor email, route, and expandable metadata JSON, with a filter by entity + text search.
+- `pricing_mode`: `variants` | `per_kg` | `per_gram` | `per_unit`
+- `price_per_kg`, `price_per_gram`, `price_per_unit` (nullable)
+- `min_qty_g`, `max_qty_g`, `default_qty_g`, `step_g`
+- `weight_variants` jsonb: `[{grams, price, label?, savings_pct?}]`
+- `allow_custom_qty` bool
+- `unit_label` (e.g. "bunch", "pc")
 
-### 3. Confirm-before-publish
-- Reusable `<ConfirmDialog>` for destructive/publish actions.
-- Publish buttons for products, blog, recipes now open a confirmation showing entity name + a summary ("This will make it live on the storefront"). Unpublish stays one-click.
-- Same dialog reused for bulk publish from list views.
+Migration includes GRANTs and preserves existing rows (backfill from current `defaultWeight`/price fields). Update `veggie-data.ts` price helpers to honor `pricing_mode`.
 
-### 4. Image replace with presets + responsive variants
-- Media picker/detail gains a "Replace with preset" flow: presets `hero (1920x1080)`, `product (1200x1200)`, `thumb (600x600)`, `og (1200x630)`.
-- Client-side crop UI (canvas-based, no new heavy deps) with aspect lock per preset; user drags to reposition.
-- On save: generates 3 responsive variants (1x, 2x, and a small placeholder) via canvas, uploads under `cms-media/<folder>/<id>/<preset>-<w>.jpg`, updates `media_files` with a new `variants` jsonb column: `{ preset, srcset: [{ w, url }], sizes }`.
-- Product/homepage image renderers use the largest variant as `src` and emit `srcset`/`sizes` when present.
+## Phase 2 — Interactive quantity selector
 
-## Migrations
+New `<QuantitySelector />` used on product detail + card quick-add:
 
-- `import_runs` table + GRANT + RLS (admins only) + updated_at trigger.
-- `media_files.variants jsonb not null default '[]'` + `preset text`.
-- `admin_activity_log`: add `route text` column (nullable).
+- Slider (Radix) bound to `min/max/step`
+- +/- buttons + manual numeric input
+- Live: price, savings vs per-kg base, estimated calories/protein/carbs (scaled from nutrition per 100g), ETA line
+- Smooth Framer transitions, no reflow jank
+- Falls back to variant chips when `pricing_mode = variants`
 
-## Files touched
+Wire into `product.$slug.tsx` (replaces current weight buttons) and cart line-items (edit qty inline).
 
-- New: `src/lib/admin-audit.ts`, `src/components/admin/ConfirmDialog.tsx`, `src/components/admin/ImageEditor.tsx`, `src/lib/image-variants.ts`, `src/lib/csv-validation.ts`, `src/components/admin/ImportHistory.tsx`.
-- Edited: `admin.import.tsx`, `admin.activity.tsx`, `admin.products.tsx`, `admin.blog.tsx`, `admin.recipes.tsx`, `admin.media.tsx`, `MediaPicker.tsx`, `ProductCard.tsx` (srcset), `index.tsx` hero image renderer.
+## Phase 3 — Admin product editor overhaul
 
-## Out of scope
+Rebuild `/admin/products` edit form with tabbed sections: Basics · Media · Pricing & Weights · Inventory · Nutrition · SEO · Flags. Pricing tab exposes all Phase 1 fields with a live preview using the same `<QuantitySelector />`. Media tab adds gallery reorder + video URL list.
 
-- Server-side image processing (kept fully client-side to avoid new infra).
-- Excel (.xlsx) parsing — CSV only; users export from Excel as today.
+## Phase 4 — Cinematic hero + homepage polish
+
+- Hero: looping muted farm video (CMS-editable `hero.video_url` + `poster_url` in `homepage_sections`), glass overlay with headline, search pill, CTAs. `<video>` with `preload="metadata"`, `playsinline`, poster fallback, `prefers-reduced-motion` → static poster.
+- Homepage: add Videos strip (featured videos from existing `videos` table), subtle parallax on category cards, section reveal animations already present kept minimal.
+
+## Phase 5 — About page redesign
+
+Rewrite `/about` with sections: Mission, Vision, Farmers, Quality Promise, Farm-to-Door timeline (animated), Tech, Delivery Network, Stats counters, embedded video, gallery. All copy + media pulled from `site_content` keys so admin can edit.
+
+## Phase 6 — Sound settings in CMS
+
+New admin panel `/admin/settings` → "Sound library":
+
+- Enable/disable globally
+- Per-event toggle (cart, checkout, success, error, notify, wishlist)
+- Volume
+- Upload custom sound per event (Supabase `cms-media` bucket, `sfx/` prefix)
+- Preview button per event
+
+`sfx.ts` extended to prefer uploaded URL when present (HTMLAudioElement), falling back to synthesized WebAudio recipe. Settings persist per-site in `site_settings` and per-user prefs unchanged.
+
+## Phase 7 — SEO & perf sweep
+
+- Add BreadcrumbList JSON-LD to product/category/blog/recipe/video routes
+- Product schema: reflect pricing_mode (Offer with `priceSpecification`)
+- Image `loading="lazy"` + `decoding="async"` audit
+- Preload LCP hero poster
+- Confirm sitemap includes new content types (already does)
+
+## Phase 8 — QA pass
+
+Run typecheck, hit `/`, `/shop`, `/product/:slug`, `/cart`, `/checkout`, `/admin/products`, `/admin/settings` via Playwright. Verify: slider math, cart persistence with custom grams, admin form save→live sync, hero video autoplay + reduced-motion fallback, sound upload → playback.
+
+## Technical notes
+
+- All new DB changes ship in one migration with GRANTs, RLS unchanged (admin-write, public-read where already public).
+- Cart schema (`weightGrams`) already supports arbitrary grams — no store migration needed; add a `customQty` flag only if needed for UI.
+- New components: `src/components/veggie/QuantitySelector.tsx`, `src/components/veggie/HeroVideo.tsx`, `src/components/admin/ProductEditorTabs.tsx`, `src/components/admin/SoundLibraryPanel.tsx`.
+- Rollout order matches phases; each phase is a single agent turn ending in a working build.
+
+## What I need from you
+
+Reply **"go"** to start Phase 1 (schema + pricing helpers). Or tell me to reorder — e.g. "hero first" or "skip About for now" — and I'll adjust.
