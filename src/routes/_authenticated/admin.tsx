@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import {
   Package, LayoutGrid, ClipboardList, LayoutDashboard, Users, Ticket, Mail,
   Image as ImageIcon, Settings, Activity, Menu, X, LogOut, Home,
-  FileText, ChefHat, UserCog, Search, Eye, Upload, Stethoscope, Video,
+  FileText, ChefHat, UserCog, Search, Eye, Upload, Stethoscope, Video, Layers,
   ChevronLeft, ChevronRight,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -37,6 +37,7 @@ type NavItem = { to: string; label: string; icon: typeof LayoutDashboard; exact?
 const NAV: readonly NavItem[] = [
   { to: "/admin", exact: true, label: "Dashboard", icon: LayoutDashboard, section: "dashboard" },
   { to: "/admin/products", label: "Products", icon: Package, section: "products" },
+  { to: "/admin/bulk", label: "Bulk Edit", icon: Layers, section: "products" },
   { to: "/admin/categories", label: "Categories", icon: LayoutGrid, section: "categories" },
   { to: "/admin/orders", label: "Orders", icon: ClipboardList, section: "orders" },
   { to: "/admin/customers", label: "Customers", icon: Users, section: "customers" },

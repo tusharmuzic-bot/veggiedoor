@@ -5,6 +5,19 @@ import { Loader2, Save, Volume2, VolumeX, Bell, MessageSquare, Play, Vibrate, Sp
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useSfxPrefs, setSfxEnabled, setSfxVolume, setSfxReducedMotion, setSfxHaptics, setSfxAction, setSfxCustomUrl, playSfx, type SfxName } from "@/lib/sfx";
+import { logAdminAction } from "@/lib/admin-audit";
+
+// Debounced audit helper so dragging the volume slider doesn't spam the log.
+const auditTimers = new Map<string, ReturnType<typeof setTimeout>>();
+function auditSfx(action: string, before: unknown, after: unknown, delay = 400) {
+  const key = action;
+  const existing = auditTimers.get(key);
+  if (existing) clearTimeout(existing);
+  auditTimers.set(key, setTimeout(() => {
+    void logAdminAction(`sound.${action}`, "settings", null, { before, after });
+    auditTimers.delete(key);
+  }, delay));
+}
 import { Upload, Trash2 } from "lucide-react";
 import { useNotifPrefs, setChannelEnabled, SOURCE_LABELS, type NotifSource } from "@/lib/notif-prefs";
 import { vibrate, useHapticSettings, saveHapticSettings, type HapticSettings } from "@/lib/haptics";
@@ -147,13 +160,13 @@ function NotificationSoundPrefs() {
       <fieldset className="rounded-2xl border border-border/60 bg-card p-5">
         <legend className="px-2 font-serif text-lg">Interface sound</legend>
         <div className="flex flex-wrap items-center gap-4">
-          <Toggle checked={sfx.enabled} onChange={setSfxEnabled} label={sfx.enabled ? "Sounds enabled" : "Sounds muted"} />
+          <Toggle checked={sfx.enabled} onChange={(v) => { const b = sfx.enabled; setSfxEnabled(v); auditSfx("enabled", b, v, 0); }} label={sfx.enabled ? "Sounds enabled" : "Sounds muted"} />
           <div className="flex items-center gap-2">
             {sfx.enabled ? <Volume2 className="size-4 text-muted-foreground" /> : <VolumeX className="size-4 text-muted-foreground" />}
             <input
               type="range" min={0} max={1} step={0.05}
               value={sfx.volume}
-              onChange={(e) => setSfxVolume(Number(e.target.value))}
+              onChange={(e) => { const b = sfx.volume; const n = Number(e.target.value); setSfxVolume(n); auditSfx("volume", b, n); }}
               disabled={!sfx.enabled}
               className="w-40 accent-primary disabled:opacity-40"
             />
@@ -179,7 +192,7 @@ function NotificationSoundPrefs() {
             <span className="flex-1">
               <span className="flex items-center justify-between gap-2">
                 <span className="text-sm font-semibold">Reduced motion &amp; sound</span>
-                <Toggle checked={sfx.reducedMotion} onChange={setSfxReducedMotion} label="" />
+                <Toggle checked={sfx.reducedMotion} onChange={(v) => { const b = sfx.reducedMotion; setSfxReducedMotion(v); auditSfx("reducedMotion", b, v, 0); }} label="" />
               </span>
               <span className="mt-1 block text-xs text-muted-foreground">Silences ambient SFX (clicks, add-to-cart, bell chimes) and softens non-essential UI motion. Critical confirmations, errors, and order alerts stay audible.</span>
             </span>
@@ -189,7 +202,7 @@ function NotificationSoundPrefs() {
             <span className="flex-1">
               <span className="flex items-center justify-between gap-2">
                 <span className="text-sm font-semibold">Mobile vibration haptics</span>
-                <Toggle checked={sfx.haptics} onChange={setSfxHaptics} label="" />
+                <Toggle checked={sfx.haptics} onChange={(v) => { const b = sfx.haptics; setSfxHaptics(v); auditSfx("haptics", b, v, 0); }} label="" />
               </span>
               <span className="mt-1 block text-xs text-muted-foreground">
                 Adds a short buzz to bell alerts and order confirmation on supported devices.{" "}
@@ -329,6 +342,7 @@ function SoundRow({
       if (error) throw error;
       const { data } = supabase.storage.from("cms-media").getPublicUrl(path);
       setSfxCustomUrl(s.name, data.publicUrl);
+      void logAdminAction(`sound.customUrl.${s.name}`, "settings", null, { before: custom ?? null, after: data.publicUrl });
       toast.success(`Custom ${s.label} sound uploaded`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Upload failed");
@@ -339,7 +353,7 @@ function SoundRow({
 
   return (
     <div className="flex items-center gap-3 p-3">
-      <Toggle checked={on} onChange={(v) => setSfxAction(s.name, v)} label="" />
+      <Toggle checked={on} onChange={(v) => { setSfxAction(s.name, v); void logAdminAction(`sound.action.${s.name}`, "settings", null, { before: on, after: v }); }} label="" />
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold text-foreground">
           {s.label}
@@ -373,7 +387,7 @@ function SoundRow({
       {custom && (
         <button
           type="button"
-          onClick={() => { setSfxCustomUrl(s.name, null); toast.success("Reverted to default cue"); }}
+          onClick={() => { setSfxCustomUrl(s.name, null); void logAdminAction(`sound.customUrl.${s.name}`, "settings", null, { before: custom ?? null, after: null }); toast.success("Reverted to default cue"); }}
           className="grid size-8 place-items-center rounded-full border border-border text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
           aria-label={`Remove custom ${s.label} sound`}
           title="Revert to default"
