@@ -17,9 +17,29 @@ export type SfxName =
 // while keeping critical alerts (error, success, checkout) audible so
 // accessibility mode never hides confirmations. `haptics` opts into
 // vibration on capable devices for the same critical alerts.
-type Prefs = { enabled: boolean; volume: number; reducedMotion: boolean; haptics: boolean };
+type Prefs = {
+  enabled: boolean;
+  volume: number;
+  reducedMotion: boolean;
+  haptics: boolean;
+  /** Per-action enable — if false the sound is silenced even when master is on. */
+  actions: Record<SfxName, boolean>;
+  /** Optional custom sound URLs uploaded via the CMS. If set, the URL plays
+   *  instead of the synthesized recipe. */
+  customUrls: Partial<Record<SfxName, string>>;
+};
 const KEY = "veggiedoor.sfx.v1";
-const DEFAULT: Prefs = { enabled: true, volume: 0.4, reducedMotion: false, haptics: true };
+const DEFAULT_ACTIONS: Record<SfxName, boolean> = {
+  click: true, add: true, success: true, error: true, notify: true, checkout: true,
+};
+const DEFAULT: Prefs = {
+  enabled: true,
+  volume: 0.4,
+  reducedMotion: false,
+  haptics: true,
+  actions: { ...DEFAULT_ACTIONS },
+  customUrls: {},
+};
 
 const ESSENTIAL: Record<SfxName, boolean> = {
   click: false, add: false, notify: false,
@@ -37,6 +57,8 @@ function load(): Prefs {
       volume: typeof p.volume === "number" ? p.volume : DEFAULT.volume,
       reducedMotion: p.reducedMotion ?? DEFAULT.reducedMotion,
       haptics: p.haptics ?? DEFAULT.haptics,
+      actions: { ...DEFAULT_ACTIONS, ...(p.actions ?? {}) },
+      customUrls: { ...(p.customUrls ?? {}) },
     };
   } catch { return DEFAULT; }
 }
@@ -51,6 +73,14 @@ export function setSfxEnabled(enabled: boolean): void { prefs = { ...prefs, enab
 export function setSfxVolume(v: number): void { prefs = { ...prefs, volume: Math.max(0, Math.min(1, v)) }; emit(); }
 export function setSfxReducedMotion(reducedMotion: boolean): void { prefs = { ...prefs, reducedMotion }; emit(); }
 export function setSfxHaptics(haptics: boolean): void { prefs = { ...prefs, haptics }; emit(); }
+export function setSfxAction(name: SfxName, on: boolean): void {
+  prefs = { ...prefs, actions: { ...prefs.actions, [name]: on } }; emit();
+}
+export function setSfxCustomUrl(name: SfxName, url: string | null): void {
+  const next = { ...prefs.customUrls };
+  if (url) next[name] = url; else delete next[name];
+  prefs = { ...prefs, customUrls: next }; emit();
+}
 /** Merge a remote prefs snapshot (e.g. from the user's cloud profile). */
 export function mergeSfxPrefs(patch: Partial<Prefs>): void {
   prefs = {
@@ -58,6 +88,8 @@ export function mergeSfxPrefs(patch: Partial<Prefs>): void {
     volume: typeof patch.volume === "number" ? Math.max(0, Math.min(1, patch.volume)) : prefs.volume,
     reducedMotion: patch.reducedMotion ?? prefs.reducedMotion,
     haptics: patch.haptics ?? prefs.haptics,
+    actions: { ...prefs.actions, ...(patch.actions ?? {}) },
+    customUrls: { ...prefs.customUrls, ...(patch.customUrls ?? {}) },
   };
   emit();
 }
@@ -115,7 +147,18 @@ function playBlip(ac: AudioContext, b: Blip, master: number, when: number): void
  * suppresses non-essential cues, or before the first user gesture. */
 export function playSfx(name: SfxName): void {
   if (!prefs.enabled) return;
+  if (prefs.actions[name] === false) return;
   if (prefs.reducedMotion && !ESSENTIAL[name]) return;
+  // Custom uploaded sound wins over the synthesized recipe.
+  const custom = prefs.customUrls[name];
+  if (custom) {
+    try {
+      const audio = new Audio(custom);
+      audio.volume = prefs.volume;
+      void audio.play().catch(() => {});
+    } catch { /* ignore */ }
+    return;
+  }
   const ac = getCtx();
   if (!ac) return;
   // Some browsers keep the context suspended until a gesture; resume() lazily.

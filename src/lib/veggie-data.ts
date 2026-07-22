@@ -34,6 +34,10 @@ export type Product = {
   weightVariants: WeightVariant[];
   allowCustomQty: boolean;
   unitLabel?: string;
+  /** Total available grams, derived from db stock × defaultQtyG. */
+  stockG: number;
+  /** Units in stock as tracked in the CMS. */
+  stockUnits: number;
   emoji: string;
   image: string;
   color: string;
@@ -278,6 +282,8 @@ function mapDbProduct(p: DbProduct, cats: DbCategory[]): Product {
     weightVariants,
     allowCustomQty: px.allow_custom_qty !== false,
     unitLabel: typeof px.unit_label === "string" ? px.unit_label : undefined,
+    stockUnits: Math.max(0, Number(p.stock ?? 0)),
+    stockG: Math.max(0, Number(p.stock ?? 0)) * (numOrUndef(px.default_qty_g) ?? baseWeight),
     emoji: p.emoji ?? "🥬",
     image: resolveAssetUrl(p.image_url),
     color: p.color_gradient ?? "from-emerald-50 to-lime-50",
