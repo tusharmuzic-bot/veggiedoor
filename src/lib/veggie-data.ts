@@ -246,15 +246,16 @@ function mapDbProduct(p: DbProduct, cats: DbCategory[]): Product {
   const pricePerGram = numOrUndef(px.price_per_gram);
   const pricePerUnit = numOrUndef(px.price_per_unit_each);
   const rawVariants = Array.isArray(px.weight_variants) ? (px.weight_variants as unknown[]) : [];
-  const weightVariants: WeightVariant[] = rawVariants
-    .map((v) => {
-      const o = v as Record<string, unknown>;
-      const grams = Number(o.grams);
-      const price = Number(o.price);
-      if (!Number.isFinite(grams) || !Number.isFinite(price)) return null;
-      return { grams, price, label: typeof o.label === "string" ? o.label : undefined };
-    })
-    .filter((v): v is WeightVariant => v !== null);
+  const weightVariants: WeightVariant[] = [];
+  for (const v of rawVariants) {
+    const o = v as Record<string, unknown>;
+    const grams = Number(o.grams);
+    const price = Number(o.price);
+    if (!Number.isFinite(grams) || !Number.isFinite(price)) continue;
+    const wv: WeightVariant = { grams, price };
+    if (typeof o.label === "string") wv.label = o.label;
+    weightVariants.push(wv);
+  }
   const baseWeight = p.base_weight_grams ?? 250;
   return {
     slug: p.slug,
