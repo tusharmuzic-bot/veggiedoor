@@ -342,6 +342,7 @@ function SoundRow({
       if (error) throw error;
       const { data } = supabase.storage.from("cms-media").getPublicUrl(path);
       setSfxCustomUrl(s.name, data.publicUrl);
+      void logAdminAction(`sound.customUrl.${s.name}`, "settings", null, { before: custom ?? null, after: data.publicUrl });
       toast.success(`Custom ${s.label} sound uploaded`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Upload failed");
@@ -352,7 +353,7 @@ function SoundRow({
 
   return (
     <div className="flex items-center gap-3 p-3">
-      <Toggle checked={on} onChange={(v) => setSfxAction(s.name, v)} label="" />
+      <Toggle checked={on} onChange={(v) => { setSfxAction(s.name, v); void logAdminAction(`sound.action.${s.name}`, "settings", null, { before: on, after: v }); }} label="" />
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold text-foreground">
           {s.label}
@@ -386,7 +387,7 @@ function SoundRow({
       {custom && (
         <button
           type="button"
-          onClick={() => { setSfxCustomUrl(s.name, null); toast.success("Reverted to default cue"); }}
+          onClick={() => { setSfxCustomUrl(s.name, null); void logAdminAction(`sound.customUrl.${s.name}`, "settings", null, { before: custom ?? null, after: null }); toast.success("Reverted to default cue"); }}
           className="grid size-8 place-items-center rounded-full border border-border text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
           aria-label={`Remove custom ${s.label} sound`}
           title="Revert to default"
