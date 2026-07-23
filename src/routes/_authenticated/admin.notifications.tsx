@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import { Plus, Pencil, Trash2, Send, Megaphone, X, Bell, Copy, Pause, Play, Eye, BarChart3 } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Plus, Pencil, Trash2, Send, Megaphone, X, Bell, Copy, Pause, Play, Eye, BarChart3, Webhook, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { logAdminAction } from "@/lib/admin-audit";
@@ -30,6 +30,10 @@ type Campaign = {
   schedule_at: string | null;
   expires_at: string | null;
   repeat_rule: string | null;
+  channels: string[] | null;
+  max_recipients: number | null;
+  send_rate_per_min: number | null;
+  max_per_user_per_day: number | null;
   published_at?: string | null;
 };
 
@@ -53,7 +57,13 @@ const EMPTY: Campaign = {
   category: "announcement", priority: "normal",
   cta_label: null, cta_link: null, status: "draft",
   targeting: { segment: "all" }, schedule_at: null, expires_at: null, repeat_rule: null,
+  channels: ["in_app"], max_recipients: null, send_rate_per_min: null, max_per_user_per_day: null,
 };
+
+const CHANNEL_CHOICES: { key: string; label: string }[] = [
+  { key: "in_app", label: "In-app" }, { key: "email", label: "Email" },
+  { key: "sms", label: "SMS" }, { key: "push", label: "Push" },
+];
 
 function AdminNotifications() {
   const qc = useQueryClient();
