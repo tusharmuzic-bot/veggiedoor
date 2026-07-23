@@ -112,7 +112,10 @@ export const Route = createFileRoute("/sitemap.xml")({
         return new Response(xml, {
           headers: {
             "Content-Type": "application/xml",
-            "Cache-Control": "public, max-age=600",
+            // Short s-maxage keeps CDN load low while still surfacing CMS
+            // content changes (new products/categories/posts) to crawlers
+            // within a minute of publishing.
+            "Cache-Control": "public, max-age=60, s-maxage=60, stale-while-revalidate=300",
           },
         });
       },
