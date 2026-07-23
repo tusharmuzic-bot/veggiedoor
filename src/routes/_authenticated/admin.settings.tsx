@@ -21,6 +21,8 @@ function auditSfx(action: string, before: unknown, after: unknown, delay = 400) 
 import { Upload, Trash2 } from "lucide-react";
 import { useNotifPrefs, setChannelEnabled, SOURCE_LABELS, type NotifSource } from "@/lib/notif-prefs";
 import { vibrate, useHapticSettings, saveHapticSettings, type HapticSettings } from "@/lib/haptics";
+import { HeroPreviewPanel } from "@/components/veggie/HeroPreviewPanel";
+import { uploadHeroVideo, type HeroUploadProgress } from "@/lib/hero-video-upload";
 
 export const Route = createFileRoute("/_authenticated/admin/settings")({ component: AdminSettings });
 
@@ -30,7 +32,7 @@ type Settings = {
   delivery_fee?: number; free_delivery_min?: number; tax_rate?: number;
   hero_headline?: string; hero_subtitle?: string; announcement?: string;
   min_order_value?: number; delivery_radius_km?: number;
-  hero_video_url?: string; hero_video_enabled?: boolean; hero_poster_url?: string; hero_overlay_opacity?: number;
+  hero_video_url?: string; hero_video_url_mobile?: string; hero_video_enabled?: boolean; hero_poster_url?: string; hero_overlay_opacity?: number;
 };
 
 function AdminSettings() {
