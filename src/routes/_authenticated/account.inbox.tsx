@@ -570,61 +570,131 @@ function InboxPage() {
 }
 
 function TimelineView({ delivery, events }: { delivery: Delivery; events: TimelineEvent[] | "loading" | undefined }) {
-  const intrinsic: Array<{ at: string; label: string; icon: ReactNode; tone: string }> = [];
-  intrinsic.push({ at: delivery.sent_at, label: `Queued for ${delivery.channel ?? "in_app"}`, icon: <Zap className="size-3" />, tone: "text-primary" });
+  if (events === "loading") return <div className="grid place-items-center py-4"><Loader2 className="size-4 animate-spin text-muted-foreground" /></div>;
+  const webhook = Array.isArray(events) ? events : [];
+  const recipientChannel = delivery.channel ?? "in_app";
+
+  // Final outcome summary based on intrinsic recipient events.
+  let finalLabel = "Delivered";
+  let finalTone = "bg-primary/10 text-primary";
+  let FinalIcon: ReactNode = <Zap className="size-3.5" />;
+  if (delivery.dismissed_at) { finalLabel = "Dismissed"; finalTone = "bg-muted text-muted-foreground"; FinalIcon = <X className="size-3.5" />; }
+  else if (delivery.clicked_at) { finalLabel = "Clicked"; finalTone = "bg-emerald-500/10 text-emerald-600"; FinalIcon = <MousePointerClick className="size-3.5" />; }
+  else if (delivery.opened_at) { finalLabel = "Opened"; finalTone = "bg-sky-500/10 text-sky-600"; FinalIcon = <MailOpen className="size-3.5" />; }
+
+  // Recipient channel intrinsic events.
+  const intrinsic: Array<{ at: string; label: string; icon: ReactNode; tone: string }> = [
+    { at: delivery.sent_at, label: "Queued", icon: <Zap className="size-3" />, tone: "text-primary" },
+  ];
   if (delivery.opened_at) intrinsic.push({ at: delivery.opened_at, label: "Opened by recipient", icon: <MailOpen className="size-3" />, tone: "text-sky-600" });
   if (delivery.clicked_at) intrinsic.push({ at: delivery.clicked_at, label: "CTA clicked", icon: <MousePointerClick className="size-3" />, tone: "text-emerald-600" });
   if (delivery.dismissed_at) intrinsic.push({ at: delivery.dismissed_at, label: "Dismissed", icon: <X className="size-3" />, tone: "text-muted-foreground" });
+  intrinsic.sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
 
-  if (events === "loading") return <div className="grid place-items-center py-4"><Loader2 className="size-4 animate-spin text-muted-foreground" /></div>;
-  const webhook = Array.isArray(events) ? events : [];
+  // Group webhook attempts by event type (delivered/opened/clicked/dismissed).
+  const byEvent = new Map<string, TimelineEvent[]>();
+  for (const e of webhook) {
+    const list = byEvent.get(e.event) ?? [];
+    list.push(e); byEvent.set(e.event, list);
+  }
+  for (const list of byEvent.values()) list.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
 
-  const merged = [
-    ...intrinsic.map((x) => ({ kind: "intrinsic" as const, at: x.at, node: x })),
-    ...webhook.map((e) => ({ kind: "webhook" as const, at: e.created_at, node: e })),
-  ].sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
-
-  if (merged.length === 0) return <p className="text-xs text-muted-foreground">No delivery events recorded yet.</p>;
+  const webhookOk = webhook.some((e) => !!e.delivered_at || (e.response_status && e.response_status >= 200 && e.response_status < 300));
+  const webhookFail = webhook.some((e) => !!e.response_status && (e.response_status < 200 || e.response_status >= 400));
 
   return (
-    <ol className="space-y-2">
-      {merged.map((m, i) => {
-        if (m.kind === "intrinsic") {
-          const x = m.node;
-          return (
-            <li key={`i-${i}`} className="flex items-start gap-2 text-xs">
+    <div>
+      {/* Final outcome summary */}
+      <div className="mb-3 flex flex-wrap items-center gap-1.5 rounded-lg bg-muted/40 p-2">
+        <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-[11px] font-semibold ${finalTone}`}>
+          {FinalIcon} Final: {finalLabel}
+        </span>
+        {delivery.opened_at && (
+          <span className="rounded-full bg-sky-500/10 px-2 py-1 text-[10px] font-semibold text-sky-600">Opened {new Date(delivery.opened_at).toLocaleTimeString()}</span>
+        )}
+        {delivery.clicked_at && (
+          <span className="rounded-full bg-emerald-500/10 px-2 py-1 text-[10px] font-semibold text-emerald-600">Clicked {new Date(delivery.clicked_at).toLocaleTimeString()}</span>
+        )}
+        {webhook.length > 0 && (
+          <span className={`ml-auto inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-semibold ${webhookFail && !webhookOk ? "bg-red-500/10 text-red-600" : webhookOk ? "bg-emerald-500/10 text-emerald-600" : "bg-muted text-muted-foreground"}`}>
+            {webhookFail && !webhookOk ? <AlertTriangle className="size-3" /> : <Check className="size-3" />}
+            Webhooks: {webhook.length} attempt{webhook.length === 1 ? "" : "s"}
+          </span>
+        )}
+      </div>
+
+      {/* Recipient channel group */}
+      <ChannelGroup title={`Recipient · ${recipientChannel}`} tone="bg-primary/10 text-primary">
+        <ol className="space-y-1.5">
+          {intrinsic.map((x, i) => (
+            <li key={i} className="flex items-start gap-2 text-xs">
               <span className={`mt-0.5 grid size-5 place-items-center rounded-full bg-muted ${x.tone}`}>{x.icon}</span>
               <div className="flex-1">
                 <p className="font-semibold text-foreground">{x.label}</p>
                 <p className="text-muted-foreground">{new Date(x.at).toLocaleString()}</p>
               </div>
             </li>
-          );
-        }
-        const e = m.node;
-        const ok = e.response_status && e.response_status >= 200 && e.response_status < 300;
-        const failed = !!e.response_status && !ok;
-        return (
-          <li key={e.id} className="flex items-start gap-2 text-xs">
-            <span className={`mt-0.5 grid size-5 place-items-center rounded-full ${ok ? "bg-emerald-500/10 text-emerald-600" : failed ? "bg-red-500/10 text-red-600" : "bg-muted text-muted-foreground"}`}>
-              {ok ? <Check className="size-3" /> : failed ? <RefreshCw className="size-3" /> : <Clock className="size-3" />}
-            </span>
-            <div className="flex-1 min-w-0">
-              <p className="font-semibold text-foreground">
-                Webhook <span className="text-muted-foreground">{e.event}</span>
-                <span className="ml-1 rounded bg-muted px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground">
-                  {e.response_status ?? "pending"}
-                </span>
-                <span className="ml-1 text-[10px] text-muted-foreground">attempt {e.attempts}</span>
-              </p>
-              <p className="text-muted-foreground">{new Date(e.created_at).toLocaleString()}{e.delivered_at ? ` · delivered ${new Date(e.delivered_at).toLocaleTimeString()}` : e.next_retry_at ? ` · next retry ${new Date(e.next_retry_at).toLocaleTimeString()}` : ""}</p>
-              {e.response_body && (
-                <pre className="mt-1 max-h-24 overflow-auto whitespace-pre-wrap rounded bg-muted/50 p-1.5 font-mono text-[10px] text-muted-foreground">{e.response_body}</pre>
-              )}
-            </div>
-          </li>
-        );
-      })}
-    </ol>
+          ))}
+        </ol>
+      </ChannelGroup>
+
+      {/* Webhook subscriber groups */}
+      {byEvent.size > 0 ? (
+        <div className="mt-3 space-y-3">
+          {Array.from(byEvent.entries()).map(([evt, list]) => {
+            const okCount = list.filter((e) => !!e.delivered_at || (e.response_status && e.response_status >= 200 && e.response_status < 300)).length;
+            const failCount = list.filter((e) => !!e.response_status && (e.response_status < 200 || e.response_status >= 400)).length;
+            const summary = failCount > 0 && okCount === 0 ? "failed" : okCount > 0 ? "delivered" : "pending";
+            const summaryTone = summary === "delivered" ? "bg-emerald-500/10 text-emerald-600" : summary === "failed" ? "bg-red-500/10 text-red-600" : "bg-muted text-muted-foreground";
+            return (
+              <ChannelGroup key={evt}
+                title={`Webhook · ${evt}`}
+                tone="bg-muted text-muted-foreground"
+                right={<span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${summaryTone}`}>{summary} · {list.length} attempt{list.length === 1 ? "" : "s"}</span>}
+              >
+                <ol className="space-y-1.5">
+                  {list.map((e) => {
+                    const ok = !!e.delivered_at || (e.response_status && e.response_status >= 200 && e.response_status < 300);
+                    const bad = !!e.response_status && !ok;
+                    return (
+                      <li key={e.id} className="flex items-start gap-2 text-xs">
+                        <span className={`mt-0.5 grid size-5 place-items-center rounded-full ${ok ? "bg-emerald-500/10 text-emerald-600" : bad ? "bg-red-500/10 text-red-600" : "bg-muted text-muted-foreground"}`}>
+                          {ok ? <Check className="size-3" /> : bad ? <RefreshCw className="size-3" /> : <Clock className="size-3" />}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="font-semibold text-foreground">
+                            Attempt {e.attempts}
+                            <span className="ml-1.5 rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">{e.response_status ?? "pending"}</span>
+                          </p>
+                          <p className="text-muted-foreground">
+                            {new Date(e.created_at).toLocaleString()}
+                            {e.delivered_at ? ` · delivered ${new Date(e.delivered_at).toLocaleTimeString()}` : e.next_retry_at ? ` · next retry ${new Date(e.next_retry_at).toLocaleTimeString()}` : ""}
+                          </p>
+                          {bad && e.response_body && (
+                            <p className="mt-0.5 text-[11px] text-red-600">Error: {e.response_body.slice(0, 160)}</p>
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </ChannelGroup>
+            );
+          })}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function ChannelGroup({ title, tone, right, children }: { title: string; tone: string; right?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="rounded-lg border border-border/40 bg-background/60 p-2.5">
+      <div className="mb-2 flex items-center gap-2">
+        <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${tone}`}>{title}</span>
+        {right && <span className="ml-auto">{right}</span>}
+      </div>
+      {children}
+    </div>
   );
 }
