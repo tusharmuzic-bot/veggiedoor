@@ -62,6 +62,7 @@ import { Route as AuthenticatedAdminBlogRouteImport } from './routes/_authentica
 import { Route as AuthenticatedAdminActivityRouteImport } from './routes/_authenticated/admin.activity'
 import { Route as AuthenticatedAccountNotificationsRouteImport } from './routes/_authenticated/account.notifications'
 import { Route as AuthenticatedAccountAddressesRouteImport } from './routes/_authenticated/account.addresses'
+import { Route as ApiPublicHooksDispatchWebhooksRouteImport } from './routes/api/public/hooks/dispatch-webhooks'
 
 const WishlistRoute = WishlistRouteImport.update({
   id: '/wishlist',
@@ -342,6 +343,12 @@ const AuthenticatedAccountAddressesRoute =
     path: '/addresses',
     getParentRoute: () => AuthenticatedAccountRoute,
   } as any)
+const ApiPublicHooksDispatchWebhooksRoute =
+  ApiPublicHooksDispatchWebhooksRouteImport.update({
+    id: '/api/public/hooks/dispatch-webhooks',
+    path: '/api/public/hooks/dispatch-webhooks',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -396,6 +403,7 @@ export interface FileRoutesByFullPath {
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/videos': typeof AuthenticatedAdminVideosRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
+  '/api/public/hooks/dispatch-webhooks': typeof ApiPublicHooksDispatchWebhooksRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -449,6 +457,7 @@ export interface FileRoutesByTo {
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/videos': typeof AuthenticatedAdminVideosRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
+  '/api/public/hooks/dispatch-webhooks': typeof ApiPublicHooksDispatchWebhooksRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -505,6 +514,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/_authenticated/admin/videos': typeof AuthenticatedAdminVideosRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
+  '/api/public/hooks/dispatch-webhooks': typeof ApiPublicHooksDispatchWebhooksRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -561,6 +571,7 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/admin/videos'
     | '/admin/'
+    | '/api/public/hooks/dispatch-webhooks'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -614,6 +625,7 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/admin/videos'
     | '/admin'
+    | '/api/public/hooks/dispatch-webhooks'
   id:
     | '__root__'
     | '/'
@@ -669,6 +681,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/settings'
     | '/_authenticated/admin/videos'
     | '/_authenticated/admin/'
+    | '/api/public/hooks/dispatch-webhooks'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -699,6 +712,7 @@ export interface RootRouteChildren {
   WishlistRoute: typeof WishlistRoute
   CategorySlugRoute: typeof CategorySlugRoute
   ProductSlugRoute: typeof ProductSlugRoute
+  ApiPublicHooksDispatchWebhooksRoute: typeof ApiPublicHooksDispatchWebhooksRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1074,6 +1088,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAccountAddressesRouteImport
       parentRoute: typeof AuthenticatedAccountRoute
     }
+    '/api/public/hooks/dispatch-webhooks': {
+      id: '/api/public/hooks/dispatch-webhooks'
+      path: '/api/public/hooks/dispatch-webhooks'
+      fullPath: '/api/public/hooks/dispatch-webhooks'
+      preLoaderRoute: typeof ApiPublicHooksDispatchWebhooksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -1202,6 +1223,7 @@ const rootRouteChildren: RootRouteChildren = {
   WishlistRoute: WishlistRoute,
   CategorySlugRoute: CategorySlugRoute,
   ProductSlugRoute: ProductSlugRoute,
+  ApiPublicHooksDispatchWebhooksRoute: ApiPublicHooksDispatchWebhooksRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
