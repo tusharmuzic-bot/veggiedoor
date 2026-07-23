@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
-import { Bell, Check, CheckCheck, ExternalLink, Loader2, MailOpen, MousePointerClick, Settings2, Trash2, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Bell, Check, CheckCheck, ChevronDown, ChevronUp, Clock, ExternalLink, Loader2, MailOpen, MousePointerClick, RefreshCw, Send, Settings2, Trash2, X, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Header } from "@/components/veggie/Header";
@@ -26,7 +26,22 @@ type Delivery = {
   opened_at: string | null;
   clicked_at: string | null;
   dismissed_at: string | null;
+  metadata: Record<string, unknown> | null;
 };
+
+type TimelineEvent = {
+  id: string;
+  event: string;
+  attempts: number;
+  response_status: number | null;
+  response_body: string | null;
+  delivered_at: string | null;
+  next_retry_at: string | null;
+  created_at: string;
+};
+
+const PAGE_SIZE = 25;
+const SELECT_COLS = "id, campaign_id, title, body, image_url, category, channel, priority, cta_label, cta_link, sent_at, opened_at, clicked_at, dismissed_at, metadata";
 
 type StatusFilter = "all" | "unread" | "opened" | "clicked" | "dismissed" | "ignored";
 
@@ -51,24 +66,119 @@ const STATUS_META: Record<string, { label: string; className: string }> = {
 function InboxPage() {
   const { user } = Route.useRouteContext();
   const [items, setItems] = useState<Delivery[] | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
   const [status, setStatus] = useState<StatusFilter>("all");
   const [category, setCategory] = useState<string>("all");
   const [channel, setChannel] = useState<string>("all");
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [timelines, setTimelines] = useState<Record<string, TimelineEvent[] | "loading">>({});
+  const [resending, setResending] = useState<string | null>(null);
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
 
+  // Initial page
   useEffect(() => {
     let alive = true;
     void supabase.from("notification_deliveries" as never)
-      .select("id, campaign_id, title, body, image_url, category, channel, priority, cta_label, cta_link, sent_at, opened_at, clicked_at, dismissed_at")
+      .select(SELECT_COLS)
       .eq("user_id", user.id)
       .order("sent_at", { ascending: false })
-      .limit(200)
+      .order("id", { ascending: false })
+      .limit(PAGE_SIZE)
       .then(({ data, error }) => {
         if (!alive) return;
         if (error) toast.error(error.message);
-        setItems((data as unknown as Delivery[] | null) ?? []);
+        const rows = (data as unknown as Delivery[] | null) ?? [];
+        setItems(rows);
+        setHasMore(rows.length === PAGE_SIZE);
       });
     return () => { alive = false; };
   }, [user.id]);
+
+  const loadMore = useCallback(async () => {
+    if (loadingMore || !hasMore || !items || items.length === 0) return;
+    setLoadingMore(true);
+    const last = items[items.length - 1];
+    // Cursor: rows strictly older than (sent_at, id) desc pair.
+    const { data, error } = await supabase.from("notification_deliveries" as never)
+      .select(SELECT_COLS)
+      .eq("user_id", user.id)
+      .or(`sent_at.lt.${last.sent_at},and(sent_at.eq.${last.sent_at},id.lt.${last.id})`)
+      .order("sent_at", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(PAGE_SIZE);
+    setLoadingMore(false);
+    if (error) { toast.error(error.message); return; }
+    const rows = (data as unknown as Delivery[] | null) ?? [];
+    setItems((cur) => {
+      const seen = new Set((cur ?? []).map((r) => r.id));
+      return [...(cur ?? []), ...rows.filter((r) => !seen.has(r.id))];
+    });
+    setHasMore(rows.length === PAGE_SIZE);
+  }, [loadingMore, hasMore, items, user.id]);
+
+  // Infinite scroll sentinel
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) void loadMore();
+    }, { rootMargin: "400px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [loadMore]);
+
+  // Realtime: subscribe to my deliveries + timeline webhook attempts.
+  useEffect(() => {
+    const ch = supabase
+      .channel(`inbox:${user.id}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "notification_deliveries", filter: `user_id=eq.${user.id}` }, (payload) => {
+        const row = payload.new as unknown as Delivery;
+        setItems((cur) => (cur && cur.some((x) => x.id === row.id)) ? cur : [row, ...(cur ?? [])]);
+      })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "notification_deliveries", filter: `user_id=eq.${user.id}` }, (payload) => {
+        const row = payload.new as unknown as Delivery;
+        setItems((cur) => cur?.map((x) => x.id === row.id ? { ...x, ...row } : x) ?? null);
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "notification_webhook_deliveries" }, (payload) => {
+        const row = (payload.new ?? payload.old) as { payload?: { delivery_id?: string } } | null;
+        const did = row?.payload?.delivery_id;
+        if (!did) return;
+        // Refresh timeline for this delivery if we've loaded it before.
+        setTimelines((cur) => {
+          if (!(did in cur)) return cur;
+          void loadTimeline(did, true);
+          return cur;
+        });
+      })
+      .subscribe();
+    return () => { void supabase.removeChannel(ch); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user.id]);
+
+  async function loadTimeline(deliveryId: string, silent = false) {
+    if (!silent) setTimelines((cur) => ({ ...cur, [deliveryId]: "loading" }));
+    const { data, error } = await supabase.from("notification_webhook_deliveries" as never)
+      .select("id, event, attempts, response_status, response_body, delivered_at, next_retry_at, created_at")
+      .eq("payload->>delivery_id", deliveryId)
+      .order("created_at", { ascending: true });
+    if (error) { toast.error(error.message); setTimelines((cur) => ({ ...cur, [deliveryId]: [] })); return; }
+    setTimelines((cur) => ({ ...cur, [deliveryId]: (data as unknown as TimelineEvent[]) ?? [] }));
+  }
+
+  function toggleTimeline(id: string) {
+    const next = expanded === id ? null : id;
+    setExpanded(next);
+    if (next && !(next in timelines)) void loadTimeline(next);
+  }
+
+  async function resend(id: string) {
+    setResending(id);
+    const { error } = await supabase.rpc("resend_delivery" as never, { _id: id } as never);
+    setResending(null);
+    if (error) { toast.error(error.message); return; }
+    toast.success("Resent — check the top of your inbox");
+  }
 
   const categories = useMemo(() => {
     const s = new Set<string>();
@@ -185,6 +295,9 @@ function InboxPage() {
               const st = statusOf(d);
               const meta = STATUS_META[st];
               const unread = st === "delivered";
+              const isOpen = expanded === d.id;
+              const tl = timelines[d.id];
+              const resendOf = (d.metadata && typeof d.metadata === "object" && "resend_of" in d.metadata) ? String((d.metadata as Record<string, unknown>).resend_of) : null;
               return (
                 <li key={d.id} className={`overflow-hidden rounded-2xl border p-4 ${unread ? "border-primary/40 bg-primary/5" : "border-border/60 bg-card"}`}>
                   <div className="flex gap-4">
@@ -198,6 +311,7 @@ function InboxPage() {
                         <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${meta.className}`}>{meta.label}</span>
                         <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold uppercase text-muted-foreground">{d.category}</span>
                         {d.channel && <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold uppercase text-muted-foreground">{d.channel}</span>}
+                        {resendOf && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold uppercase text-primary">Resent</span>}
                         <span className="ml-auto text-[11px] text-muted-foreground">{new Date(d.sent_at).toLocaleString()}</span>
                       </div>
                       <p className="mt-1.5 font-semibold text-foreground">{d.title}</p>
@@ -223,12 +337,24 @@ function InboxPage() {
                             <X className="size-3" /> Dismiss
                           </button>
                         )}
+                        <button onClick={() => resend(d.id)} disabled={resending === d.id} className="inline-flex items-center gap-1 rounded-full border border-border px-3 py-1 text-[11px] font-semibold text-muted-foreground hover:bg-muted disabled:opacity-50">
+                          {resending === d.id ? <Loader2 className="size-3 animate-spin" /> : <Send className="size-3" />} Resend
+                        </button>
+                        <button onClick={() => toggleTimeline(d.id)} className="inline-flex items-center gap-1 rounded-full border border-border px-3 py-1 text-[11px] font-semibold text-muted-foreground hover:bg-muted">
+                          {isOpen ? <ChevronUp className="size-3" /> : <ChevronDown className="size-3" />} Timeline
+                        </button>
                         {(d.opened_at || d.clicked_at || d.dismissed_at) && (
                           <span className="inline-flex items-center gap-1 rounded-full border border-transparent px-3 py-1 text-[11px] font-semibold text-muted-foreground">
                             <Check className="size-3 text-emerald-600" /> Recorded
                           </span>
                         )}
                       </div>
+                      {isOpen && (
+                        <div className="mt-3 rounded-xl border border-border/60 bg-background/50 p-3">
+                          <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Delivery timeline</p>
+                          <TimelineView delivery={d} events={tl} />
+                        </div>
+                      )}
                     </div>
                   </div>
                 </li>
@@ -237,11 +363,79 @@ function InboxPage() {
           </ul>
         )}
 
+        {items && items.length > 0 && (
+          <div ref={sentinelRef} className="mt-4 grid place-items-center py-6">
+            {loadingMore ? <Loader2 className="size-4 animate-spin text-muted-foreground" /> : hasMore ? (
+              <button onClick={() => void loadMore()} className="rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:bg-muted">Load older</button>
+            ) : <p className="text-xs text-muted-foreground">You've reached the beginning.</p>}
+          </div>
+        )}
+
         <p className="mt-6 flex items-center gap-1.5 text-xs text-muted-foreground">
           <Trash2 className="size-3.5" /> Old dismissed and ignored items are kept for 90 days for your records.
         </p>
       </main>
       <Footer />
     </div>
+  );
+}
+
+function TimelineView({ delivery, events }: { delivery: Delivery; events: TimelineEvent[] | "loading" | undefined }) {
+  const intrinsic: Array<{ at: string; label: string; icon: JSX.Element; tone: string }> = [];
+  intrinsic.push({ at: delivery.sent_at, label: `Queued for ${delivery.channel ?? "in_app"}`, icon: <Zap className="size-3" />, tone: "text-primary" });
+  if (delivery.opened_at) intrinsic.push({ at: delivery.opened_at, label: "Opened by recipient", icon: <MailOpen className="size-3" />, tone: "text-sky-600" });
+  if (delivery.clicked_at) intrinsic.push({ at: delivery.clicked_at, label: "CTA clicked", icon: <MousePointerClick className="size-3" />, tone: "text-emerald-600" });
+  if (delivery.dismissed_at) intrinsic.push({ at: delivery.dismissed_at, label: "Dismissed", icon: <X className="size-3" />, tone: "text-muted-foreground" });
+
+  if (events === "loading") return <div className="grid place-items-center py-4"><Loader2 className="size-4 animate-spin text-muted-foreground" /></div>;
+  const webhook = Array.isArray(events) ? events : [];
+
+  const merged = [
+    ...intrinsic.map((x) => ({ kind: "intrinsic" as const, at: x.at, node: x })),
+    ...webhook.map((e) => ({ kind: "webhook" as const, at: e.created_at, node: e })),
+  ].sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
+
+  if (merged.length === 0) return <p className="text-xs text-muted-foreground">No delivery events recorded yet.</p>;
+
+  return (
+    <ol className="space-y-2">
+      {merged.map((m, i) => {
+        if (m.kind === "intrinsic") {
+          const x = m.node;
+          return (
+            <li key={`i-${i}`} className="flex items-start gap-2 text-xs">
+              <span className={`mt-0.5 grid size-5 place-items-center rounded-full bg-muted ${x.tone}`}>{x.icon}</span>
+              <div className="flex-1">
+                <p className="font-semibold text-foreground">{x.label}</p>
+                <p className="text-muted-foreground">{new Date(x.at).toLocaleString()}</p>
+              </div>
+            </li>
+          );
+        }
+        const e = m.node;
+        const ok = e.response_status && e.response_status >= 200 && e.response_status < 300;
+        const failed = !!e.response_status && !ok;
+        return (
+          <li key={e.id} className="flex items-start gap-2 text-xs">
+            <span className={`mt-0.5 grid size-5 place-items-center rounded-full ${ok ? "bg-emerald-500/10 text-emerald-600" : failed ? "bg-red-500/10 text-red-600" : "bg-muted text-muted-foreground"}`}>
+              {ok ? <Check className="size-3" /> : failed ? <RefreshCw className="size-3" /> : <Clock className="size-3" />}
+            </span>
+            <div className="flex-1 min-w-0">
+              <p className="font-semibold text-foreground">
+                Webhook <span className="text-muted-foreground">{e.event}</span>
+                <span className="ml-1 rounded bg-muted px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground">
+                  {e.response_status ?? "pending"}
+                </span>
+                <span className="ml-1 text-[10px] text-muted-foreground">attempt {e.attempts}</span>
+              </p>
+              <p className="text-muted-foreground">{new Date(e.created_at).toLocaleString()}{e.delivered_at ? ` · delivered ${new Date(e.delivered_at).toLocaleTimeString()}` : e.next_retry_at ? ` · next retry ${new Date(e.next_retry_at).toLocaleTimeString()}` : ""}</p>
+              {e.response_body && (
+                <pre className="mt-1 max-h-24 overflow-auto whitespace-pre-wrap rounded bg-muted/50 p-1.5 font-mono text-[10px] text-muted-foreground">{e.response_body}</pre>
+              )}
+            </div>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
