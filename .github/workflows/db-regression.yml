@@ -1,0 +1,26 @@
+name: DB policy regression
+
+on:
+  pull_request:
+    paths:
+      - "db/**"
+      - "supabase/migrations/**"
+      - "scripts/db-test.sh"
+      - ".github/workflows/db-regression.yml"
+  workflow_dispatch:
+
+jobs:
+  policy-regression:
+    # Requires a DATABASE_URL secret pointing at a disposable Supabase branch
+    # (or preview db) that mirrors production schema. The suite is read-only,
+    # but do NOT point it at production.
+    if: ${{ secrets.DATABASE_URL != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install psql
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Run has_role scoping + policy regression suite
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: bash scripts/db-test.sh
