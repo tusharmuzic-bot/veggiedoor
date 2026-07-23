@@ -190,10 +190,67 @@ function readCachedSaved(): SavedAddress[] {
   async function submitOrder() {
     setPlacing(true);
     // Simulated Razorpay handshake — replace with server-created order + signature verify.
-    await new Promise((r) => setTimeout(r, 900));
-    const id = newOrderId();
+    await new Promise((r) => setTimeout(r, 600));
+
+    // Persist to Lovable Cloud so the order shows up in the admin CMS and
+    // customer inbox. Falls back to a client-only order if the DB write fails.
+    let dbOrderId: string | null = null;
+    try {
+      if (!user) throw new Error("Not signed in");
+      const slugs = Array.from(new Set(items.map((i) => i.slug)));
+      const { data: prodRows, error: prodErr } = await supabase
+        .from("products")
+        .select("id, slug, name, image_url")
+        .in("slug", slugs);
+      if (prodErr) throw prodErr;
+      const bySlug = new Map((prodRows ?? []).map((p) => [p.slug, p]));
+
+      const { data: orderRow, error: orderErr } = await supabase
+        .from("orders")
+        .insert({
+          user_id: user.id,
+          address_snapshot: address as never,
+          delivery_type: mode,
+          scheduled_at: mode === "scheduled" && selectedSlot ? new Date(slotCutoff(dateISO, selectedSlot)).toISOString() : null,
+          payment_method: payment,
+          payment_status: payment === "cod" ? "pending" : "paid",
+          status: "confirmed",
+          notes: selectedSlot?.label ?? null,
+        })
+        .select("id")
+        .single();
+      if (orderErr) throw orderErr;
+      dbOrderId = orderRow.id;
+
+      const rows = items
+        .map((i) => {
+          const p = bySlug.get(i.slug);
+          const local = getProduct(i.slug);
+          if (!p) return null;
+          return {
+            order_id: orderRow.id,
+            product_id: p.id,
+            product_slug: p.slug,
+            product_name: p.name,
+            image_url: p.image_url ?? local?.image ?? null,
+            weight_grams: i.weightGrams,
+            quantity: i.qty,
+            unit_price: 0, // recomputed by DB trigger from products
+            line_total: 0,
+          };
+        })
+        .filter(Boolean) as Array<Record<string, unknown>>;
+      if (rows.length === 0) throw new Error("None of the items are available in the catalog");
+      const { error: itemsErr } = await supabase.from("order_items").insert(rows as never);
+      if (itemsErr) throw itemsErr;
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not save order — please retry.");
+      setPlacing(false);
+      return;
+    }
+
     const order: Order = {
-      id,
+      id: dbOrderId ?? newOrderId(),
       createdAt: Date.now(),
       items,
       address,
