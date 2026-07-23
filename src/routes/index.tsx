@@ -199,6 +199,33 @@ function Home() {
       <main>
       {/* Hero */}
       <section className="relative overflow-hidden">
+        {(showHeroVideo || heroMedia.hero_poster_url) && (
+          <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden>
+            {showHeroVideo ? (
+              <video
+                key={heroMedia.hero_video_url}
+                src={heroMedia.hero_video_url}
+                poster={heroMedia.hero_poster_url || undefined}
+                autoPlay
+                muted
+                loop
+                playsInline
+                preload="metadata"
+                className="h-full w-full object-cover"
+              />
+            ) : heroMedia.hero_poster_url ? (
+              <img src={heroMedia.hero_poster_url} alt="" className="h-full w-full object-cover" />
+            ) : null}
+            <div
+              className="absolute inset-0 bg-gradient-to-b from-background/40 via-background/60 to-background"
+              style={{ opacity: Math.min(1, overlayOpacity + 0.35) }}
+            />
+            <div
+              className="absolute inset-0 bg-gradient-to-tr from-black/30 via-transparent to-primary/10"
+              style={{ opacity: overlayOpacity }}
+            />
+          </div>
+        )}
         <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-2">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
             <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card/70 px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur">
