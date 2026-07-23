@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useSfxPrefs, setSfxEnabled, setSfxVolume, setSfxReducedMotion, setSfxHaptics, setSfxAction, setSfxCustomUrl, playSfx, type SfxName } from "@/lib/sfx";
 import { logAdminAction } from "@/lib/admin-audit";
+import { markSaved } from "@/lib/propagation-metrics";
 
 // Debounced audit helper so dragging the volume slider doesn't spam the log.
 const auditTimers = new Map<string, ReturnType<typeof setTimeout>>();
@@ -207,8 +208,11 @@ function AdminSettings() {
 
   const save = useMutation({
     mutationFn: async (s: Settings) => {
+      const before = q.data?.merged;
       const { error } = await supabase.from("site_settings" as never).upsert({ key: "general", value: s as never, is_public: true as never } as never, { onConflict: "key" });
       if (error) throw error;
+      void logAdminAction("site_settings.update", "site_settings", "general", { before, after: s });
+      void markSaved("site_settings", "general");
     },
     onSuccess: async () => {
       setSaveError(null);
@@ -235,7 +239,8 @@ function AdminSettings() {
     try { new BroadcastChannel("veggiedoor:cms").postMessage({ table: "site_settings", op: "update" }); } catch { /* noop */ }
     qc.invalidateQueries({ queryKey: ["admin-settings"] });
     qc.invalidateQueries({ queryKey: ["site-settings"] });
-    void logAdminAction("hero.publish", "site_settings", "general", { fields: heroFields });
+    void logAdminAction("hero.publish", "site_settings", "general", { fields: heroFields, before: q.data?.merged, after: merged });
+    void markSaved("site_settings", "general");
     const c = await loadConfirmation("publish-hero");
     if (c) setConfirmation(c);
     toast.success("Hero published — live now");

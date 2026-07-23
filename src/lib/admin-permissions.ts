@@ -7,7 +7,7 @@ export type AppRole =
 /** Section keys used by the admin sidebar + route guards. */
 export type AdminSection =
   | "dashboard" | "products" | "categories" | "orders" | "customers" | "coupons"
-  | "blog" | "recipes" | "videos" | "messages" | "media" | "seo" | "roles" | "settings" | "activity"
+  | "blog" | "recipes" | "videos" | "messages" | "media" | "seo" | "roles" | "settings" | "activity" | "homepage"
   | "import" | "diagnostics" | "notifications" | "sync" | "security";
 
 /**
@@ -35,6 +35,7 @@ export const SECTION_ROLES: Record<AdminSection, AppRole[]> = {
   diagnostics: [], // admin + super_admin only
   sync: [], // admin + super_admin only
   security: [], // admin + super_admin only
+  homepage: ["content_editor", "marketing_manager"],
 };
 
 export function canAccess(roles: AppRole[], section: AdminSection): boolean {
