@@ -1921,6 +1921,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      mark_delivery_status: {
+        Args: { _id: string; _status: string }
+        Returns: undefined
+      }
       publish_campaign: { Args: { _campaign_id: string }; Returns: number }
     }
     Enums: {
