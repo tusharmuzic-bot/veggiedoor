@@ -489,9 +489,12 @@ function InboxPage() {
                   })}
                 </ul>
               </div>
-              <Link to="/contact" className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700">
+              <button
+                onClick={() => { const args = contactSupportLink(failed); void navigate(args); }}
+                className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700"
+              >
                 <LifeBuoy className="size-3.5" /> Contact support
-              </Link>
+              </button>
             </div>
           </div>
         )}
@@ -530,6 +533,25 @@ function InboxPage() {
           </label>
         </div>
 
+        {/* Saved filter presets */}
+        <div className="mb-3 flex flex-wrap items-center gap-1.5">
+          <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
+            <Bookmark className="size-3" /> Presets
+          </span>
+          {presets.length === 0 && <span className="text-[11px] text-muted-foreground">Save the current filter set for one-click re-apply.</span>}
+          {presets.map((p) => (
+            <span key={p.id} className="inline-flex items-center gap-1 rounded-full border border-border bg-background pl-3 pr-1 py-0.5 text-[11px] font-semibold">
+              <button onClick={() => applyPreset(p)} className="hover:text-primary">{p.name}</button>
+              <button onClick={() => deletePreset(p.id)} aria-label={`Delete preset ${p.name}`} className="rounded-full p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+                <X className="size-3" />
+              </button>
+            </span>
+          ))}
+          <button onClick={saveCurrentPreset} className="ml-auto inline-flex items-center gap-1 rounded-full border border-dashed border-border px-2.5 py-0.5 text-[11px] font-semibold text-muted-foreground hover:bg-muted">
+            <BookmarkPlus className="size-3" /> Save current
+          </button>
+        </div>
+
         {filteredWithDates.length > 0 && (
           <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-border/60 bg-muted/30 px-3 py-2">
             <button onClick={() => toggleSelectAllVisible(visibleIds)} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1 text-xs font-semibold hover:bg-muted">
@@ -540,6 +562,9 @@ function InboxPage() {
             <div className="ml-auto flex flex-wrap gap-2">
               <button onClick={bulkMarkRead} disabled={selected.size === 0 || bulkBusy} className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground disabled:opacity-40">
                 {bulkBusy ? <Loader2 className="size-3.5 animate-spin" /> : <MailOpen className="size-3.5" />} Mark read
+              </button>
+              <button onClick={bulkMarkUnread} disabled={selected.size === 0 || bulkBusy} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1 text-xs font-semibold hover:bg-muted disabled:opacity-40">
+                <Bell className="size-3.5" /> Mark unread
               </button>
               <button onClick={bulkDismiss} disabled={selected.size === 0 || bulkBusy} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1 text-xs font-semibold hover:bg-muted disabled:opacity-40">
                 <X className="size-3.5" /> Dismiss
@@ -613,6 +638,11 @@ function InboxPage() {
                             <X className="size-3" /> Dismiss
                           </button>
                         )}
+                        {(d.opened_at || d.clicked_at || d.dismissed_at) && (
+                          <button onClick={() => markUnread(d.id)} className="inline-flex items-center gap-1 rounded-full border border-border px-3 py-1 text-[11px] font-semibold text-muted-foreground hover:bg-muted">
+                            <Bell className="size-3" /> Mark unread
+                          </button>
+                        )}
                         <button onClick={() => resend(d.id)} disabled={resending === d.id} className="inline-flex items-center gap-1 rounded-full border border-border px-3 py-1 text-[11px] font-semibold text-muted-foreground hover:bg-muted disabled:opacity-50">
                           {resending === d.id ? <Loader2 className="size-3 animate-spin" /> : <Send className="size-3" />} Resend
                         </button>
@@ -627,8 +657,18 @@ function InboxPage() {
                       </div>
                       {isOpen && (
                         <div className="mt-3 rounded-xl border border-border/60 bg-background/50 p-3">
-                          <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Delivery timeline</p>
-                          <TimelineView delivery={d} events={tl} />
+                          <div className="mb-2 flex items-center gap-2">
+                            <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Delivery timeline</p>
+                            <div className="ml-auto inline-flex rounded-full border border-border bg-background p-0.5 text-[10px] font-semibold">
+                              <button onClick={() => toggleTimelineMode(d.id)} className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 ${(timelineMode[d.id] ?? "grouped") === "grouped" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>
+                                <Rows className="size-3" /> Grouped
+                              </button>
+                              <button onClick={() => toggleTimelineMode(d.id)} className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 ${(timelineMode[d.id] ?? "grouped") === "detailed" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>
+                                <List className="size-3" /> Detailed
+                              </button>
+                            </div>
+                          </div>
+                          <TimelineView delivery={d} events={tl} mode={timelineMode[d.id] ?? "grouped"} />
                         </div>
                       )}
                     </div>
