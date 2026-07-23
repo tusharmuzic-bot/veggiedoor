@@ -276,3 +276,46 @@ const input = "w-full rounded-xl border border-border bg-background px-3 py-2 te
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return <label className="block"><span className="mb-1 block text-xs font-semibold uppercase text-muted-foreground">{label}</span>{children}</label>;
 }
+
+/**
+ * Live preview of the rendered SEO tags for the currently-edited row.
+ * Shows the final <title>, meta description, OG/Twitter tags, canonical,
+ * and JSON-LD script as they would appear in the storefront <head>.
+ */
+function SeoLivePreview({ editing, schema }: { editing: Partial<PageSeo> | null; schema: unknown }) {
+  if (!editing) return null;
+  const t = editing.title || "(default title)";
+  const d = editing.description || "(default description)";
+  const ogt = editing.og_title || t;
+  const ogd = editing.og_description || d;
+  const img = editing.og_image_url || "";
+  const canon = editing.canonical_url || "";
+  const robots = editing.robots || "index, follow";
+  const twc = editing.twitter_card || "summary_large_image";
+  return (
+    <div className="mt-4 rounded-2xl border border-border/60 bg-muted/30 p-4">
+      <p className="mb-2 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Rendered head tags (live preview)</p>
+      <pre className="overflow-x-auto whitespace-pre-wrap break-all text-[11px] leading-relaxed text-foreground/80">
+{`<title>${escape(t)}</title>
+<meta name="description" content="${escape(d)}" />
+<meta name="robots" content="${escape(robots)}" />
+<meta property="og:title" content="${escape(ogt)}" />
+<meta property="og:description" content="${escape(ogd)}" />
+${img ? `<meta property="og:image" content="${escape(img)}" />\n` : ""}${canon ? `<meta property="og:url" content="${escape(canon)}" />\n<link rel="canonical" href="${escape(canon)}" />\n` : ""}<meta name="twitter:card" content="${escape(twc)}" />
+<meta name="twitter:title" content="${escape(ogt)}" />
+<meta name="twitter:description" content="${escape(ogd)}" />
+${img ? `<meta name="twitter:image" content="${escape(img)}" />\n` : ""}${schema ? `<script type="application/ld+json">\n${escape(JSON.stringify(schema, null, 2))}\n</script>` : ""}`}
+      </pre>
+      {img && (
+        <div className="mt-3">
+          <p className="mb-1 text-[10px] font-bold uppercase text-muted-foreground">Social share preview</p>
+          <img src={img} alt="" className="max-h-40 rounded-lg border border-border object-cover" />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function escape(s: string) {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
