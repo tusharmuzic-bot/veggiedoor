@@ -47,6 +47,7 @@ import { Route as AuthenticatedAdminVideosRouteImport } from './routes/_authenti
 import { Route as AuthenticatedAdminSyncHealthRouteImport } from './routes/_authenticated/admin.sync-health'
 import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authenticated/admin.settings'
 import { Route as AuthenticatedAdminSeoRouteImport } from './routes/_authenticated/admin.seo'
+import { Route as AuthenticatedAdminSecurityAuditRouteImport } from './routes/_authenticated/admin.security-audit'
 import { Route as AuthenticatedAdminRolesRouteImport } from './routes/_authenticated/admin.roles'
 import { Route as AuthenticatedAdminRecipesRouteImport } from './routes/_authenticated/admin.recipes'
 import { Route as AuthenticatedAdminProductsRouteImport } from './routes/_authenticated/admin.products'
@@ -259,6 +260,12 @@ const AuthenticatedAdminSeoRoute = AuthenticatedAdminSeoRouteImport.update({
   path: '/seo',
   getParentRoute: () => AuthenticatedAdminRoute,
 } as any)
+const AuthenticatedAdminSecurityAuditRoute =
+  AuthenticatedAdminSecurityAuditRouteImport.update({
+    id: '/security-audit',
+    path: '/security-audit',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminRolesRoute = AuthenticatedAdminRolesRouteImport.update({
   id: '/roles',
   path: '/roles',
@@ -420,6 +427,7 @@ export interface FileRoutesByFullPath {
   '/admin/products': typeof AuthenticatedAdminProductsRoute
   '/admin/recipes': typeof AuthenticatedAdminRecipesRoute
   '/admin/roles': typeof AuthenticatedAdminRolesRoute
+  '/admin/security-audit': typeof AuthenticatedAdminSecurityAuditRoute
   '/admin/seo': typeof AuthenticatedAdminSeoRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/sync-health': typeof AuthenticatedAdminSyncHealthRoute
@@ -477,6 +485,7 @@ export interface FileRoutesByTo {
   '/admin/products': typeof AuthenticatedAdminProductsRoute
   '/admin/recipes': typeof AuthenticatedAdminRecipesRoute
   '/admin/roles': typeof AuthenticatedAdminRolesRoute
+  '/admin/security-audit': typeof AuthenticatedAdminSecurityAuditRoute
   '/admin/seo': typeof AuthenticatedAdminSeoRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/sync-health': typeof AuthenticatedAdminSyncHealthRoute
@@ -537,6 +546,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/products': typeof AuthenticatedAdminProductsRoute
   '/_authenticated/admin/recipes': typeof AuthenticatedAdminRecipesRoute
   '/_authenticated/admin/roles': typeof AuthenticatedAdminRolesRoute
+  '/_authenticated/admin/security-audit': typeof AuthenticatedAdminSecurityAuditRoute
   '/_authenticated/admin/seo': typeof AuthenticatedAdminSeoRoute
   '/_authenticated/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/_authenticated/admin/sync-health': typeof AuthenticatedAdminSyncHealthRoute
@@ -597,6 +607,7 @@ export interface FileRouteTypes {
     | '/admin/products'
     | '/admin/recipes'
     | '/admin/roles'
+    | '/admin/security-audit'
     | '/admin/seo'
     | '/admin/settings'
     | '/admin/sync-health'
@@ -654,6 +665,7 @@ export interface FileRouteTypes {
     | '/admin/products'
     | '/admin/recipes'
     | '/admin/roles'
+    | '/admin/security-audit'
     | '/admin/seo'
     | '/admin/settings'
     | '/admin/sync-health'
@@ -713,6 +725,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/products'
     | '/_authenticated/admin/recipes'
     | '/_authenticated/admin/roles'
+    | '/_authenticated/admin/security-audit'
     | '/_authenticated/admin/seo'
     | '/_authenticated/admin/settings'
     | '/_authenticated/admin/sync-health'
@@ -1022,6 +1035,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminSeoRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/security-audit': {
+      id: '/_authenticated/admin/security-audit'
+      path: '/security-audit'
+      fullPath: '/admin/security-audit'
+      preLoaderRoute: typeof AuthenticatedAdminSecurityAuditRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/roles': {
       id: '/_authenticated/admin/roles'
       path: '/roles'
@@ -1190,6 +1210,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminProductsRoute: typeof AuthenticatedAdminProductsRoute
   AuthenticatedAdminRecipesRoute: typeof AuthenticatedAdminRecipesRoute
   AuthenticatedAdminRolesRoute: typeof AuthenticatedAdminRolesRoute
+  AuthenticatedAdminSecurityAuditRoute: typeof AuthenticatedAdminSecurityAuditRoute
   AuthenticatedAdminSeoRoute: typeof AuthenticatedAdminSeoRoute
   AuthenticatedAdminSettingsRoute: typeof AuthenticatedAdminSettingsRoute
   AuthenticatedAdminSyncHealthRoute: typeof AuthenticatedAdminSyncHealthRoute
@@ -1213,6 +1234,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminProductsRoute: AuthenticatedAdminProductsRoute,
   AuthenticatedAdminRecipesRoute: AuthenticatedAdminRecipesRoute,
   AuthenticatedAdminRolesRoute: AuthenticatedAdminRolesRoute,
+  AuthenticatedAdminSecurityAuditRoute: AuthenticatedAdminSecurityAuditRoute,
   AuthenticatedAdminSeoRoute: AuthenticatedAdminSeoRoute,
   AuthenticatedAdminSettingsRoute: AuthenticatedAdminSettingsRoute,
   AuthenticatedAdminSyncHealthRoute: AuthenticatedAdminSyncHealthRoute,
