@@ -5,6 +5,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { ImageUpload } from "@/components/veggie/ImageUpload";
 import { toast } from "sonner";
 import { Plus, Trash2, Save, Search, ArrowRight, Globe, X, FileCode2 } from "lucide-react";
+import { validateJsonLd } from "@/lib/seo.functions";
+import { markSaved } from "@/lib/propagation-metrics";
+import { logAdminAction } from "@/lib/admin-audit";
 
 export const Route = createFileRoute("/_authenticated/admin/seo")({
   component: SeoAdmin,
@@ -87,21 +90,65 @@ function PagesTab() {
       try { schema_json = JSON.parse(schemaText); }
       catch { toast.error("Invalid JSON schema"); return; }
     }
+    // Server-side JSON-LD validation before persisting.
+    if (schema_json !== null) {
+      try {
+        const res = await validateJsonLd({ data: { schema: schema_json } });
+        if (!res.valid) { toast.error(`JSON-LD invalid: ${res.errors.join("; ")}`); return; }
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : "JSON-LD validation failed"); return;
+      }
+    }
     const payload = {
       path: editing.path, title: editing.title ?? null, description: editing.description ?? null,
       og_title: editing.og_title ?? null, og_description: editing.og_description ?? null,
       og_image_url: editing.og_image_url ?? null, twitter_card: editing.twitter_card ?? "summary_large_image",
       canonical_url: editing.canonical_url ?? null, robots: editing.robots ?? "index, follow",
       schema_json,
+      has_draft: false,
     };
+    // Capture before-state for audit rollback.
+    let before: unknown = null;
+    if (editing.id) {
+      const { data } = await supabase.from("page_seo" as never).select("*").eq("id", editing.id).maybeSingle();
+      before = data;
+    }
     const { error } = editing.id
       ? await supabase.from("page_seo" as never).update(payload as never).eq("id", editing.id)
       : await supabase.from("page_seo" as never).insert(payload as never);
     if (error) { toast.error(error.message); return; }
-    toast.success("SEO saved");
+    toast.success("SEO published");
+    await logAdminAction("page_seo.publish", "page_seo", editing.id ?? null, { before, after: payload });
+    await markSaved("page_seo", editing.path);
     setEditing(null);
     qc.invalidateQueries({ queryKey: ["admin-page-seo"] });
     (window as unknown as { __veggiedoorInvalidateSeo?: () => void }).__veggiedoorInvalidateSeo?.();
+  };
+
+  const saveDraft = async () => {
+    if (!editing?.id || !editing?.path) { toast.error("Save the row once, then edit as a draft."); return; }
+    let schema_json: unknown = null;
+    if (schemaText.trim()) {
+      try { schema_json = JSON.parse(schemaText); }
+      catch { toast.error("Invalid JSON schema"); return; }
+    }
+    const payload = {
+      has_draft: true,
+      draft_title: editing.title ?? null,
+      draft_description: editing.description ?? null,
+      draft_og_title: editing.og_title ?? null,
+      draft_og_description: editing.og_description ?? null,
+      draft_og_image_url: editing.og_image_url ?? null,
+      draft_twitter_card: editing.twitter_card ?? null,
+      draft_canonical_url: editing.canonical_url ?? null,
+      draft_robots: editing.robots ?? null,
+      draft_schema_json: schema_json,
+    };
+    const { error } = await supabase.from("page_seo" as never).update(payload as never).eq("id", editing.id);
+    if (error) { toast.error(error.message); return; }
+    toast.success("Draft saved — open the page with ?preview=1 to preview");
+    await logAdminAction("page_seo.draft", "page_seo", editing.id, { path: editing.path });
+    qc.invalidateQueries({ queryKey: ["admin-page-seo"] });
   };
 
   const remove = async (id: string) => {
