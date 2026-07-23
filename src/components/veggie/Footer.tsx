@@ -98,6 +98,8 @@ export function Footer() {
                 <span>{footer.tagline_bottom}</span>
               </>
             )}
+            <span className="hidden sm:inline">·</span>
+            <ReduceMotionToggle compact />
           </div>
           <div className="flex items-center gap-2">
             {(footer.socials ?? []).map((s) => {
