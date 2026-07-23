@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
@@ -183,6 +184,11 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  // Admin is a fully isolated application shell: no storefront chrome
+  // (announcement bar, mobile nav, PWA prompt, storefront SEO handler,
+  // preview gate) is allowed to render inside /admin/*.
+  const isAdmin = pathname.startsWith("/admin");
 
   // Boot lightweight perf monitoring once per session; safe to call more than once.
   useEffect(() => {
@@ -224,17 +230,17 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <div className="ambient-depth" aria-hidden />
+      {!isAdmin && <div className="ambient-depth" aria-hidden />}
       <CatalogHydrator>
-        <PreviewBanner />
-        <AnnouncementBar />
+        {!isAdmin && <PreviewBanner />}
+        {!isAdmin && <AnnouncementBar />}
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />
       </CatalogHydrator>
-      <MobileBottomNav />
-      <PwaUpdatePrompt />
-      <SiteSeoHandler />
-      <PreviewGate />
+      {!isAdmin && <MobileBottomNav />}
+      {!isAdmin && <PwaUpdatePrompt />}
+      {!isAdmin && <SiteSeoHandler />}
+      {!isAdmin && <PreviewGate />}
       <Toaster position="bottom-right" theme="system" richColors closeButton />
     </QueryClientProvider>
   );
