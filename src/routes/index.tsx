@@ -25,6 +25,9 @@ import {
   searchProductsRanked,
 } from "@/lib/veggie-data";
 import { useSiteBundle } from "@/lib/use-site-bundle";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useHydrated } from "@/hooks/use-hydrated";
 
 const CATEGORY_ICONS: Record<string, React.ComponentType<React.SVGProps<SVGSVGElement>>> = {
   leafy: Salad,
@@ -98,6 +101,25 @@ function Home() {
   const bundle = useSiteBundle();
   const heroSection = bundle.sections.find((s) => s.key === "hero");
   const heroConfig = (heroSection?.config ?? {}) as { primary_cta?: { label: string; href: string }; secondary_cta?: { label: string; href: string }; stats?: Array<{ k: string; v: string }> };
+  const hydrated = useHydrated();
+  const settingsQ = useQuery({
+    queryKey: ["site-settings-hero"],
+    queryFn: async () => {
+      const { data } = await supabase.from("site_settings" as never).select("value").eq("key", "general").maybeSingle();
+      return ((data as { value: Record<string, unknown> } | null)?.value ?? {}) as {
+        hero_video_url?: string;
+        hero_video_enabled?: boolean;
+        hero_poster_url?: string;
+        hero_overlay_opacity?: number;
+      };
+    },
+    staleTime: 60_000,
+  });
+  const heroMedia = settingsQ.data ?? {};
+  const prefersReducedMotion = hydrated && typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const saveData = hydrated && typeof navigator !== "undefined" && (navigator as unknown as { connection?: { saveData?: boolean } }).connection?.saveData === true;
+  const showHeroVideo = !!heroMedia.hero_video_enabled && !!heroMedia.hero_video_url && !prefersReducedMotion && !saveData;
+  const overlayOpacity = heroMedia.hero_overlay_opacity ?? 0.45;
   const testimonialsSection = bundle.sections.find((s) => s.key === "testimonials");
   const faqSection = bundle.sections.find((s) => s.key === "faq");
   const testimonials = bundle.testimonials;
@@ -177,6 +199,33 @@ function Home() {
       <main>
       {/* Hero */}
       <section className="relative overflow-hidden">
+        {(showHeroVideo || heroMedia.hero_poster_url) && (
+          <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden>
+            {showHeroVideo ? (
+              <video
+                key={heroMedia.hero_video_url}
+                src={heroMedia.hero_video_url}
+                poster={heroMedia.hero_poster_url || undefined}
+                autoPlay
+                muted
+                loop
+                playsInline
+                preload="metadata"
+                className="h-full w-full object-cover"
+              />
+            ) : heroMedia.hero_poster_url ? (
+              <img src={heroMedia.hero_poster_url} alt="" className="h-full w-full object-cover" />
+            ) : null}
+            <div
+              className="absolute inset-0 bg-gradient-to-b from-background/40 via-background/60 to-background"
+              style={{ opacity: Math.min(1, overlayOpacity + 0.35) }}
+            />
+            <div
+              className="absolute inset-0 bg-gradient-to-tr from-black/30 via-transparent to-primary/10"
+              style={{ opacity: overlayOpacity }}
+            />
+          </div>
+        )}
         <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-2">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
             <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card/70 px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur">
