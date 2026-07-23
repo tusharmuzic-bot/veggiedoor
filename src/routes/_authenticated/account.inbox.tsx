@@ -1,6 +1,6 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { AlertTriangle, Bell, Check, CheckCheck, ChevronDown, ChevronUp, Clock, Download, ExternalLink, LifeBuoy, Loader2, MailOpen, MousePointerClick, RefreshCw, Send, Settings2, Square, SquareCheck, Trash2, X, Zap } from "lucide-react";
+import { AlertTriangle, Bell, Bookmark, BookmarkPlus, Check, CheckCheck, ChevronDown, ChevronUp, Clock, Download, ExternalLink, LifeBuoy, List, Loader2, MailOpen, MousePointerClick, RefreshCw, Rows, Send, Settings2, Square, SquareCheck, Trash2, X, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Header } from "@/components/veggie/Header";
@@ -53,6 +53,17 @@ type FailedAttempt = {
 
 const PAGE_SIZE = 25;
 const SELECT_COLS = "id, campaign_id, title, body, image_url, category, channel, priority, cta_label, cta_link, sent_at, opened_at, clicked_at, dismissed_at, metadata";
+const PRESETS_KEY = "veggiedoor.inbox.filter-presets.v1";
+
+type FilterPreset = {
+  id: string;
+  name: string;
+  status: StatusFilter;
+  category: string;
+  channel: string;
+  dateFrom: string;
+  dateTo: string;
+};
 
 type StatusFilter = "all" | "unread" | "opened" | "clicked" | "dismissed" | "ignored";
 
@@ -76,6 +87,7 @@ const STATUS_META: Record<string, { label: string; className: string }> = {
 
 function InboxPage() {
   const { user } = Route.useRouteContext();
+  const navigate = useNavigate();
   const [items, setItems] = useState<Delivery[] | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
@@ -91,6 +103,31 @@ function InboxPage() {
   const [dateFrom, setDateFrom] = useState<string>("");
   const [dateTo, setDateTo] = useState<string>("");
   const [failed, setFailed] = useState<FailedAttempt[]>([]);
+  const [presets, setPresets] = useState<FilterPreset[]>(() => {
+    if (typeof window === "undefined") return [];
+    try { return JSON.parse(localStorage.getItem(PRESETS_KEY) ?? "[]") as FilterPreset[]; } catch { return []; }
+  });
+  const [timelineMode, setTimelineMode] = useState<Record<string, "grouped" | "detailed">>({});
+
+  function persistPresets(next: FilterPreset[]) {
+    setPresets(next);
+    try { localStorage.setItem(PRESETS_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+  }
+  function saveCurrentPreset() {
+    const name = window.prompt("Name this filter preset");
+    if (!name || !name.trim()) return;
+    const p: FilterPreset = { id: crypto.randomUUID(), name: name.trim(), status, category, channel, dateFrom, dateTo };
+    persistPresets([p, ...presets].slice(0, 12));
+    toast.success(`Saved "${p.name}"`);
+  }
+  function applyPreset(p: FilterPreset) {
+    setStatus(p.status); setCategory(p.category); setChannel(p.channel);
+    setDateFrom(p.dateFrom); setDateTo(p.dateTo);
+    toast.success(`Applied "${p.name}"`);
+  }
+  function deletePreset(id: string) {
+    persistPresets(presets.filter((p) => p.id !== id));
+  }
 
   // Initial page
   useEffect(() => {
@@ -225,6 +262,52 @@ function InboxPage() {
     toast.success("Resent — check the top of your inbox");
   }
 
+  async function markUnread(id: string) {
+    const before = items;
+    setItems((cur) => cur?.map((x) => x.id === id ? { ...x, opened_at: null, clicked_at: null, dismissed_at: null } : x) ?? null);
+    const { error } = await supabase.rpc("mark_delivery_unread" as never, { _id: id } as never);
+    if (error) { setItems(before); toast.error(error.message); }
+  }
+
+  async function bulkMarkUnread() {
+    const ids = Array.from(selected);
+    if (ids.length === 0) return;
+    setBulkBusy(true);
+    setItems((cur) => cur?.map((x) => ids.includes(x.id) ? { ...x, opened_at: null, clicked_at: null, dismissed_at: null } : x) ?? null);
+    await Promise.all(ids.map((id) => supabase.rpc("mark_delivery_unread" as never, { _id: id } as never)));
+    setBulkBusy(false);
+    toast.success(`Marked ${ids.length} as unread`);
+    setSelected(new Set());
+  }
+
+  function contactSupportLink(all: FailedAttempt[]) {
+    const top = all.slice(0, 10);
+    const idList = top.map((f) => f.delivery_id).join(", ");
+    const worst = top.reduce<FailedAttempt | null>((w, c) => {
+      if (!w) return c;
+      const cScore = (c.response_status ?? 0) >= 500 ? 3 : (c.response_status ?? 0) >= 400 ? 2 : c.attempts >= 3 ? 1 : 0;
+      const wScore = (w.response_status ?? 0) >= 500 ? 3 : (w.response_status ?? 0) >= 400 ? 2 : w.attempts >= 3 ? 1 : 0;
+      return cScore > wScore ? c : w;
+    }, null);
+    const err = worst?.response_body ? worst.response_body.slice(0, 240) : `HTTP ${worst?.response_status ?? "timeout"} on event "${worst?.event ?? "delivered"}"`;
+    const retry = worst?.next_retry_at ? new Date(worst.next_retry_at).toLocaleString() : "retries exhausted";
+    const lines = [
+      `Hi VeggieDoor support,`,
+      ``,
+      `${all.length} of my notifications failed to deliver. Please investigate.`,
+      ``,
+      `Affected notification ids (${top.length}${all.length > top.length ? ` of ${all.length}` : ""}):`,
+      idList,
+      ``,
+      `Latest provider error: ${err}`,
+      `Attempts so far: ${worst?.attempts ?? "?"}`,
+      `Next retry: ${retry}`,
+      ``,
+      `Account: ${user.email ?? user.id}`,
+    ];
+    return { to: "/contact" as const, search: { subject: "Order support", message: lines.join("\n") } };
+  }
+
   const categories = useMemo(() => {
     const s = new Set<string>();
     (items ?? []).forEach((d) => s.add(d.category));
@@ -350,6 +433,10 @@ function InboxPage() {
     });
   }
 
+  function toggleTimelineMode(id: string) {
+    setTimelineMode((cur) => ({ ...cur, [id]: (cur[id] ?? "grouped") === "grouped" ? "detailed" : "grouped" }));
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <Header />
@@ -402,9 +489,12 @@ function InboxPage() {
                   })}
                 </ul>
               </div>
-              <Link to="/contact" className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700">
+              <button
+                onClick={() => { const args = contactSupportLink(failed); void navigate(args); }}
+                className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700"
+              >
                 <LifeBuoy className="size-3.5" /> Contact support
-              </Link>
+              </button>
             </div>
           </div>
         )}
@@ -443,6 +533,25 @@ function InboxPage() {
           </label>
         </div>
 
+        {/* Saved filter presets */}
+        <div className="mb-3 flex flex-wrap items-center gap-1.5">
+          <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
+            <Bookmark className="size-3" /> Presets
+          </span>
+          {presets.length === 0 && <span className="text-[11px] text-muted-foreground">Save the current filter set for one-click re-apply.</span>}
+          {presets.map((p) => (
+            <span key={p.id} className="inline-flex items-center gap-1 rounded-full border border-border bg-background pl-3 pr-1 py-0.5 text-[11px] font-semibold">
+              <button onClick={() => applyPreset(p)} className="hover:text-primary">{p.name}</button>
+              <button onClick={() => deletePreset(p.id)} aria-label={`Delete preset ${p.name}`} className="rounded-full p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+                <X className="size-3" />
+              </button>
+            </span>
+          ))}
+          <button onClick={saveCurrentPreset} className="ml-auto inline-flex items-center gap-1 rounded-full border border-dashed border-border px-2.5 py-0.5 text-[11px] font-semibold text-muted-foreground hover:bg-muted">
+            <BookmarkPlus className="size-3" /> Save current
+          </button>
+        </div>
+
         {filteredWithDates.length > 0 && (
           <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-border/60 bg-muted/30 px-3 py-2">
             <button onClick={() => toggleSelectAllVisible(visibleIds)} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1 text-xs font-semibold hover:bg-muted">
@@ -453,6 +562,9 @@ function InboxPage() {
             <div className="ml-auto flex flex-wrap gap-2">
               <button onClick={bulkMarkRead} disabled={selected.size === 0 || bulkBusy} className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground disabled:opacity-40">
                 {bulkBusy ? <Loader2 className="size-3.5 animate-spin" /> : <MailOpen className="size-3.5" />} Mark read
+              </button>
+              <button onClick={bulkMarkUnread} disabled={selected.size === 0 || bulkBusy} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1 text-xs font-semibold hover:bg-muted disabled:opacity-40">
+                <Bell className="size-3.5" /> Mark unread
               </button>
               <button onClick={bulkDismiss} disabled={selected.size === 0 || bulkBusy} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1 text-xs font-semibold hover:bg-muted disabled:opacity-40">
                 <X className="size-3.5" /> Dismiss
@@ -526,6 +638,11 @@ function InboxPage() {
                             <X className="size-3" /> Dismiss
                           </button>
                         )}
+                        {(d.opened_at || d.clicked_at || d.dismissed_at) && (
+                          <button onClick={() => markUnread(d.id)} className="inline-flex items-center gap-1 rounded-full border border-border px-3 py-1 text-[11px] font-semibold text-muted-foreground hover:bg-muted">
+                            <Bell className="size-3" /> Mark unread
+                          </button>
+                        )}
                         <button onClick={() => resend(d.id)} disabled={resending === d.id} className="inline-flex items-center gap-1 rounded-full border border-border px-3 py-1 text-[11px] font-semibold text-muted-foreground hover:bg-muted disabled:opacity-50">
                           {resending === d.id ? <Loader2 className="size-3 animate-spin" /> : <Send className="size-3" />} Resend
                         </button>
@@ -540,8 +657,18 @@ function InboxPage() {
                       </div>
                       {isOpen && (
                         <div className="mt-3 rounded-xl border border-border/60 bg-background/50 p-3">
-                          <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Delivery timeline</p>
-                          <TimelineView delivery={d} events={tl} />
+                          <div className="mb-2 flex items-center gap-2">
+                            <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Delivery timeline</p>
+                            <div className="ml-auto inline-flex rounded-full border border-border bg-background p-0.5 text-[10px] font-semibold">
+                              <button onClick={() => toggleTimelineMode(d.id)} className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 ${(timelineMode[d.id] ?? "grouped") === "grouped" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>
+                                <Rows className="size-3" /> Grouped
+                              </button>
+                              <button onClick={() => toggleTimelineMode(d.id)} className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 ${(timelineMode[d.id] ?? "grouped") === "detailed" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>
+                                <List className="size-3" /> Detailed
+                              </button>
+                            </div>
+                          </div>
+                          <TimelineView delivery={d} events={tl} mode={timelineMode[d.id] ?? "grouped"} />
                         </div>
                       )}
                     </div>
@@ -569,7 +696,7 @@ function InboxPage() {
   );
 }
 
-function TimelineView({ delivery, events }: { delivery: Delivery; events: TimelineEvent[] | "loading" | undefined }) {
+function TimelineView({ delivery, events, mode = "grouped" }: { delivery: Delivery; events: TimelineEvent[] | "loading" | undefined; mode?: "grouped" | "detailed" }) {
   if (events === "loading") return <div className="grid place-items-center py-4"><Loader2 className="size-4 animate-spin text-muted-foreground" /></div>;
   const webhook = Array.isArray(events) ? events : [];
   const recipientChannel = delivery.channel ?? "in_app";
@@ -601,6 +728,43 @@ function TimelineView({ delivery, events }: { delivery: Delivery; events: Timeli
 
   const webhookOk = webhook.some((e) => !!e.delivered_at || (e.response_status && e.response_status >= 200 && e.response_status < 300));
   const webhookFail = webhook.some((e) => !!e.response_status && (e.response_status < 200 || e.response_status >= 400));
+
+  // Detailed mode: one chronological, flat list of every attempt + recipient event.
+  if (mode === "detailed") {
+    type Row = { at: string; kind: "recipient" | "webhook"; label: string; sub?: string; error?: string; tone: string; icon: ReactNode };
+    const rows: Row[] = [
+      ...intrinsic.map((x) => ({ at: x.at, kind: "recipient" as const, label: `Recipient · ${x.label}`, sub: recipientChannel, tone: x.tone, icon: x.icon })),
+      ...webhook.map((e) => {
+        const ok = !!e.delivered_at || (e.response_status && e.response_status >= 200 && e.response_status < 300);
+        const bad = !!e.response_status && !ok;
+        return {
+          at: e.created_at,
+          kind: "webhook" as const,
+          label: `Webhook · ${e.event} · attempt ${e.attempts}`,
+          sub: `HTTP ${e.response_status ?? "pending"}${e.delivered_at ? ` · delivered ${new Date(e.delivered_at).toLocaleTimeString()}` : e.next_retry_at ? ` · next retry ${new Date(e.next_retry_at).toLocaleTimeString()}` : ""}`,
+          error: bad && e.response_body ? e.response_body.slice(0, 240) : undefined,
+          tone: ok ? "text-emerald-600" : bad ? "text-red-600" : "text-muted-foreground",
+          icon: ok ? <Check className="size-3" /> : bad ? <RefreshCw className="size-3" /> : <Clock className="size-3" />,
+        };
+      }),
+    ].sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
+    return (
+      <ol className="space-y-1.5">
+        {rows.map((r, i) => (
+          <li key={i} className="flex items-start gap-2 text-xs">
+            <span className={`mt-0.5 grid size-5 place-items-center rounded-full bg-muted ${r.tone}`}>{r.icon}</span>
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold text-foreground">{r.label}</p>
+              <p className="text-muted-foreground">
+                {new Date(r.at).toLocaleString()}{r.sub ? ` · ${r.sub}` : ""}
+              </p>
+              {r.error && <p className="mt-0.5 text-[11px] text-red-600">Error: {r.error}</p>}
+            </div>
+          </li>
+        ))}
+      </ol>
+    );
+  }
 
   return (
     <div>

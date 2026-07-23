@@ -1925,6 +1925,7 @@ export type Database = {
         Args: { _id: string; _status: string }
         Returns: undefined
       }
+      mark_delivery_unread: { Args: { _id: string }; Returns: undefined }
       publish_campaign: { Args: { _campaign_id: string }; Returns: number }
       resend_delivery: { Args: { _id: string }; Returns: string }
     }
