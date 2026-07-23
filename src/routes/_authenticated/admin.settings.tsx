@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useSfxPrefs, setSfxEnabled, setSfxVolume, setSfxReducedMotion, setSfxHaptics, setSfxAction, setSfxCustomUrl, playSfx, type SfxName } from "@/lib/sfx";
 import { logAdminAction } from "@/lib/admin-audit";
+import { markSaved } from "@/lib/propagation-metrics";
 
 // Debounced audit helper so dragging the volume slider doesn't spam the log.
 const auditTimers = new Map<string, ReturnType<typeof setTimeout>>();
