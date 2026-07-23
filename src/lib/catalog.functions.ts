@@ -36,8 +36,8 @@ export const getPublicCatalog = createServerFn({ method: "GET" }).handler(
   async (): Promise<PublicCatalog> => {
     const supabase = makeClient();
     const [productsRes, categoriesRes] = await Promise.all([
-      supabase.from("products").select("*").eq("is_active", true).order("name"),
-      supabase.from("categories").select("*").eq("is_active", true).order("name"),
+      supabase.from("products").select("*").eq("is_active", true).eq("is_draft", false).order("name"),
+      supabase.from("categories").select("*").eq("is_active", true).eq("is_draft", false).order("name"),
     ]);
     if (productsRes.error) throw productsRes.error;
     if (categoriesRes.error) throw categoriesRes.error;

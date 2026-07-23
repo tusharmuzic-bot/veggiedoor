@@ -8,6 +8,7 @@
 // Also keeps the Realtime socket authenticated with the current session
 // so postgres_changes on admin-only tables stream through RLS.
 import type { QueryClient } from "@tanstack/react-query";
+import { syncHealth } from "@/lib/sync-health";
 
 type RouterLike = { invalidate: () => void };
 
@@ -48,6 +49,7 @@ export function broadcastCmsChange(payload: CmsBroadcast): void {
     const bc = new BroadcastChannel(BROADCAST_CHANNEL);
     bc.postMessage(payload);
     bc.close();
+    syncHealth.markWrite();
   } catch {
     /* ignore */
   }
@@ -66,6 +68,7 @@ function invalidateForTable(
   // via ensureQueryData — re-run them so SSR-hydrated routes reflect the
   // change without a manual refresh.
   router.invalidate();
+  syncHealth.recordInvalidation(table);
 }
 
 export function subscribeRealtimeCache(
@@ -99,7 +102,15 @@ export function subscribeRealtimeCache(
         () => invalidateForTable(queryClient, router, table),
       );
     }
-    channel.subscribe();
+    syncHealth.setStatus("connecting");
+    channel.subscribe((status, err) => {
+      if (status === "SUBSCRIBED") syncHealth.setStatus("subscribed");
+      else if (status === "CLOSED") syncHealth.setStatus("closed");
+      else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+        syncHealth.setStatus("errored");
+        syncHealth.recordError(`Realtime ${status}`, err?.message);
+      }
+    });
     cleanups.push(() => {
       authSub.subscription.unsubscribe();
       supabase.removeChannel(channel);
@@ -114,6 +125,7 @@ export function subscribeRealtimeCache(
       bc.onmessage = (ev) => {
         const msg = ev.data as CmsBroadcast | undefined;
         if (!msg?.table) return;
+        syncHealth.recordBroadcast(msg.table);
         invalidateForTable(queryClient, router, msg.table);
       };
       cleanups.push(() => bc.close());
@@ -125,6 +137,7 @@ export function subscribeRealtimeCache(
   // Refetch when the tab is refocused so visitors always see the latest.
   if (typeof window !== "undefined") {
     const onFocus = () => {
+      syncHealth.recordFocusRefetch();
       queryClient.invalidateQueries({ queryKey: ["public-catalog"] });
       queryClient.invalidateQueries({ queryKey: ["site-bundle"] });
       router.invalidate();

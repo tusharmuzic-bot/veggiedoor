@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { formatINR } from "@/lib/veggie-data";
 import { Package, ClipboardList, Users, IndianRupee, TrendingUp, AlertTriangle, ShoppingBag, Clock } from "lucide-react";
 import { AreaChart, Area, BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid } from "recharts";
+import { SyncHealthWidget } from "@/components/admin/SyncHealthWidget";
 
 export const Route = createFileRoute("/_authenticated/admin/")({
   component: AdminDashboard,
@@ -110,6 +111,10 @@ function AdminDashboard() {
       <div className="mb-6">
         <h1 className="font-serif text-3xl md:text-4xl font-normal tracking-[-0.02em]">Dashboard</h1>
         <p className="mt-1 text-sm text-muted-foreground">Live business snapshot — everything you need to run VeggieDoor.</p>
+      </div>
+
+      <div className="mb-4">
+        <SyncHealthWidget />
       </div>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
