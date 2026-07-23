@@ -30,6 +30,7 @@ type Settings = {
   delivery_fee?: number; free_delivery_min?: number; tax_rate?: number;
   hero_headline?: string; hero_subtitle?: string; announcement?: string;
   min_order_value?: number; delivery_radius_km?: number;
+  hero_video_url?: string; hero_video_enabled?: boolean; hero_poster_url?: string; hero_overlay_opacity?: number;
 };
 
 function AdminSettings() {
@@ -108,6 +109,36 @@ function AdminSettings() {
           <label className="block"><span className="text-xs font-semibold uppercase text-muted-foreground">Hero subtitle</span>
             <textarea value={form.hero_subtitle ?? ""} onChange={(e) => setForm({ ...form, hero_subtitle: e.target.value })} rows={2} className="mt-1 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm" /></label>
           {F("Site-wide announcement", "announcement")}
+        </fieldset>
+
+        <fieldset className="space-y-3 rounded-2xl border border-border/60 bg-card p-5">
+          <legend className="px-2 font-serif text-lg">Hero background video</legend>
+          <p className="text-xs text-muted-foreground">A subtle looping farm video plays behind the hero. Users on slow networks or with reduced-motion enabled see the poster image instead.</p>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={!!form.hero_video_enabled} onChange={(e) => setForm({ ...form, hero_video_enabled: e.target.checked })} />
+            <span>Enable hero background video</span>
+          </label>
+          {F("Video URL (MP4/WebM, e.g. from CMS Media library)", "hero_video_url")}
+          {F("Poster / fallback image URL", "hero_poster_url")}
+          <label className="block">
+            <span className="text-xs font-semibold uppercase text-muted-foreground">Overlay darkness ({Math.round((form.hero_overlay_opacity ?? 0.45) * 100)}%)</span>
+            <input
+              type="range" min={0} max={0.85} step={0.05}
+              value={form.hero_overlay_opacity ?? 0.45}
+              onChange={(e) => setForm({ ...form, hero_overlay_opacity: Number(e.target.value) })}
+              className="mt-2 w-full accent-primary"
+            />
+          </label>
+          {(form.hero_video_url || form.hero_poster_url) && (
+            <div className="relative mt-2 aspect-[16/7] overflow-hidden rounded-2xl ring-1 ring-border/60">
+              {form.hero_video_enabled && form.hero_video_url ? (
+                <video src={form.hero_video_url} poster={form.hero_poster_url || undefined} autoPlay muted loop playsInline className="h-full w-full object-cover" />
+              ) : form.hero_poster_url ? (
+                <img src={form.hero_poster_url} alt="Hero poster" className="h-full w-full object-cover" />
+              ) : null}
+              <div className="absolute inset-0 bg-gradient-to-t from-black to-transparent" style={{ opacity: form.hero_overlay_opacity ?? 0.45 }} />
+            </div>
+          )}
         </fieldset>
 
         <div className="flex justify-end">
