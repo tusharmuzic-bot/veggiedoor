@@ -28,7 +28,7 @@ const TABLE_INVALIDATIONS: Record<string, string[][]> = {
   page_seo: [["page-seo"]],
   blog_posts: [["blog"], ["admin-blog"]],
   recipes: [["recipes"], ["admin-recipes"]],
-  site_settings: [["site-settings"]],
+  site_settings: [["site-settings"], ["site-bundle"]],
   redirects: [["redirects"]],
   announcement_bar: [["announcement-bar"], ["site-bundle"]],
   coupons: [["coupons"], ["admin-coupons"]],
@@ -142,6 +142,7 @@ export function subscribeRealtimeCache(
       syncHealth.recordFocusRefetch();
       queryClient.invalidateQueries({ queryKey: ["public-catalog"] });
       queryClient.invalidateQueries({ queryKey: ["site-bundle"] });
+      queryClient.invalidateQueries({ queryKey: ["site-settings"] });
       router.invalidate();
     };
     window.addEventListener("focus", onFocus);

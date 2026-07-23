@@ -28,9 +28,18 @@ import {
   searchProductsRanked,
 } from "@/lib/veggie-data";
 import { useSiteBundle } from "@/lib/use-site-bundle";
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { useHydrated } from "@/hooks/use-hydrated";
+
+type HeroSettings = {
+  hero_video_url?: string;
+  hero_video_url_mobile?: string;
+  hero_video_hls_url?: string;
+  hero_video_enabled?: boolean;
+  hero_poster_url?: string;
+  hero_overlay_opacity?: number;
+  hero_headline?: string;
+  hero_subtitle?: string;
+};
 
 const CATEGORY_ICONS: Record<string, React.ComponentType<React.SVGProps<SVGSVGElement>>> = {
   leafy: Salad,
@@ -62,7 +71,15 @@ export const Route = createFileRoute("/")({
   component: Home,
   head: () => ({
     meta: [
+      { title: "VeggieDoor Fresh Grocery Delivery" },
+      { name: "description", content: "Order fresh vegetables, fruits, herbs, and kitchen essentials from VeggieDoor with same-day delivery and live order tracking." },
+      { property: "og:title", content: "VeggieDoor Fresh Grocery Delivery" },
+      { property: "og:description", content: "Fresh vegetables, fruits, herbs, and kitchen essentials delivered with same-day scheduling, live tracking, and premium quality checks." },
+      { property: "og:type", content: "website" },
       { property: "og:url", content: "https://www.veggiedoor.com/" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: "VeggieDoor Fresh Grocery Delivery" },
+      { name: "twitter:description", content: "Order fresh vegetables, fruits, herbs, and kitchen essentials with same-day delivery and live tracking." },
     ],
     links: [
       { rel: "canonical", href: "https://www.veggiedoor.com/" },
@@ -105,23 +122,9 @@ function Home() {
   const heroSection = bundle.sections.find((s) => s.key === "hero");
   const heroConfig = (heroSection?.config ?? {}) as { primary_cta?: { label: string; href: string }; secondary_cta?: { label: string; href: string }; stats?: Array<{ k: string; v: string }> };
   const hydrated = useHydrated();
-  const settingsQ = useQuery({
-    queryKey: ["site-settings", "hero"],
-    queryFn: async () => {
-      const { data } = await supabase.from("site_settings" as never).select("value").eq("key", "general").maybeSingle();
-      return ((data as { value: Record<string, unknown> } | null)?.value ?? {}) as {
-        hero_video_url?: string;
-        hero_video_url_mobile?: string;
-        hero_video_hls_url?: string;
-        hero_video_enabled?: boolean;
-        hero_poster_url?: string;
-        hero_overlay_opacity?: number;
-      };
-    },
-    staleTime: 15_000,
-    refetchOnWindowFocus: true,
-  });
-  const heroMedia = settingsQ.data ?? {};
+  const heroMedia = (bundle.settings.general ?? {}) as HeroSettings;
+  const heroHeadline = heroMedia.hero_headline?.trim() || heroSection?.title || "Sourced from the soil, delivered in hours.";
+  const heroSubtitle = heroMedia.hero_subtitle?.trim() || heroSection?.subtitle || "Farm-fresh vegetables, fruits and herbs — direct from growers in your region.";
   const motionPrefs = useMotionPrefs();
   // Only accessibility (reduced motion) suppresses the hero video. saveData
   // used to also hide it, but the poster already loads first and the video
@@ -240,10 +243,10 @@ function Home() {
               {heroSection?.eyebrow ?? "Harvested this morning · Delivering across your city"}
             </div>
             <h1 className="mt-6 font-serif text-[3.25rem] font-normal leading-[0.95] tracking-[-0.03em] text-foreground text-balance sm:text-7xl md:text-[5.25rem] lg:text-[6.25rem]">
-              {heroSection?.title ?? "Sourced from the soil, delivered in hours."}
+              {heroHeadline}
             </h1>
             <p className="mt-6 max-w-xl text-base sm:text-lg text-muted-foreground leading-relaxed text-pretty font-sans">
-              {heroSection?.subtitle ?? "Farm-fresh vegetables, fruits and herbs — direct from growers in your region."}
+              {heroSubtitle}
             </p>
 
             <div className="relative mt-8 max-w-xl">

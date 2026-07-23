@@ -30,13 +30,13 @@ import { loadHapticSettings } from "@/lib/haptics";
 const catalogQueryOptions = queryOptions({
   queryKey: ["public-catalog"],
   queryFn: () => getPublicCatalog(),
-  staleTime: 60_000,
+  staleTime: 5_000,
 });
 
 export const siteBundleQueryOptions = queryOptions({
   queryKey: ["site-bundle"],
   queryFn: () => getSiteBundle(),
-  staleTime: 60_000,
+  staleTime: 5_000,
 });
 
 function NotFoundComponent() {
