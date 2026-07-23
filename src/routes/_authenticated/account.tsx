@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
-import { LogOut, Package, Heart, MapPin, ReceiptText, Bell, Settings, ShieldCheck, Sparkles, LayoutDashboard } from "lucide-react";
+import { LogOut, Package, Heart, MapPin, ReceiptText, Bell, Settings, ShieldCheck, Sparkles, LayoutDashboard, Inbox } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Header } from "@/components/veggie/Header";
@@ -142,6 +142,7 @@ function AccountPage() {
             <h2 className="font-serif text-2xl font-normal text-foreground tracking-tight">Quick actions</h2>
             <ul className="mt-4 space-y-2 text-sm">
               {[
+                { icon: Inbox, label: "Notification inbox", href: "/account/inbox" as const, soon: false },
                 { icon: Bell, label: "Notification preferences", href: "/account/notifications" as const, soon: false },
                 { icon: ShieldCheck, label: "Security & privacy", href: null, soon: true },
                 { icon: Settings, label: "Account settings", href: null, soon: true },
