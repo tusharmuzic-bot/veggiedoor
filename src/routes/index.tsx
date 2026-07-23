@@ -108,6 +108,7 @@ function Home() {
       const { data } = await supabase.from("site_settings" as never).select("value").eq("key", "general").maybeSingle();
       return ((data as { value: Record<string, unknown> } | null)?.value ?? {}) as {
         hero_video_url?: string;
+        hero_video_url_mobile?: string;
         hero_video_enabled?: boolean;
         hero_poster_url?: string;
         hero_overlay_opacity?: number;
@@ -204,7 +205,6 @@ function Home() {
             {showHeroVideo ? (
               <video
                 key={heroMedia.hero_video_url}
-                src={heroMedia.hero_video_url}
                 poster={heroMedia.hero_poster_url || undefined}
                 autoPlay
                 muted
@@ -212,7 +212,12 @@ function Home() {
                 playsInline
                 preload="metadata"
                 className="h-full w-full object-cover"
-              />
+              >
+                {heroMedia.hero_video_url_mobile ? (
+                  <source src={heroMedia.hero_video_url_mobile} media="(max-width: 768px)" type="video/mp4" />
+                ) : null}
+                <source src={heroMedia.hero_video_url} type="video/mp4" />
+              </video>
             ) : heroMedia.hero_poster_url ? (
               <img src={heroMedia.hero_poster_url} alt="" className="h-full w-full object-cover" />
             ) : null}
