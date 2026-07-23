@@ -142,17 +142,25 @@ function AccountPage() {
             <h2 className="font-serif text-2xl font-normal text-foreground tracking-tight">Quick actions</h2>
             <ul className="mt-4 space-y-2 text-sm">
               {[
-                { icon: Bell, label: "Notification preferences" },
-                { icon: ShieldCheck, label: "Security & privacy" },
-                { icon: Settings, label: "Account settings" },
-                { icon: Sparkles, label: "AI conversations" },
+                { icon: Bell, label: "Notification preferences", href: "/account/notifications" as const, soon: false },
+                { icon: ShieldCheck, label: "Security & privacy", href: null, soon: true },
+                { icon: Settings, label: "Account settings", href: null, soon: true },
+                { icon: Sparkles, label: "AI conversations", href: null, soon: true },
               ].map((a) => (
                 <li key={a.label}>
-                  <button className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
-                    <a.icon className="size-4" />
-                    <span className="flex-1">{a.label}</span>
-                    <span className="text-xs text-muted-foreground/70">Soon</span>
-                  </button>
+                  {a.href ? (
+                    <Link to={a.href} className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
+                      <a.icon className="size-4" />
+                      <span className="flex-1">{a.label}</span>
+                      <span className="text-xs text-primary">Open →</span>
+                    </Link>
+                  ) : (
+                    <button className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
+                      <a.icon className="size-4" />
+                      <span className="flex-1">{a.label}</span>
+                      {a.soon && <span className="text-xs text-muted-foreground/70">Soon</span>}
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>

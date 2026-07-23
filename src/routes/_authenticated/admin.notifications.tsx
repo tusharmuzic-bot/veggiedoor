@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Plus, Pencil, Trash2, Send, Megaphone, X, Bell } from "lucide-react";
+import { Plus, Pencil, Trash2, Send, Megaphone, X, Bell, Copy, Pause, Play, Eye, BarChart3 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { logAdminAction } from "@/lib/admin-audit";
@@ -29,6 +29,7 @@ type Campaign = {
   targeting: { segment?: string } | null;
   schedule_at: string | null;
   expires_at: string | null;
+  repeat_rule: string | null;
   published_at?: string | null;
 };
 
@@ -40,18 +41,25 @@ const CATEGORIES = [
 ];
 const PRIORITIES = ["low","normal","high","urgent"];
 const SEGMENTS = ["all","authenticated","vip","new_customers","inactive","cart_abandoners"];
+const REPEAT_RULES = [
+  { value: "", label: "Once (no repeat)" },
+  { value: "daily", label: "Daily" },
+  { value: "weekly", label: "Weekly" },
+  { value: "monthly", label: "Monthly" },
+];
 
 const EMPTY: Campaign = {
   title: "", subtitle: null, body: null, image_url: null,
   category: "announcement", priority: "normal",
   cta_label: null, cta_link: null, status: "draft",
-  targeting: { segment: "all" }, schedule_at: null, expires_at: null,
+  targeting: { segment: "all" }, schedule_at: null, expires_at: null, repeat_rule: null,
 };
 
 function AdminNotifications() {
   const qc = useQueryClient();
-  const [tab, setTab] = useState<"campaigns" | "announcements">("campaigns");
+  const [tab, setTab] = useState<"campaigns" | "announcements" | "analytics">("campaigns");
   const [editing, setEditing] = useState<Campaign | null>(null);
+  const [previewing, setPreviewing] = useState<Campaign | null>(null);
 
   const q = useQuery({
     queryKey: ["admin-campaigns"],
@@ -106,6 +114,30 @@ function AdminNotifications() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const setStatus = useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: string }) => {
+      const { error } = await supabase.from("notification_campaigns" as never)
+        .update({ status } as never).eq("id", id);
+      if (error) throw error;
+      await logAdminAction(`notification.campaign.${status}`, "notification_campaigns", id, null);
+    },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin-campaigns"] }); toast.success("Updated"); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const duplicate = useMutation({
+    mutationFn: async (c: Campaign) => {
+      const { id: _id, published_at: _p, ...rest } = c;
+      const copy = { ...rest, title: `${c.title} (copy)`, status: "draft", schedule_at: null };
+      const { data, error } = await supabase.from("notification_campaigns" as never)
+        .insert(copy as never).select("id").single();
+      if (error) throw error;
+      await logAdminAction("notification.campaign.duplicate", "notification_campaigns", (data as { id: string }).id, { source: c.id });
+    },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin-campaigns"] }); toast.success("Duplicated"); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-6">
       <div className="flex items-center justify-between">
@@ -126,6 +158,9 @@ function AdminNotifications() {
         </button>
         <button onClick={() => setTab("announcements")} className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold ${tab === "announcements" ? "bg-background shadow" : "text-muted-foreground"}`}>
           <Megaphone className="size-3.5" /> Announcement bar
+        </button>
+        <button onClick={() => setTab("analytics")} className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold ${tab === "analytics" ? "bg-background shadow" : "text-muted-foreground"}`}>
+          <BarChart3 className="size-3.5" /> Analytics
         </button>
       </div>
 
@@ -153,10 +188,16 @@ function AdminNotifications() {
                     <td className="px-4 py-3">
                       <p className="font-medium">{c.title}</p>
                       {c.subtitle && <p className="text-xs text-muted-foreground">{c.subtitle}</p>}
+                      {(c.schedule_at || c.repeat_rule) && (
+                        <p className="text-[10px] uppercase tracking-wider text-muted-foreground/70">
+                          {c.schedule_at ? `Scheduled ${new Date(c.schedule_at).toLocaleString()}` : ""}
+                          {c.repeat_rule ? ` · Repeats ${c.repeat_rule}` : ""}
+                        </p>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-xs">{c.category}</td>
                     <td className="px-4 py-3">
-                      <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${c.status === "sent" ? "bg-emerald-500/10 text-emerald-600" : c.status === "draft" ? "bg-muted text-muted-foreground" : "bg-amber-500/10 text-amber-600"}`}>
+                      <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${c.status === "sent" ? "bg-emerald-500/10 text-emerald-600" : c.status === "draft" ? "bg-muted text-muted-foreground" : c.status === "paused" ? "bg-rose-500/10 text-rose-600" : c.status === "archived" ? "bg-slate-500/10 text-slate-500" : "bg-amber-500/10 text-amber-600"}`}>
                         {c.status}
                       </span>
                     </td>
@@ -173,6 +214,14 @@ function AdminNotifications() {
                             <Send className="size-3" /> Publish
                           </button>
                         )}
+                        {c.status === "scheduled" && (
+                          <button onClick={() => setStatus.mutate({ id: c.id!, status: "paused" })} title="Pause schedule" className="grid size-7 place-items-center rounded-full text-muted-foreground hover:bg-muted"><Pause className="size-3.5" /></button>
+                        )}
+                        {c.status === "paused" && (
+                          <button onClick={() => setStatus.mutate({ id: c.id!, status: "scheduled" })} title="Resume" className="grid size-7 place-items-center rounded-full text-muted-foreground hover:bg-muted"><Play className="size-3.5" /></button>
+                        )}
+                        <button onClick={() => setPreviewing(c)} title="Preview" className="grid size-7 place-items-center rounded-full text-muted-foreground hover:bg-muted"><Eye className="size-3.5" /></button>
+                        <button onClick={() => duplicate.mutate(c)} title="Duplicate" className="grid size-7 place-items-center rounded-full text-muted-foreground hover:bg-muted"><Copy className="size-3.5" /></button>
                         <button onClick={() => setEditing(c)} className="grid size-7 place-items-center rounded-full text-muted-foreground hover:bg-muted"><Pencil className="size-3.5" /></button>
                         <button onClick={() => { if (confirm("Delete campaign?")) del.mutate(c.id!); }} className="grid size-7 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-destructive"><Trash2 className="size-3.5" /></button>
                       </div>
@@ -183,8 +232,10 @@ function AdminNotifications() {
             </table>
           )}
         </div>
-      ) : (
+      ) : tab === "announcements" ? (
         <AnnouncementsPanel />
+      ) : (
+        <CampaignAnalytics />
       )}
 
       {editing && (
@@ -192,7 +243,10 @@ function AdminNotifications() {
           <div className="w-full max-w-2xl overflow-hidden rounded-2xl border border-border/60 bg-card shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-border/60 px-5 py-3">
               <p className="font-semibold">{editing.id ? "Edit campaign" : "New campaign"}</p>
-              <button onClick={() => setEditing(null)} className="grid size-7 place-items-center rounded-full hover:bg-muted"><X className="size-4" /></button>
+              <div className="flex items-center gap-1">
+                <button type="button" onClick={() => setPreviewing(editing)} className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold hover:bg-muted"><Eye className="size-3.5" /> Preview</button>
+                <button onClick={() => setEditing(null)} className="grid size-7 place-items-center rounded-full hover:bg-muted"><X className="size-4" /></button>
+              </div>
             </div>
             <form
               onSubmit={(e) => { e.preventDefault(); save.mutate(editing); }}
@@ -258,6 +312,20 @@ function AdminNotifications() {
                   <input type="datetime-local" value={editing.expires_at ? editing.expires_at.slice(0, 16) : ""} onChange={(e) => setEditing({ ...editing, expires_at: e.target.value ? new Date(e.target.value).toISOString() : null })} className="rounded-md border border-border bg-background px-3 py-2 text-sm font-normal normal-case tracking-normal text-foreground" />
                 </label>
               </div>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="grid gap-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Repeat
+                  <select value={editing.repeat_rule ?? ""} onChange={(e) => setEditing({ ...editing, repeat_rule: e.target.value || null })} className="rounded-md border border-border bg-background px-2 py-2 text-sm font-normal normal-case tracking-normal text-foreground">
+                    {REPEAT_RULES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+                  </select>
+                </label>
+                <label className="grid gap-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Status
+                  <select value={editing.status} onChange={(e) => setEditing({ ...editing, status: e.target.value })} className="rounded-md border border-border bg-background px-2 py-2 text-sm font-normal normal-case tracking-normal text-foreground">
+                    {["draft","scheduled","paused","archived"].map((s) => <option key={s} value={s}>{s}</option>)}
+                  </select>
+                </label>
+              </div>
               <div className="flex justify-end gap-2 pt-2">
                 <button type="button" onClick={() => setEditing(null)} className="rounded-full px-4 py-2 text-sm hover:bg-muted">Cancel</button>
                 <button type="submit" disabled={save.isPending} className="rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50">Save</button>
@@ -266,6 +334,153 @@ function AdminNotifications() {
           </div>
         </div>
       )}
+
+      {previewing && <CampaignPreview c={previewing} onClose={() => setPreviewing(null)} />}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  Preview + Analytics                                                */
+/* ------------------------------------------------------------------ */
+
+function CampaignPreview({ c, onClose }: { c: Campaign; onClose: () => void }) {
+  return (
+    <div className="fixed inset-0 z-[60] grid place-items-center bg-black/70 p-4" onClick={onClose}>
+      <div className="w-full max-w-md space-y-4" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between text-white">
+          <p className="text-sm font-semibold">Live preview</p>
+          <button onClick={onClose} className="grid size-7 place-items-center rounded-full bg-white/10 hover:bg-white/20"><X className="size-4" /></button>
+        </div>
+        {/* Toast card */}
+        <div className="overflow-hidden rounded-2xl border border-border/60 bg-popover shadow-2xl">
+          <div className="flex gap-3 p-4">
+            {c.image_url && <img src={c.image_url} alt="" className="size-14 shrink-0 rounded-lg object-cover" />}
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold text-foreground">{c.title || "Untitled"}</p>
+              {c.body && <p className="mt-0.5 text-xs text-muted-foreground line-clamp-3">{c.body}</p>}
+              <p className="mt-1 text-[10px] uppercase tracking-wider text-muted-foreground/70">{c.category} · {c.priority}</p>
+              {c.cta_link && (
+                <div className="mt-2">
+                  <span className="inline-flex items-center rounded-full bg-primary px-3 py-1 text-[11px] font-semibold text-primary-foreground">{c.cta_label ?? "Open"}</span>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+        <p className="text-center text-xs text-white/70">This is how the bell entry and bottom-right toast will render.</p>
+      </div>
+    </div>
+  );
+}
+
+type CampaignStats = {
+  id: string;
+  title: string;
+  status: string;
+  published_at: string | null;
+  delivered: number;
+  opened: number;
+  clicked: number;
+  dismissed: number;
+  conversions: number;
+  revenue: number;
+};
+
+function CampaignAnalytics() {
+  const q = useQuery({
+    queryKey: ["admin-campaign-analytics"],
+    queryFn: async (): Promise<CampaignStats[]> => {
+      const { data: campaigns, error } = await supabase
+        .from("notification_campaigns" as never)
+        .select("id, title, status, published_at")
+        .order("published_at", { ascending: false, nullsFirst: false })
+        .limit(50);
+      if (error) throw error;
+      const list = (campaigns as unknown as { id: string; title: string; status: string; published_at: string | null }[]) ?? [];
+      const results = await Promise.all(list.map(async (c) => {
+        const { data: dels } = await supabase
+          .from("notification_deliveries" as never)
+          .select("opened_at, clicked_at, dismissed_at, converted_order_id")
+          .eq("campaign_id", c.id);
+        const rows = (dels as unknown as { opened_at: string | null; clicked_at: string | null; dismissed_at: string | null; converted_order_id: string | null }[]) ?? [];
+        const delivered = rows.length;
+        const opened = rows.filter((r) => r.opened_at).length;
+        const clicked = rows.filter((r) => r.clicked_at).length;
+        const dismissed = rows.filter((r) => r.dismissed_at).length;
+        const orderIds = rows.map((r) => r.converted_order_id).filter((x): x is string => Boolean(x));
+        let revenue = 0;
+        if (orderIds.length) {
+          const { data: orders } = await supabase.from("orders" as never).select("total").in("id", orderIds);
+          revenue = ((orders as unknown as { total: number }[]) ?? []).reduce((s, o) => s + Number(o.total || 0), 0);
+        }
+        return { id: c.id, title: c.title, status: c.status, published_at: c.published_at, delivered, opened, clicked, dismissed, conversions: orderIds.length, revenue };
+      }));
+      return results;
+    },
+  });
+
+  if (q.isLoading) return <p className="p-8 text-center text-sm text-muted-foreground">Loading analytics…</p>;
+  const rows = q.data ?? [];
+  const totals = rows.reduce((acc, r) => ({
+    delivered: acc.delivered + r.delivered, opened: acc.opened + r.opened, clicked: acc.clicked + r.clicked,
+    dismissed: acc.dismissed + r.dismissed, conversions: acc.conversions + r.conversions, revenue: acc.revenue + r.revenue,
+  }), { delivered: 0, opened: 0, clicked: 0, dismissed: 0, conversions: 0, revenue: 0 });
+  const pct = (n: number, d: number) => (d > 0 ? `${((n / d) * 100).toFixed(1)}%` : "—");
+
+  const stat = (label: string, value: string) => (
+    <div className="rounded-2xl border border-border/60 bg-card p-4">
+      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</p>
+      <p className="mt-1 font-serif text-2xl tabular-nums">{value}</p>
+    </div>
+  );
+
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        {stat("Delivered", totals.delivered.toLocaleString())}
+        {stat("Opened", `${totals.opened.toLocaleString()} · ${pct(totals.opened, totals.delivered)}`)}
+        {stat("Clicked (CTR)", `${totals.clicked.toLocaleString()} · ${pct(totals.clicked, totals.delivered)}`)}
+        {stat("Dismissed", `${totals.dismissed.toLocaleString()} · ${pct(totals.dismissed, totals.delivered)}`)}
+        {stat("Conversions", totals.conversions.toLocaleString())}
+        {stat("Revenue", `₹${totals.revenue.toLocaleString()}`)}
+      </div>
+
+      <div className="overflow-hidden rounded-2xl border border-border/60 bg-card">
+        {rows.length === 0 ? (
+          <p className="p-8 text-center text-sm text-muted-foreground">No campaigns published yet.</p>
+        ) : (
+          <table className="w-full text-sm">
+            <thead className="bg-muted/40 text-left text-xs uppercase tracking-wider text-muted-foreground">
+              <tr>
+                <th className="px-4 py-3">Campaign</th>
+                <th className="px-4 py-3">Delivered</th>
+                <th className="px-4 py-3">Opened</th>
+                <th className="px-4 py-3">CTR</th>
+                <th className="px-4 py-3">Dismissed</th>
+                <th className="px-4 py-3">Conversions</th>
+                <th className="px-4 py-3">Revenue</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border/60">
+              {rows.map((r) => (
+                <tr key={r.id}>
+                  <td className="px-4 py-3">
+                    <p className="font-medium">{r.title}</p>
+                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground/70">{r.status} · {r.published_at ? new Date(r.published_at).toLocaleDateString() : "not published"}</p>
+                  </td>
+                  <td className="px-4 py-3 tabular-nums">{r.delivered}</td>
+                  <td className="px-4 py-3 tabular-nums">{r.opened} <span className="text-xs text-muted-foreground">({pct(r.opened, r.delivered)})</span></td>
+                  <td className="px-4 py-3 tabular-nums">{r.clicked} <span className="text-xs text-muted-foreground">({pct(r.clicked, r.delivered)})</span></td>
+                  <td className="px-4 py-3 tabular-nums">{r.dismissed}</td>
+                  <td className="px-4 py-3 tabular-nums">{r.conversions}</td>
+                  <td className="px-4 py-3 tabular-nums">₹{r.revenue.toLocaleString()}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
     </div>
   );
 }
