@@ -55,6 +55,9 @@ export function NotificationBell() {
   const [items, setItems] = useState<Delivery[]>([]);
   const [filter, setFilter] = useState<string>("all");
   const ref = useRef<HTMLDivElement | null>(null);
+  const prefsRef = useRef<{ enabled: boolean; sound_muted: boolean; categories: Record<string, boolean> }>({
+    enabled: true, sound_muted: false, categories: {},
+  });
 
   const unread = useMemo(() => items.filter((i) => !i.opened_at && !i.dismissed_at).length, [items]);
   const visible = useMemo(
@@ -66,6 +69,20 @@ export function NotificationBell() {
   useEffect(() => {
     if (!user) { setItems([]); return; }
     let alive = true;
+    void supabase
+      .from("notification_preferences" as never)
+      .select("enabled, sound_muted, categories")
+      .eq("user_id", user.id)
+      .maybeSingle()
+      .then(({ data }: { data: unknown }) => {
+        if (!alive || !data || typeof data !== "object") return;
+        const row = data as { enabled?: boolean; sound_muted?: boolean; categories?: Record<string, boolean> };
+        prefsRef.current = {
+          enabled: row.enabled ?? true,
+          sound_muted: row.sound_muted ?? false,
+          categories: row.categories ?? {},
+        };
+      });
     void supabase
       .from("notification_deliveries" as never)
       .select("*")
@@ -83,13 +100,19 @@ export function NotificationBell() {
         (payload) => {
           const n = payload.new as unknown as Delivery;
           setItems((prev) => [n, ...prev].slice(0, 100));
-          playSfx("notify");
-          toast(n.title, {
-            description: n.body ?? undefined,
-            action: n.cta_link
-              ? { label: n.cta_label ?? "Open", onClick: () => handleClick(n) }
-              : undefined,
-          });
+          const p = prefsRef.current;
+          const catOn = p.categories[n.category] !== false;
+          const isEmergency = n.category === "emergency" || n.priority === "urgent";
+          const showToast = isEmergency || (p.enabled && catOn);
+          if (showToast) {
+            if (!p.sound_muted || isEmergency) playSfx("notify");
+            toast(n.title, {
+              description: n.body ?? undefined,
+              action: n.cta_link
+                ? { label: n.cta_label ?? "Open", onClick: () => handleClick(n) }
+                : undefined,
+            });
+          }
         },
       )
       .subscribe();
