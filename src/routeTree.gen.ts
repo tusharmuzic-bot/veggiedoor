@@ -60,6 +60,7 @@ import { Route as AuthenticatedAdminCategoriesRouteImport } from './routes/_auth
 import { Route as AuthenticatedAdminBulkRouteImport } from './routes/_authenticated/admin.bulk'
 import { Route as AuthenticatedAdminBlogRouteImport } from './routes/_authenticated/admin.blog'
 import { Route as AuthenticatedAdminActivityRouteImport } from './routes/_authenticated/admin.activity'
+import { Route as AuthenticatedAccountNotificationsRouteImport } from './routes/_authenticated/account.notifications'
 import { Route as AuthenticatedAccountAddressesRouteImport } from './routes/_authenticated/account.addresses'
 
 const WishlistRoute = WishlistRouteImport.update({
@@ -329,6 +330,12 @@ const AuthenticatedAdminActivityRoute =
     path: '/activity',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAccountNotificationsRoute =
+  AuthenticatedAccountNotificationsRouteImport.update({
+    id: '/notifications',
+    path: '/notifications',
+    getParentRoute: () => AuthenticatedAccountRoute,
+  } as any)
 const AuthenticatedAccountAddressesRoute =
   AuthenticatedAccountAddressesRouteImport.update({
     id: '/addresses',
@@ -369,6 +376,7 @@ export interface FileRoutesByFullPath {
   '/track/$id': typeof TrackIdRoute
   '/videos/$slug': typeof VideosSlugRoute
   '/account/addresses': typeof AuthenticatedAccountAddressesRoute
+  '/account/notifications': typeof AuthenticatedAccountNotificationsRoute
   '/admin/activity': typeof AuthenticatedAdminActivityRoute
   '/admin/blog': typeof AuthenticatedAdminBlogRoute
   '/admin/bulk': typeof AuthenticatedAdminBulkRoute
@@ -421,6 +429,7 @@ export interface FileRoutesByTo {
   '/track/$id': typeof TrackIdRoute
   '/videos/$slug': typeof VideosSlugRoute
   '/account/addresses': typeof AuthenticatedAccountAddressesRoute
+  '/account/notifications': typeof AuthenticatedAccountNotificationsRoute
   '/admin/activity': typeof AuthenticatedAdminActivityRoute
   '/admin/blog': typeof AuthenticatedAdminBlogRoute
   '/admin/bulk': typeof AuthenticatedAdminBulkRoute
@@ -476,6 +485,7 @@ export interface FileRoutesById {
   '/track/$id': typeof TrackIdRoute
   '/videos/$slug': typeof VideosSlugRoute
   '/_authenticated/account/addresses': typeof AuthenticatedAccountAddressesRoute
+  '/_authenticated/account/notifications': typeof AuthenticatedAccountNotificationsRoute
   '/_authenticated/admin/activity': typeof AuthenticatedAdminActivityRoute
   '/_authenticated/admin/blog': typeof AuthenticatedAdminBlogRoute
   '/_authenticated/admin/bulk': typeof AuthenticatedAdminBulkRoute
@@ -531,6 +541,7 @@ export interface FileRouteTypes {
     | '/track/$id'
     | '/videos/$slug'
     | '/account/addresses'
+    | '/account/notifications'
     | '/admin/activity'
     | '/admin/blog'
     | '/admin/bulk'
@@ -583,6 +594,7 @@ export interface FileRouteTypes {
     | '/track/$id'
     | '/videos/$slug'
     | '/account/addresses'
+    | '/account/notifications'
     | '/admin/activity'
     | '/admin/blog'
     | '/admin/bulk'
@@ -637,6 +649,7 @@ export interface FileRouteTypes {
     | '/track/$id'
     | '/videos/$slug'
     | '/_authenticated/account/addresses'
+    | '/_authenticated/account/notifications'
     | '/_authenticated/admin/activity'
     | '/_authenticated/admin/blog'
     | '/_authenticated/admin/bulk'
@@ -1047,6 +1060,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminActivityRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/account/notifications': {
+      id: '/_authenticated/account/notifications'
+      path: '/notifications'
+      fullPath: '/account/notifications'
+      preLoaderRoute: typeof AuthenticatedAccountNotificationsRouteImport
+      parentRoute: typeof AuthenticatedAccountRoute
+    }
     '/_authenticated/account/addresses': {
       id: '/_authenticated/account/addresses'
       path: '/addresses'
@@ -1059,10 +1079,13 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedAccountRouteChildren {
   AuthenticatedAccountAddressesRoute: typeof AuthenticatedAccountAddressesRoute
+  AuthenticatedAccountNotificationsRoute: typeof AuthenticatedAccountNotificationsRoute
 }
 
 const AuthenticatedAccountRouteChildren: AuthenticatedAccountRouteChildren = {
   AuthenticatedAccountAddressesRoute: AuthenticatedAccountAddressesRoute,
+  AuthenticatedAccountNotificationsRoute:
+    AuthenticatedAccountNotificationsRoute,
 }
 
 const AuthenticatedAccountRouteWithChildren =
