@@ -70,7 +70,7 @@ export async function saveHapticSettings(next: HapticSettings): Promise<void> {
   emit();
   const { error } = await supabase
     .from("site_settings" as never)
-    .upsert({ key: SETTINGS_KEY, value: settings as never } as never, { onConflict: "key" });
+    .upsert({ key: SETTINGS_KEY, value: settings as never, is_public: true as never } as never, { onConflict: "key" });
   if (error) throw error;
 }
 
