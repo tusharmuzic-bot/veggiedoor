@@ -280,6 +280,43 @@ function InboxPage() {
     toast.success(`Marked ${unread.length} as read`);
   }
 
+  async function bulkMarkRead() {
+    const ids = Array.from(selected);
+    if (ids.length === 0) return;
+    setBulkBusy(true);
+    const now = new Date().toISOString();
+    setItems((cur) => cur?.map((x) => ids.includes(x.id) ? { ...x, opened_at: x.opened_at ?? now } : x) ?? null);
+    await Promise.all(ids.map((id) => supabase.rpc("mark_delivery_status" as never, { _id: id, _status: "opened" } as never)));
+    setBulkBusy(false);
+    toast.success(`Marked ${ids.length} as read`);
+    setSelected(new Set());
+  }
+
+  async function bulkDismiss() {
+    const ids = Array.from(selected);
+    if (ids.length === 0) return;
+    setBulkBusy(true);
+    const now = new Date().toISOString();
+    setItems((cur) => cur?.map((x) => ids.includes(x.id) ? { ...x, dismissed_at: x.dismissed_at ?? now } : x) ?? null);
+    await Promise.all(ids.map((id) => supabase.rpc("mark_delivery_status" as never, { _id: id, _status: "dismissed" } as never)));
+    setBulkBusy(false);
+    toast.success(`Dismissed ${ids.length}`);
+    setSelected(new Set());
+  }
+
+  function toggleSelect(id: string) {
+    setSelected((cur) => { const n = new Set(cur); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  }
+  function toggleSelectAllVisible(ids: string[]) {
+    setSelected((cur) => {
+      const allIn = ids.length > 0 && ids.every((id) => cur.has(id));
+      const n = new Set(cur);
+      if (allIn) ids.forEach((id) => n.delete(id));
+      else ids.forEach((id) => n.add(id));
+      return n;
+    });
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <Header />
