@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Loader2, Save, Volume2, VolumeX, Bell, MessageSquare, Play, Vibrate, Sparkles, RefreshCw, Rocket, Eye, EyeOff, ExternalLink } from "lucide-react";
+import { Loader2, Save, Volume2, VolumeX, Bell, MessageSquare, Play, Vibrate, Sparkles, RefreshCw, Rocket, Eye, EyeOff, ExternalLink, CheckCircle2, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useSfxPrefs, setSfxEnabled, setSfxVolume, setSfxReducedMotion, setSfxHaptics, setSfxAction, setSfxCustomUrl, playSfx, type SfxName } from "@/lib/sfx";
@@ -53,12 +53,51 @@ function AdminSettings() {
   const [form, setForm] = useState<Settings>({});
   useEffect(() => { if (q.data) setForm(q.data.merged); }, [q.data]);
 
+  // Post-save confirmation shown at the top of the panel. Re-fetches the
+  // stored row after every save/publish so the admin can see whether the
+  // change is actually visible to anonymous visitors right now, based on the
+  // authoritative is_public flag and updated_at timestamp from the DB.
+  type Confirmation = {
+    kind: "save" | "publish-hero";
+    is_public: boolean;
+    updated_at: string;
+    hero_enabled?: boolean;
+    hero_url?: string | null;
+    hero_poster?: string | null;
+  };
+  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+
+  async function loadConfirmation(kind: Confirmation["kind"]): Promise<Confirmation | null> {
+    const { data, error } = await supabase
+      .from("site_settings" as never)
+      .select("value, is_public, updated_at")
+      .eq("key", "general")
+      .maybeSingle();
+    if (error || !data) return null;
+    const row = data as unknown as { value: Settings; is_public: boolean; updated_at: string };
+    return {
+      kind,
+      is_public: !!row.is_public,
+      updated_at: row.updated_at,
+      hero_enabled: !!row.value?.hero_video_enabled,
+      hero_url: row.value?.hero_video_url || row.value?.hero_video_hls_url || null,
+      hero_poster: row.value?.hero_poster_url || null,
+    };
+  }
+
   const save = useMutation({
     mutationFn: async (s: Settings) => {
       const { error } = await supabase.from("site_settings" as never).upsert({ key: "general", value: s as never, is_public: true as never } as never, { onConflict: "key" });
       if (error) throw error;
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin-settings"] }); toast.success("Saved"); },
+    onSuccess: async () => {
+      qc.invalidateQueries({ queryKey: ["admin-settings"] });
+      qc.invalidateQueries({ queryKey: ["site-settings"] });
+      try { new BroadcastChannel("veggiedoor:cms").postMessage({ table: "site_settings", op: "update" }); } catch { /* noop */ }
+      const c = await loadConfirmation("save");
+      if (c) setConfirmation(c);
+      toast.success("Saved");
+    },
     onError: (e: Error) => toast.error(e.message),
   });
 
@@ -75,6 +114,8 @@ function AdminSettings() {
     qc.invalidateQueries({ queryKey: ["admin-settings"] });
     qc.invalidateQueries({ queryKey: ["site-settings"] });
     void logAdminAction("hero.publish", "site_settings", "general", { fields: heroFields });
+    const c = await loadConfirmation("publish-hero");
+    if (c) setConfirmation(c);
     toast.success("Hero published — live now");
   };
 
@@ -98,6 +139,8 @@ function AdminSettings() {
     <section className="max-w-3xl">
       <h2 className="mb-1 font-serif text-2xl">Website Settings</h2>
       <p className="mb-6 text-sm text-muted-foreground">Everything on the storefront pulls from these values.</p>
+
+      {confirmation ? <VisibilityConfirmation c={confirmation} onDismiss={() => setConfirmation(null)} /> : null}
 
       <div className="mb-6 rounded-2xl border border-border/60 bg-card p-4">
         <div className="mb-3 flex items-center justify-between">
