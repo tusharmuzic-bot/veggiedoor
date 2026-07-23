@@ -47,6 +47,27 @@ function PagesTab() {
   const qc = useQueryClient();
   const [editing, setEditing] = useState<Partial<PageSeo> | null>(null);
   const [schemaText, setSchemaText] = useState("");
+  const [schemaError, setSchemaError] = useState<string | null>(null);
+  const parsedSchema = (() => {
+    if (!schemaText.trim()) return null;
+    try { return JSON.parse(schemaText); } catch { return null; }
+  })();
+  // Validate JSON as the admin types (debounced by React batching).
+  const onSchemaChange = (v: string) => {
+    setSchemaText(v);
+    if (!v.trim()) { setSchemaError(null); return; }
+    try {
+      const j = JSON.parse(v);
+      if (typeof j !== "object" || j === null) throw new Error("Root must be an object or array");
+      if (!Array.isArray(j) && !("@context" in j)) {
+        setSchemaError("Warning: missing \"@context\" — Google usually requires https://schema.org");
+        return;
+      }
+      setSchemaError(null);
+    } catch (e) {
+      setSchemaError(e instanceof Error ? e.message : "Invalid JSON");
+    }
+  };
 
   const { data: pages } = useQuery({
     queryKey: ["admin-page-seo"],
@@ -56,6 +77,7 @@ function PagesTab() {
   const open = (p: Partial<PageSeo> | null) => {
     setEditing(p ?? { robots: "index, follow", twitter_card: "summary_large_image" });
     setSchemaText(p?.schema_json ? JSON.stringify(p.schema_json, null, 2) : "");
+    setSchemaError(null);
   };
 
   const save = async () => {
@@ -140,8 +162,14 @@ function PagesTab() {
               </Field>
               <div className="md:col-span-2">
                 <Field label="JSON-LD schema (paste raw JSON)">
-                  <textarea rows={8} value={schemaText} onChange={(e) => setSchemaText(e.target.value)} className={`${input} font-mono text-xs`} placeholder='{"@context":"https://schema.org","@type":"WebPage",…}' />
+                  <textarea rows={8} value={schemaText} onChange={(e) => onSchemaChange(e.target.value)} className={`${input} font-mono text-xs`} placeholder='{"@context":"https://schema.org","@type":"WebPage",…}' />
                 </Field>
+                {schemaText.trim() && (
+                  <p className={`mt-1 text-xs ${schemaError ? "text-destructive" : "text-emerald-600 dark:text-emerald-400"}`}>
+                    {schemaError ?? "✓ Valid JSON-LD"}
+                  </p>
+                )}
+                <SeoLivePreview editing={editing} schema={parsedSchema} />
               </div>
             </div>
             <div className="mt-6 flex justify-end gap-2">
