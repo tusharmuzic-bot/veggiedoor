@@ -1926,6 +1926,7 @@ export type Database = {
         Returns: undefined
       }
       publish_campaign: { Args: { _campaign_id: string }; Returns: number }
+      resend_delivery: { Args: { _id: string }; Returns: string }
     }
     Enums: {
       app_role:
