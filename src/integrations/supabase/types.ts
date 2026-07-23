@@ -1945,6 +1945,10 @@ export type Database = {
       }
       mark_delivery_unread: { Args: { _id: string }; Returns: undefined }
       publish_campaign: { Args: { _campaign_id: string }; Returns: number }
+      recompute_order_totals: {
+        Args: { _order_id: string }
+        Returns: undefined
+      }
       resend_delivery: { Args: { _id: string }; Returns: string }
     }
     Enums: {
