@@ -172,6 +172,35 @@ function InboxPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user.id]);
 
+  // Load failed provider deliveries for the currently loaded items.
+  useEffect(() => {
+    if (!items || items.length === 0) { setFailed([]); return; }
+    const ids = items.map((i) => i.id);
+    let alive = true;
+    void supabase.from("notification_webhook_deliveries" as never)
+      .select("id, event, attempts, response_status, response_body, delivered_at, next_retry_at, created_at, payload")
+      .in("payload->>delivery_id", ids)
+      .order("created_at", { ascending: false })
+      .limit(200)
+      .then(({ data, error }) => {
+        if (!alive) return;
+        if (error) { console.warn("[inbox] failed alerts", error.message); return; }
+        const rows = (data ?? []) as unknown as Array<TimelineEvent & { payload: { delivery_id?: string } }>;
+        const latest = new Map<string, FailedAttempt>();
+        for (const r of rows) {
+          const did = r.payload?.delivery_id; if (!did) continue;
+          if (latest.has(did)) continue;
+          const stalled = !r.delivered_at && r.attempts >= 3;
+          const failedStatus = !!r.response_status && (r.response_status < 200 || r.response_status >= 400);
+          if (failedStatus || stalled) {
+            latest.set(did, { delivery_id: did, event: r.event, attempts: r.attempts, response_status: r.response_status, response_body: r.response_body, next_retry_at: r.next_retry_at, delivered_at: r.delivered_at, created_at: r.created_at });
+          }
+        }
+        setFailed(Array.from(latest.values()));
+      });
+    return () => { alive = false; };
+  }, [items]);
+
   async function loadTimeline(deliveryId: string, silent = false) {
     if (!silent) setTimelines((cur) => ({ ...cur, [deliveryId]: "loading" }));
     const { data, error } = await supabase.from("notification_webhook_deliveries" as never)
