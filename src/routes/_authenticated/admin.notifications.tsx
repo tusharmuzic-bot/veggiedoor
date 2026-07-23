@@ -68,6 +68,7 @@ const CHANNEL_CHOICES: { key: string; label: string }[] = [
 function AdminNotifications() {
   const qc = useQueryClient();
   const [tab, setTab] = useState<"campaigns" | "announcements" | "analytics">("campaigns");
+  const [tab2, setTab2] = useState<"main" | "webhooks">("main");
   const [editing, setEditing] = useState<Campaign | null>(null);
   const [previewing, setPreviewing] = useState<Campaign | null>(null);
 
@@ -162,7 +163,13 @@ function AdminNotifications() {
         )}
       </div>
 
-      <div className="flex gap-1 rounded-full border border-border/60 bg-muted/40 p-1 w-fit">
+      <div className="flex flex-wrap gap-2">
+        <div className="flex gap-1 rounded-full border border-border/60 bg-muted/40 p-1 w-fit">
+          <button onClick={() => setTab2("main")} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${tab2 === "main" ? "bg-background shadow" : "text-muted-foreground"}`}>Notifications</button>
+          <button onClick={() => setTab2("webhooks")} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${tab2 === "webhooks" ? "bg-background shadow" : "text-muted-foreground"}`}><Webhook className="size-3.5" /> Webhooks</button>
+        </div>
+        {tab2 === "main" && (
+        <div className="flex gap-1 rounded-full border border-border/60 bg-muted/40 p-1 w-fit">
         <button onClick={() => setTab("campaigns")} className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold ${tab === "campaigns" ? "bg-background shadow" : "text-muted-foreground"}`}>
           <Bell className="size-3.5" /> Campaigns
         </button>
@@ -172,9 +179,13 @@ function AdminNotifications() {
         <button onClick={() => setTab("analytics")} className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold ${tab === "analytics" ? "bg-background shadow" : "text-muted-foreground"}`}>
           <BarChart3 className="size-3.5" /> Analytics
         </button>
+        </div>
+        )}
       </div>
 
-      {tab === "campaigns" ? (
+      {tab2 === "webhooks" ? (
+        <WebhooksPanel />
+      ) : tab === "campaigns" ? (
         <div className="rounded-2xl border border-border/60 bg-card">
           {q.isLoading ? (
             <p className="p-8 text-center text-sm text-muted-foreground">Loading…</p>
