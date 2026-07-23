@@ -1,11 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Mail, MapPin, Phone, Send } from "lucide-react";
 import { useState } from "react";
+import { z } from "zod";
+import { fallback, zodValidator } from "@tanstack/zod-adapter";
 import { toast } from "sonner";
 import { PageShell } from "@/components/veggie/PageShell";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/contact")({
+  validateSearch: zodValidator(z.object({
+    subject: fallback(z.string(), "").default(""),
+    message: fallback(z.string(), "").default(""),
+  })),
   head: () => ({
     meta: [
       { title: "Contact — VeggieDoor" },
@@ -19,6 +25,10 @@ export const Route = createFileRoute("/contact")({
 
 function ContactPage() {
   const [sending, setSending] = useState(false);
+  const { subject: prefillSubject, message: prefillMessage } = Route.useSearch();
+  const subjectOptions = ["Order support", "Brand partnership", "Delivery area request", "Careers", "Press", "Other"];
+  const matchedSubject = subjectOptions.find((o) => o.toLowerCase() === prefillSubject.toLowerCase());
+  const defaultSubject = matchedSubject ?? (prefillSubject ? "Order support" : "Order support");
 
   const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -57,8 +67,11 @@ function ContactPage() {
       </section>
 
       <section className="grid gap-6 md:grid-cols-5">
-        <form onSubmit={onSubmit} className="md:col-span-3 rounded-3xl border border-border/60 bg-card/60 p-8 backdrop-blur space-y-5">
+        <form key={prefillMessage.slice(0, 32)} onSubmit={onSubmit} className="md:col-span-3 rounded-3xl border border-border/60 bg-card/60 p-8 backdrop-blur space-y-5">
           <h2 className="font-serif text-2xl font-bold text-foreground">Send a message</h2>
+          {prefillMessage && (
+            <p className="rounded-xl border border-primary/30 bg-primary/5 px-3 py-2 text-xs text-primary">Your message has been pre-filled from your inbox — review and send.</p>
+          )}
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="text-sm">
               <span className="text-muted-foreground">Name</span>
@@ -71,18 +84,13 @@ function ContactPage() {
           </div>
           <label className="block text-sm">
             <span className="text-muted-foreground">Subject</span>
-            <select name="subject" className="mt-1 w-full rounded-xl border border-border/70 bg-background px-3 py-2.5 outline-none focus:ring-2 focus:ring-primary/50">
-              <option>Order support</option>
-              <option>Brand partnership</option>
-              <option>Delivery area request</option>
-              <option>Careers</option>
-              <option>Press</option>
-              <option>Other</option>
+            <select name="subject" defaultValue={defaultSubject} className="mt-1 w-full rounded-xl border border-border/70 bg-background px-3 py-2.5 outline-none focus:ring-2 focus:ring-primary/50">
+              {subjectOptions.map((o) => <option key={o}>{o}</option>)}
             </select>
           </label>
           <label className="block text-sm">
             <span className="text-muted-foreground">Message</span>
-            <textarea required name="message" rows={5} className="mt-1 w-full rounded-xl border border-border/70 bg-background px-3 py-2.5 outline-none focus:ring-2 focus:ring-primary/50" />
+            <textarea required name="message" rows={8} defaultValue={prefillMessage} className="mt-1 w-full rounded-xl border border-border/70 bg-background px-3 py-2.5 outline-none focus:ring-2 focus:ring-primary/50" />
           </label>
           <button disabled={sending} type="submit" className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60 transition-colors">
             <Send className="size-4" /> {sending ? "Sending…" : "Send message"}
