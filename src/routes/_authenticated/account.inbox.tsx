@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Bell, Check, CheckCheck, ChevronDown, ChevronUp, Clock, ExternalLink, Loader2, MailOpen, MousePointerClick, RefreshCw, Send, Settings2, Trash2, X, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -381,7 +381,7 @@ function InboxPage() {
 }
 
 function TimelineView({ delivery, events }: { delivery: Delivery; events: TimelineEvent[] | "loading" | undefined }) {
-  const intrinsic: Array<{ at: string; label: string; icon: JSX.Element; tone: string }> = [];
+  const intrinsic: Array<{ at: string; label: string; icon: ReactNode; tone: string }> = [];
   intrinsic.push({ at: delivery.sent_at, label: `Queued for ${delivery.channel ?? "in_app"}`, icon: <Zap className="size-3" />, tone: "text-primary" });
   if (delivery.opened_at) intrinsic.push({ at: delivery.opened_at, label: "Opened by recipient", icon: <MailOpen className="size-3" />, tone: "text-sky-600" });
   if (delivery.clicked_at) intrinsic.push({ at: delivery.clicked_at, label: "CTA clicked", icon: <MousePointerClick className="size-3" />, tone: "text-emerald-600" });
