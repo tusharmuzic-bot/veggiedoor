@@ -354,6 +354,59 @@ function AdminSettings() {
         </fieldset>
 
         <fieldset className="space-y-3 rounded-2xl border border-border/60 bg-card p-5">
+          <legend className="px-2 font-serif text-lg">Logo &amp; brand image</legend>
+          <p className="text-xs text-muted-foreground">These override the bundled default logo on both the storefront header and the footer. Paste an uploaded image URL from the Media library.</p>
+          {F("Logo image URL (light backgrounds)", "logo_url")}
+          {F("Logo image URL — dark theme (optional)", "logo_url_dark")}
+          {F("Logo alt text", "logo_alt")}
+          {(form.logo_url || form.logo_url_dark) && (
+            <div className="mt-2 flex flex-wrap gap-3">
+              {form.logo_url && (
+                <div className="rounded-xl border border-border bg-background p-3">
+                  <p className="mb-1 text-[10px] uppercase text-muted-foreground">Light</p>
+                  <img src={form.logo_url} alt={form.logo_alt || "Logo preview"} className="h-12 w-auto object-contain" />
+                </div>
+              )}
+              {form.logo_url_dark && (
+                <div className="rounded-xl border border-border bg-neutral-900 p-3">
+                  <p className="mb-1 text-[10px] uppercase text-neutral-400">Dark</p>
+                  <img src={form.logo_url_dark} alt={form.logo_alt || "Logo preview"} className="h-12 w-auto object-contain" />
+                </div>
+              )}
+            </div>
+          )}
+        </fieldset>
+
+        <fieldset className="space-y-3 rounded-2xl border border-border/60 bg-card p-5">
+          <legend className="px-2 font-serif text-lg">SEO defaults</legend>
+          <p className="text-xs text-muted-foreground">Applied on every route as a fallback. Per-page overrides in <Link to="/admin/seo" className="underline">SEO editor</Link> take precedence.</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {F("Default meta title", "seo_default_title")}
+            {F("Title suffix (e.g. brand name)", "seo_title_suffix")}
+          </div>
+          <label className="block"><span className="text-xs font-semibold uppercase text-muted-foreground">Default meta description</span>
+            <textarea value={form.seo_default_description ?? ""} onChange={(e) => setForm({ ...form, seo_default_description: e.target.value })} rows={2} maxLength={160} className="mt-1 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm" />
+            <span className="mt-1 block text-[11px] text-muted-foreground">{(form.seo_default_description ?? "").length}/160</span>
+          </label>
+          {F("Default OpenGraph / social image URL", "seo_default_og_image")}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="block"><span className="text-xs font-semibold uppercase text-muted-foreground">Twitter card</span>
+              <select value={form.seo_default_twitter_card ?? "summary_large_image"} onChange={(e) => setForm({ ...form, seo_default_twitter_card: e.target.value })} className="mt-1 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm">
+                <option value="summary_large_image">summary_large_image</option>
+                <option value="summary">summary</option>
+              </select>
+            </label>
+            {F("Canonical base URL (e.g. https://veggiedoor.com)", "seo_canonical_base")}
+          </div>
+          {form.seo_default_og_image && (
+            <div className="rounded-xl border border-border bg-background p-3">
+              <p className="mb-1 text-[10px] uppercase text-muted-foreground">OG image preview</p>
+              <img src={form.seo_default_og_image} alt="Social preview" className="max-h-40 rounded-lg object-cover" />
+            </div>
+          )}
+        </fieldset>
+
+        <fieldset className="space-y-3 rounded-2xl border border-border/60 bg-card p-5">
           <legend className="px-2 font-serif text-lg">Commerce</legend>
           <div className="grid gap-3 sm:grid-cols-2">
             {F("Delivery fee (₹)", "delivery_fee", "number")}
