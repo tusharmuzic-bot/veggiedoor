@@ -86,6 +86,11 @@ function InboxPage() {
   const [timelines, setTimelines] = useState<Record<string, TimelineEvent[] | "loading">>({});
   const [resending, setResending] = useState<string | null>(null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [dateFrom, setDateFrom] = useState<string>("");
+  const [dateTo, setDateTo] = useState<string>("");
+  const [failed, setFailed] = useState<FailedAttempt[]>([]);
 
   // Initial page
   useEffect(() => {
