@@ -347,6 +347,43 @@ function AdminNotifications() {
                   </select>
                 </label>
               </div>
+              <fieldset className="rounded-xl border border-border/60 p-3">
+                <legend className="px-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Channels to attempt</legend>
+                <div className="flex flex-wrap gap-2">
+                  {CHANNEL_CHOICES.map((c) => {
+                    const on = (editing.channels ?? ["in_app"]).includes(c.key);
+                    return (
+                      <button key={c.key} type="button"
+                        onClick={() => {
+                          const cur = editing.channels ?? ["in_app"];
+                          const next = on ? cur.filter((x) => x !== c.key) : [...cur, c.key];
+                          setEditing({ ...editing, channels: next.length ? next : ["in_app"] });
+                        }}
+                        className={`rounded-full border px-3 py-1 text-xs font-semibold ${on ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:bg-muted"}`}>
+                        {c.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="mt-2 text-[11px] text-muted-foreground">Email/SMS/Push require provider setup; unavailable channels are skipped per recipient.</p>
+              </fieldset>
+              <fieldset className="rounded-xl border border-border/60 p-3">
+                <legend className="px-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Throttling & cadence</legend>
+                <div className="grid grid-cols-3 gap-3">
+                  <label className="grid gap-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Max recipients
+                    <input type="number" min={0} placeholder="unlimited" value={editing.max_recipients ?? ""} onChange={(e) => setEditing({ ...editing, max_recipients: e.target.value ? Number(e.target.value) : null })} className="rounded-md border border-border bg-background px-2 py-1.5 text-sm font-normal normal-case tracking-normal text-foreground" />
+                  </label>
+                  <label className="grid gap-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Send rate / min
+                    <input type="number" min={0} placeholder="no limit" value={editing.send_rate_per_min ?? ""} onChange={(e) => setEditing({ ...editing, send_rate_per_min: e.target.value ? Number(e.target.value) : null })} className="rounded-md border border-border bg-background px-2 py-1.5 text-sm font-normal normal-case tracking-normal text-foreground" />
+                  </label>
+                  <label className="grid gap-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Max / user / day
+                    <input type="number" min={0} placeholder="no cap" value={editing.max_per_user_per_day ?? ""} onChange={(e) => setEditing({ ...editing, max_per_user_per_day: e.target.value ? Number(e.target.value) : null })} className="rounded-md border border-border bg-background px-2 py-1.5 text-sm font-normal normal-case tracking-normal text-foreground" />
+                  </label>
+                </div>
+              </fieldset>
               <div className="flex justify-end gap-2 pt-2">
                 <button type="button" onClick={() => setEditing(null)} className="rounded-full px-4 py-2 text-sm hover:bg-muted">Cancel</button>
                 <button type="submit" disabled={save.isPending} className="rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50">Save</button>
