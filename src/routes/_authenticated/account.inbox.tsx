@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Bell, Check, CheckCheck, ChevronDown, ChevronUp, Clock, ExternalLink, Loader2, MailOpen, MousePointerClick, RefreshCw, Send, Settings2, Trash2, X, Zap } from "lucide-react";
+import { AlertTriangle, Bell, Check, CheckCheck, ChevronDown, ChevronUp, Clock, Download, ExternalLink, LifeBuoy, Loader2, MailOpen, MousePointerClick, RefreshCw, Send, Settings2, Square, SquareCheck, Trash2, X, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Header } from "@/components/veggie/Header";
@@ -40,6 +40,17 @@ type TimelineEvent = {
   created_at: string;
 };
 
+type FailedAttempt = {
+  delivery_id: string;
+  event: string;
+  attempts: number;
+  response_status: number | null;
+  response_body: string | null;
+  next_retry_at: string | null;
+  delivered_at: string | null;
+  created_at: string;
+};
+
 const PAGE_SIZE = 25;
 const SELECT_COLS = "id, campaign_id, title, body, image_url, category, channel, priority, cta_label, cta_link, sent_at, opened_at, clicked_at, dismissed_at, metadata";
 
@@ -75,6 +86,11 @@ function InboxPage() {
   const [timelines, setTimelines] = useState<Record<string, TimelineEvent[] | "loading">>({});
   const [resending, setResending] = useState<string | null>(null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [dateFrom, setDateFrom] = useState<string>("");
+  const [dateTo, setDateTo] = useState<string>("");
+  const [failed, setFailed] = useState<FailedAttempt[]>([]);
 
   // Initial page
   useEffect(() => {
@@ -156,6 +172,35 @@ function InboxPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user.id]);
 
+  // Load failed provider deliveries for the currently loaded items.
+  useEffect(() => {
+    if (!items || items.length === 0) { setFailed([]); return; }
+    const ids = items.map((i) => i.id);
+    let alive = true;
+    void supabase.from("notification_webhook_deliveries" as never)
+      .select("id, event, attempts, response_status, response_body, delivered_at, next_retry_at, created_at, payload")
+      .in("payload->>delivery_id", ids)
+      .order("created_at", { ascending: false })
+      .limit(200)
+      .then(({ data, error }) => {
+        if (!alive) return;
+        if (error) { console.warn("[inbox] failed alerts", error.message); return; }
+        const rows = (data ?? []) as unknown as Array<TimelineEvent & { payload: { delivery_id?: string } }>;
+        const latest = new Map<string, FailedAttempt>();
+        for (const r of rows) {
+          const did = r.payload?.delivery_id; if (!did) continue;
+          if (latest.has(did)) continue;
+          const stalled = !r.delivered_at && r.attempts >= 3;
+          const failedStatus = !!r.response_status && (r.response_status < 200 || r.response_status >= 400);
+          if (failedStatus || stalled) {
+            latest.set(did, { delivery_id: did, event: r.event, attempts: r.attempts, response_status: r.response_status, response_body: r.response_body, next_retry_at: r.next_retry_at, delivered_at: r.delivered_at, created_at: r.created_at });
+          }
+        }
+        setFailed(Array.from(latest.values()));
+      });
+    return () => { alive = false; };
+  }, [items]);
+
   async function loadTimeline(deliveryId: string, silent = false) {
     if (!silent) setTimelines((cur) => ({ ...cur, [deliveryId]: "loading" }));
     const { data, error } = await supabase.from("notification_webhook_deliveries" as never)
@@ -203,6 +248,39 @@ function InboxPage() {
     });
   }, [items, status, category, channel]);
 
+  const filteredWithDates = useMemo(() => {
+    const fromTs = dateFrom ? new Date(dateFrom).getTime() : -Infinity;
+    const toTs = dateTo ? new Date(dateTo).getTime() + 24 * 60 * 60 * 1000 : Infinity;
+    return filtered.filter((d) => {
+      const t = new Date(d.sent_at).getTime();
+      return t >= fromTs && t < toTs;
+    });
+  }, [filtered, dateFrom, dateTo]);
+
+  const visibleIds = useMemo(() => filteredWithDates.map((d) => d.id), [filteredWithDates]);
+  const allVisibleSelected = visibleIds.length > 0 && visibleIds.every((id) => selected.has(id));
+
+  function exportCsv() {
+    const rows = filteredWithDates;
+    if (rows.length === 0) { toast.error("Nothing to export with current filters"); return; }
+    const header = ["id","sent_at","status","category","channel","priority","title","body","cta_label","cta_link","opened_at","clicked_at","dismissed_at","campaign_id"];
+    const escape = (v: unknown) => {
+      const s = v == null ? "" : String(v);
+      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const lines = [header.join(",")];
+    for (const d of rows) {
+      lines.push([d.id, d.sent_at, statusOf(d), d.category, d.channel ?? "in_app", d.priority, d.title, d.body ?? "", d.cta_label ?? "", d.cta_link ?? "", d.opened_at ?? "", d.clicked_at ?? "", d.dismissed_at ?? "", d.campaign_id ?? ""].map(escape).join(","));
+    }
+    const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = `veggiedoor-inbox-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast.success(`Exported ${rows.length} row${rows.length === 1 ? "" : "s"}`);
+  }
+
   const counts = useMemo(() => {
     const c: Record<string, number> = { all: items?.length ?? 0, unread: 0, opened: 0, clicked: 0, dismissed: 0, ignored: 0 };
     (items ?? []).forEach((d) => {
@@ -235,6 +313,43 @@ function InboxPage() {
     toast.success(`Marked ${unread.length} as read`);
   }
 
+  async function bulkMarkRead() {
+    const ids = Array.from(selected);
+    if (ids.length === 0) return;
+    setBulkBusy(true);
+    const now = new Date().toISOString();
+    setItems((cur) => cur?.map((x) => ids.includes(x.id) ? { ...x, opened_at: x.opened_at ?? now } : x) ?? null);
+    await Promise.all(ids.map((id) => supabase.rpc("mark_delivery_status" as never, { _id: id, _status: "opened" } as never)));
+    setBulkBusy(false);
+    toast.success(`Marked ${ids.length} as read`);
+    setSelected(new Set());
+  }
+
+  async function bulkDismiss() {
+    const ids = Array.from(selected);
+    if (ids.length === 0) return;
+    setBulkBusy(true);
+    const now = new Date().toISOString();
+    setItems((cur) => cur?.map((x) => ids.includes(x.id) ? { ...x, dismissed_at: x.dismissed_at ?? now } : x) ?? null);
+    await Promise.all(ids.map((id) => supabase.rpc("mark_delivery_status" as never, { _id: id, _status: "dismissed" } as never)));
+    setBulkBusy(false);
+    toast.success(`Dismissed ${ids.length}`);
+    setSelected(new Set());
+  }
+
+  function toggleSelect(id: string) {
+    setSelected((cur) => { const n = new Set(cur); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  }
+  function toggleSelectAllVisible(ids: string[]) {
+    setSelected((cur) => {
+      const allIn = ids.length > 0 && ids.every((id) => cur.has(id));
+      const n = new Set(cur);
+      if (allIn) ids.forEach((id) => n.delete(id));
+      else ids.forEach((id) => n.add(id));
+      return n;
+    });
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <Header />
@@ -249,11 +364,50 @@ function InboxPage() {
             <button onClick={markAllRead} className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-semibold hover:bg-muted">
               <CheckCheck className="size-3.5" /> Mark all read
             </button>
+            <button onClick={exportCsv} className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-semibold hover:bg-muted">
+              <Download className="size-3.5" /> Export CSV
+            </button>
             <Link to="/account/notifications" className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90">
               <Settings2 className="size-3.5" /> Preferences
             </Link>
           </div>
         </header>
+
+        {failed.length > 0 && (
+          <div className="mb-4 rounded-2xl border border-red-500/30 bg-red-500/5 p-4">
+            <div className="flex flex-wrap items-start gap-3">
+              <AlertTriangle className="mt-0.5 size-5 shrink-0 text-red-600" />
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold text-red-700 dark:text-red-400">
+                  {failed.length} provider delivery attempt{failed.length === 1 ? "" : "s"} need attention
+                </p>
+                <p className="mt-0.5 text-xs text-red-700/80 dark:text-red-400/80">
+                  Some notification webhooks returned an error or are still retrying. Expand a notification to view its timeline.
+                </p>
+                <ul className="mt-2 space-y-1">
+                  {failed.slice(0, 3).map((f) => {
+                    const item = items?.find((i) => i.id === f.delivery_id);
+                    return (
+                      <li key={f.delivery_id} className="flex items-center gap-2 text-xs">
+                        <span className="rounded bg-red-500/10 px-1.5 py-0.5 font-mono text-[10px] text-red-700">{f.response_status ?? "timeout"}</span>
+                        <span className="min-w-0 flex-1 truncate text-red-700/90 dark:text-red-400/90">
+                          {item ? item.title : f.delivery_id.slice(0, 8)} · attempt {f.attempts}
+                          {f.next_retry_at ? ` · next retry ${new Date(f.next_retry_at).toLocaleTimeString()}` : " · retries exhausted"}
+                        </span>
+                        {item && (
+                          <button onClick={() => { setExpanded(f.delivery_id); void loadTimeline(f.delivery_id); }} className="shrink-0 rounded-full border border-red-500/30 px-2 py-0.5 text-[10px] font-semibold text-red-700 hover:bg-red-500/10">View</button>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+              <Link to="/contact" className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700">
+                <LifeBuoy className="size-3.5" /> Contact support
+              </Link>
+            </div>
+          </div>
+        )}
 
         {/* Status pills */}
         <div className="mb-3 flex flex-wrap gap-1.5">
@@ -265,8 +419,8 @@ function InboxPage() {
           ))}
         </div>
 
-        {/* Category + channel filters */}
-        <div className="mb-4 grid gap-2 sm:grid-cols-2">
+        {/* Category + channel + date filters */}
+        <div className="mb-4 grid gap-2 sm:grid-cols-4">
           <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Category
             <select value={category} onChange={(e) => setCategory(e.target.value)} className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm font-normal normal-case tracking-normal text-foreground">
@@ -279,11 +433,42 @@ function InboxPage() {
               {channels.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
           </label>
+          <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            From
+            <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm font-normal normal-case tracking-normal text-foreground" />
+          </label>
+          <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            To
+            <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm font-normal normal-case tracking-normal text-foreground" />
+          </label>
         </div>
+
+        {filteredWithDates.length > 0 && (
+          <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-border/60 bg-muted/30 px-3 py-2">
+            <button onClick={() => toggleSelectAllVisible(visibleIds)} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1 text-xs font-semibold hover:bg-muted">
+              {allVisibleSelected ? <SquareCheck className="size-3.5 text-primary" /> : <Square className="size-3.5" />}
+              {allVisibleSelected ? "Unselect all" : "Select all visible"}
+            </button>
+            <span className="text-xs text-muted-foreground">{selected.size} selected</span>
+            <div className="ml-auto flex flex-wrap gap-2">
+              <button onClick={bulkMarkRead} disabled={selected.size === 0 || bulkBusy} className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground disabled:opacity-40">
+                {bulkBusy ? <Loader2 className="size-3.5 animate-spin" /> : <MailOpen className="size-3.5" />} Mark read
+              </button>
+              <button onClick={bulkDismiss} disabled={selected.size === 0 || bulkBusy} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1 text-xs font-semibold hover:bg-muted disabled:opacity-40">
+                <X className="size-3.5" /> Dismiss
+              </button>
+              {selected.size > 0 && (
+                <button onClick={() => setSelected(new Set())} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1 text-xs font-semibold text-muted-foreground hover:bg-muted">
+                  Clear
+                </button>
+              )}
+            </div>
+          </div>
+        )}
 
         {items === null ? (
           <div className="grid place-items-center p-16"><Loader2 className="size-5 animate-spin text-muted-foreground" /></div>
-        ) : filtered.length === 0 ? (
+        ) : filteredWithDates.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border/60 p-12 text-center">
             <Bell className="mx-auto size-8 text-muted-foreground" />
             <p className="mt-3 font-serif text-lg">Nothing here</p>
@@ -291,16 +476,20 @@ function InboxPage() {
           </div>
         ) : (
           <ul className="space-y-2">
-            {filtered.map((d) => {
+            {filteredWithDates.map((d) => {
               const st = statusOf(d);
               const meta = STATUS_META[st];
               const unread = st === "delivered";
               const isOpen = expanded === d.id;
               const tl = timelines[d.id];
               const resendOf = (d.metadata && typeof d.metadata === "object" && "resend_of" in d.metadata) ? String((d.metadata as Record<string, unknown>).resend_of) : null;
+              const isSelected = selected.has(d.id);
               return (
                 <li key={d.id} className={`overflow-hidden rounded-2xl border p-4 ${unread ? "border-primary/40 bg-primary/5" : "border-border/60 bg-card"}`}>
                   <div className="flex gap-4">
+                    <button onClick={() => toggleSelect(d.id)} aria-label={isSelected ? "Unselect notification" : "Select notification"} className="mt-1 shrink-0 rounded-md p-0.5 text-muted-foreground hover:text-foreground">
+                      {isSelected ? <SquareCheck className="size-5 text-primary" /> : <Square className="size-5" />}
+                    </button>
                     {d.image_url ? (
                       <img src={d.image_url} alt="" className="size-14 shrink-0 rounded-lg object-cover" />
                     ) : (
@@ -381,61 +570,131 @@ function InboxPage() {
 }
 
 function TimelineView({ delivery, events }: { delivery: Delivery; events: TimelineEvent[] | "loading" | undefined }) {
-  const intrinsic: Array<{ at: string; label: string; icon: ReactNode; tone: string }> = [];
-  intrinsic.push({ at: delivery.sent_at, label: `Queued for ${delivery.channel ?? "in_app"}`, icon: <Zap className="size-3" />, tone: "text-primary" });
+  if (events === "loading") return <div className="grid place-items-center py-4"><Loader2 className="size-4 animate-spin text-muted-foreground" /></div>;
+  const webhook = Array.isArray(events) ? events : [];
+  const recipientChannel = delivery.channel ?? "in_app";
+
+  // Final outcome summary based on intrinsic recipient events.
+  let finalLabel = "Delivered";
+  let finalTone = "bg-primary/10 text-primary";
+  let FinalIcon: ReactNode = <Zap className="size-3.5" />;
+  if (delivery.dismissed_at) { finalLabel = "Dismissed"; finalTone = "bg-muted text-muted-foreground"; FinalIcon = <X className="size-3.5" />; }
+  else if (delivery.clicked_at) { finalLabel = "Clicked"; finalTone = "bg-emerald-500/10 text-emerald-600"; FinalIcon = <MousePointerClick className="size-3.5" />; }
+  else if (delivery.opened_at) { finalLabel = "Opened"; finalTone = "bg-sky-500/10 text-sky-600"; FinalIcon = <MailOpen className="size-3.5" />; }
+
+  // Recipient channel intrinsic events.
+  const intrinsic: Array<{ at: string; label: string; icon: ReactNode; tone: string }> = [
+    { at: delivery.sent_at, label: "Queued", icon: <Zap className="size-3" />, tone: "text-primary" },
+  ];
   if (delivery.opened_at) intrinsic.push({ at: delivery.opened_at, label: "Opened by recipient", icon: <MailOpen className="size-3" />, tone: "text-sky-600" });
   if (delivery.clicked_at) intrinsic.push({ at: delivery.clicked_at, label: "CTA clicked", icon: <MousePointerClick className="size-3" />, tone: "text-emerald-600" });
   if (delivery.dismissed_at) intrinsic.push({ at: delivery.dismissed_at, label: "Dismissed", icon: <X className="size-3" />, tone: "text-muted-foreground" });
+  intrinsic.sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
 
-  if (events === "loading") return <div className="grid place-items-center py-4"><Loader2 className="size-4 animate-spin text-muted-foreground" /></div>;
-  const webhook = Array.isArray(events) ? events : [];
+  // Group webhook attempts by event type (delivered/opened/clicked/dismissed).
+  const byEvent = new Map<string, TimelineEvent[]>();
+  for (const e of webhook) {
+    const list = byEvent.get(e.event) ?? [];
+    list.push(e); byEvent.set(e.event, list);
+  }
+  for (const list of byEvent.values()) list.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
 
-  const merged = [
-    ...intrinsic.map((x) => ({ kind: "intrinsic" as const, at: x.at, node: x })),
-    ...webhook.map((e) => ({ kind: "webhook" as const, at: e.created_at, node: e })),
-  ].sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
-
-  if (merged.length === 0) return <p className="text-xs text-muted-foreground">No delivery events recorded yet.</p>;
+  const webhookOk = webhook.some((e) => !!e.delivered_at || (e.response_status && e.response_status >= 200 && e.response_status < 300));
+  const webhookFail = webhook.some((e) => !!e.response_status && (e.response_status < 200 || e.response_status >= 400));
 
   return (
-    <ol className="space-y-2">
-      {merged.map((m, i) => {
-        if (m.kind === "intrinsic") {
-          const x = m.node;
-          return (
-            <li key={`i-${i}`} className="flex items-start gap-2 text-xs">
+    <div>
+      {/* Final outcome summary */}
+      <div className="mb-3 flex flex-wrap items-center gap-1.5 rounded-lg bg-muted/40 p-2">
+        <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-[11px] font-semibold ${finalTone}`}>
+          {FinalIcon} Final: {finalLabel}
+        </span>
+        {delivery.opened_at && (
+          <span className="rounded-full bg-sky-500/10 px-2 py-1 text-[10px] font-semibold text-sky-600">Opened {new Date(delivery.opened_at).toLocaleTimeString()}</span>
+        )}
+        {delivery.clicked_at && (
+          <span className="rounded-full bg-emerald-500/10 px-2 py-1 text-[10px] font-semibold text-emerald-600">Clicked {new Date(delivery.clicked_at).toLocaleTimeString()}</span>
+        )}
+        {webhook.length > 0 && (
+          <span className={`ml-auto inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-semibold ${webhookFail && !webhookOk ? "bg-red-500/10 text-red-600" : webhookOk ? "bg-emerald-500/10 text-emerald-600" : "bg-muted text-muted-foreground"}`}>
+            {webhookFail && !webhookOk ? <AlertTriangle className="size-3" /> : <Check className="size-3" />}
+            Webhooks: {webhook.length} attempt{webhook.length === 1 ? "" : "s"}
+          </span>
+        )}
+      </div>
+
+      {/* Recipient channel group */}
+      <ChannelGroup title={`Recipient · ${recipientChannel}`} tone="bg-primary/10 text-primary">
+        <ol className="space-y-1.5">
+          {intrinsic.map((x, i) => (
+            <li key={i} className="flex items-start gap-2 text-xs">
               <span className={`mt-0.5 grid size-5 place-items-center rounded-full bg-muted ${x.tone}`}>{x.icon}</span>
               <div className="flex-1">
                 <p className="font-semibold text-foreground">{x.label}</p>
                 <p className="text-muted-foreground">{new Date(x.at).toLocaleString()}</p>
               </div>
             </li>
-          );
-        }
-        const e = m.node;
-        const ok = e.response_status && e.response_status >= 200 && e.response_status < 300;
-        const failed = !!e.response_status && !ok;
-        return (
-          <li key={e.id} className="flex items-start gap-2 text-xs">
-            <span className={`mt-0.5 grid size-5 place-items-center rounded-full ${ok ? "bg-emerald-500/10 text-emerald-600" : failed ? "bg-red-500/10 text-red-600" : "bg-muted text-muted-foreground"}`}>
-              {ok ? <Check className="size-3" /> : failed ? <RefreshCw className="size-3" /> : <Clock className="size-3" />}
-            </span>
-            <div className="flex-1 min-w-0">
-              <p className="font-semibold text-foreground">
-                Webhook <span className="text-muted-foreground">{e.event}</span>
-                <span className="ml-1 rounded bg-muted px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground">
-                  {e.response_status ?? "pending"}
-                </span>
-                <span className="ml-1 text-[10px] text-muted-foreground">attempt {e.attempts}</span>
-              </p>
-              <p className="text-muted-foreground">{new Date(e.created_at).toLocaleString()}{e.delivered_at ? ` · delivered ${new Date(e.delivered_at).toLocaleTimeString()}` : e.next_retry_at ? ` · next retry ${new Date(e.next_retry_at).toLocaleTimeString()}` : ""}</p>
-              {e.response_body && (
-                <pre className="mt-1 max-h-24 overflow-auto whitespace-pre-wrap rounded bg-muted/50 p-1.5 font-mono text-[10px] text-muted-foreground">{e.response_body}</pre>
-              )}
-            </div>
-          </li>
-        );
-      })}
-    </ol>
+          ))}
+        </ol>
+      </ChannelGroup>
+
+      {/* Webhook subscriber groups */}
+      {byEvent.size > 0 ? (
+        <div className="mt-3 space-y-3">
+          {Array.from(byEvent.entries()).map(([evt, list]) => {
+            const okCount = list.filter((e) => !!e.delivered_at || (e.response_status && e.response_status >= 200 && e.response_status < 300)).length;
+            const failCount = list.filter((e) => !!e.response_status && (e.response_status < 200 || e.response_status >= 400)).length;
+            const summary = failCount > 0 && okCount === 0 ? "failed" : okCount > 0 ? "delivered" : "pending";
+            const summaryTone = summary === "delivered" ? "bg-emerald-500/10 text-emerald-600" : summary === "failed" ? "bg-red-500/10 text-red-600" : "bg-muted text-muted-foreground";
+            return (
+              <ChannelGroup key={evt}
+                title={`Webhook · ${evt}`}
+                tone="bg-muted text-muted-foreground"
+                right={<span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${summaryTone}`}>{summary} · {list.length} attempt{list.length === 1 ? "" : "s"}</span>}
+              >
+                <ol className="space-y-1.5">
+                  {list.map((e) => {
+                    const ok = !!e.delivered_at || (e.response_status && e.response_status >= 200 && e.response_status < 300);
+                    const bad = !!e.response_status && !ok;
+                    return (
+                      <li key={e.id} className="flex items-start gap-2 text-xs">
+                        <span className={`mt-0.5 grid size-5 place-items-center rounded-full ${ok ? "bg-emerald-500/10 text-emerald-600" : bad ? "bg-red-500/10 text-red-600" : "bg-muted text-muted-foreground"}`}>
+                          {ok ? <Check className="size-3" /> : bad ? <RefreshCw className="size-3" /> : <Clock className="size-3" />}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="font-semibold text-foreground">
+                            Attempt {e.attempts}
+                            <span className="ml-1.5 rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">{e.response_status ?? "pending"}</span>
+                          </p>
+                          <p className="text-muted-foreground">
+                            {new Date(e.created_at).toLocaleString()}
+                            {e.delivered_at ? ` · delivered ${new Date(e.delivered_at).toLocaleTimeString()}` : e.next_retry_at ? ` · next retry ${new Date(e.next_retry_at).toLocaleTimeString()}` : ""}
+                          </p>
+                          {bad && e.response_body && (
+                            <p className="mt-0.5 text-[11px] text-red-600">Error: {e.response_body.slice(0, 160)}</p>
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </ChannelGroup>
+            );
+          })}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function ChannelGroup({ title, tone, right, children }: { title: string; tone: string; right?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="rounded-lg border border-border/40 bg-background/60 p-2.5">
+      <div className="mb-2 flex items-center gap-2">
+        <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${tone}`}>{title}</span>
+        {right && <span className="ml-auto">{right}</span>}
+      </div>
+      {children}
+    </div>
   );
 }
