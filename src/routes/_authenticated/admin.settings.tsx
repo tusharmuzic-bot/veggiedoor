@@ -754,6 +754,71 @@ function HeroVideoUpload({ slot, onDone }: { slot: "desktop" | "mobile"; onDone:
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const _rocket = Rocket;
 
+function SaveErrorPanel({
+  err,
+  onDismiss,
+}: {
+  err: {
+    kind: "save" | "publish-hero" | "resync";
+    message: string;
+    code?: string | null;
+    hint?: string | null;
+    details?: string | null;
+    at: string;
+  };
+  onDismiss: () => void;
+}) {
+  const label =
+    err.kind === "save" ? "Save failed to propagate"
+    : err.kind === "publish-hero" ? "Hero publish failed"
+    : "Force resync failed";
+  const looksLikeRls = /row-level security|permission denied|RLS|not allowed/i.test(err.message + " " + (err.details || ""));
+  return (
+    <div
+      className="mb-6 rounded-2xl border border-destructive/50 bg-destructive/10 p-4 text-sm text-destructive"
+      role="alert"
+      aria-live="assertive"
+    >
+      <div className="flex items-start gap-3">
+        <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-full bg-background/70">
+          <AlertTriangle className="size-5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold">{label}</p>
+          <p className="mt-0.5 break-words text-xs opacity-90">{err.message}</p>
+          <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[11px] opacity-80">
+            {err.code && (<><dt className="font-semibold">Code</dt><dd className="font-mono break-all">{err.code}</dd></>)}
+            {err.hint && (<><dt className="font-semibold">Hint</dt><dd className="break-words">{err.hint}</dd></>)}
+            {err.details && (<><dt className="font-semibold">Details</dt><dd className="break-words">{err.details}</dd></>)}
+            <dt className="font-semibold">When</dt>
+            <dd>{new Date(err.at).toLocaleTimeString()}</dd>
+          </dl>
+          {looksLikeRls && (
+            <p className="mt-2 rounded-lg border border-current/30 bg-background/60 p-2 text-[11px]">
+              This looks like a Row-Level Security block. The signed-in admin needs an update policy on <code>site_settings</code>, and the row must be marked <code>is_public = true</code> for anonymous storefront reads.
+            </p>
+          )}
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Link
+              to="/admin/sync-health"
+              className="inline-flex items-center gap-1 rounded-full border border-current/40 bg-background/70 px-3 py-1 text-xs font-semibold hover:bg-background"
+            >
+              Open Sync health <ExternalLink className="size-3" />
+            </Link>
+            <button
+              type="button"
+              onClick={onDismiss}
+              className="ml-auto text-xs font-semibold underline-offset-2 hover:underline"
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function VisibilityConfirmation({
   c,
   onDismiss,
