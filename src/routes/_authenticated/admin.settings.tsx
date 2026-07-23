@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Loader2, Save, Volume2, VolumeX, Bell, MessageSquare, Play, Vibrate, Sparkles, RefreshCw, Rocket, Eye, EyeOff, ExternalLink } from "lucide-react";
+import { Loader2, Save, Volume2, VolumeX, Bell, MessageSquare, Play, Vibrate, Sparkles, RefreshCw, Rocket, Eye, EyeOff, ExternalLink, CheckCircle2, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useSfxPrefs, setSfxEnabled, setSfxVolume, setSfxReducedMotion, setSfxHaptics, setSfxAction, setSfxCustomUrl, playSfx, type SfxName } from "@/lib/sfx";
@@ -53,12 +53,51 @@ function AdminSettings() {
   const [form, setForm] = useState<Settings>({});
   useEffect(() => { if (q.data) setForm(q.data.merged); }, [q.data]);
 
+  // Post-save confirmation shown at the top of the panel. Re-fetches the
+  // stored row after every save/publish so the admin can see whether the
+  // change is actually visible to anonymous visitors right now, based on the
+  // authoritative is_public flag and updated_at timestamp from the DB.
+  type Confirmation = {
+    kind: "save" | "publish-hero";
+    is_public: boolean;
+    updated_at: string;
+    hero_enabled?: boolean;
+    hero_url?: string | null;
+    hero_poster?: string | null;
+  };
+  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+
+  async function loadConfirmation(kind: Confirmation["kind"]): Promise<Confirmation | null> {
+    const { data, error } = await supabase
+      .from("site_settings" as never)
+      .select("value, is_public, updated_at")
+      .eq("key", "general")
+      .maybeSingle();
+    if (error || !data) return null;
+    const row = data as unknown as { value: Settings; is_public: boolean; updated_at: string };
+    return {
+      kind,
+      is_public: !!row.is_public,
+      updated_at: row.updated_at,
+      hero_enabled: !!row.value?.hero_video_enabled,
+      hero_url: row.value?.hero_video_url || row.value?.hero_video_hls_url || null,
+      hero_poster: row.value?.hero_poster_url || null,
+    };
+  }
+
   const save = useMutation({
     mutationFn: async (s: Settings) => {
       const { error } = await supabase.from("site_settings" as never).upsert({ key: "general", value: s as never, is_public: true as never } as never, { onConflict: "key" });
       if (error) throw error;
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin-settings"] }); toast.success("Saved"); },
+    onSuccess: async () => {
+      qc.invalidateQueries({ queryKey: ["admin-settings"] });
+      qc.invalidateQueries({ queryKey: ["site-settings"] });
+      try { new BroadcastChannel("veggiedoor:cms").postMessage({ table: "site_settings", op: "update" }); } catch { /* noop */ }
+      const c = await loadConfirmation("save");
+      if (c) setConfirmation(c);
+      toast.success("Saved");
+    },
     onError: (e: Error) => toast.error(e.message),
   });
 
@@ -75,6 +114,8 @@ function AdminSettings() {
     qc.invalidateQueries({ queryKey: ["admin-settings"] });
     qc.invalidateQueries({ queryKey: ["site-settings"] });
     void logAdminAction("hero.publish", "site_settings", "general", { fields: heroFields });
+    const c = await loadConfirmation("publish-hero");
+    if (c) setConfirmation(c);
     toast.success("Hero published — live now");
   };
 
@@ -98,6 +139,8 @@ function AdminSettings() {
     <section className="max-w-3xl">
       <h2 className="mb-1 font-serif text-2xl">Website Settings</h2>
       <p className="mb-6 text-sm text-muted-foreground">Everything on the storefront pulls from these values.</p>
+
+      {confirmation ? <VisibilityConfirmation c={confirmation} onDismiss={() => setConfirmation(null)} /> : null}
 
       <div className="mb-6 rounded-2xl border border-border/60 bg-card p-4">
         <div className="mb-3 flex items-center justify-between">
@@ -586,3 +629,79 @@ function HeroVideoUpload({ slot, onDone }: { slot: "desktop" | "mobile"; onDone:
 // Silence unused-import lint noise if Rocket import gets tree-shaken out
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const _rocket = Rocket;
+
+function VisibilityConfirmation({
+  c,
+  onDismiss,
+}: {
+  c: {
+    kind: "save" | "publish-hero";
+    is_public: boolean;
+    updated_at: string;
+    hero_enabled?: boolean;
+    hero_url?: string | null;
+  };
+  onDismiss: () => void;
+}) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, []);
+  const secs = Math.max(0, Math.round((now - new Date(c.updated_at).getTime()) / 1000));
+  const heroLive = c.kind === "publish-hero" ? c.is_public && !!c.hero_enabled && !!c.hero_url : null;
+  const visible = c.kind === "publish-hero" ? heroLive === true : c.is_public;
+  const tone = visible
+    ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200"
+    : "border-amber-500/40 bg-amber-500/10 text-amber-900 dark:text-amber-200";
+  return (
+    <div className={`mb-6 flex items-start gap-3 rounded-2xl border p-4 ${tone}`} role="status" aria-live="polite">
+      <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-full bg-background/60">
+        {visible ? <CheckCircle2 className="size-5" /> : <AlertTriangle className="size-5" />}
+      </span>
+      <div className="min-w-0 flex-1 text-sm">
+        <p className="font-semibold">
+          {c.kind === "publish-hero" ? "Hero published" : "Settings saved"} — {visible ? "should be visible now on the storefront." : "not visible to visitors yet."}
+        </p>
+        <ul className="mt-1 space-y-0.5 text-xs opacity-90">
+          <li>
+            <span className="font-semibold">Public flag:</span> {c.is_public ? "on (anonymous visitors can read)" : "off (row hidden by RLS)"}
+          </li>
+          {c.kind === "publish-hero" && (
+            <li>
+              <span className="font-semibold">Hero video:</span>{" "}
+              {c.hero_url ? (c.hero_enabled ? "enabled and pointing at a source URL" : "disabled — enable the toggle to play it") : "no source URL — upload a video or paste a URL"}
+            </li>
+          )}
+          <li>
+            <span className="font-semibold">Last synced:</span>{" "}
+            {secs < 5 ? "just now" : secs < 60 ? `${secs}s ago` : new Date(c.updated_at).toLocaleTimeString()}
+          </li>
+        </ul>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <a
+            href="/"
+            target="_blank"
+            rel="noopener"
+            className="inline-flex items-center gap-1 rounded-full border border-current/40 bg-background/70 px-3 py-1 text-xs font-semibold hover:bg-background"
+          >
+            Open live storefront <ExternalLink className="size-3" />
+          </a>
+          <Link
+            to="/admin/sync-health"
+            className="inline-flex items-center gap-1 rounded-full border border-current/40 bg-background/70 px-3 py-1 text-xs font-semibold hover:bg-background"
+          >
+            Sync health <ExternalLink className="size-3" />
+          </Link>
+          <button
+            type="button"
+            onClick={onDismiss}
+            className="ml-auto text-xs font-semibold underline-offset-2 hover:underline"
+          >
+            Dismiss
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
