@@ -124,13 +124,14 @@ function AdminSettings() {
                 </div>
                 <p className="mt-0.5 truncate text-[11px] text-muted-foreground">Updated {new Date(r.updated_at).toLocaleString()}</p>
               </div>
-              <a
-                href={`https://supabase.com/dashboard/project/_/editor?schema=public&table=site_settings&filter=key%3Deq%3A${encodeURIComponent(r.key)}`}
-                onClick={(e) => { e.preventDefault(); window.location.assign(r.key === "general" ? "/" : "/admin/sync-health"); }}
+              <Link
+                to={r.key === "general" ? "/" : "/admin/sync-health"}
+                target={r.key === "general" ? "_blank" : undefined}
+                rel={r.key === "general" ? "noopener" : undefined}
                 className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border px-3 py-1 text-xs font-semibold hover:bg-muted"
               >
-                View <ExternalLink className="size-3" />
-              </a>
+                {r.key === "general" ? "View live" : "Details"} <ExternalLink className="size-3" />
+              </Link>
             </li>
           ))}
         </ul>
