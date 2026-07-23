@@ -224,6 +224,9 @@ function PagesTab() {
             </div>
             <div className="mt-6 flex justify-end gap-2">
               <button onClick={() => setEditing(null)} className="rounded-full border border-border px-4 py-2 text-sm font-semibold hover:bg-muted">Cancel</button>
+              {editing.id && (
+                <button onClick={saveDraft} className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-sm font-semibold hover:bg-muted" title="Save changes as a draft — preview with ?preview=1">Save draft</button>
+              )}
               <button onClick={save} className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90"><Save className="size-4" /> Save</button>
             </div>
           </div>
