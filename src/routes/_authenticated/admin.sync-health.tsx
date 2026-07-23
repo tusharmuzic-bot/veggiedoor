@@ -4,6 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useSyncHealth, syncHealth, type SyncEvent } from "@/lib/sync-health";
 import { Activity, AlertTriangle, CheckCircle2, RefreshCw, Radio, MousePointerClick, Zap, Trash2 } from "lucide-react";
+import { fetchRecentMetrics, type MetricRow } from "@/lib/propagation-metrics";
+import { Timer } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin/sync-health")({
   component: SyncHealthPage,
@@ -126,6 +128,8 @@ function SyncHealthPage() {
           </ol>
         )}
       </div>
+
+      <PropagationPanel />
     </div>
   );
 }
@@ -137,6 +141,52 @@ function Card({ title, icon: Icon, children }: { title: string; icon: typeof Act
         <Icon className="size-3.5" /> {title}
       </div>
       {children}
+    </div>
+  );
+}
+
+function PropagationPanel() {
+  const { data, isLoading } = useQuery<MetricRow[]>({
+    queryKey: ["propagation-metrics"],
+    queryFn: () => fetchRecentMetrics(50),
+    refetchInterval: 5000,
+  });
+  const acked = (data ?? []).filter((r) => r.propagation_ms != null);
+  const breaches = acked.filter((r) => r.breached);
+  const avg = acked.length ? Math.round(acked.reduce((a, r) => a + (r.propagation_ms ?? 0), 0) / acked.length) : 0;
+  const sorted = [...acked].map((r) => r.propagation_ms ?? 0).sort((a, b) => a - b);
+  const p95 = sorted.length ? sorted[Math.floor(sorted.length * 0.95) - 1] ?? sorted[sorted.length - 1] : 0;
+  return (
+    <div className="rounded-2xl border border-border/60 bg-card">
+      <div className="flex items-center justify-between border-b border-border/60 px-5 py-3">
+        <h2 className="flex items-center gap-2 font-semibold"><Timer className="size-4" /> Propagation metrics</h2>
+        <span className="text-xs text-muted-foreground">Last {data?.length ?? 0} admin changes</span>
+      </div>
+      <div className="grid gap-4 p-5 sm:grid-cols-4">
+        <Stat label="Avg" value={acked.length ? `${avg}ms` : "—"} />
+        <Stat label="p95" value={acked.length ? `${p95}ms` : "—"} />
+        <Stat label="Pending" value={String((data?.length ?? 0) - acked.length)} />
+        <Stat label=">10s breaches" value={String(breaches.length)} tone={breaches.length > 0 ? "danger" : undefined} />
+      </div>
+      {isLoading ? null : breaches.length > 0 ? (
+        <div className="border-t border-border/60 px-5 py-3 text-xs text-red-600">
+          <AlertTriangle className="mr-1 inline size-3" />
+          {breaches.length} admin change{breaches.length === 1 ? "" : "s"} took more than 10 seconds to reach the storefront. Investigate realtime connectivity.
+        </div>
+      ) : (
+        <div className="border-t border-border/60 px-5 py-3 text-xs text-emerald-600">
+          <CheckCircle2 className="mr-1 inline size-3" /> All recent changes propagated under 10 seconds.
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Stat({ label, value, tone }: { label: string; value: string; tone?: "danger" }) {
+  return (
+    <div>
+      <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{label}</p>
+      <p className={`mt-1 text-2xl font-bold ${tone === "danger" ? "text-red-600" : ""}`}>{value}</p>
     </div>
   );
 }
