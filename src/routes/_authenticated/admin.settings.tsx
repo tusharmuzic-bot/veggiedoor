@@ -120,7 +120,16 @@ function AdminSettings() {
             <input type="checkbox" checked={!!form.hero_video_enabled} onChange={(e) => setForm({ ...form, hero_video_enabled: e.target.checked })} />
             <span>Enable hero background video</span>
           </label>
-          {F("Video URL (MP4/WebM, e.g. from CMS Media library)", "hero_video_url")}
+          <HeroVideoUpload
+            slot="desktop"
+            onDone={(r) => setForm((f) => ({ ...f, hero_video_url: r.videoUrl, hero_poster_url: f.hero_poster_url || r.posterUrl }))}
+          />
+          {F("Desktop video URL (MP4/WebM)", "hero_video_url")}
+          <HeroVideoUpload
+            slot="mobile"
+            onDone={(r) => setForm((f) => ({ ...f, hero_video_url_mobile: r.videoUrl }))}
+          />
+          {F("Mobile video URL (optional smaller export)", "hero_video_url_mobile")}
           {F("Poster / fallback image URL", "hero_poster_url")}
           <label className="block">
             <span className="text-xs font-semibold uppercase text-muted-foreground">Overlay darkness ({Math.round((form.hero_overlay_opacity ?? 0.45) * 100)}%)</span>
@@ -131,16 +140,10 @@ function AdminSettings() {
               className="mt-2 w-full accent-primary"
             />
           </label>
-          {(form.hero_video_url || form.hero_poster_url) && (
-            <div className="relative mt-2 aspect-[16/7] overflow-hidden rounded-2xl ring-1 ring-border/60">
-              {form.hero_video_enabled && form.hero_video_url ? (
-                <video src={form.hero_video_url} poster={form.hero_poster_url || undefined} autoPlay muted loop playsInline className="h-full w-full object-cover" />
-              ) : form.hero_poster_url ? (
-                <img src={form.hero_poster_url} alt="Hero poster" className="h-full w-full object-cover" />
-              ) : null}
-              <div className="absolute inset-0 bg-gradient-to-t from-black to-transparent" style={{ opacity: form.hero_overlay_opacity ?? 0.45 }} />
-            </div>
-          )}
+          <div className="mt-4">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Live preview</p>
+            <HeroPreviewPanel config={form} published={q.data} />
+          </div>
         </fieldset>
 
         <div className="flex justify-end">
