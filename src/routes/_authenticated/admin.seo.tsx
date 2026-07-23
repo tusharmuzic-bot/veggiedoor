@@ -91,10 +91,13 @@ function PagesTab() {
       catch { toast.error("Invalid JSON schema"); return; }
     }
     // Server-side JSON-LD validation before persisting.
-    if (schema_json !== null) {
+    if (schemaText.trim()) {
       try {
-        const res = await validateJsonLd({ data: { schema: schema_json } });
-        if (!res.valid) { toast.error(`JSON-LD invalid: ${res.errors.join("; ")}`); return; }
+        const res = await validateJsonLd({ data: { schema: schemaText } });
+        if (!res.ok) {
+          const msgs = res.issues.filter(i => i.severity === "error").map(i => i.message);
+          toast.error(`JSON-LD invalid: ${msgs.join("; ")}`); return;
+        }
       } catch (e) {
         toast.error(e instanceof Error ? e.message : "JSON-LD validation failed"); return;
       }
