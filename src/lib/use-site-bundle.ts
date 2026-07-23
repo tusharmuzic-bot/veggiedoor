@@ -48,6 +48,17 @@ export type SiteSettings = {
   // Business / footer
   copyright?: string;
   footer_tagline?: string;
+  // Logo / brand image
+  logo_url?: string;
+  logo_url_dark?: string;
+  logo_alt?: string;
+  // SEO defaults (fallbacks applied by SiteSeoHandler)
+  seo_default_title?: string;
+  seo_title_suffix?: string;
+  seo_default_description?: string;
+  seo_default_og_image?: string;
+  seo_default_twitter_card?: string;
+  seo_canonical_base?: string;
   // Commerce
   delivery_fee?: number;
   free_delivery_min?: number;
