@@ -227,7 +227,9 @@ export type Database = {
           hero_image_url: string | null
           id: string
           is_active: boolean
+          is_draft: boolean
           name: string
+          published_at: string | null
           short_description: string | null
           slug: string
           sort_order: number
@@ -241,7 +243,9 @@ export type Database = {
           hero_image_url?: string | null
           id?: string
           is_active?: boolean
+          is_draft?: boolean
           name: string
+          published_at?: string | null
           short_description?: string | null
           slug: string
           sort_order?: number
@@ -255,7 +259,9 @@ export type Database = {
           hero_image_url?: string | null
           id?: string
           is_active?: boolean
+          is_draft?: boolean
           name?: string
+          published_at?: string | null
           short_description?: string | null
           slug?: string
           sort_order?: number
@@ -475,7 +481,9 @@ export type Database = {
           eyebrow: string | null
           id: string
           is_active: boolean
+          is_draft: boolean
           key: string
+          published_at: string | null
           subtitle: string | null
           title: string | null
           updated_at: string
@@ -487,7 +495,9 @@ export type Database = {
           eyebrow?: string | null
           id?: string
           is_active?: boolean
+          is_draft?: boolean
           key: string
+          published_at?: string | null
           subtitle?: string | null
           title?: string | null
           updated_at?: string
@@ -499,7 +509,9 @@ export type Database = {
           eyebrow?: string | null
           id?: string
           is_active?: boolean
+          is_draft?: boolean
           key?: string
+          published_at?: string | null
           subtitle?: string | null
           title?: string | null
           updated_at?: string
@@ -1338,6 +1350,7 @@ export type Database = {
           image_url: string | null
           is_active: boolean
           is_bestseller: boolean
+          is_draft: boolean
           is_featured: boolean
           is_organic: boolean
           is_seasonal: boolean
@@ -1396,6 +1409,7 @@ export type Database = {
           image_url?: string | null
           is_active?: boolean
           is_bestseller?: boolean
+          is_draft?: boolean
           is_featured?: boolean
           is_organic?: boolean
           is_seasonal?: boolean
@@ -1454,6 +1468,7 @@ export type Database = {
           image_url?: string | null
           is_active?: boolean
           is_bestseller?: boolean
+          is_draft?: boolean
           is_featured?: boolean
           is_organic?: boolean
           is_seasonal?: boolean
