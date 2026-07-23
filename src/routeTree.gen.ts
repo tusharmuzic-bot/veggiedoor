@@ -61,6 +61,7 @@ import { Route as AuthenticatedAdminBulkRouteImport } from './routes/_authentica
 import { Route as AuthenticatedAdminBlogRouteImport } from './routes/_authenticated/admin.blog'
 import { Route as AuthenticatedAdminActivityRouteImport } from './routes/_authenticated/admin.activity'
 import { Route as AuthenticatedAccountNotificationsRouteImport } from './routes/_authenticated/account.notifications'
+import { Route as AuthenticatedAccountInboxRouteImport } from './routes/_authenticated/account.inbox'
 import { Route as AuthenticatedAccountAddressesRouteImport } from './routes/_authenticated/account.addresses'
 import { Route as ApiPublicHooksDispatchWebhooksRouteImport } from './routes/api/public/hooks/dispatch-webhooks'
 
@@ -337,6 +338,12 @@ const AuthenticatedAccountNotificationsRoute =
     path: '/notifications',
     getParentRoute: () => AuthenticatedAccountRoute,
   } as any)
+const AuthenticatedAccountInboxRoute =
+  AuthenticatedAccountInboxRouteImport.update({
+    id: '/inbox',
+    path: '/inbox',
+    getParentRoute: () => AuthenticatedAccountRoute,
+  } as any)
 const AuthenticatedAccountAddressesRoute =
   AuthenticatedAccountAddressesRouteImport.update({
     id: '/addresses',
@@ -383,6 +390,7 @@ export interface FileRoutesByFullPath {
   '/track/$id': typeof TrackIdRoute
   '/videos/$slug': typeof VideosSlugRoute
   '/account/addresses': typeof AuthenticatedAccountAddressesRoute
+  '/account/inbox': typeof AuthenticatedAccountInboxRoute
   '/account/notifications': typeof AuthenticatedAccountNotificationsRoute
   '/admin/activity': typeof AuthenticatedAdminActivityRoute
   '/admin/blog': typeof AuthenticatedAdminBlogRoute
@@ -437,6 +445,7 @@ export interface FileRoutesByTo {
   '/track/$id': typeof TrackIdRoute
   '/videos/$slug': typeof VideosSlugRoute
   '/account/addresses': typeof AuthenticatedAccountAddressesRoute
+  '/account/inbox': typeof AuthenticatedAccountInboxRoute
   '/account/notifications': typeof AuthenticatedAccountNotificationsRoute
   '/admin/activity': typeof AuthenticatedAdminActivityRoute
   '/admin/blog': typeof AuthenticatedAdminBlogRoute
@@ -494,6 +503,7 @@ export interface FileRoutesById {
   '/track/$id': typeof TrackIdRoute
   '/videos/$slug': typeof VideosSlugRoute
   '/_authenticated/account/addresses': typeof AuthenticatedAccountAddressesRoute
+  '/_authenticated/account/inbox': typeof AuthenticatedAccountInboxRoute
   '/_authenticated/account/notifications': typeof AuthenticatedAccountNotificationsRoute
   '/_authenticated/admin/activity': typeof AuthenticatedAdminActivityRoute
   '/_authenticated/admin/blog': typeof AuthenticatedAdminBlogRoute
@@ -551,6 +561,7 @@ export interface FileRouteTypes {
     | '/track/$id'
     | '/videos/$slug'
     | '/account/addresses'
+    | '/account/inbox'
     | '/account/notifications'
     | '/admin/activity'
     | '/admin/blog'
@@ -605,6 +616,7 @@ export interface FileRouteTypes {
     | '/track/$id'
     | '/videos/$slug'
     | '/account/addresses'
+    | '/account/inbox'
     | '/account/notifications'
     | '/admin/activity'
     | '/admin/blog'
@@ -661,6 +673,7 @@ export interface FileRouteTypes {
     | '/track/$id'
     | '/videos/$slug'
     | '/_authenticated/account/addresses'
+    | '/_authenticated/account/inbox'
     | '/_authenticated/account/notifications'
     | '/_authenticated/admin/activity'
     | '/_authenticated/admin/blog'
@@ -1081,6 +1094,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAccountNotificationsRouteImport
       parentRoute: typeof AuthenticatedAccountRoute
     }
+    '/_authenticated/account/inbox': {
+      id: '/_authenticated/account/inbox'
+      path: '/inbox'
+      fullPath: '/account/inbox'
+      preLoaderRoute: typeof AuthenticatedAccountInboxRouteImport
+      parentRoute: typeof AuthenticatedAccountRoute
+    }
     '/_authenticated/account/addresses': {
       id: '/_authenticated/account/addresses'
       path: '/addresses'
@@ -1100,11 +1120,13 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedAccountRouteChildren {
   AuthenticatedAccountAddressesRoute: typeof AuthenticatedAccountAddressesRoute
+  AuthenticatedAccountInboxRoute: typeof AuthenticatedAccountInboxRoute
   AuthenticatedAccountNotificationsRoute: typeof AuthenticatedAccountNotificationsRoute
 }
 
 const AuthenticatedAccountRouteChildren: AuthenticatedAccountRouteChildren = {
   AuthenticatedAccountAddressesRoute: AuthenticatedAccountAddressesRoute,
+  AuthenticatedAccountInboxRoute: AuthenticatedAccountInboxRoute,
   AuthenticatedAccountNotificationsRoute:
     AuthenticatedAccountNotificationsRoute,
 }
