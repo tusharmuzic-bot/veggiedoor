@@ -28,13 +28,19 @@ export type DiffRow = {
 const ROLLBACKABLE = new Set([
   "product.update", "product.publish", "product.unpublish", "product.delete",
   "category.update", "category.delete",
+  "site_settings.update", "page_seo.update", "page_seo.publish",
+  "homepage_sections.update", "homepage.reorder", "hero.publish",
 ]);
 
 export function canRollback(row: DiffRow): boolean {
   if (!ROLLBACKABLE.has(row.action)) return false;
-  if (!row.entity_id) return false;
+  // Bulk actions (like homepage.reorder) restore an array snapshot from
+  // metadata.before instead of a single row, so entity_id is optional.
+  if (!row.entity_id && !BULK_ACTIONS.has(row.action)) return false;
   return !!row.metadata?.before;
 }
+
+const BULK_ACTIONS = new Set(["homepage.reorder"]);
 
 function fmt(v: unknown): string {
   if (v === null || v === undefined) return "—";
@@ -67,9 +73,31 @@ export function DiffViewer({ row, open, onClose, onRolledBack }: { row: DiffRow 
 
   const rollback = async () => {
     if (!rollbackable || !row.entity_id) return;
+    // Bulk reorder rollback: restore each row's display_order + is_active.
+    if (row.action === "homepage.reorder") {
+      setRolling(true);
+      try {
+        const snap = (row.metadata?.before ?? []) as { id: string; display_order: number; is_active: boolean }[];
+        for (const s of snap) {
+          const { error } = await supabase
+            .from("homepage_sections" as never)
+            .update({ display_order: s.display_order, is_active: s.is_active } as never)
+            .eq("id", s.id);
+          if (error) throw error;
+        }
+        await logAdminAction("homepage.reorder.rollback", "homepage_sections", null, { source_log_id: row.id });
+        toast.success("Homepage order restored");
+        onRolledBack();
+        onClose();
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : "Rollback failed");
+      } finally { setRolling(false); }
+      return;
+    }
     setRolling(true);
     try {
-      const table = row.entity as "products" | "categories" | null;
+      const table = row.entity as
+        | "products" | "categories" | "site_settings" | "page_seo" | "homepage_sections" | null;
       if (!table) throw new Error("Unknown entity");
 
       if (row.action.endsWith(".delete")) {
