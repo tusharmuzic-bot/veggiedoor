@@ -47,7 +47,9 @@ export async function loadSiteSeo(): Promise<void> {
   inflight = (async () => {
     const [r, s] = await Promise.all([
       supabase.from("redirects" as never).select("from_path, to_path, status_code").eq("is_active", true),
-      supabase.from("page_seo" as never).select("*"),
+      supabase.from("page_seo" as never).select(
+        "path, title, description, og_title, og_description, og_image_url, twitter_card, canonical_url, robots, schema_json"
+      ),
     ]);
     redirectCache = ((r.data ?? []) as unknown) as Redirect[];
     seoCache = ((s.data ?? []) as unknown) as PageSeo[];
