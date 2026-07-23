@@ -54,7 +54,7 @@ function AdminSettings() {
 
   const save = useMutation({
     mutationFn: async (s: Settings) => {
-      const { error } = await supabase.from("site_settings" as never).upsert({ key: "general", value: s as never } as never, { onConflict: "key" });
+      const { error } = await supabase.from("site_settings" as never).upsert({ key: "general", value: s as never, is_public: true as never } as never, { onConflict: "key" });
       if (error) throw error;
     },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin-settings"] }); toast.success("Saved"); },
@@ -67,7 +67,7 @@ function AdminSettings() {
     const heroFields: (keyof Settings)[] = ["hero_video_url", "hero_video_url_mobile", "hero_video_hls_url", "hero_video_enabled", "hero_poster_url", "hero_overlay_opacity"];
     const merged: Settings = { ...(q.data ?? {}) };
     for (const k of heroFields) (merged as Record<string, unknown>)[k] = (form as Record<string, unknown>)[k];
-    const { error } = await supabase.from("site_settings" as never).upsert({ key: "general", value: merged as never } as never, { onConflict: "key" });
+    const { error } = await supabase.from("site_settings" as never).upsert({ key: "general", value: merged as never, is_public: true as never } as never, { onConflict: "key" });
     if (error) { toast.error(error.message); return; }
     // Force cross-tab + storefront invalidation.
     try { new BroadcastChannel("veggiedoor:cms").postMessage({ table: "site_settings", op: "update" }); } catch { /* noop */ }
