@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Bell, Check, CheckCheck, ChevronDown, ChevronUp, Clock, ExternalLink, Loader2, MailOpen, MousePointerClick, RefreshCw, Send, Settings2, Trash2, X, Zap } from "lucide-react";
+import { AlertTriangle, Bell, Check, CheckCheck, ChevronDown, ChevronUp, Clock, Download, ExternalLink, LifeBuoy, Loader2, MailOpen, MousePointerClick, RefreshCw, Send, Settings2, Square, SquareCheck, Trash2, X, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Header } from "@/components/veggie/Header";
@@ -37,6 +37,17 @@ type TimelineEvent = {
   response_body: string | null;
   delivered_at: string | null;
   next_retry_at: string | null;
+  created_at: string;
+};
+
+type FailedAttempt = {
+  delivery_id: string;
+  event: string;
+  attempts: number;
+  response_status: number | null;
+  response_body: string | null;
+  next_retry_at: string | null;
+  delivered_at: string | null;
   created_at: string;
 };
 
