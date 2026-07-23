@@ -96,23 +96,29 @@ export function DiffViewer({ row, open, onClose, onRolledBack }: { row: DiffRow 
     }
     setRolling(true);
     try {
-      const table = row.entity as
-        | "products" | "categories" | "site_settings" | "page_seo" | "homepage_sections" | null;
+      const table = row.entity as string | null;
       if (!table) throw new Error("Unknown entity");
+      // site_settings uses `key` as its lookup, everything else uses `id`.
+      const keyCol = table === "site_settings" ? "key" : "id";
+      // Cast to any to bridge cross-table Supabase generics.
+      const client = supabase as unknown as {
+        from: (t: string) => {
+          insert: (p: Record<string, unknown>) => Promise<{ error: unknown }>;
+          update: (p: Record<string, unknown>) => { eq: (c: string, v: string) => Promise<{ error: unknown }> };
+        };
+      };
 
       if (row.action.endsWith(".delete")) {
-        // Re-insert the pre-delete snapshot.
         const payload = { ...before } as Record<string, unknown>;
-        const { error } = await supabase.from(table).insert(payload as never);
-        if (error) throw error;
+        const { error } = await client.from(table).insert(payload);
+        if (error) throw error as Error;
       } else {
-        // Update rows to their previous state; drop server-managed keys.
         const payload: Record<string, unknown> = { ...before };
         delete payload.id;
         delete payload.created_at;
         delete payload.updated_at;
-        const { error } = await supabase.from(table).update(payload as never).eq("id", row.entity_id);
-        if (error) throw error;
+        const { error } = await client.from(table).update(payload).eq(keyCol, row.entity_id!);
+        if (error) throw error as Error;
       }
 
       await logAdminAction(`${row.entity}.rollback`, row.entity, row.entity_id, {
