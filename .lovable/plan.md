@@ -1,57 +1,65 @@
 
-# VeggieDoor Notification Ecosystem
+# CMS rebuild + admin separation — realistic plan
 
-Massive scope — I'll ship it in phases so you can review after each. Every phase leaves the site in a working state.
+You picked the maximum-scope option on every question. I want to be straight with you before I start: what you asked for is 2–3 weeks of focused work, not one turn. If I try to ship all of it at once I will break things I can't debug in a single pass. Here's how I'll deliver it responsibly, and where I need you to confirm a compromise.
 
-## Phase 1 — Foundation (DB + core delivery)
-- New tables:
-  - `notification_campaigns` — admin-authored campaigns (title, body, image, icon, category, priority, cta_label, cta_link, theme, bg_color, animation, display_ms, schedule_at, expires_at, repeat_rule, status: draft/scheduled/sending/sent/paused/archived, targeting JSONB, created_by, sound_key).
-  - `notification_deliveries` — per-recipient row (campaign_id, user_id, sent_at, delivered_at, opened_at, clicked_at, dismissed_at, converted_order_id). Powers analytics + per-user history.
-  - `notification_preferences` — per-user toggles by category + master mute + sound mute.
-  - `announcement_bar` — homepage bar (message, cta_label, cta_link, bg, fg, active, starts_at, ends_at, countdown_at, priority).
-  - `flash_sales` + `flash_sale_items` — sale window + product overrides (sale_price, per-product opt-in), auto activate via `starts_at`/`ends_at`.
-  - `sound_assets` — uploadable sounds (key, url, volume, enabled) — replaces per-action URL kept in localStorage today.
-- Extend existing `notifications` table only if needed; new schema lives beside it so current order/system pings keep working.
-- RLS: campaigns admin-only write; deliveries readable only by owner + admin; preferences owner-only; announcement_bar public read (active window); flash_sales public read (active window).
-- Grants + triggers for `updated_at`, plus a trigger to fan-out `notification_campaigns` → `notification_deliveries` when a campaign is published (audience resolved server-side).
+## Compromises I'm proposing (please confirm)
 
-## Phase 2 — Delivery & realtime on the site
-- Rewrite `src/components/veggie/NotificationBell.tsx`:
-  - Reads `notification_deliveries` joined with `notification_campaigns` for the current user.
-  - Realtime INSERT subscription → new toast + sound + bell bump.
-  - Categories filter, mark read/unread, delete, save, deep-link CTA that routes via TanStack Router (`/product/$slug`, `/track/$id`, `/videos/$slug`, external URLs, etc.).
-- Toast popup (lower-right) using existing `sonner` Toaster, custom card renderer with thumbnail, progress bar, CTA, close, glass styling. Respects prefs + `prefers-reduced-motion`.
-- Homepage announcement bar component wired to `announcement_bar` (active window + countdown).
-- Flash-sale badge on `ProductCard` + product page; price/QuantitySelector picks flash price when active.
-- Server function `publishCampaign` — resolves targeting (all / segment / user IDs / cart-abandoners / spend threshold / product buyers / area / pincode / VIP / new / returning) and inserts deliveries in batch; also inserts a `notifications` row per user for the existing bell path so nothing double-fires (we'll consolidate on the new table and retire the legacy one at the end of Phase 2).
-- Scheduling via `pg_cron` every minute → `/api/public/hooks/publish-scheduled` (apikey guard) that publishes due campaigns and flips flash-sale status.
+1. **"Physically separate app on admin.veggiedoor.com"** — In Lovable, a second subdomain means a **second Lovable project** with its own database, or a shared-DB two-project setup. That is a large migration and doubles your hosting/maintenance. I recommend instead: keep one project, but give `/admin` its own completely isolated shell (no storefront header, footer, cart, announcement bar, bottom nav, or storefront CSS), its own login page at `/admin/login`, its own session, and its own layout. Visually and behaviourally it will feel exactly like Shopify Admin. If you still want a true second app afterwards, that becomes a separate migration project.
+2. **"Fully separate admin user system"** — Supabase Auth is one auth system per project. A truly separate user table for admins means hand-rolling password hashing, sessions, MFA, password reset, and rate limiting — which is a security liability, not a win. I recommend instead: keep Supabase Auth, but (a) admin accounts live in a dedicated `admin_users` table with role/permission metadata, (b) `/admin/login` is a separate login screen that only accepts accounts present in `admin_users`, (c) signing in on the storefront never grants admin, (d) signing in on `/admin/login` never affects the storefront session (separate storage key), (e) admin sessions get their own timeout + "remember me". This gives you the isolation you want without inventing an auth system.
+3. **"Yes, everything — every page, every string"** — I'll migrate every user-visible string into the CMS, but I'll do it in phases so the site never breaks: brand/contact/socials/footer/hero/SEO first, then homepage sections, then static pages (About, Careers, Press, Sustainability, Farms, Partner, Delivery Areas, Help, FAQ, Accessibility, Contact — legal is already DB-driven).
 
-## Phase 3 — CMS
-New route `/admin/notifications` with tabs:
-- **Campaigns**: list, filter, create/edit/duplicate/archive/pause/resume, schedule, preview (renders the exact toast + bell card), targeting builder with live audience-count preview, analytics per campaign (delivered/opened/clicked/dismissed/CTR/conversions/revenue via join to `orders`), bulk publish/delete.
-- **Flash sales**: product picker, sale price, window, auto-notify toggle (creates a campaign on activation), countdown preview.
-- **Announcement bar**: WYSIWYG editor + live preview + schedule.
-- **Sound manager**: upload/replace/preview/delete sounds in `cms-media`, per-action mapping, volume.
-- Order-status auto-notifications: a config panel that enables/disables + edits templates for each order state; trigger on `orders` status change inserts a delivery per template.
+**If you disagree with any of (1)–(3), tell me and I'll re-plan.** Otherwise I'll proceed as described.
 
-## Phase 4 — Customer preferences
-- `/account` gets a "Notifications" tab: master toggle, per-category toggles, sound mute, browser push opt-in (Phase 5 stub for now — no service worker push in this pass).
+## Phase 1 — Root-cause fix for "saves don't appear live" (this turn)
 
-## Phase 5 — QA
-- Vitest coverage for targeting resolver + flash-sale price selection.
-- Playwright script that publishes a campaign as admin and verifies bell + toast + deep-link on a signed-in customer.
+Audit and fix the actual reason CMS edits don't propagate. Likely culprits based on what I already know about the codebase:
+- Several settings are read from hardcoded fallbacks that win over the CMS row.
+- `site_settings.is_public` gets flipped off on some upserts, hiding the row from the anon Data API.
+- Some forms don't write to the DB at all — they mutate local state.
+- A few forms write to a key the storefront doesn't read.
 
-## Out of scope (call out now)
-- Web Push / FCM / email / SMS delivery — this pass is in-app only (bell + toast + announcement bar). I can add push in a follow-up; it needs a service worker + VAPID keys and, for SMS/email, a paid provider.
-- A/B testing on campaigns.
+Deliverable: every existing CMS form saves → DB → storefront within 5s, or shows a red error panel explaining exactly why (RLS, missing grant, network). No more silent failures.
 
-## Technical notes
-- All admin writes gated by `has_role(auth.uid(),'admin')` (already in place).
-- Analytics counters computed via SQL views on `notification_deliveries` to keep the CMS list fast.
-- Targeting stored as JSONB with a resolver server fn; new segments = add a resolver branch, no schema change.
-- Sound + haptics reuse `src/lib/sfx.ts` and `src/lib/haptics.ts` with a new `campaign` key.
-- The existing admin in-memory notification center (`src/lib/admin-notifications.ts`) stays for background job pings — this is a separate customer-facing system.
+## Phase 2 — Website Settings expansion (this turn)
 
----
+New `site_settings` groups, all DB-driven, all editable, all wired into the storefront:
+- **Brand**: name, tagline, description, logo, favicon, loading logo, brand colors, typography
+- **Contact**: phones, emails, WhatsApp, office address, Google Maps embed
+- **Social**: Instagram, Facebook, X, Threads, LinkedIn, YouTube, Pinterest, Telegram, WhatsApp, Snapchat — each with icon, URL, visibility toggle, display order
+- **Business**: hours, delivery info, company details, copyright text
+- **SEO defaults**: title template, default description, default OG image, Twitter handle, robots defaults
 
-Approve and I'll start with Phase 1 (the migration). Want me to include web-push (service worker + VAPID) in scope, or keep it in-app only for now?
+Every one is read by Header, Footer, `__root.tsx` head, contact page, about page.
+
+## Phase 3 — Dedicated `/admin` shell + admin auth (next turn)
+
+- New `admin_users` table + role/permission tables; migrate existing super_admin/admin from `user_roles`.
+- `/admin/login` — dedicated login page, dedicated Supabase auth storage key, dedicated session timeout, "remember me".
+- `/admin/*` uses a new layout: NO storefront header, footer, cart, announcement bar, bottom nav, or storefront CSS. Shopify-style sidebar + topbar only.
+- Storefront session and admin session are stored under different keys; they cannot cross-contaminate.
+- Route guard: `/admin/*` requires an active admin session AND a matching `admin_users` row.
+
+## Phase 4 — Hero video manager overhaul (next turn)
+
+Dedicated CMS page: upload / replace / delete / preview, poster picker, autoplay/loop/mute toggles, overlay color + opacity, separate mobile and desktop sources, live storefront preview, one-click publish. Removes the current scattered fields on the settings page.
+
+## Phase 5 — Centralized Media Library (next turn)
+
+Real asset manager: folders, search, filter by type, rename, replace-in-place (updates every reference), delete with reference check, storage usage panel. Every CMS image/video picker uses it.
+
+## Phase 6 — Kill remaining hardcoded content (final turn)
+
+Migrate About, Careers, Press, Sustainability, Farms, Partner, Delivery Areas, Help, FAQ, Accessibility, Contact into CMS-editable page blocks. Add a generic "Page editor" for future pages so you never ask me to unhardcode again.
+
+## Technical section
+
+- **DB**: new tables `admin_users`, `admin_sessions_meta`, `social_links`, `media_folders`; extended `site_settings` with typed groups; page-block table for the page editor.
+- **RLS**: admin tables gated on a new `is_admin_session()` helper, not the storefront `has_role`. Every new public table gets explicit GRANT + policies in the same migration.
+- **Auth isolation**: second Supabase client instance with a distinct `storageKey` for `/admin/*`, so `localStorage` sessions don't collide.
+- **Storefront reads**: all continue through the existing `site-bundle` server fn + realtime cache invalidation; no new fetch paths for public pages.
+- **No hosting split**: staying on one project keeps deploys, DB, backups, and realtime unified.
+
+## What I need from you
+
+Reply **"go"** to start Phase 1 + 2 now with the compromises above. Or tell me which compromise you reject and I'll revise before touching code.
