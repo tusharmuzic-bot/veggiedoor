@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.enqueue_notification_webhook_events() FROM PUBLIC, anon, authenticated;
