@@ -1,7 +1,11 @@
 import { useEffect } from "react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
-import { loadSiteSeo, findRedirect, findPageSeo } from "@/lib/site-seo";
+import { loadSiteSeo, findRedirect, findPageSeo, applyDraft } from "@/lib/site-seo";
 import { useSiteSettings } from "@/lib/use-site-bundle";
+import { usePreviewMode } from "@/lib/use-preview";
+import { useAdminRoles } from "@/hooks/use-admin-roles";
+import { isRenderableJsonLd } from "@/lib/seo-validate";
+import { ackPropagation } from "@/lib/propagation-metrics";
 
 /**
  * Client-side site-wide handler that:
@@ -16,6 +20,10 @@ export function SiteSeoHandler() {
   const nav = useNavigate();
   const path = loc.pathname;
   const settings = useSiteSettings();
+  const previewOn = usePreviewMode();
+  const { roles } = useAdminRoles();
+  const isAdmin = roles.includes("admin") || roles.includes("super_admin");
+  const useDrafts = previewOn && isAdmin;
 
   useEffect(() => {
     let cancelled = false;
@@ -32,7 +40,11 @@ export function SiteSeoHandler() {
       }
 
       // 2) Merge site-wide SEO defaults from CMS settings with per-page overrides.
-      const seo = findPageSeo(path);
+      const raw = findPageSeo(path);
+      const seo = raw && useDrafts ? applyDraft(raw) : raw;
+      // Fire-and-forget ack: any change we can now render counts as
+      // propagated for the metrics dashboard.
+      if (raw) void ackPropagation("page_seo", raw.path);
       const suffix = settings.seo_title_suffix?.trim() || "";
       const defTitle = settings.seo_default_title?.trim();
       const defDesc = settings.seo_default_description?.trim();
@@ -65,10 +77,16 @@ export function SiteSeoHandler() {
     return () => { cancelled = true; };
   }, [
     path, nav,
+    useDrafts,
     settings.seo_default_title, settings.seo_title_suffix,
     settings.seo_default_description, settings.seo_default_og_image,
     settings.seo_default_twitter_card, settings.seo_canonical_base,
   ]);
+
+  // Ack settings propagation when the settings bundle actually changes.
+  useEffect(() => {
+    void ackPropagation("site_settings", "general");
+  }, [settings]);
 
   return null;
 }
@@ -106,6 +124,10 @@ function setCanonical(href: string | null | undefined) {
 function setSchema(schema: unknown) {
   document.querySelectorAll(`script[${MARK}="schema"]`).forEach(el => el.remove());
   if (!schema) return;
+  if (!isRenderableJsonLd(schema)) {
+    if (typeof console !== "undefined") console.warn("[SiteSeoHandler] skipping invalid JSON-LD", schema);
+    return;
+  }
   const s = document.createElement("script");
   s.type = "application/ld+json";
   s.setAttribute(MARK, "schema");
