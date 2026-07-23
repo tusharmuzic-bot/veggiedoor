@@ -5,7 +5,8 @@ import { useSiteSettings } from "@/lib/use-site-bundle";
 
 export function Logo({ className, compact = false }: { className?: string; compact?: boolean }) {
   const settings = useSiteSettings();
-  const src = settings.logo_url?.trim() || logoAsset;
+  const lightSrc = settings.logo_url?.trim() || logoAsset;
+  const darkSrc = settings.logo_url_dark?.trim() || lightSrc;
   const alt = settings.logo_alt?.trim() || settings.brand_name?.trim() || "VeggieDoor";
   const brandLabel = settings.brand_name?.trim() || "VeggieDoor";
   return (
@@ -20,14 +21,28 @@ export function Logo({ className, compact = false }: { className?: string; compa
       )}
     >
       <img
-        src={src}
+        src={lightSrc}
         alt={alt}
         width={806}
         height={448}
         decoding="async"
         loading="eager"
         className={cn(
-          "h-full w-full object-contain select-none drop-shadow-[0_1px_0_rgba(255,255,255,0.35)] dark:drop-shadow-[0_1px_10px_rgba(255,255,255,0.12)]",
+          "h-full w-full object-contain select-none drop-shadow-[0_1px_0_rgba(255,255,255,0.35)] dark:drop-shadow-[0_1px_10px_rgba(255,255,255,0.12)] dark:hidden",
+          compact ? "max-w-[7.5rem]" : "max-w-none",
+        )}
+        draggable={false}
+      />
+      <img
+        src={darkSrc}
+        alt=""
+        aria-hidden="true"
+        width={806}
+        height={448}
+        decoding="async"
+        loading="eager"
+        className={cn(
+          "hidden h-full w-full object-contain select-none drop-shadow-[0_1px_10px_rgba(255,255,255,0.12)] dark:block",
           compact ? "max-w-[7.5rem]" : "max-w-none",
         )}
         draggable={false}

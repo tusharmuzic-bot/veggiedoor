@@ -47,6 +47,27 @@ function PagesTab() {
   const qc = useQueryClient();
   const [editing, setEditing] = useState<Partial<PageSeo> | null>(null);
   const [schemaText, setSchemaText] = useState("");
+  const [schemaError, setSchemaError] = useState<string | null>(null);
+  const parsedSchema = (() => {
+    if (!schemaText.trim()) return null;
+    try { return JSON.parse(schemaText); } catch { return null; }
+  })();
+  // Validate JSON as the admin types (debounced by React batching).
+  const onSchemaChange = (v: string) => {
+    setSchemaText(v);
+    if (!v.trim()) { setSchemaError(null); return; }
+    try {
+      const j = JSON.parse(v);
+      if (typeof j !== "object" || j === null) throw new Error("Root must be an object or array");
+      if (!Array.isArray(j) && !("@context" in j)) {
+        setSchemaError("Warning: missing \"@context\" — Google usually requires https://schema.org");
+        return;
+      }
+      setSchemaError(null);
+    } catch (e) {
+      setSchemaError(e instanceof Error ? e.message : "Invalid JSON");
+    }
+  };
 
   const { data: pages } = useQuery({
     queryKey: ["admin-page-seo"],
@@ -56,6 +77,7 @@ function PagesTab() {
   const open = (p: Partial<PageSeo> | null) => {
     setEditing(p ?? { robots: "index, follow", twitter_card: "summary_large_image" });
     setSchemaText(p?.schema_json ? JSON.stringify(p.schema_json, null, 2) : "");
+    setSchemaError(null);
   };
 
   const save = async () => {
@@ -140,8 +162,14 @@ function PagesTab() {
               </Field>
               <div className="md:col-span-2">
                 <Field label="JSON-LD schema (paste raw JSON)">
-                  <textarea rows={8} value={schemaText} onChange={(e) => setSchemaText(e.target.value)} className={`${input} font-mono text-xs`} placeholder='{"@context":"https://schema.org","@type":"WebPage",…}' />
+                  <textarea rows={8} value={schemaText} onChange={(e) => onSchemaChange(e.target.value)} className={`${input} font-mono text-xs`} placeholder='{"@context":"https://schema.org","@type":"WebPage",…}' />
                 </Field>
+                {schemaText.trim() && (
+                  <p className={`mt-1 text-xs ${schemaError ? "text-destructive" : "text-emerald-600 dark:text-emerald-400"}`}>
+                    {schemaError ?? "✓ Valid JSON-LD"}
+                  </p>
+                )}
+                <SeoLivePreview editing={editing} schema={parsedSchema} />
               </div>
             </div>
             <div className="mt-6 flex justify-end gap-2">
@@ -247,4 +275,47 @@ function SitemapTab() {
 const input = "w-full rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary";
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return <label className="block"><span className="mb-1 block text-xs font-semibold uppercase text-muted-foreground">{label}</span>{children}</label>;
+}
+
+/**
+ * Live preview of the rendered SEO tags for the currently-edited row.
+ * Shows the final <title>, meta description, OG/Twitter tags, canonical,
+ * and JSON-LD script as they would appear in the storefront <head>.
+ */
+function SeoLivePreview({ editing, schema }: { editing: Partial<PageSeo> | null; schema: unknown }) {
+  if (!editing) return null;
+  const t = editing.title || "(default title)";
+  const d = editing.description || "(default description)";
+  const ogt = editing.og_title || t;
+  const ogd = editing.og_description || d;
+  const img = editing.og_image_url || "";
+  const canon = editing.canonical_url || "";
+  const robots = editing.robots || "index, follow";
+  const twc = editing.twitter_card || "summary_large_image";
+  return (
+    <div className="mt-4 rounded-2xl border border-border/60 bg-muted/30 p-4">
+      <p className="mb-2 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Rendered head tags (live preview)</p>
+      <pre className="overflow-x-auto whitespace-pre-wrap break-all text-[11px] leading-relaxed text-foreground/80">
+{`<title>${escape(t)}</title>
+<meta name="description" content="${escape(d)}" />
+<meta name="robots" content="${escape(robots)}" />
+<meta property="og:title" content="${escape(ogt)}" />
+<meta property="og:description" content="${escape(ogd)}" />
+${img ? `<meta property="og:image" content="${escape(img)}" />\n` : ""}${canon ? `<meta property="og:url" content="${escape(canon)}" />\n<link rel="canonical" href="${escape(canon)}" />\n` : ""}<meta name="twitter:card" content="${escape(twc)}" />
+<meta name="twitter:title" content="${escape(ogt)}" />
+<meta name="twitter:description" content="${escape(ogd)}" />
+${img ? `<meta name="twitter:image" content="${escape(img)}" />\n` : ""}${schema ? `<script type="application/ld+json">\n${escape(JSON.stringify(schema, null, 2))}\n</script>` : ""}`}
+      </pre>
+      {img && (
+        <div className="mt-3">
+          <p className="mb-1 text-[10px] font-bold uppercase text-muted-foreground">Social share preview</p>
+          <img src={img} alt="" className="max-h-40 rounded-lg border border-border object-cover" />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function escape(s: string) {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
