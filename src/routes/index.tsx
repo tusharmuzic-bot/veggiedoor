@@ -9,6 +9,8 @@ import { Footer } from "@/components/veggie/Footer";
 import { ProductCard } from "@/components/veggie/ProductCard";
 import { type SearchResult, type RecentQuery } from "@/components/veggie/SearchModal";
 import { Reveal } from "@/components/veggie/Reveal";
+import { HeroPlayer } from "@/components/veggie/HeroPlayer";
+import { useMotionPrefs } from "@/lib/motion-prefs";
 
 // Lazy — the hero opens the modal only on user interaction, so keep it
 // off the critical path for the landing page.
@@ -104,12 +106,13 @@ function Home() {
   const heroConfig = (heroSection?.config ?? {}) as { primary_cta?: { label: string; href: string }; secondary_cta?: { label: string; href: string }; stats?: Array<{ k: string; v: string }> };
   const hydrated = useHydrated();
   const settingsQ = useQuery({
-    queryKey: ["site-settings-hero"],
+    queryKey: ["site-settings", "hero"],
     queryFn: async () => {
       const { data } = await supabase.from("site_settings" as never).select("value").eq("key", "general").maybeSingle();
       return ((data as { value: Record<string, unknown> } | null)?.value ?? {}) as {
         hero_video_url?: string;
         hero_video_url_mobile?: string;
+        hero_video_hls_url?: string;
         hero_video_enabled?: boolean;
         hero_poster_url?: string;
         hero_overlay_opacity?: number;
@@ -118,9 +121,8 @@ function Home() {
     staleTime: 60_000,
   });
   const heroMedia = settingsQ.data ?? {};
-  const prefersReducedMotion = hydrated && typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  const saveData = hydrated && typeof navigator !== "undefined" && (navigator as unknown as { connection?: { saveData?: boolean } }).connection?.saveData === true;
-  const showHeroVideo = !!heroMedia.hero_video_enabled && !!heroMedia.hero_video_url && !prefersReducedMotion && !saveData;
+  const motionPrefs = useMotionPrefs();
+  const showHeroVideo = hydrated && !!heroMedia.hero_video_enabled && !!(heroMedia.hero_video_url || heroMedia.hero_video_hls_url) && !motionPrefs.reduce && !motionPrefs.saveData;
   const overlayOpacity = heroMedia.hero_overlay_opacity ?? 0.45;
   const testimonialsSection = bundle.sections.find((s) => s.key === "testimonials");
   const faqSection = bundle.sections.find((s) => s.key === "faq");
@@ -204,21 +206,13 @@ function Home() {
         {(showHeroVideo || heroMedia.hero_poster_url) && (
           <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden>
             {showHeroVideo ? (
-              <video
-                key={heroMedia.hero_video_url}
-                poster={heroMedia.hero_poster_url || undefined}
-                autoPlay
-                muted
-                loop
-                playsInline
-                preload="metadata"
+              <HeroPlayer
+                src={heroMedia.hero_video_url}
+                mobileSrc={heroMedia.hero_video_url_mobile}
+                hlsUrl={heroMedia.hero_video_hls_url}
+                poster={heroMedia.hero_poster_url}
                 className="h-full w-full object-cover"
-              >
-                {heroMedia.hero_video_url_mobile ? (
-                  <source src={heroMedia.hero_video_url_mobile} media="(max-width: 768px)" type="video/mp4" />
-                ) : null}
-                <source src={heroMedia.hero_video_url} type="video/mp4" />
-              </video>
+              />
             ) : heroMedia.hero_poster_url ? (
               <img src={heroMedia.hero_poster_url} alt="" className="h-full w-full object-cover" />
             ) : null}

@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { ReduceMotionToggle } from "@/components/veggie/ReduceMotionToggle";
 import { Mail, MapPin, Phone, Instagram, Twitter, Facebook, Youtube, type LucideIcon } from "lucide-react";
 import { Logo } from "./Logo";
 import { useNavMenu, useSiteContent } from "@/lib/use-site-bundle";
@@ -97,6 +98,8 @@ export function Footer() {
                 <span>{footer.tagline_bottom}</span>
               </>
             )}
+            <span className="hidden sm:inline">·</span>
+            <ReduceMotionToggle compact />
           </div>
           <div className="flex items-center gap-2">
             {(footer.socials ?? []).map((s) => {

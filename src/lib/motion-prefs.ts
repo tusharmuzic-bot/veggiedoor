@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useHydrated } from "@/hooks/use-hydrated";
+import { useReduceMotion, resolveReduceMotion } from "@/lib/reduce-motion";
 
 /**
  * Unified accessor for the two "please chill on the animations" signals we
@@ -13,6 +14,7 @@ import { useHydrated } from "@/hooks/use-hydrated";
 export function useMotionPrefs(): { reduce: boolean; saveData: boolean; touch: boolean } {
   const hydrated = useHydrated();
   const [state, setState] = useState({ reduce: false, saveData: false, touch: false });
+  const override = useReduceMotion();
 
   useEffect(() => {
     if (!hydrated) return;
@@ -33,5 +35,5 @@ export function useMotionPrefs(): { reduce: boolean; saveData: boolean; touch: b
     };
   }, [hydrated]);
 
-  return state;
+  return { ...state, reduce: resolveReduceMotion(override, state.reduce) };
 }

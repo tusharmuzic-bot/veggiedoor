@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Loader2, Save, Volume2, VolumeX, Bell, MessageSquare, Play, Vibrate, Sparkles } from "lucide-react";
+import { Loader2, Save, Volume2, VolumeX, Bell, MessageSquare, Play, Vibrate, Sparkles, RefreshCw, Rocket } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useSfxPrefs, setSfxEnabled, setSfxVolume, setSfxReducedMotion, setSfxHaptics, setSfxAction, setSfxCustomUrl, playSfx, type SfxName } from "@/lib/sfx";
@@ -32,7 +32,7 @@ type Settings = {
   delivery_fee?: number; free_delivery_min?: number; tax_rate?: number;
   hero_headline?: string; hero_subtitle?: string; announcement?: string;
   min_order_value?: number; delivery_radius_km?: number;
-  hero_video_url?: string; hero_video_url_mobile?: string; hero_video_enabled?: boolean; hero_poster_url?: string; hero_overlay_opacity?: number;
+  hero_video_url?: string; hero_video_url_mobile?: string; hero_video_hls_url?: string; hero_video_enabled?: boolean; hero_poster_url?: string; hero_overlay_opacity?: number;
 };
 
 function AdminSettings() {
@@ -60,6 +60,22 @@ function AdminSettings() {
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin-settings"] }); toast.success("Saved"); },
     onError: (e: Error) => toast.error(e.message),
   });
+
+  // One-click publish for hero-only fields. Merges over the currently-saved
+  // settings so unrelated form edits stay in draft.
+  const publishHero = async () => {
+    const heroFields: (keyof Settings)[] = ["hero_video_url", "hero_video_url_mobile", "hero_video_hls_url", "hero_video_enabled", "hero_poster_url", "hero_overlay_opacity"];
+    const merged: Settings = { ...(q.data ?? {}) };
+    for (const k of heroFields) (merged as Record<string, unknown>)[k] = (form as Record<string, unknown>)[k];
+    const { error } = await supabase.from("site_settings" as never).upsert({ key: "general", value: merged as never } as never, { onConflict: "key" });
+    if (error) { toast.error(error.message); return; }
+    // Force cross-tab + storefront invalidation.
+    try { new BroadcastChannel("veggiedoor:cms").postMessage({ table: "site_settings", op: "update" }); } catch { /* noop */ }
+    qc.invalidateQueries({ queryKey: ["admin-settings"] });
+    qc.invalidateQueries({ queryKey: ["site-settings"] });
+    void logAdminAction("hero.publish", "site_settings", "general", { fields: heroFields });
+    toast.success("Hero published — live now");
+  };
 
   const F = (label: string, key: keyof Settings, type: string = "text") => (
     <label className="block">
@@ -130,6 +146,17 @@ function AdminSettings() {
             onDone={(r) => setForm((f) => ({ ...f, hero_video_url_mobile: r.videoUrl }))}
           />
           {F("Mobile video URL (optional smaller export)", "hero_video_url_mobile")}
+          <label className="block">
+            <span className="text-xs font-semibold uppercase text-muted-foreground">HLS playlist URL (.m3u8 — optional adaptive stream)</span>
+            <input
+              type="url"
+              placeholder="https://stream.example.com/hero/master.m3u8"
+              value={form.hero_video_hls_url ?? ""}
+              onChange={(e) => setForm({ ...form, hero_video_hls_url: e.target.value })}
+              className="mt-1 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+            />
+            <span className="mt-1 block text-[11px] text-muted-foreground">Paste a pre-transcoded HLS master playlist (Mux, Cloudflare Stream, Bunny). The storefront player picks the right bitrate per device; MP4 sources above act as fallback.</span>
+          </label>
           {F("Poster / fallback image URL", "hero_poster_url")}
           <label className="block">
             <span className="text-xs font-semibold uppercase text-muted-foreground">Overlay darkness ({Math.round((form.hero_overlay_opacity ?? 0.45) * 100)}%)</span>
@@ -142,7 +169,7 @@ function AdminSettings() {
           </label>
           <div className="mt-4">
             <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Live preview</p>
-            <HeroPreviewPanel config={form} published={q.data} />
+            <HeroPreviewPanel config={form} published={q.data} onPublish={publishHero} />
           </div>
         </fieldset>
 
@@ -439,6 +466,8 @@ function HeroVideoUpload({ slot, onDone }: { slot: "desktop" | "mobile"; onDone:
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<HeroUploadProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [lastFile, setLastFile] = useState<File | null>(null);
+  const [attempts, setAttempts] = useState(0);
 
   const label = slot === "desktop" ? "Upload desktop video" : "Upload mobile variant";
   const help = slot === "desktop"
@@ -446,16 +475,21 @@ function HeroVideoUpload({ slot, onDone }: { slot: "desktop" | "mobile"; onDone:
     : "Smaller 720p export for phones. Served automatically at ≤768px width.";
 
   async function handle(file: File) {
+    setLastFile(file);
+    setAttempts((n) => n + 1);
     setBusy(true); setError(null); setProgress(null);
     try {
       const result = await uploadHeroVideo(file, setProgress);
       onDone(result);
       toast.success(`${slot === "desktop" ? "Desktop" : "Mobile"} video ready`);
+      setAttempts(0);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Upload failed";
       setError(msg); toast.error(msg);
     } finally { setBusy(false); }
   }
+
+  const pct = progress?.ratio != null ? Math.round(progress.ratio * 100) : null;
 
   return (
     <div className="rounded-xl border border-dashed border-border/70 bg-muted/30 p-3 text-sm">
@@ -476,9 +510,38 @@ function HeroVideoUpload({ slot, onDone }: { slot: "desktop" | "mobile"; onDone:
         />
       </label>
       {progress ? (
-        <p className="mt-2 text-xs text-muted-foreground">{progress.message}</p>
+        <div className="mt-2 space-y-1">
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
+            <span>{progress.message}</span>
+            {pct != null && <span className="tabular-nums">{pct}%</span>}
+          </div>
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+            <div className="h-full rounded-full bg-primary transition-[width] duration-200" style={{ width: `${pct ?? (progress.step === "done" ? 100 : progress.step === "signing" ? 95 : progress.step === "uploading-poster" ? 88 : progress.step === "uploading-video" ? 10 : 5)}%` }} />
+          </div>
+        </div>
       ) : null}
-      {error ? <p className="mt-2 text-xs text-destructive">{error}</p> : null}
+      {error ? (
+        <div className="mt-2 flex items-center justify-between gap-3 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+          <span className="min-w-0 truncate">
+            <strong className="font-semibold">Upload failed:</strong> {error}
+            {attempts > 1 && <span className="ml-1 opacity-70">(attempt {attempts})</span>}
+          </span>
+          {lastFile ? (
+            <button
+              type="button"
+              onClick={() => void handle(lastFile)}
+              disabled={busy}
+              className="inline-flex shrink-0 items-center gap-1 rounded-full border border-destructive/50 bg-background px-2.5 py-1 font-semibold text-destructive hover:bg-destructive hover:text-destructive-foreground disabled:opacity-50"
+            >
+              <RefreshCw className="size-3" /> Retry
+            </button>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }
+
+// Silence unused-import lint noise if Rocket import gets tree-shaken out
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const _rocket = Rocket;
