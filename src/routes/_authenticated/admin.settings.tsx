@@ -316,14 +316,35 @@ function AdminSettings() {
         <fieldset className="space-y-3 rounded-2xl border border-border/60 bg-card p-5">
           <legend className="px-2 font-serif text-lg">Brand</legend>
           <div className="grid gap-3 sm:grid-cols-2">{F("Brand name", "brand_name")}{F("Support email", "support_email", "email")}{F("Support phone", "support_phone")}{F("WhatsApp number", "whatsapp")}</div>
+          <div className="grid gap-3 sm:grid-cols-2">{F("Brand tagline", "brand_tagline")}{F("Partnerships email", "partnerships_email", "email")}</div>
+          <label className="block"><span className="text-xs font-semibold uppercase text-muted-foreground">Brand description</span>
+            <textarea value={form.brand_description ?? ""} onChange={(e) => setForm({ ...form, brand_description: e.target.value })} rows={2} className="mt-1 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm" /></label>
           <label className="block"><span className="text-xs font-semibold uppercase text-muted-foreground">Business address</span>
             <textarea value={form.address ?? ""} onChange={(e) => setForm({ ...form, address: e.target.value })} rows={2} className="mt-1 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm" /></label>
           {F("Business hours", "business_hours")}
+          {F("Google Maps embed URL", "google_maps_url")}
         </fieldset>
 
         <fieldset className="space-y-3 rounded-2xl border border-border/60 bg-card p-5">
           <legend className="px-2 font-serif text-lg">Social</legend>
-          <div className="grid gap-3 sm:grid-cols-3">{F("Instagram URL", "instagram")}{F("Facebook URL", "facebook")}{F("Twitter/X URL", "twitter")}</div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {F("Instagram URL", "instagram")}
+            {F("Facebook URL", "facebook")}
+            {F("Twitter / X URL", "twitter")}
+            {F("Threads URL", "threads")}
+            {F("LinkedIn URL", "linkedin")}
+            {F("YouTube URL", "youtube")}
+            {F("Pinterest URL", "pinterest")}
+            {F("Telegram URL", "telegram")}
+            {F("Snapchat URL", "snapchat")}
+          </div>
+        </fieldset>
+
+        <fieldset className="space-y-3 rounded-2xl border border-border/60 bg-card p-5">
+          <legend className="px-2 font-serif text-lg">Footer</legend>
+          {F("Footer tagline", "footer_tagline")}
+          {F("Copyright line", "copyright")}
+          <p className="text-[11px] text-muted-foreground">Leave copyright blank to auto-generate <code>© {new Date().getFullYear()} {form.brand_name || "Brand"}. All rights reserved.</code></p>
         </fieldset>
 
         <fieldset className="space-y-3 rounded-2xl border border-border/60 bg-card p-5">
