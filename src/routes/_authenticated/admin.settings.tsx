@@ -356,26 +356,29 @@ function AdminSettings() {
 
         <fieldset className="space-y-3 rounded-2xl border border-border/60 bg-card p-5">
           <legend className="px-2 font-serif text-lg">Logo &amp; brand image</legend>
-          <p className="text-xs text-muted-foreground">These override the bundled default logo on both the storefront header and the footer. Paste an uploaded image URL from the Media library.</p>
-          {F("Logo image URL (light backgrounds)", "logo_url")}
-          {F("Logo image URL — dark theme (optional)", "logo_url_dark")}
-          {F("Logo alt text", "logo_alt")}
-          {(form.logo_url || form.logo_url_dark) && (
-            <div className="mt-2 flex flex-wrap gap-3">
-              {form.logo_url && (
-                <div className="rounded-xl border border-border bg-background p-3">
-                  <p className="mb-1 text-[10px] uppercase text-muted-foreground">Light</p>
-                  <img src={form.logo_url} alt={form.logo_alt || "Logo preview"} className="h-12 w-auto object-contain" />
-                </div>
-              )}
-              {form.logo_url_dark && (
-                <div className="rounded-xl border border-border bg-neutral-900 p-3">
-                  <p className="mb-1 text-[10px] uppercase text-neutral-400">Dark</p>
-                  <img src={form.logo_url_dark} alt={form.logo_alt || "Logo preview"} className="h-12 w-auto object-contain" />
-                </div>
-              )}
+          <p className="text-xs text-muted-foreground">Upload PNG or SVG for the storefront header and footer. The dark variant is used automatically in dark mode. Both fields expose Replace and Delete controls.</p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="rounded-xl border border-border bg-background p-3">
+              <ImageUpload
+                value={form.logo_url ?? null}
+                onChange={(u) => setForm({ ...form, logo_url: u ?? "" })}
+                folder="brand-logos"
+                label="Logo — light backgrounds"
+                aspect="aspect-[3/1]"
+              />
             </div>
-          )}
+            <div className="rounded-xl border border-border bg-neutral-900 p-3">
+              <ImageUpload
+                value={form.logo_url_dark ?? null}
+                onChange={(u) => setForm({ ...form, logo_url_dark: u ?? "" })}
+                folder="brand-logos"
+                label="Logo — dark theme (optional)"
+                aspect="aspect-[3/1]"
+              />
+            </div>
+          </div>
+          {F("Logo alt text (accessibility)", "logo_alt")}
+          <p className="text-[11px] text-muted-foreground">Alt text is spoken by screen readers and shown when the image fails to load. Defaults to the brand name if left blank.</p>
         </fieldset>
 
         <fieldset className="space-y-3 rounded-2xl border border-border/60 bg-card p-5">
