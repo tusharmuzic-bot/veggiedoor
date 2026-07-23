@@ -110,6 +110,54 @@ export type Database = {
         }
         Relationships: []
       }
+      announcement_bar: {
+        Row: {
+          active: boolean
+          bg_color: string | null
+          countdown_at: string | null
+          created_at: string
+          cta_label: string | null
+          cta_link: string | null
+          ends_at: string | null
+          fg_color: string | null
+          id: string
+          message: string
+          priority: number
+          starts_at: string | null
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          bg_color?: string | null
+          countdown_at?: string | null
+          created_at?: string
+          cta_label?: string | null
+          cta_link?: string | null
+          ends_at?: string | null
+          fg_color?: string | null
+          id?: string
+          message: string
+          priority?: number
+          starts_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          bg_color?: string | null
+          countdown_at?: string | null
+          created_at?: string
+          cta_label?: string | null
+          cta_link?: string | null
+          ends_at?: string | null
+          fg_color?: string | null
+          id?: string
+          message?: string
+          priority?: number
+          starts_at?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       blog_posts: {
         Row: {
           author_id: string | null
@@ -340,6 +388,81 @@ export type Database = {
           id?: string
           is_active?: boolean
           question?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      flash_sale_items: {
+        Row: {
+          id: string
+          product_id: string
+          sale_id: string
+          sale_price: number
+        }
+        Insert: {
+          id?: string
+          product_id: string
+          sale_id: string
+          sale_price: number
+        }
+        Update: {
+          id?: string
+          product_id?: string
+          sale_id?: string
+          sale_price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "flash_sale_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "flash_sale_items_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "flash_sales"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      flash_sales: {
+        Row: {
+          active: boolean
+          auto_notify: boolean
+          banner_image: string | null
+          created_at: string
+          description: string | null
+          ends_at: string
+          id: string
+          name: string
+          starts_at: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          auto_notify?: boolean
+          banner_image?: string | null
+          created_at?: string
+          description?: string | null
+          ends_at: string
+          id?: string
+          name: string
+          starts_at: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          auto_notify?: boolean
+          banner_image?: string | null
+          created_at?: string
+          description?: string | null
+          ends_at?: string
+          id?: string
+          name?: string
+          starts_at?: string
           updated_at?: string
         }
         Relationships: []
@@ -608,6 +731,191 @@ export type Database = {
           key?: string
           label?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      notification_campaigns: {
+        Row: {
+          animation: string | null
+          bg_color: string | null
+          body: string | null
+          category: Database["public"]["Enums"]["notif_category"]
+          created_at: string
+          created_by: string | null
+          cta_label: string | null
+          cta_link: string | null
+          display_ms: number
+          emoji: string | null
+          expires_at: string | null
+          fg_color: string | null
+          icon: string | null
+          id: string
+          image_url: string | null
+          priority: Database["public"]["Enums"]["notif_priority"]
+          published_at: string | null
+          repeat_rule: string | null
+          schedule_at: string | null
+          sound_key: string | null
+          status: Database["public"]["Enums"]["campaign_status"]
+          subtitle: string | null
+          targeting: Json
+          theme: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          animation?: string | null
+          bg_color?: string | null
+          body?: string | null
+          category?: Database["public"]["Enums"]["notif_category"]
+          created_at?: string
+          created_by?: string | null
+          cta_label?: string | null
+          cta_link?: string | null
+          display_ms?: number
+          emoji?: string | null
+          expires_at?: string | null
+          fg_color?: string | null
+          icon?: string | null
+          id?: string
+          image_url?: string | null
+          priority?: Database["public"]["Enums"]["notif_priority"]
+          published_at?: string | null
+          repeat_rule?: string | null
+          schedule_at?: string | null
+          sound_key?: string | null
+          status?: Database["public"]["Enums"]["campaign_status"]
+          subtitle?: string | null
+          targeting?: Json
+          theme?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          animation?: string | null
+          bg_color?: string | null
+          body?: string | null
+          category?: Database["public"]["Enums"]["notif_category"]
+          created_at?: string
+          created_by?: string | null
+          cta_label?: string | null
+          cta_link?: string | null
+          display_ms?: number
+          emoji?: string | null
+          expires_at?: string | null
+          fg_color?: string | null
+          icon?: string | null
+          id?: string
+          image_url?: string | null
+          priority?: Database["public"]["Enums"]["notif_priority"]
+          published_at?: string | null
+          repeat_rule?: string | null
+          schedule_at?: string | null
+          sound_key?: string | null
+          status?: Database["public"]["Enums"]["campaign_status"]
+          subtitle?: string | null
+          targeting?: Json
+          theme?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      notification_deliveries: {
+        Row: {
+          body: string | null
+          campaign_id: string | null
+          category: Database["public"]["Enums"]["notif_category"]
+          clicked_at: string | null
+          converted_order_id: string | null
+          cta_label: string | null
+          cta_link: string | null
+          delivered_at: string | null
+          dismissed_at: string | null
+          icon: string | null
+          id: string
+          image_url: string | null
+          metadata: Json | null
+          opened_at: string | null
+          priority: Database["public"]["Enums"]["notif_priority"]
+          saved: boolean
+          sent_at: string
+          title: string
+          user_id: string
+        }
+        Insert: {
+          body?: string | null
+          campaign_id?: string | null
+          category?: Database["public"]["Enums"]["notif_category"]
+          clicked_at?: string | null
+          converted_order_id?: string | null
+          cta_label?: string | null
+          cta_link?: string | null
+          delivered_at?: string | null
+          dismissed_at?: string | null
+          icon?: string | null
+          id?: string
+          image_url?: string | null
+          metadata?: Json | null
+          opened_at?: string | null
+          priority?: Database["public"]["Enums"]["notif_priority"]
+          saved?: boolean
+          sent_at?: string
+          title: string
+          user_id: string
+        }
+        Update: {
+          body?: string | null
+          campaign_id?: string | null
+          category?: Database["public"]["Enums"]["notif_category"]
+          clicked_at?: string | null
+          converted_order_id?: string | null
+          cta_label?: string | null
+          cta_link?: string | null
+          delivered_at?: string | null
+          dismissed_at?: string | null
+          icon?: string | null
+          id?: string
+          image_url?: string | null
+          metadata?: Json | null
+          opened_at?: string | null
+          priority?: Database["public"]["Enums"]["notif_priority"]
+          saved?: boolean
+          sent_at?: string
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_deliveries_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "notification_campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notification_preferences: {
+        Row: {
+          categories: Json
+          enabled: boolean
+          sound_muted: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          categories?: Json
+          enabled?: boolean
+          sound_muted?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          categories?: Json
+          enabled?: boolean
+          sound_muted?: boolean
+          updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -1252,6 +1560,36 @@ export type Database = {
         }
         Relationships: []
       }
+      sound_assets: {
+        Row: {
+          enabled: boolean
+          id: string
+          key: string
+          label: string
+          updated_at: string
+          url: string | null
+          volume: number
+        }
+        Insert: {
+          enabled?: boolean
+          id?: string
+          key: string
+          label: string
+          updated_at?: string
+          url?: string | null
+          volume?: number
+        }
+        Update: {
+          enabled?: boolean
+          id?: string
+          key?: string
+          label?: string
+          updated_at?: string
+          url?: string | null
+          volume?: number
+        }
+        Relationships: []
+      }
       testimonials: {
         Row: {
           avatar_url: string | null
@@ -1399,6 +1737,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      publish_campaign: { Args: { _campaign_id: string }; Returns: number }
     }
     Enums: {
       app_role:
@@ -1411,6 +1750,34 @@ export type Database = {
         | "customer_support"
         | "content_editor"
         | "marketing_manager"
+      campaign_status:
+        | "draft"
+        | "scheduled"
+        | "sending"
+        | "sent"
+        | "paused"
+        | "archived"
+      notif_category:
+        | "flash_sale"
+        | "discount"
+        | "coupon"
+        | "new_product"
+        | "limited_stock"
+        | "back_in_stock"
+        | "delivery_update"
+        | "order_update"
+        | "recipe"
+        | "blog"
+        | "video"
+        | "festival_offer"
+        | "seasonal"
+        | "referral"
+        | "membership"
+        | "maintenance"
+        | "emergency"
+        | "announcement"
+        | "custom"
+      notif_priority: "low" | "normal" | "high" | "urgent"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1549,6 +1916,36 @@ export const Constants = {
         "content_editor",
         "marketing_manager",
       ],
+      campaign_status: [
+        "draft",
+        "scheduled",
+        "sending",
+        "sent",
+        "paused",
+        "archived",
+      ],
+      notif_category: [
+        "flash_sale",
+        "discount",
+        "coupon",
+        "new_product",
+        "limited_stock",
+        "back_in_stock",
+        "delivery_update",
+        "order_update",
+        "recipe",
+        "blog",
+        "video",
+        "festival_offer",
+        "seasonal",
+        "referral",
+        "membership",
+        "maintenance",
+        "emergency",
+        "announcement",
+        "custom",
+      ],
+      notif_priority: ["low", "normal", "high", "urgent"],
     },
   },
 } as const

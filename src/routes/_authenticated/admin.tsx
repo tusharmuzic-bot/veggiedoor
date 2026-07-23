@@ -4,7 +4,7 @@ import {
   Package, LayoutGrid, ClipboardList, LayoutDashboard, Users, Ticket, Mail,
   Image as ImageIcon, Settings, Activity, Menu, X, LogOut, Home,
   FileText, ChefHat, UserCog, Search, Eye, Upload, Stethoscope, Video, Layers,
-  ChevronLeft, ChevronRight,
+  ChevronLeft, ChevronRight, Bell,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -45,6 +45,7 @@ const NAV: readonly NavItem[] = [
   { to: "/admin/blog", label: "Blog", icon: FileText, section: "blog" },
   { to: "/admin/recipes", label: "Recipes", icon: ChefHat, section: "recipes" },
   { to: "/admin/videos", label: "Videos", icon: Video, section: "videos" },
+  { to: "/admin/notifications", label: "Notifications", icon: Bell, section: "notifications" },
   { to: "/admin/messages", label: "Messages", icon: Mail, section: "messages" },
   { to: "/admin/media", label: "Media Library", icon: ImageIcon, section: "media" },
   { to: "/admin/import", label: "Bulk Import", icon: Upload, section: "import" },

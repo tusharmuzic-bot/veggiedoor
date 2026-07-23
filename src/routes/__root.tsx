@@ -18,6 +18,7 @@ import { MobileBottomNav } from "@/components/veggie/MobileBottomNav";
 import { PwaUpdatePrompt } from "@/components/veggie/PwaUpdatePrompt";
 import { SiteSeoHandler } from "@/components/veggie/SiteSeoHandler";
 import { PreviewGate } from "@/components/veggie/PreviewGate";
+import { AnnouncementBar } from "@/components/veggie/AnnouncementBar";
 import { getPublicCatalog } from "@/lib/catalog.functions";
 import { hydrateCatalog } from "@/lib/veggie-data";
 import { subscribeRealtimeCache } from "@/lib/realtime-cache";
@@ -224,6 +225,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <div className="ambient-depth" aria-hidden />
       <CatalogHydrator>
+        <AnnouncementBar />
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />
       </CatalogHydrator>
@@ -231,7 +233,7 @@ function RootComponent() {
       <PwaUpdatePrompt />
       <SiteSeoHandler />
       <PreviewGate />
-      <Toaster position="bottom-center" theme="system" richColors closeButton />
+      <Toaster position="bottom-right" theme="system" richColors closeButton />
     </QueryClientProvider>
   );
 }
