@@ -1,44 +1,99 @@
-import { useEffect, useRef, useState } from "react";
-import { Link } from "@tanstack/react-router";
-import { Bell, Check } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { Bell, Check, Trash2, Bookmark, ExternalLink } from "lucide-react";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { playSfx } from "@/lib/sfx";
 
-type Notification = {
+/**
+ * Customer-facing notification center. Reads from `notification_deliveries`
+ * (per-user, admin-authored campaigns + order-status auto pings). Realtime
+ * INSERT subscription fires a bottom-right toast + bell bump whenever a new
+ * delivery arrives. Bell dropdown supports category filter, mark-read,
+ * save/pin, delete, and a deep-link CTA routed via TanStack Router.
+ */
+
+type Delivery = {
   id: string;
+  campaign_id: string | null;
   title: string;
   body: string | null;
-  link: string | null;
-  kind: string;
-  is_read: boolean;
-  created_at: string;
+  image_url: string | null;
+  icon: string | null;
+  category: string;
+  priority: string;
+  cta_label: string | null;
+  cta_link: string | null;
+  sent_at: string;
+  opened_at: string | null;
+  clicked_at: string | null;
+  dismissed_at: string | null;
+  saved: boolean;
 };
+
+const CAT_LABELS: Record<string, string> = {
+  flash_sale: "Flash sale", discount: "Discount", coupon: "Coupon",
+  new_product: "New product", limited_stock: "Limited stock", back_in_stock: "Back in stock",
+  delivery_update: "Delivery", order_update: "Order", recipe: "Recipe", blog: "Blog", video: "Video",
+  festival_offer: "Festival", seasonal: "Seasonal", referral: "Referral", membership: "Membership",
+  maintenance: "Notice", emergency: "Emergency", announcement: "Announcement", custom: "Update",
+};
+
+function timeAgo(iso: string): string {
+  const s = Math.round((Date.now() - new Date(iso).getTime()) / 1000);
+  if (s < 60) return `${s}s ago`;
+  const m = Math.round(s / 60); if (m < 60) return `${m}m ago`;
+  const h = Math.round(m / 60); if (h < 24) return `${h}h ago`;
+  return `${Math.round(h / 24)}d ago`;
+}
 
 export function NotificationBell() {
   const { user } = useAuth();
+  const nav = useNavigate();
   const [open, setOpen] = useState(false);
-  const [items, setItems] = useState<Notification[]>([]);
+  const [items, setItems] = useState<Delivery[]>([]);
+  const [filter, setFilter] = useState<string>("all");
   const ref = useRef<HTMLDivElement | null>(null);
-  const unread = items.filter((i) => !i.is_read).length;
+
+  const unread = useMemo(() => items.filter((i) => !i.opened_at && !i.dismissed_at).length, [items]);
+  const visible = useMemo(
+    () => items.filter((i) => !i.dismissed_at && (filter === "all" || i.category === filter)),
+    [items, filter],
+  );
+  const categories = useMemo(() => Array.from(new Set(items.map((i) => i.category))), [items]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user) { setItems([]); return; }
     let alive = true;
-    supabase
-      .from("notifications")
+    void supabase
+      .from("notification_deliveries" as never)
       .select("*")
-      .order("created_at", { ascending: false })
-      .limit(20)
-      .then(({ data }) => {
-        if (alive && data) setItems(data as Notification[]);
+      .order("sent_at", { ascending: false })
+      .limit(50)
+      .then(({ data }: { data: unknown }) => {
+        if (alive && Array.isArray(data)) setItems(data as Delivery[]);
       });
-    const channel = supabase
-      .channel(`notifications:${user.id}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` }, (payload) => {
-        setItems((prev) => [payload.new as Notification, ...prev].slice(0, 20));
-      })
+
+    const ch = supabase
+      .channel(`nd:${user.id}`)
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "notification_deliveries", filter: `user_id=eq.${user.id}` },
+        (payload) => {
+          const n = payload.new as unknown as Delivery;
+          setItems((prev) => [n, ...prev].slice(0, 100));
+          playSfx("notify");
+          toast(n.title, {
+            description: n.body ?? undefined,
+            action: n.cta_link
+              ? { label: n.cta_label ?? "Open", onClick: () => handleClick(n) }
+              : undefined,
+          });
+        },
+      )
       .subscribe();
-    return () => { alive = false; supabase.removeChannel(channel); };
+    return () => { alive = false; supabase.removeChannel(ch); };
   }, [user]);
 
   useEffect(() => {
@@ -50,15 +105,44 @@ export function NotificationBell() {
 
   async function markAll() {
     if (!user || unread === 0) return;
-    await supabase.from("notifications").update({ is_read: true }).eq("user_id", user.id).eq("is_read", false);
-    setItems((prev) => prev.map((n) => ({ ...n, is_read: true })));
+    const now = new Date().toISOString();
+    await supabase.from("notification_deliveries" as never)
+      .update({ opened_at: now } as never)
+      .eq("user_id", user.id)
+      .is("opened_at", null);
+    setItems((prev) => prev.map((i) => (i.opened_at ? i : { ...i, opened_at: now })));
+  }
+
+  async function toggleSave(n: Delivery) {
+    const nextSaved = !n.saved;
+    setItems((prev) => prev.map((i) => (i.id === n.id ? { ...i, saved: nextSaved } : i)));
+    await supabase.from("notification_deliveries" as never).update({ saved: nextSaved } as never).eq("id", n.id);
+  }
+
+  async function dismiss(n: Delivery) {
+    const now = new Date().toISOString();
+    setItems((prev) => prev.map((i) => (i.id === n.id ? { ...i, dismissed_at: now } : i)));
+    await supabase.from("notification_deliveries" as never).update({ dismissed_at: now } as never).eq("id", n.id);
+  }
+
+  function handleClick(n: Delivery) {
+    const now = new Date().toISOString();
+    setItems((prev) => prev.map((i) => (i.id === n.id ? { ...i, clicked_at: now, opened_at: i.opened_at ?? now } : i)));
+    void supabase.from("notification_deliveries" as never).update({ clicked_at: now, opened_at: now } as never).eq("id", n.id);
+    if (!n.cta_link) return;
+    if (/^https?:\/\//i.test(n.cta_link)) {
+      window.open(n.cta_link, "_blank", "noopener,noreferrer");
+    } else {
+      setOpen(false);
+      void nav({ to: n.cta_link as string });
+    }
   }
 
   if (!user) return null;
   return (
     <div ref={ref} className="relative">
       <button
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => { setOpen((v) => !v); if (!open) void markAll(); }}
         aria-label={`Notifications, ${unread} unread`}
         className="relative grid size-11 place-items-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus-visible:ring-2 focus-visible:ring-primary/40"
       >
@@ -70,7 +154,7 @@ export function NotificationBell() {
         )}
       </button>
       {open && (
-        <div role="menu" className="absolute right-0 mt-2 w-80 overflow-hidden rounded-2xl border border-border/60 bg-popover shadow-xl">
+        <div role="menu" className="absolute right-0 mt-2 w-[22rem] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-border/60 bg-popover/95 shadow-2xl backdrop-blur-xl">
           <div className="flex items-center justify-between border-b border-border/60 px-4 py-3">
             <p className="text-sm font-semibold text-foreground">Notifications</p>
             {unread > 0 && (
@@ -79,34 +163,56 @@ export function NotificationBell() {
               </button>
             )}
           </div>
-          <div className="max-h-96 overflow-y-auto">
-            {items.length === 0 ? (
-              <p className="p-6 text-center text-sm text-muted-foreground">You're all caught up.</p>
+          {categories.length > 1 && (
+            <div className="flex gap-1 overflow-x-auto border-b border-border/60 px-3 py-2">
+              <button onClick={() => setFilter("all")} className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider ${filter === "all" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>All</button>
+              {categories.map((c) => (
+                <button key={c} onClick={() => setFilter(c)} className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider ${filter === c ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
+                  {CAT_LABELS[c] ?? c}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="max-h-[26rem] overflow-y-auto">
+            {visible.length === 0 ? (
+              <p className="p-8 text-center text-sm text-muted-foreground">You're all caught up.</p>
             ) : (
               <ul className="divide-y divide-border/60">
-                {items.map((n) => {
-                  const Node = n.link ? "a" : "div";
-                  return (
-                    <li key={n.id}>
-                      <Node
-                        {...(n.link ? { href: n.link } : {})}
-                        className={`block px-4 py-3 text-sm ${!n.is_read ? "bg-primary/5" : ""} hover:bg-muted/50 transition-colors`}
-                      >
-                        <p className="font-semibold text-foreground">{n.title}</p>
+                {visible.map((n) => (
+                  <li key={n.id} className={`group relative px-4 py-3 text-sm transition-colors ${!n.opened_at ? "bg-primary/5" : ""} hover:bg-muted/50`}>
+                    <div className="flex gap-3">
+                      {n.image_url && (
+                        <img src={n.image_url} alt="" className="size-12 shrink-0 rounded-lg object-cover" loading="lazy" />
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="font-semibold text-foreground">{n.title}</p>
+                          {!n.opened_at && <span className="mt-1 size-2 shrink-0 rounded-full bg-primary" aria-label="unread" />}
+                        </div>
                         {n.body && <p className="mt-0.5 text-xs text-muted-foreground line-clamp-2">{n.body}</p>}
                         <p className="mt-1 text-[10px] uppercase tracking-wider text-muted-foreground/70">
-                          {new Date(n.created_at).toLocaleString()}
+                          {CAT_LABELS[n.category] ?? n.category} · {timeAgo(n.sent_at)}
                         </p>
-                      </Node>
-                    </li>
-                  );
-                })}
+                        <div className="mt-2 flex items-center gap-1">
+                          {n.cta_link && (
+                            <button onClick={() => handleClick(n)} className="inline-flex items-center gap-1 rounded-full bg-primary px-3 py-1 text-[11px] font-semibold text-primary-foreground hover:bg-primary/90">
+                              <ExternalLink className="size-3" /> {n.cta_label ?? "Open"}
+                            </button>
+                          )}
+                          <button onClick={() => toggleSave(n)} title={n.saved ? "Unsave" : "Save"} className={`grid size-7 place-items-center rounded-full hover:bg-muted ${n.saved ? "text-primary" : "text-muted-foreground"}`}>
+                            <Bookmark className="size-3.5" />
+                          </button>
+                          <button onClick={() => dismiss(n)} title="Delete" className="grid size-7 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-destructive">
+                            <Trash2 className="size-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </li>
+                ))}
               </ul>
             )}
           </div>
-          <Link to="/account" onClick={() => setOpen(false)} className="block border-t border-border/60 py-2.5 text-center text-xs font-semibold text-primary hover:bg-muted">
-            Open account
-          </Link>
         </div>
       )}
     </div>
