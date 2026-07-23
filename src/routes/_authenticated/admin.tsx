@@ -4,7 +4,7 @@ import {
   Package, LayoutGrid, ClipboardList, LayoutDashboard, Users, Ticket, Mail,
   Image as ImageIcon, Settings, Activity, Menu, X, LogOut, Home,
   FileText, ChefHat, UserCog, Search, Eye, Upload, Stethoscope, Video, Layers,
-  ChevronLeft, ChevronRight, Bell,
+  ChevronLeft, ChevronRight, Bell, Radio,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -54,6 +54,7 @@ const NAV: readonly NavItem[] = [
   { to: "/admin/settings", label: "Settings", icon: Settings, section: "settings" },
   { to: "/admin/activity", label: "Activity Log", icon: Activity, section: "activity" },
   { to: "/admin/diagnostics", label: "Diagnostics", icon: Stethoscope, section: "diagnostics" },
+  { to: "/admin/sync-health", label: "Sync Health", icon: Radio, section: "sync" },
 ];
 
 const SECTION_ORDER: AdminSection[] = NAV.map(n => n.section);
