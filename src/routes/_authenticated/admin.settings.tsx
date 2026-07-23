@@ -466,6 +466,8 @@ function HeroVideoUpload({ slot, onDone }: { slot: "desktop" | "mobile"; onDone:
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<HeroUploadProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [lastFile, setLastFile] = useState<File | null>(null);
+  const [attempts, setAttempts] = useState(0);
 
   const label = slot === "desktop" ? "Upload desktop video" : "Upload mobile variant";
   const help = slot === "desktop"
@@ -473,16 +475,21 @@ function HeroVideoUpload({ slot, onDone }: { slot: "desktop" | "mobile"; onDone:
     : "Smaller 720p export for phones. Served automatically at ≤768px width.";
 
   async function handle(file: File) {
+    setLastFile(file);
+    setAttempts((n) => n + 1);
     setBusy(true); setError(null); setProgress(null);
     try {
       const result = await uploadHeroVideo(file, setProgress);
       onDone(result);
       toast.success(`${slot === "desktop" ? "Desktop" : "Mobile"} video ready`);
+      setAttempts(0);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Upload failed";
       setError(msg); toast.error(msg);
     } finally { setBusy(false); }
   }
+
+  const pct = progress?.ratio != null ? Math.round(progress.ratio * 100) : null;
 
   return (
     <div className="rounded-xl border border-dashed border-border/70 bg-muted/30 p-3 text-sm">
@@ -503,9 +510,38 @@ function HeroVideoUpload({ slot, onDone }: { slot: "desktop" | "mobile"; onDone:
         />
       </label>
       {progress ? (
-        <p className="mt-2 text-xs text-muted-foreground">{progress.message}</p>
+        <div className="mt-2 space-y-1">
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
+            <span>{progress.message}</span>
+            {pct != null && <span className="tabular-nums">{pct}%</span>}
+          </div>
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+            <div className="h-full rounded-full bg-primary transition-[width] duration-200" style={{ width: `${pct ?? (progress.step === "done" ? 100 : progress.step === "signing" ? 95 : progress.step === "uploading-poster" ? 88 : progress.step === "uploading-video" ? 10 : 5)}%` }} />
+          </div>
+        </div>
       ) : null}
-      {error ? <p className="mt-2 text-xs text-destructive">{error}</p> : null}
+      {error ? (
+        <div className="mt-2 flex items-center justify-between gap-3 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+          <span className="min-w-0 truncate">
+            <strong className="font-semibold">Upload failed:</strong> {error}
+            {attempts > 1 && <span className="ml-1 opacity-70">(attempt {attempts})</span>}
+          </span>
+          {lastFile ? (
+            <button
+              type="button"
+              onClick={() => void handle(lastFile)}
+              disabled={busy}
+              className="inline-flex shrink-0 items-center gap-1 rounded-full border border-destructive/50 bg-background px-2.5 py-1 font-semibold text-destructive hover:bg-destructive hover:text-destructive-foreground disabled:opacity-50"
+            >
+              <RefreshCw className="size-3" /> Retry
+            </button>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }
+
+// Silence unused-import lint noise if Rocket import gets tree-shaken out
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const _rocket = Rocket;
