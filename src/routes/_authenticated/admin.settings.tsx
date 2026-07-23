@@ -24,6 +24,7 @@ import { useNotifPrefs, setChannelEnabled, SOURCE_LABELS, type NotifSource } fro
 import { vibrate, useHapticSettings, saveHapticSettings, type HapticSettings } from "@/lib/haptics";
 import { HeroPreviewPanel } from "@/components/veggie/HeroPreviewPanel";
 import { uploadHeroVideo, type HeroUploadProgress } from "@/lib/hero-video-upload";
+import { broadcastCmsChange } from "@/lib/realtime-cache";
 
 export const Route = createFileRoute("/_authenticated/admin/settings")({ component: AdminSettings });
 
@@ -67,6 +68,110 @@ function AdminSettings() {
   };
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
 
+  // Structured error state shown when a save/publish/resync fails to reach
+  // the database or fails to propagate to the storefront. Includes the raw
+  // Supabase error (code, hint, details) so the admin can act on RLS,
+  // permission, or network problems immediately.
+  type SaveError = {
+    kind: "save" | "publish-hero" | "resync";
+    message: string;
+    code?: string | null;
+    hint?: string | null;
+    details?: string | null;
+    at: string;
+  };
+  const [saveError, setSaveError] = useState<SaveError | null>(null);
+  function captureError(kind: SaveError["kind"], e: unknown) {
+    const err = e as { message?: string; code?: string; hint?: string; details?: string } | Error | null;
+    setSaveError({
+      kind,
+      message: (err && "message" in err && err.message) || String(e) || "Unknown error",
+      code: (err && "code" in err && err.code) || null,
+      hint: (err && "hint" in err && err.hint) || null,
+      details: (err && "details" in err && err.details) || null,
+      at: new Date().toISOString(),
+    });
+  }
+
+  // Force resync: re-broadcasts on the CMS BroadcastChannel, invalidates
+  // storefront query keys, and then polls the public site_settings row via
+  // the anon-scoped Data API until updated_at matches the last DB write. If
+  // the anon read fails or returns a stale row, we surface the exact error
+  // in the error panel so RLS/is_public misconfigurations are obvious.
+  const [resyncing, setResyncing] = useState(false);
+  async function forceResync() {
+    setResyncing(true);
+    setSaveError(null);
+    try {
+      // 1. Fetch the current DB truth as the signed-in admin.
+      const { data: truth, error: truthErr } = await supabase
+        .from("site_settings" as never)
+        .select("value, is_public, updated_at")
+        .eq("key", "general")
+        .maybeSingle();
+      if (truthErr) throw truthErr;
+      if (!truth) throw new Error("No 'general' settings row exists yet — save once first.");
+      const truthRow = truth as unknown as { value: Settings; is_public: boolean; updated_at: string };
+
+      // 2. Re-broadcast + invalidate every storefront cache key that could
+      // hold stale settings/bundle/catalog data.
+      for (const table of ["site_settings", "homepage_sections", "site_content", "announcement_bar"]) {
+        broadcastCmsChange({ table, op: "update" });
+      }
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["admin-settings"] }),
+        qc.invalidateQueries({ queryKey: ["site-settings"] }),
+        qc.invalidateQueries({ queryKey: ["site-bundle"] }),
+        qc.invalidateQueries({ queryKey: ["public-catalog"] }),
+      ]);
+
+      // 3. Poll the row through an anon-visibility check (same query the
+      // storefront runs) and confirm updated_at matches.
+      const started = Date.now();
+      const targetUrl = truthRow.value?.hero_video_url || truthRow.value?.hero_video_hls_url || null;
+      let live: { updated_at: string; value: Settings; is_public: boolean } | null = null;
+      let lastErr: unknown = null;
+      while (Date.now() - started < 10_000) {
+        const { data, error } = await supabase
+          .from("site_settings" as never)
+          .select("value, is_public, updated_at")
+          .eq("key", "general")
+          .eq("is_public", true)
+          .maybeSingle();
+        if (error) { lastErr = error; break; }
+        const row = data as unknown as { value: Settings; is_public: boolean; updated_at: string } | null;
+        if (row && row.updated_at === truthRow.updated_at) { live = row; break; }
+        await new Promise((r) => setTimeout(r, 500));
+      }
+
+      if (!live) {
+        if (lastErr) throw lastErr;
+        throw new Error(
+          truthRow.is_public
+            ? "Storefront still shows a stale settings row after 10s. Realtime may be disconnected — check Sync health."
+            : "Row is not marked public (is_public=false), so anonymous visitors cannot read it. Save again to publish.",
+        );
+      }
+
+      const liveUrl = live.value?.hero_video_url || live.value?.hero_video_hls_url || null;
+      const heroMatches = !targetUrl || liveUrl === targetUrl;
+      setConfirmation({
+        kind: "publish-hero",
+        is_public: live.is_public,
+        updated_at: live.updated_at,
+        hero_enabled: !!live.value?.hero_video_enabled,
+        hero_url: liveUrl,
+        hero_poster: live.value?.hero_poster_url || null,
+      });
+      toast.success(heroMatches ? "Resynced — storefront reflects the latest save." : "Resynced, but hero URL differs — check the hero section.");
+    } catch (e) {
+      captureError("resync", e);
+      toast.error("Resync failed — see the error panel for details.");
+    } finally {
+      setResyncing(false);
+    }
+  }
+
   async function loadConfirmation(kind: Confirmation["kind"]): Promise<Confirmation | null> {
     const { data, error } = await supabase
       .from("site_settings" as never)
@@ -91,6 +196,7 @@ function AdminSettings() {
       if (error) throw error;
     },
     onSuccess: async () => {
+      setSaveError(null);
       qc.invalidateQueries({ queryKey: ["admin-settings"] });
       qc.invalidateQueries({ queryKey: ["site-settings"] });
       try { new BroadcastChannel("veggiedoor:cms").postMessage({ table: "site_settings", op: "update" }); } catch { /* noop */ }
@@ -98,7 +204,7 @@ function AdminSettings() {
       if (c) setConfirmation(c);
       toast.success("Saved");
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => { captureError("save", e); toast.error(e.message); },
   });
 
   // One-click publish for hero-only fields. Merges over the currently-saved
@@ -108,7 +214,8 @@ function AdminSettings() {
     const merged: Settings = { ...(q.data?.merged ?? {}) };
     for (const k of heroFields) (merged as Record<string, unknown>)[k] = (form as Record<string, unknown>)[k];
     const { error } = await supabase.from("site_settings" as never).upsert({ key: "general", value: merged as never, is_public: true as never } as never, { onConflict: "key" });
-    if (error) { toast.error(error.message); return; }
+    if (error) { captureError("publish-hero", error); toast.error(error.message); return; }
+    setSaveError(null);
     // Force cross-tab + storefront invalidation.
     try { new BroadcastChannel("veggiedoor:cms").postMessage({ table: "site_settings", op: "update" }); } catch { /* noop */ }
     qc.invalidateQueries({ queryKey: ["admin-settings"] });
@@ -141,6 +248,23 @@ function AdminSettings() {
       <p className="mb-6 text-sm text-muted-foreground">Everything on the storefront pulls from these values.</p>
 
       {confirmation ? <VisibilityConfirmation c={confirmation} onDismiss={() => setConfirmation(null)} /> : null}
+      {saveError ? <SaveErrorPanel err={saveError} onDismiss={() => setSaveError(null)} /> : null}
+
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/60 bg-card p-4">
+        <div className="min-w-0">
+          <h3 className="font-serif text-base">Force resync</h3>
+          <p className="text-xs text-muted-foreground">Re-broadcasts cache invalidation to every open tab and verifies the storefront sees the latest saved row.</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => void forceResync()}
+          disabled={resyncing}
+          className="inline-flex shrink-0 items-center gap-2 rounded-full border border-border bg-background px-4 py-2 text-sm font-semibold hover:bg-muted disabled:opacity-60"
+        >
+          {resyncing ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
+          {resyncing ? "Verifying…" : "Force resync"}
+        </button>
+      </div>
 
       <div className="mb-6 rounded-2xl border border-border/60 bg-card p-4">
         <div className="mb-3 flex items-center justify-between">
@@ -629,6 +753,71 @@ function HeroVideoUpload({ slot, onDone }: { slot: "desktop" | "mobile"; onDone:
 // Silence unused-import lint noise if Rocket import gets tree-shaken out
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const _rocket = Rocket;
+
+function SaveErrorPanel({
+  err,
+  onDismiss,
+}: {
+  err: {
+    kind: "save" | "publish-hero" | "resync";
+    message: string;
+    code?: string | null;
+    hint?: string | null;
+    details?: string | null;
+    at: string;
+  };
+  onDismiss: () => void;
+}) {
+  const label =
+    err.kind === "save" ? "Save failed to propagate"
+    : err.kind === "publish-hero" ? "Hero publish failed"
+    : "Force resync failed";
+  const looksLikeRls = /row-level security|permission denied|RLS|not allowed/i.test(err.message + " " + (err.details || ""));
+  return (
+    <div
+      className="mb-6 rounded-2xl border border-destructive/50 bg-destructive/10 p-4 text-sm text-destructive"
+      role="alert"
+      aria-live="assertive"
+    >
+      <div className="flex items-start gap-3">
+        <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-full bg-background/70">
+          <AlertTriangle className="size-5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold">{label}</p>
+          <p className="mt-0.5 break-words text-xs opacity-90">{err.message}</p>
+          <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[11px] opacity-80">
+            {err.code && (<><dt className="font-semibold">Code</dt><dd className="font-mono break-all">{err.code}</dd></>)}
+            {err.hint && (<><dt className="font-semibold">Hint</dt><dd className="break-words">{err.hint}</dd></>)}
+            {err.details && (<><dt className="font-semibold">Details</dt><dd className="break-words">{err.details}</dd></>)}
+            <dt className="font-semibold">When</dt>
+            <dd>{new Date(err.at).toLocaleTimeString()}</dd>
+          </dl>
+          {looksLikeRls && (
+            <p className="mt-2 rounded-lg border border-current/30 bg-background/60 p-2 text-[11px]">
+              This looks like a Row-Level Security block. The signed-in admin needs an update policy on <code>site_settings</code>, and the row must be marked <code>is_public = true</code> for anonymous storefront reads.
+            </p>
+          )}
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Link
+              to="/admin/sync-health"
+              className="inline-flex items-center gap-1 rounded-full border border-current/40 bg-background/70 px-3 py-1 text-xs font-semibold hover:bg-background"
+            >
+              Open Sync health <ExternalLink className="size-3" />
+            </Link>
+            <button
+              type="button"
+              onClick={onDismiss}
+              className="ml-auto text-xs font-semibold underline-offset-2 hover:underline"
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function VisibilityConfirmation({
   c,
