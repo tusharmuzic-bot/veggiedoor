@@ -106,7 +106,8 @@ function AdminLayout() {
   const signOut = async () => {
     await supabase.auth.signOut();
     toast.success("Signed out");
-    nav({ to: "/" });
+    // Admin sign-out returns to the admin sign-in surface, not the storefront.
+    nav({ to: "/auth", search: { redirect: "/admin" } as never });
   };
 
   const asideWidth = collapsed ? "lg:w-16" : "lg:w-64";
