@@ -740,6 +740,7 @@ export type Database = {
           bg_color: string | null
           body: string | null
           category: Database["public"]["Enums"]["notif_category"]
+          channels: Json
           created_at: string
           created_by: string | null
           cta_label: string | null
@@ -751,10 +752,13 @@ export type Database = {
           icon: string | null
           id: string
           image_url: string | null
+          max_per_user_per_day: number | null
+          max_recipients: number | null
           priority: Database["public"]["Enums"]["notif_priority"]
           published_at: string | null
           repeat_rule: string | null
           schedule_at: string | null
+          send_rate_per_min: number | null
           sound_key: string | null
           status: Database["public"]["Enums"]["campaign_status"]
           subtitle: string | null
@@ -768,6 +772,7 @@ export type Database = {
           bg_color?: string | null
           body?: string | null
           category?: Database["public"]["Enums"]["notif_category"]
+          channels?: Json
           created_at?: string
           created_by?: string | null
           cta_label?: string | null
@@ -779,10 +784,13 @@ export type Database = {
           icon?: string | null
           id?: string
           image_url?: string | null
+          max_per_user_per_day?: number | null
+          max_recipients?: number | null
           priority?: Database["public"]["Enums"]["notif_priority"]
           published_at?: string | null
           repeat_rule?: string | null
           schedule_at?: string | null
+          send_rate_per_min?: number | null
           sound_key?: string | null
           status?: Database["public"]["Enums"]["campaign_status"]
           subtitle?: string | null
@@ -796,6 +804,7 @@ export type Database = {
           bg_color?: string | null
           body?: string | null
           category?: Database["public"]["Enums"]["notif_category"]
+          channels?: Json
           created_at?: string
           created_by?: string | null
           cta_label?: string | null
@@ -807,10 +816,13 @@ export type Database = {
           icon?: string | null
           id?: string
           image_url?: string | null
+          max_per_user_per_day?: number | null
+          max_recipients?: number | null
           priority?: Database["public"]["Enums"]["notif_priority"]
           published_at?: string | null
           repeat_rule?: string | null
           schedule_at?: string | null
+          send_rate_per_min?: number | null
           sound_key?: string | null
           status?: Database["public"]["Enums"]["campaign_status"]
           subtitle?: string | null
@@ -826,6 +838,7 @@ export type Database = {
           body: string | null
           campaign_id: string | null
           category: Database["public"]["Enums"]["notif_category"]
+          channel: string
           clicked_at: string | null
           converted_order_id: string | null
           cta_label: string | null
@@ -847,6 +860,7 @@ export type Database = {
           body?: string | null
           campaign_id?: string | null
           category?: Database["public"]["Enums"]["notif_category"]
+          channel?: string
           clicked_at?: string | null
           converted_order_id?: string | null
           cta_label?: string | null
@@ -868,6 +882,7 @@ export type Database = {
           body?: string | null
           campaign_id?: string | null
           category?: Database["public"]["Enums"]["notif_category"]
+          channel?: string
           clicked_at?: string | null
           converted_order_id?: string | null
           cta_label?: string | null
@@ -898,24 +913,163 @@ export type Database = {
       notification_preferences: {
         Row: {
           categories: Json
+          channel_categories: Json
+          email: string | null
+          email_enabled: boolean
           enabled: boolean
+          in_app_enabled: boolean
+          phone: string | null
+          push_enabled: boolean
+          sms_enabled: boolean
           sound_muted: boolean
           updated_at: string
           user_id: string
         }
         Insert: {
           categories?: Json
+          channel_categories?: Json
+          email?: string | null
+          email_enabled?: boolean
           enabled?: boolean
+          in_app_enabled?: boolean
+          phone?: string | null
+          push_enabled?: boolean
+          sms_enabled?: boolean
           sound_muted?: boolean
           updated_at?: string
           user_id: string
         }
         Update: {
           categories?: Json
+          channel_categories?: Json
+          email?: string | null
+          email_enabled?: boolean
           enabled?: boolean
+          in_app_enabled?: boolean
+          phone?: string | null
+          push_enabled?: boolean
+          sms_enabled?: boolean
           sound_muted?: boolean
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      notification_snoozes: {
+        Row: {
+          category: Database["public"]["Enums"]["notif_category"] | null
+          created_at: string
+          delivery_id: string | null
+          id: string
+          until_at: string
+          user_id: string
+        }
+        Insert: {
+          category?: Database["public"]["Enums"]["notif_category"] | null
+          created_at?: string
+          delivery_id?: string | null
+          id?: string
+          until_at: string
+          user_id: string
+        }
+        Update: {
+          category?: Database["public"]["Enums"]["notif_category"] | null
+          created_at?: string
+          delivery_id?: string | null
+          id?: string
+          until_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_snoozes_delivery_id_fkey"
+            columns: ["delivery_id"]
+            isOneToOne: false
+            referencedRelation: "notification_deliveries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notification_webhook_deliveries: {
+        Row: {
+          attempts: number
+          created_at: string
+          delivered_at: string | null
+          event: string
+          id: string
+          next_retry_at: string | null
+          payload: Json
+          response_body: string | null
+          response_status: number | null
+          webhook_id: string
+        }
+        Insert: {
+          attempts?: number
+          created_at?: string
+          delivered_at?: string | null
+          event: string
+          id?: string
+          next_retry_at?: string | null
+          payload: Json
+          response_body?: string | null
+          response_status?: number | null
+          webhook_id: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          delivered_at?: string | null
+          event?: string
+          id?: string
+          next_retry_at?: string | null
+          payload?: Json
+          response_body?: string | null
+          response_status?: number | null
+          webhook_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_webhook_deliveries_webhook_id_fkey"
+            columns: ["webhook_id"]
+            isOneToOne: false
+            referencedRelation: "notification_webhooks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notification_webhooks: {
+        Row: {
+          active: boolean
+          created_at: string
+          created_by: string | null
+          events: Json
+          id: string
+          label: string
+          secret: string
+          updated_at: string
+          url: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          created_by?: string | null
+          events?: Json
+          id?: string
+          label: string
+          secret: string
+          updated_at?: string
+          url: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          created_by?: string | null
+          events?: Json
+          id?: string
+          label?: string
+          secret?: string
+          updated_at?: string
+          url?: string
         }
         Relationships: []
       }
@@ -1371,6 +1525,36 @@ export type Database = {
           id?: string
           phone?: string | null
           updated_at?: string
+        }
+        Relationships: []
+      }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          id: string
+          p256dh: string
+          user_agent: string | null
+          user_id: string
+        }
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          id?: string
+          p256dh: string
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          id?: string
+          p256dh?: string
+          user_agent?: string | null
+          user_id?: string
         }
         Relationships: []
       }

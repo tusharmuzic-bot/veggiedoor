@@ -58,6 +58,7 @@ export function NotificationBell() {
   const prefsRef = useRef<{ enabled: boolean; sound_muted: boolean; categories: Record<string, boolean> }>({
     enabled: true, sound_muted: false, categories: {},
   });
+  const snoozeRef = useRef<{ all?: number; cats: Record<string, number> }>({ cats: {} });
 
   const unread = useMemo(() => items.filter((i) => !i.opened_at && !i.dismissed_at).length, [items]);
   const visible = useMemo(
@@ -84,6 +85,22 @@ export function NotificationBell() {
         };
       });
     void supabase
+      .from("notification_snoozes" as never)
+      .select("category, until_at")
+      .eq("user_id", user.id)
+      .gt("until_at", new Date().toISOString())
+      .then(({ data }: { data: unknown }) => {
+        if (!alive || !Array.isArray(data)) return;
+        const rows = data as { category: string | null; until_at: string }[];
+        const map: { all?: number; cats: Record<string, number> } = { cats: {} };
+        rows.forEach((r) => {
+          const t = new Date(r.until_at).getTime();
+          if (!r.category) map.all = Math.max(map.all ?? 0, t);
+          else map.cats[r.category] = Math.max(map.cats[r.category] ?? 0, t);
+        });
+        snoozeRef.current = map;
+      });
+    void supabase
       .from("notification_deliveries" as never)
       .select("*")
       .order("sent_at", { ascending: false })
@@ -103,7 +120,12 @@ export function NotificationBell() {
           const p = prefsRef.current;
           const catOn = p.categories[n.category] !== false;
           const isEmergency = n.category === "emergency" || n.priority === "urgent";
-          const showToast = isEmergency || (p.enabled && catOn);
+          const now = Date.now();
+          const snoozed = !isEmergency && (
+            (snoozeRef.current.all && snoozeRef.current.all > now) ||
+            (snoozeRef.current.cats[n.category] && snoozeRef.current.cats[n.category] > now)
+          );
+          const showToast = isEmergency || (p.enabled && catOn && !snoozed);
           if (showToast) {
             if (!p.sound_muted || isEmergency) playSfx("notify");
             toast(n.title, {
