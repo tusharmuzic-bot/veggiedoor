@@ -1,6 +1,6 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { AlertTriangle, Bell, Check, CheckCheck, ChevronDown, ChevronUp, Clock, Download, ExternalLink, LifeBuoy, Loader2, MailOpen, MousePointerClick, RefreshCw, Send, Settings2, Square, SquareCheck, Trash2, X, Zap } from "lucide-react";
+import { AlertTriangle, Bell, Bookmark, BookmarkPlus, Check, CheckCheck, ChevronDown, ChevronUp, Clock, Download, ExternalLink, LifeBuoy, List, Loader2, MailOpen, MousePointerClick, RefreshCw, Rows, Send, Settings2, Square, SquareCheck, Trash2, X, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Header } from "@/components/veggie/Header";
@@ -53,6 +53,17 @@ type FailedAttempt = {
 
 const PAGE_SIZE = 25;
 const SELECT_COLS = "id, campaign_id, title, body, image_url, category, channel, priority, cta_label, cta_link, sent_at, opened_at, clicked_at, dismissed_at, metadata";
+const PRESETS_KEY = "veggiedoor.inbox.filter-presets.v1";
+
+type FilterPreset = {
+  id: string;
+  name: string;
+  status: StatusFilter;
+  category: string;
+  channel: string;
+  dateFrom: string;
+  dateTo: string;
+};
 
 type StatusFilter = "all" | "unread" | "opened" | "clicked" | "dismissed" | "ignored";
 
@@ -76,6 +87,7 @@ const STATUS_META: Record<string, { label: string; className: string }> = {
 
 function InboxPage() {
   const { user } = Route.useRouteContext();
+  const navigate = useNavigate();
   const [items, setItems] = useState<Delivery[] | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
@@ -91,6 +103,31 @@ function InboxPage() {
   const [dateFrom, setDateFrom] = useState<string>("");
   const [dateTo, setDateTo] = useState<string>("");
   const [failed, setFailed] = useState<FailedAttempt[]>([]);
+  const [presets, setPresets] = useState<FilterPreset[]>(() => {
+    if (typeof window === "undefined") return [];
+    try { return JSON.parse(localStorage.getItem(PRESETS_KEY) ?? "[]") as FilterPreset[]; } catch { return []; }
+  });
+  const [timelineMode, setTimelineMode] = useState<Record<string, "grouped" | "detailed">>({});
+
+  function persistPresets(next: FilterPreset[]) {
+    setPresets(next);
+    try { localStorage.setItem(PRESETS_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+  }
+  function saveCurrentPreset() {
+    const name = window.prompt("Name this filter preset");
+    if (!name || !name.trim()) return;
+    const p: FilterPreset = { id: crypto.randomUUID(), name: name.trim(), status, category, channel, dateFrom, dateTo };
+    persistPresets([p, ...presets].slice(0, 12));
+    toast.success(`Saved "${p.name}"`);
+  }
+  function applyPreset(p: FilterPreset) {
+    setStatus(p.status); setCategory(p.category); setChannel(p.channel);
+    setDateFrom(p.dateFrom); setDateTo(p.dateTo);
+    toast.success(`Applied "${p.name}"`);
+  }
+  function deletePreset(id: string) {
+    persistPresets(presets.filter((p) => p.id !== id));
+  }
 
   // Initial page
   useEffect(() => {
@@ -225,6 +262,52 @@ function InboxPage() {
     toast.success("Resent — check the top of your inbox");
   }
 
+  async function markUnread(id: string) {
+    const before = items;
+    setItems((cur) => cur?.map((x) => x.id === id ? { ...x, opened_at: null, clicked_at: null, dismissed_at: null } : x) ?? null);
+    const { error } = await supabase.rpc("mark_delivery_unread" as never, { _id: id } as never);
+    if (error) { setItems(before); toast.error(error.message); }
+  }
+
+  async function bulkMarkUnread() {
+    const ids = Array.from(selected);
+    if (ids.length === 0) return;
+    setBulkBusy(true);
+    setItems((cur) => cur?.map((x) => ids.includes(x.id) ? { ...x, opened_at: null, clicked_at: null, dismissed_at: null } : x) ?? null);
+    await Promise.all(ids.map((id) => supabase.rpc("mark_delivery_unread" as never, { _id: id } as never)));
+    setBulkBusy(false);
+    toast.success(`Marked ${ids.length} as unread`);
+    setSelected(new Set());
+  }
+
+  function contactSupportLink(all: FailedAttempt[]) {
+    const top = all.slice(0, 10);
+    const idList = top.map((f) => f.delivery_id).join(", ");
+    const worst = top.reduce<FailedAttempt | null>((w, c) => {
+      if (!w) return c;
+      const cScore = (c.response_status ?? 0) >= 500 ? 3 : (c.response_status ?? 0) >= 400 ? 2 : c.attempts >= 3 ? 1 : 0;
+      const wScore = (w.response_status ?? 0) >= 500 ? 3 : (w.response_status ?? 0) >= 400 ? 2 : w.attempts >= 3 ? 1 : 0;
+      return cScore > wScore ? c : w;
+    }, null);
+    const err = worst?.response_body ? worst.response_body.slice(0, 240) : `HTTP ${worst?.response_status ?? "timeout"} on event "${worst?.event ?? "delivered"}"`;
+    const retry = worst?.next_retry_at ? new Date(worst.next_retry_at).toLocaleString() : "retries exhausted";
+    const lines = [
+      `Hi VeggieDoor support,`,
+      ``,
+      `${all.length} of my notifications failed to deliver. Please investigate.`,
+      ``,
+      `Affected notification ids (${top.length}${all.length > top.length ? ` of ${all.length}` : ""}):`,
+      idList,
+      ``,
+      `Latest provider error: ${err}`,
+      `Attempts so far: ${worst?.attempts ?? "?"}`,
+      `Next retry: ${retry}`,
+      ``,
+      `Account: ${user.email ?? user.id}`,
+    ];
+    return { to: "/contact" as const, search: { subject: "Order support", message: lines.join("\n") } };
+  }
+
   const categories = useMemo(() => {
     const s = new Set<string>();
     (items ?? []).forEach((d) => s.add(d.category));
@@ -348,6 +431,10 @@ function InboxPage() {
       else ids.forEach((id) => n.add(id));
       return n;
     });
+  }
+
+  function toggleTimelineMode(id: string) {
+    setTimelineMode((cur) => ({ ...cur, [id]: (cur[id] ?? "grouped") === "grouped" ? "detailed" : "grouped" }));
   }
 
   return (
