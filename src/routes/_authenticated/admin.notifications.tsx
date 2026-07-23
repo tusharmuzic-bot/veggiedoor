@@ -403,31 +403,97 @@ function AdminNotifications() {
 /* ------------------------------------------------------------------ */
 
 function CampaignPreview({ c, onClose }: { c: Campaign; onClose: () => void }) {
+  const [mockName, setMockName] = useState("Priya");
+  const [audience, setAudience] = useState<number | null>(null);
+  const [rates, setRates] = useState<{ open: number; click: number } | null>(null);
+
+  useEffect(() => {
+    void supabase.from("notification_deliveries" as never)
+      .select("opened_at, clicked_at")
+      .eq("category", c.category as never)
+      .limit(500)
+      .then(({ data }: { data: unknown }) => {
+        const rows = (data as { opened_at: string | null; clicked_at: string | null }[] | null) ?? [];
+        if (rows.length === 0) { setRates({ open: 0.35, click: 0.08 }); return; }
+        const opened = rows.filter((r) => r.opened_at).length;
+        const clicked = rows.filter((r) => r.clicked_at).length;
+        setRates({ open: opened / rows.length, click: clicked / rows.length });
+      });
+    const seg = c.targeting?.segment ?? "all";
+    if (seg === "all" || seg === "authenticated") {
+      void supabase.from("profiles" as never).select("id", { count: "exact", head: true })
+        .then(({ count }) => setAudience(count ?? 0));
+    } else {
+      void supabase.from("profiles" as never).select("id", { count: "exact", head: true })
+        .then(({ count }) => setAudience(Math.round((count ?? 0) * 0.25)));
+    }
+  }, [c.category, c.targeting]);
+
+  const cap = c.max_recipients ?? Number.POSITIVE_INFINITY;
+  const est = audience == null ? null : Math.min(audience, cap);
+  const projOpen = est != null && rates ? Math.round(est * rates.open) : null;
+  const projClick = est != null && rates ? Math.round(est * rates.click) : null;
+  const durationMin = c.send_rate_per_min && est ? Math.ceil(est / c.send_rate_per_min) : null;
+  const rendered = (s: string) => s.replaceAll("{{name}}", mockName);
+
   return (
-    <div className="fixed inset-0 z-[60] grid place-items-center bg-black/70 p-4" onClick={onClose}>
-      <div className="w-full max-w-md space-y-4" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-[60] grid place-items-center overflow-y-auto bg-black/70 p-4" onClick={onClose}>
+      <div className="my-8 w-full max-w-2xl space-y-4" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between text-white">
-          <p className="text-sm font-semibold">Live preview</p>
+          <p className="text-sm font-semibold">Preview with mock data · simulated analytics</p>
           <button onClick={onClose} className="grid size-7 place-items-center rounded-full bg-white/10 hover:bg-white/20"><X className="size-4" /></button>
         </div>
-        {/* Toast card */}
-        <div className="overflow-hidden rounded-2xl border border-border/60 bg-popover shadow-2xl">
-          <div className="flex gap-3 p-4">
-            {c.image_url && <img src={c.image_url} alt="" className="size-14 shrink-0 rounded-lg object-cover" />}
-            <div className="min-w-0 flex-1">
-              <p className="font-semibold text-foreground">{c.title || "Untitled"}</p>
-              {c.body && <p className="mt-0.5 text-xs text-muted-foreground line-clamp-3">{c.body}</p>}
-              <p className="mt-1 text-[10px] uppercase tracking-wider text-muted-foreground/70">{c.category} · {c.priority}</p>
-              {c.cta_link && (
-                <div className="mt-2">
-                  <span className="inline-flex items-center rounded-full bg-primary px-3 py-1 text-[11px] font-semibold text-primary-foreground">{c.cta_label ?? "Open"}</span>
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="space-y-3">
+            <label className="block text-xs font-semibold text-white/70">
+              Mock recipient name (use <code>{"{{name}}"}</code> in title/body)
+              <input value={mockName} onChange={(e) => setMockName(e.target.value)} className="mt-1 w-full rounded-md border border-white/20 bg-white/10 px-2 py-1.5 text-sm text-white" />
+            </label>
+            <div className="overflow-hidden rounded-2xl border border-border/60 bg-popover shadow-2xl">
+              <div className="flex gap-3 p-4">
+                {c.image_url && <img src={c.image_url} alt="" className="size-14 shrink-0 rounded-lg object-cover" />}
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold text-foreground">{rendered(c.title || "Untitled")}</p>
+                  {c.body && <p className="mt-0.5 text-xs text-muted-foreground line-clamp-4">{rendered(c.body)}</p>}
+                  <p className="mt-1 text-[10px] uppercase tracking-wider text-muted-foreground/70">{c.category} · {c.priority}</p>
+                  {c.cta_link && (
+                    <div className="mt-2">
+                      <span className="inline-flex items-center rounded-full bg-primary px-3 py-1 text-[11px] font-semibold text-primary-foreground">{c.cta_label ?? "Open"}</span>
+                    </div>
+                  )}
                 </div>
-              )}
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-1">
+              {(c.channels ?? ["in_app"]).map((ch) => (
+                <span key={ch} className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold uppercase text-white/80">{ch}</span>
+              ))}
             </div>
           </div>
+          <div className="rounded-2xl border border-border/60 bg-card p-4 text-sm">
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Simulated forecast</p>
+            <dl className="mt-3 space-y-2">
+              <PreviewRow label="Segment" value={c.targeting?.segment ?? "all"} />
+              <PreviewRow label="Est. audience" value={audience == null ? "…" : audience.toLocaleString()} />
+              <PreviewRow label="Cap applied" value={est == null ? "…" : est.toLocaleString()} />
+              <PreviewRow label="Projected opens" value={projOpen == null ? "…" : `${projOpen.toLocaleString()} (${rates ? Math.round(rates.open * 100) : 0}%)`} />
+              <PreviewRow label="Projected clicks" value={projClick == null ? "…" : `${projClick.toLocaleString()} (${rates ? Math.round(rates.click * 100) : 0}%)`} />
+              <PreviewRow label="Send duration" value={durationMin ? `~${durationMin} min at ${c.send_rate_per_min}/min` : "immediate"} />
+              <PreviewRow label="Per-user cap" value={c.max_per_user_per_day ? `${c.max_per_user_per_day}/day` : "none"} />
+            </dl>
+            <p className="mt-3 text-[11px] text-muted-foreground">Forecast uses this category's historical open/click rate. Actual results depend on channel availability and delivery time.</p>
+          </div>
         </div>
-        <p className="text-center text-xs text-white/70">This is how the bell entry and bottom-right toast will render.</p>
       </div>
+    </div>
+  );
+}
+
+function PreviewRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-2 border-b border-border/40 pb-1 last:border-0">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="font-serif text-base tabular-nums">{value}</dd>
     </div>
   );
 }
