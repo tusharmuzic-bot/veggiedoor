@@ -696,7 +696,7 @@ function InboxPage() {
   );
 }
 
-function TimelineView({ delivery, events }: { delivery: Delivery; events: TimelineEvent[] | "loading" | undefined }) {
+function TimelineView({ delivery, events, mode = "grouped" }: { delivery: Delivery; events: TimelineEvent[] | "loading" | undefined; mode?: "grouped" | "detailed" }) {
   if (events === "loading") return <div className="grid place-items-center py-4"><Loader2 className="size-4 animate-spin text-muted-foreground" /></div>;
   const webhook = Array.isArray(events) ? events : [];
   const recipientChannel = delivery.channel ?? "in_app";
@@ -728,6 +728,43 @@ function TimelineView({ delivery, events }: { delivery: Delivery; events: Timeli
 
   const webhookOk = webhook.some((e) => !!e.delivered_at || (e.response_status && e.response_status >= 200 && e.response_status < 300));
   const webhookFail = webhook.some((e) => !!e.response_status && (e.response_status < 200 || e.response_status >= 400));
+
+  // Detailed mode: one chronological, flat list of every attempt + recipient event.
+  if (mode === "detailed") {
+    type Row = { at: string; kind: "recipient" | "webhook"; label: string; sub?: string; error?: string; tone: string; icon: ReactNode };
+    const rows: Row[] = [
+      ...intrinsic.map((x) => ({ at: x.at, kind: "recipient" as const, label: `Recipient · ${x.label}`, sub: recipientChannel, tone: x.tone, icon: x.icon })),
+      ...webhook.map((e) => {
+        const ok = !!e.delivered_at || (e.response_status && e.response_status >= 200 && e.response_status < 300);
+        const bad = !!e.response_status && !ok;
+        return {
+          at: e.created_at,
+          kind: "webhook" as const,
+          label: `Webhook · ${e.event} · attempt ${e.attempts}`,
+          sub: `HTTP ${e.response_status ?? "pending"}${e.delivered_at ? ` · delivered ${new Date(e.delivered_at).toLocaleTimeString()}` : e.next_retry_at ? ` · next retry ${new Date(e.next_retry_at).toLocaleTimeString()}` : ""}`,
+          error: bad && e.response_body ? e.response_body.slice(0, 240) : undefined,
+          tone: ok ? "text-emerald-600" : bad ? "text-red-600" : "text-muted-foreground",
+          icon: ok ? <Check className="size-3" /> : bad ? <RefreshCw className="size-3" /> : <Clock className="size-3" />,
+        };
+      }),
+    ].sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
+    return (
+      <ol className="space-y-1.5">
+        {rows.map((r, i) => (
+          <li key={i} className="flex items-start gap-2 text-xs">
+            <span className={`mt-0.5 grid size-5 place-items-center rounded-full bg-muted ${r.tone}`}>{r.icon}</span>
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold text-foreground">{r.label}</p>
+              <p className="text-muted-foreground">
+                {new Date(r.at).toLocaleString()}{r.sub ? ` · ${r.sub}` : ""}
+              </p>
+              {r.error && <p className="mt-0.5 text-[11px] text-red-600">Error: {r.error}</p>}
+            </div>
+          </li>
+        ))}
+      </ol>
+    );
+  }
 
   return (
     <div>
