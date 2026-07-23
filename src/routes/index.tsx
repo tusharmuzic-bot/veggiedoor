@@ -121,8 +121,8 @@ function Home() {
     staleTime: 60_000,
   });
   const heroMedia = settingsQ.data ?? {};
-  const motion = useMotionPrefs();
-  const showHeroVideo = hydrated && !!heroMedia.hero_video_enabled && !!(heroMedia.hero_video_url || heroMedia.hero_video_hls_url) && !motion.reduce && !motion.saveData;
+  const motionPrefs = useMotionPrefs();
+  const showHeroVideo = hydrated && !!heroMedia.hero_video_enabled && !!(heroMedia.hero_video_url || heroMedia.hero_video_hls_url) && !motionPrefs.reduce && !motionPrefs.saveData;
   const overlayOpacity = heroMedia.hero_overlay_opacity ?? 0.45;
   const testimonialsSection = bundle.sections.find((s) => s.key === "testimonials");
   const faqSection = bundle.sections.find((s) => s.key === "faq");
