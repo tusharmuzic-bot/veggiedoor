@@ -364,11 +364,50 @@ function InboxPage() {
             <button onClick={markAllRead} className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-semibold hover:bg-muted">
               <CheckCheck className="size-3.5" /> Mark all read
             </button>
+            <button onClick={exportCsv} className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-semibold hover:bg-muted">
+              <Download className="size-3.5" /> Export CSV
+            </button>
             <Link to="/account/notifications" className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90">
               <Settings2 className="size-3.5" /> Preferences
             </Link>
           </div>
         </header>
+
+        {failed.length > 0 && (
+          <div className="mb-4 rounded-2xl border border-red-500/30 bg-red-500/5 p-4">
+            <div className="flex flex-wrap items-start gap-3">
+              <AlertTriangle className="mt-0.5 size-5 shrink-0 text-red-600" />
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold text-red-700 dark:text-red-400">
+                  {failed.length} provider delivery attempt{failed.length === 1 ? "" : "s"} need attention
+                </p>
+                <p className="mt-0.5 text-xs text-red-700/80 dark:text-red-400/80">
+                  Some notification webhooks returned an error or are still retrying. Expand a notification to view its timeline.
+                </p>
+                <ul className="mt-2 space-y-1">
+                  {failed.slice(0, 3).map((f) => {
+                    const item = items?.find((i) => i.id === f.delivery_id);
+                    return (
+                      <li key={f.delivery_id} className="flex items-center gap-2 text-xs">
+                        <span className="rounded bg-red-500/10 px-1.5 py-0.5 font-mono text-[10px] text-red-700">{f.response_status ?? "timeout"}</span>
+                        <span className="min-w-0 flex-1 truncate text-red-700/90 dark:text-red-400/90">
+                          {item ? item.title : f.delivery_id.slice(0, 8)} · attempt {f.attempts}
+                          {f.next_retry_at ? ` · next retry ${new Date(f.next_retry_at).toLocaleTimeString()}` : " · retries exhausted"}
+                        </span>
+                        {item && (
+                          <button onClick={() => { setExpanded(f.delivery_id); void loadTimeline(f.delivery_id); }} className="shrink-0 rounded-full border border-red-500/30 px-2 py-0.5 text-[10px] font-semibold text-red-700 hover:bg-red-500/10">View</button>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+              <Link to="/contact" className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700">
+                <LifeBuoy className="size-3.5" /> Contact support
+              </Link>
+            </div>
+          </div>
+        )}
 
         {/* Status pills */}
         <div className="mb-3 flex flex-wrap gap-1.5">
