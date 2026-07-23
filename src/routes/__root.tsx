@@ -19,6 +19,7 @@ import { PwaUpdatePrompt } from "@/components/veggie/PwaUpdatePrompt";
 import { SiteSeoHandler } from "@/components/veggie/SiteSeoHandler";
 import { PreviewGate } from "@/components/veggie/PreviewGate";
 import { AnnouncementBar } from "@/components/veggie/AnnouncementBar";
+import { PreviewBanner } from "@/components/admin/PreviewBanner";
 import { getPublicCatalog } from "@/lib/catalog.functions";
 import { hydrateCatalog } from "@/lib/veggie-data";
 import { subscribeRealtimeCache } from "@/lib/realtime-cache";
@@ -225,7 +226,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <div className="ambient-depth" aria-hidden />
       <CatalogHydrator>
-        <PreviewBannerLazy />
+        <PreviewBanner />
         <AnnouncementBar />
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />
