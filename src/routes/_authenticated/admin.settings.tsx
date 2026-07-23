@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Loader2, Save, Volume2, VolumeX, Bell, MessageSquare, Play, Vibrate, Sparkles } from "lucide-react";
+import { Loader2, Save, Volume2, VolumeX, Bell, MessageSquare, Play, Vibrate, Sparkles, RefreshCw, Rocket } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useSfxPrefs, setSfxEnabled, setSfxVolume, setSfxReducedMotion, setSfxHaptics, setSfxAction, setSfxCustomUrl, playSfx, type SfxName } from "@/lib/sfx";
@@ -32,7 +32,7 @@ type Settings = {
   delivery_fee?: number; free_delivery_min?: number; tax_rate?: number;
   hero_headline?: string; hero_subtitle?: string; announcement?: string;
   min_order_value?: number; delivery_radius_km?: number;
-  hero_video_url?: string; hero_video_url_mobile?: string; hero_video_enabled?: boolean; hero_poster_url?: string; hero_overlay_opacity?: number;
+  hero_video_url?: string; hero_video_url_mobile?: string; hero_video_hls_url?: string; hero_video_enabled?: boolean; hero_poster_url?: string; hero_overlay_opacity?: number;
 };
 
 function AdminSettings() {
@@ -60,6 +60,22 @@ function AdminSettings() {
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin-settings"] }); toast.success("Saved"); },
     onError: (e: Error) => toast.error(e.message),
   });
+
+  // One-click publish for hero-only fields. Merges over the currently-saved
+  // settings so unrelated form edits stay in draft.
+  const publishHero = async () => {
+    const heroFields: (keyof Settings)[] = ["hero_video_url", "hero_video_url_mobile", "hero_video_hls_url", "hero_video_enabled", "hero_poster_url", "hero_overlay_opacity"];
+    const merged: Settings = { ...(q.data ?? {}) };
+    for (const k of heroFields) (merged as Record<string, unknown>)[k] = (form as Record<string, unknown>)[k];
+    const { error } = await supabase.from("site_settings" as never).upsert({ key: "general", value: merged as never } as never, { onConflict: "key" });
+    if (error) { toast.error(error.message); return; }
+    // Force cross-tab + storefront invalidation.
+    try { new BroadcastChannel("veggiedoor:cms").postMessage({ table: "site_settings", op: "update" }); } catch { /* noop */ }
+    qc.invalidateQueries({ queryKey: ["admin-settings"] });
+    qc.invalidateQueries({ queryKey: ["site-settings"] });
+    void logAdminAction("hero.publish", "site_settings", "general", { fields: heroFields });
+    toast.success("Hero published — live now");
+  };
 
   const F = (label: string, key: keyof Settings, type: string = "text") => (
     <label className="block">
@@ -130,6 +146,17 @@ function AdminSettings() {
             onDone={(r) => setForm((f) => ({ ...f, hero_video_url_mobile: r.videoUrl }))}
           />
           {F("Mobile video URL (optional smaller export)", "hero_video_url_mobile")}
+          <label className="block">
+            <span className="text-xs font-semibold uppercase text-muted-foreground">HLS playlist URL (.m3u8 — optional adaptive stream)</span>
+            <input
+              type="url"
+              placeholder="https://stream.example.com/hero/master.m3u8"
+              value={form.hero_video_hls_url ?? ""}
+              onChange={(e) => setForm({ ...form, hero_video_hls_url: e.target.value })}
+              className="mt-1 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+            />
+            <span className="mt-1 block text-[11px] text-muted-foreground">Paste a pre-transcoded HLS master playlist (Mux, Cloudflare Stream, Bunny). The storefront player picks the right bitrate per device; MP4 sources above act as fallback.</span>
+          </label>
           {F("Poster / fallback image URL", "hero_poster_url")}
           <label className="block">
             <span className="text-xs font-semibold uppercase text-muted-foreground">Overlay darkness ({Math.round((form.hero_overlay_opacity ?? 0.45) * 100)}%)</span>
@@ -142,7 +169,7 @@ function AdminSettings() {
           </label>
           <div className="mt-4">
             <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Live preview</p>
-            <HeroPreviewPanel config={form} published={q.data} />
+            <HeroPreviewPanel config={form} published={q.data} onPublish={publishHero} />
           </div>
         </fieldset>
 
