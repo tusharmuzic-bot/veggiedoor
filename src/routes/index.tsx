@@ -8,6 +8,7 @@ import { Header } from "@/components/veggie/Header";
 import { Footer } from "@/components/veggie/Footer";
 import { ProductCard } from "@/components/veggie/ProductCard";
 import { type SearchResult, type RecentQuery } from "@/components/veggie/SearchModal";
+import { Reveal } from "@/components/veggie/Reveal";
 
 // Lazy — the hero opens the modal only on user interaction, so keep it
 // off the critical path for the landing page.
