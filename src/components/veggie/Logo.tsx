@@ -1,12 +1,17 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 import logoAsset from "@/assets/veggiedoor-logo-cropped.png";
+import { useSiteSettings } from "@/lib/use-site-bundle";
 
 export function Logo({ className, compact = false }: { className?: string; compact?: boolean }) {
+  const settings = useSiteSettings();
+  const src = settings.logo_url?.trim() || logoAsset;
+  const alt = settings.logo_alt?.trim() || settings.brand_name?.trim() || "VeggieDoor";
+  const brandLabel = settings.brand_name?.trim() || "VeggieDoor";
   return (
     <Link
       to="/"
-      aria-label="VeggieDoor — fresh vegetables home delivery, go to homepage"
+      aria-label={`${brandLabel} — go to homepage`}
       className={cn(
         "group inline-flex h-10 w-[8.75rem] shrink-0 items-center rounded-lg outline-none sm:h-11 sm:w-[9.75rem] md:h-12 md:w-[10.75rem]",
         "transition-transform duration-300 hover:-translate-y-0.5",
@@ -15,8 +20,8 @@ export function Logo({ className, compact = false }: { className?: string; compa
       )}
     >
       <img
-        src={logoAsset}
-        alt="VeggieDoor"
+        src={src}
+        alt={alt}
         width={806}
         height={448}
         decoding="async"
@@ -27,7 +32,7 @@ export function Logo({ className, compact = false }: { className?: string; compa
         )}
         draggable={false}
       />
-      <span className="sr-only">VeggieDoor home</span>
+      <span className="sr-only">{brandLabel} home</span>
     </Link>
   );
 }

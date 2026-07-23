@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { loadSiteSeo, findRedirect, findPageSeo } from "@/lib/site-seo";
+import { useSiteSettings } from "@/lib/use-site-bundle";
 
 /**
  * Client-side site-wide handler that:
@@ -14,6 +15,7 @@ export function SiteSeoHandler() {
   const loc = useLocation();
   const nav = useNavigate();
   const path = loc.pathname;
+  const settings = useSiteSettings();
 
   useEffect(() => {
     let cancelled = false;
@@ -29,25 +31,44 @@ export function SiteSeoHandler() {
         return;
       }
 
-      // 2) Per-page SEO overrides
+      // 2) Merge site-wide SEO defaults from CMS settings with per-page overrides.
       const seo = findPageSeo(path);
-      if (!seo) { removeInjected(); return; }
+      const suffix = settings.seo_title_suffix?.trim() || "";
+      const defTitle = settings.seo_default_title?.trim();
+      const defDesc = settings.seo_default_description?.trim();
+      const defImg = settings.seo_default_og_image?.trim();
+      const defCard = settings.seo_default_twitter_card?.trim() || "summary_large_image";
+      const base = (settings.seo_canonical_base?.trim() || "").replace(/\/$/, "");
 
-      if (seo.title) document.title = seo.title;
-      setMeta("name", "description", seo.description);
-      setMeta("name", "robots", seo.robots);
-      setMeta("property", "og:title", seo.og_title ?? seo.title);
-      setMeta("property", "og:description", seo.og_description ?? seo.description);
-      setMeta("property", "og:image", seo.og_image_url);
-      setMeta("name", "twitter:card", seo.twitter_card);
-      setMeta("name", "twitter:title", seo.og_title ?? seo.title);
-      setMeta("name", "twitter:description", seo.og_description ?? seo.description);
-      setMeta("name", "twitter:image", seo.og_image_url);
-      setCanonical(seo.canonical_url);
-      setSchema(seo.schema_json);
+      const title = seo?.title || defTitle;
+      const finalTitle = title && suffix && !title.includes(suffix) ? `${title} — ${suffix}` : title;
+      const description = seo?.description || defDesc;
+      const ogImage = seo?.og_image_url || defImg;
+      const canonical = seo?.canonical_url || (base ? `${base}${path}` : null);
+
+      if (!seo && !defTitle && !defDesc && !defImg && !base) { removeInjected(); return; }
+
+      if (finalTitle) document.title = finalTitle;
+      setMeta("name", "description", description);
+      setMeta("name", "robots", seo?.robots);
+      setMeta("property", "og:title", seo?.og_title ?? finalTitle);
+      setMeta("property", "og:description", seo?.og_description ?? description);
+      setMeta("property", "og:image", ogImage);
+      setMeta("property", "og:url", canonical);
+      setMeta("name", "twitter:card", seo?.twitter_card ?? defCard);
+      setMeta("name", "twitter:title", seo?.og_title ?? finalTitle);
+      setMeta("name", "twitter:description", seo?.og_description ?? description);
+      setMeta("name", "twitter:image", ogImage);
+      setCanonical(canonical);
+      setSchema(seo?.schema_json);
     });
     return () => { cancelled = true; };
-  }, [path, nav]);
+  }, [
+    path, nav,
+    settings.seo_default_title, settings.seo_title_suffix,
+    settings.seo_default_description, settings.seo_default_og_image,
+    settings.seo_default_twitter_card, settings.seo_canonical_base,
+  ]);
 
   return null;
 }
