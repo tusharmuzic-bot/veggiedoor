@@ -3,17 +3,21 @@ import { supabase } from "@/integrations/supabase/client";
 /**
  * Upload pipeline for hero background videos.
  *
- * Real transcoding (H.265/AV1/multi-resolution) needs ffmpeg on the server;
- * this pipeline runs entirely in the browser + Supabase Storage, so it:
- *   1) validates the uploaded file (codec-agnostic, size cap),
- *   2) probes intrinsic size + duration,
- *   3) auto-captures a poster JPEG from the first meaningful frame,
- *   4) uploads video + poster to the `cms-media` bucket,
- *   5) returns long-lived signed URLs the CMS can persist.
+ * Real HLS transcoding needs ffmpeg on the server; browser-only pipeline:
+ *   1) validates the file,
+ *   2) probes dimensions + duration,
+ *   3) auto-captures a poster JPEG,
+ *   4) uploads video + poster to `cms-media` via XHR (progress events),
+ *   5) returns long-lived signed URLs.
  *
- * Admins can upload a separate mobile variant (typically re-exported at 720p
- * H.264 in a desktop tool) and the storefront serves the right one via
- * <source media="(max-width: 768px)">.
+ * Progress: onProgress receives byte-accurate uploaded/total values so the
+ * UI can render a real progress bar. If the upload fails mid-flight, the
+ * pipeline throws — callers keep the original File and can retry.
+ *
+ * For adaptive streaming, admins paste a pre-transcoded HLS playlist URL
+ * (e.g. from Mux / Cloudflare Stream / bunny.net). The storefront player
+ * loads .m3u8 via hls.js and gracefully falls back to the MP4 <source>s
+ * for browsers without HLS.
  */
 
 const BUCKET = "cms-media";
@@ -34,10 +38,57 @@ export type HeroVideoUploadResult = {
 export type HeroUploadProgress = {
   step: "validating" | "probing" | "poster" | "uploading-video" | "uploading-poster" | "signing" | "done";
   message: string;
+  /** 0..1 completion for the current step. Populated during uploads. */
+  ratio?: number;
+  /** Bytes uploaded so far for the current upload step. */
+  loaded?: number;
+  total?: number;
 };
 
 function slugify(name: string) {
   return name.toLowerCase().replace(/\.[^.]+$/, "").replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "").slice(0, 40) || "hero";
+}
+
+/**
+ * XHR upload to Supabase Storage with real upload-progress events. The
+ * storage-js SDK's `upload()` uses fetch which cannot expose progress, so
+ * we hit the same REST endpoint directly.
+ */
+function xhrUpload(
+  bucket: string,
+  path: string,
+  body: Blob,
+  contentType: string,
+  onProgress?: (loaded: number, total: number) => void,
+): Promise<XMLHttpRequest> {
+  return new Promise(async (resolve, reject) => {
+    // Pull URL + a fresh access token from the shared client.
+    const url = `${(supabase as unknown as { supabaseUrl: string }).supabaseUrl}/storage/v1/object/${bucket}/${encodeURI(path)}`;
+    const { data: sess } = await supabase.auth.getSession();
+    const token = sess.session?.access_token ?? (supabase as unknown as { supabaseKey: string }).supabaseKey;
+    const apikey = (supabase as unknown as { supabaseKey: string }).supabaseKey;
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", url, true);
+    xhr.setRequestHeader("apikey", apikey);
+    xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+    xhr.setRequestHeader("Content-Type", contentType);
+    xhr.setRequestHeader("x-upsert", "false");
+    xhr.setRequestHeader("cache-control", "31536000");
+    xhr.upload.addEventListener("progress", (e) => {
+      if (e.lengthComputable) onProgress?.(e.loaded, e.total);
+    });
+    xhr.addEventListener("load", () => {
+      if (xhr.status >= 200 && xhr.status < 300) resolve(xhr);
+      else {
+        let msg = `Upload failed (${xhr.status})`;
+        try { const j = JSON.parse(xhr.responseText); if (j.message) msg = j.message; } catch { /* noop */ }
+        reject(new Error(msg));
+      }
+    });
+    xhr.addEventListener("error", () => reject(new Error("Network error during upload. Check your connection and retry.")));
+    xhr.addEventListener("abort", () => reject(new Error("Upload cancelled.")));
+    xhr.send(body);
+  });
 }
 
 async function probe(file: File): Promise<{ width: number; height: number; durationSec: number; posterBlob: Blob }> {
@@ -114,12 +165,14 @@ export async function uploadHeroVideo(
   const posterPath = `${base}.poster.jpg`;
 
   emit("uploading-video", "Uploading video…");
-  const up1 = await supabase.storage.from(BUCKET).upload(videoPath, file, { contentType: file.type, upsert: false, cacheControl: "31536000" });
-  if (up1.error) throw up1.error;
+  await xhrUpload(BUCKET, videoPath, file, file.type, (loaded, total) => {
+    onProgress?.({ step: "uploading-video", message: `Uploading video · ${Math.round((loaded / total) * 100)}%`, ratio: total ? loaded / total : 0, loaded, total });
+  });
 
   emit("uploading-poster", "Uploading poster…");
-  const up2 = await supabase.storage.from(BUCKET).upload(posterPath, posterBlob, { contentType: "image/jpeg", upsert: false, cacheControl: "31536000" });
-  if (up2.error) throw up2.error;
+  await xhrUpload(BUCKET, posterPath, posterBlob, "image/jpeg", (loaded, total) => {
+    onProgress?.({ step: "uploading-poster", message: `Uploading poster · ${Math.round((loaded / total) * 100)}%`, ratio: total ? loaded / total : 0, loaded, total });
+  });
 
   emit("signing", "Generating URLs…");
   const [sv, sp] = await Promise.all([
