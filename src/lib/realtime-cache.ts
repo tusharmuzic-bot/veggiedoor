@@ -33,8 +33,8 @@ const TABLE_INVALIDATIONS: Record<string, string[][]> = {
   announcement_bar: [["announcement-bar"], ["site-bundle"]],
   coupons: [["coupons"], ["admin-coupons"]],
   videos: [["videos"], ["admin-videos"]],
-  orders: [["admin-orders"], ["admin-dashboard"], ["admin-customers"], ["my-orders"]],
-  order_items: [["admin-orders"], ["admin-dashboard"]],
+  orders: [["admin-orders"], ["admin-dashboard-stats"], ["admin-customers"], ["my-orders"]],
+  order_items: [["admin-orders"], ["admin-dashboard-stats"]],
 };
 
 const BROADCAST_CHANNEL = "veggiedoor:cms";
