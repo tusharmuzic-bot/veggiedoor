@@ -3,6 +3,7 @@ import { ReduceMotionToggle } from "@/components/veggie/ReduceMotionToggle";
 import { Mail, MapPin, Phone, Instagram, Twitter, Facebook, Youtube, type LucideIcon } from "lucide-react";
 import { Logo } from "./Logo";
 import { useNavMenu, useSiteContent } from "@/lib/use-site-bundle";
+import { useSiteSettings } from "@/lib/use-site-bundle";
 
 const SOCIAL_ICONS: Record<string, LucideIcon> = {
   Instagram, Twitter, Facebook, Youtube, YouTube: Youtube,
@@ -24,6 +25,23 @@ export function Footer() {
   const companyLinks = useNavMenu("footer_company");
   const supportLinks = useNavMenu("footer_support");
   const footer = useSiteContent<FooterContent>("footer", {}) ?? {};
+  const settings = useSiteSettings();
+  // Prefer values from Website Settings when present, then fall back to
+  // the legacy site_content.footer block so existing setups keep working.
+  const brandName = settings.brand_name || "VeggieDoor";
+  const copyright = settings.copyright || `© ${new Date().getFullYear()} ${brandName}. All rights reserved.`;
+  const tagline = settings.footer_tagline || footer.tagline;
+  const email = settings.support_email || footer.email;
+  const partnershipsEmail = settings.partnerships_email || footer.partnerships_email;
+  const phone = settings.support_phone || footer.phone;
+  const region = settings.address || footer.region;
+  const socials = [
+    settings.instagram && { label: "Instagram", href: settings.instagram, icon: "Instagram" },
+    settings.facebook && { label: "Facebook", href: settings.facebook, icon: "Facebook" },
+    settings.twitter && { label: "Twitter", href: settings.twitter, icon: "Twitter" },
+    settings.youtube && { label: "YouTube", href: settings.youtube, icon: "Youtube" },
+  ].filter(Boolean) as Array<{ label: string; href: string; icon: string }>;
+  const socialList = socials.length ? socials : (footer.socials ?? []);
   const columns = [
     { title: "Shop", items: shopLinks },
     { title: "Company", items: companyLinks },
@@ -35,28 +53,28 @@ export function Footer() {
         <div className="grid gap-12 md:grid-cols-12">
           <div className="md:col-span-4 max-w-sm">
             <Logo />
-            {footer.tagline && (
-              <p className="mt-5 text-sm text-muted-foreground leading-relaxed">{footer.tagline}</p>
+            {tagline && (
+              <p className="mt-5 text-sm text-muted-foreground leading-relaxed">{tagline}</p>
             )}
             <div className="mt-6 space-y-3 text-sm">
-              {footer.email && (
-                <a href={`mailto:${footer.email}`} className="flex items-center gap-3 text-foreground/80 hover:text-primary transition-colors">
-                  <Mail className="size-4 text-primary" /><span>{footer.email}</span>
+              {email && (
+                <a href={`mailto:${email}`} className="flex items-center gap-3 text-foreground/80 hover:text-primary transition-colors">
+                  <Mail className="size-4 text-primary" /><span>{email}</span>
                 </a>
               )}
-              {footer.partnerships_email && (
-                <a href={`mailto:${footer.partnerships_email}`} className="flex items-center gap-3 text-foreground/80 hover:text-primary transition-colors">
-                  <Mail className="size-4 text-primary" /><span>{footer.partnerships_email}</span>
+              {partnershipsEmail && (
+                <a href={`mailto:${partnershipsEmail}`} className="flex items-center gap-3 text-foreground/80 hover:text-primary transition-colors">
+                  <Mail className="size-4 text-primary" /><span>{partnershipsEmail}</span>
                 </a>
               )}
-              {footer.phone && (
-                <a href={footer.phone_href ?? `tel:${footer.phone.replace(/\s+/g, "")}`} className="flex items-center gap-3 text-foreground/80 hover:text-primary transition-colors">
-                  <Phone className="size-4 text-primary" /><span>{footer.phone}</span>
+              {phone && (
+                <a href={footer.phone_href ?? `tel:${phone.replace(/\s+/g, "")}`} className="flex items-center gap-3 text-foreground/80 hover:text-primary transition-colors">
+                  <Phone className="size-4 text-primary" /><span>{phone}</span>
                 </a>
               )}
-              {footer.region && (
+              {region && (
                 <Link to="/delivery-areas" className="flex items-start gap-3 text-foreground/80 hover:text-primary transition-colors">
-                  <MapPin className="size-4 text-primary mt-0.5" /><span>{footer.region}</span>
+                  <MapPin className="size-4 text-primary mt-0.5" /><span>{region}</span>
                 </Link>
               )}
             </div>
@@ -91,7 +109,7 @@ export function Footer() {
 
         <div className="mt-12 pt-8 border-t border-border/60 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex flex-col sm:flex-row items-center gap-3 text-xs text-muted-foreground">
-            <span>© {new Date().getFullYear()} VeggieDoor. All rights reserved.</span>
+            <span>{copyright}</span>
             {footer.tagline_bottom && (
               <>
                 <span className="hidden sm:inline">·</span>
@@ -102,7 +120,7 @@ export function Footer() {
             <ReduceMotionToggle compact />
           </div>
           <div className="flex items-center gap-2">
-            {(footer.socials ?? []).map((s) => {
+            {socialList.map((s) => {
               const Icon = SOCIAL_ICONS[s.icon] ?? Instagram;
               return (
                 <a
