@@ -35,6 +35,14 @@ type Settings = {
   hero_headline?: string; hero_subtitle?: string; announcement?: string;
   min_order_value?: number; delivery_radius_km?: number;
   hero_video_url?: string; hero_video_url_mobile?: string; hero_video_hls_url?: string; hero_video_enabled?: boolean; hero_poster_url?: string; hero_overlay_opacity?: number;
+  // Brand extras
+  brand_tagline?: string; brand_description?: string;
+  // Contact extras
+  partnerships_email?: string; google_maps_url?: string;
+  // Extra social platforms
+  threads?: string; linkedin?: string; youtube?: string; pinterest?: string; telegram?: string; snapchat?: string;
+  // Business / footer
+  copyright?: string; footer_tagline?: string;
 };
 
 function AdminSettings() {
