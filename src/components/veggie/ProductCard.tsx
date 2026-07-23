@@ -8,6 +8,7 @@ import { formatWeight, formatINR, basePriceINR } from "@/lib/veggie-data";
 import { useCart, useWishlist } from "@/lib/store";
 import { flyToCart } from "@/lib/fly-to-cart";
 import { playSfx } from "@/lib/sfx";
+import { useTilt } from "@/lib/use-tilt";
 
 function ProductCardImpl({ product, index = 0 }: { product: Product; index?: number }) {
   const addToCart = useCart((s) => s.add);
@@ -15,6 +16,7 @@ function ProductCardImpl({ product, index = 0 }: { product: Product; index?: num
   const wished = useWishlist((s) => s.has(product.slug));
   const [added, setAdded] = useState(false);
   const btnRef = useRef<HTMLButtonElement | null>(null);
+  const tiltRef = useTilt<HTMLAnchorElement>({ max: 5, scale: 1.01 });
 
   const handleAdd = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -39,13 +41,18 @@ function ProductCardImpl({ product, index = 0 }: { product: Product; index?: num
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-50px" }}
       transition={{ duration: 0.5, delay: Math.min(index * 0.05, 0.4), ease: "easeOut" }}
+      style={{ perspective: 1000 }}
     >
       <Link
+        ref={tiltRef}
         to="/product/$slug"
         params={{ slug: product.slug }}
-        className="group relative flex flex-col overflow-hidden rounded-3xl bg-card ring-1 ring-border/70 transition-all hover:-translate-y-1.5 hover:ring-primary/40 h-full"
+        className="group relative flex flex-col overflow-hidden rounded-3xl bg-card ring-1 ring-border/70 h-full will-change-transform [transform-style:preserve-3d] transition-[box-shadow,ring-color,transform] duration-300 hover:ring-primary/40"
         style={{ boxShadow: "var(--shadow-card)" }}
       >
+        {/* Floating glass sheen — hover only, pointer-events off */}
+        <span aria-hidden className="pointer-events-none absolute inset-0 rounded-3xl opacity-0 transition-opacity duration-500 group-hover:opacity-100 [background:radial-gradient(120%_60%_at_50%_-10%,hsl(var(--primary)/0.18),transparent_60%)]" />
+        <span aria-hidden className="pointer-events-none absolute -inset-px rounded-[inherit] opacity-0 ring-1 ring-white/20 transition-opacity duration-500 group-hover:opacity-100" />
         <div className="relative aspect-[4/3] overflow-hidden bg-muted">
           <img
             src={product.image}

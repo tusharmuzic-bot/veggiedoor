@@ -8,6 +8,7 @@ import { Header } from "@/components/veggie/Header";
 import { Footer } from "@/components/veggie/Footer";
 import { ProductCard } from "@/components/veggie/ProductCard";
 import { type SearchResult, type RecentQuery } from "@/components/veggie/SearchModal";
+import { Reveal } from "@/components/veggie/Reveal";
 
 // Lazy — the hero opens the modal only on user interaction, so keep it
 // off the critical path for the landing page.
@@ -108,6 +109,7 @@ function Home() {
       const { data } = await supabase.from("site_settings" as never).select("value").eq("key", "general").maybeSingle();
       return ((data as { value: Record<string, unknown> } | null)?.value ?? {}) as {
         hero_video_url?: string;
+        hero_video_url_mobile?: string;
         hero_video_enabled?: boolean;
         hero_poster_url?: string;
         hero_overlay_opacity?: number;
@@ -204,7 +206,6 @@ function Home() {
             {showHeroVideo ? (
               <video
                 key={heroMedia.hero_video_url}
-                src={heroMedia.hero_video_url}
                 poster={heroMedia.hero_poster_url || undefined}
                 autoPlay
                 muted
@@ -212,7 +213,12 @@ function Home() {
                 playsInline
                 preload="metadata"
                 className="h-full w-full object-cover"
-              />
+              >
+                {heroMedia.hero_video_url_mobile ? (
+                  <source src={heroMedia.hero_video_url_mobile} media="(max-width: 768px)" type="video/mp4" />
+                ) : null}
+                <source src={heroMedia.hero_video_url} type="video/mp4" />
+              </video>
             ) : heroMedia.hero_poster_url ? (
               <img src={heroMedia.hero_poster_url} alt="" className="h-full w-full object-cover" />
             ) : null}
@@ -344,8 +350,8 @@ function Home() {
       {/* Trust strip */}
       <section className="border-y border-border/60 bg-card/40">
         <div className="mx-auto max-w-7xl grid grid-cols-2 gap-6 px-6 py-8 md:grid-cols-4">
-          {TRUST.map((t) => (
-            <div key={t.label} className="flex items-center gap-3">
+          {TRUST.map((t, i) => (
+            <Reveal key={t.label} direction="up" delay={i * 0.06} className="flex items-center gap-3">
               <span className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary">
                 <t.icon className="size-5" />
               </span>
@@ -353,19 +359,19 @@ function Home() {
                 <p className="text-sm font-semibold text-foreground truncate">{t.label}</p>
                 <p className="text-xs text-muted-foreground truncate">{t.note}</p>
               </div>
-            </div>
+            </Reveal>
           ))}
         </div>
       </section>
 
       {/* Categories */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 py-20">
-          <div className="flex items-end justify-between mb-10">
+          <Reveal direction="up" className="flex items-end justify-between mb-10">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Shop by category</p>
               <h2 className="mt-2 font-serif text-5xl md:text-6xl font-normal text-foreground tracking-[-0.02em] leading-[0.95]">Curated categories</h2>
           </div>
-        </div>
+        </Reveal>
           <div
             className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4"
             style={{ perspective: "1200px" }}

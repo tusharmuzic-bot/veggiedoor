@@ -21,6 +21,8 @@ function auditSfx(action: string, before: unknown, after: unknown, delay = 400) 
 import { Upload, Trash2 } from "lucide-react";
 import { useNotifPrefs, setChannelEnabled, SOURCE_LABELS, type NotifSource } from "@/lib/notif-prefs";
 import { vibrate, useHapticSettings, saveHapticSettings, type HapticSettings } from "@/lib/haptics";
+import { HeroPreviewPanel } from "@/components/veggie/HeroPreviewPanel";
+import { uploadHeroVideo, type HeroUploadProgress } from "@/lib/hero-video-upload";
 
 export const Route = createFileRoute("/_authenticated/admin/settings")({ component: AdminSettings });
 
@@ -30,7 +32,7 @@ type Settings = {
   delivery_fee?: number; free_delivery_min?: number; tax_rate?: number;
   hero_headline?: string; hero_subtitle?: string; announcement?: string;
   min_order_value?: number; delivery_radius_km?: number;
-  hero_video_url?: string; hero_video_enabled?: boolean; hero_poster_url?: string; hero_overlay_opacity?: number;
+  hero_video_url?: string; hero_video_url_mobile?: string; hero_video_enabled?: boolean; hero_poster_url?: string; hero_overlay_opacity?: number;
 };
 
 function AdminSettings() {
@@ -118,7 +120,16 @@ function AdminSettings() {
             <input type="checkbox" checked={!!form.hero_video_enabled} onChange={(e) => setForm({ ...form, hero_video_enabled: e.target.checked })} />
             <span>Enable hero background video</span>
           </label>
-          {F("Video URL (MP4/WebM, e.g. from CMS Media library)", "hero_video_url")}
+          <HeroVideoUpload
+            slot="desktop"
+            onDone={(r) => setForm((f) => ({ ...f, hero_video_url: r.videoUrl, hero_poster_url: f.hero_poster_url || r.posterUrl }))}
+          />
+          {F("Desktop video URL (MP4/WebM)", "hero_video_url")}
+          <HeroVideoUpload
+            slot="mobile"
+            onDone={(r) => setForm((f) => ({ ...f, hero_video_url_mobile: r.videoUrl }))}
+          />
+          {F("Mobile video URL (optional smaller export)", "hero_video_url_mobile")}
           {F("Poster / fallback image URL", "hero_poster_url")}
           <label className="block">
             <span className="text-xs font-semibold uppercase text-muted-foreground">Overlay darkness ({Math.round((form.hero_overlay_opacity ?? 0.45) * 100)}%)</span>
@@ -129,16 +140,10 @@ function AdminSettings() {
               className="mt-2 w-full accent-primary"
             />
           </label>
-          {(form.hero_video_url || form.hero_poster_url) && (
-            <div className="relative mt-2 aspect-[16/7] overflow-hidden rounded-2xl ring-1 ring-border/60">
-              {form.hero_video_enabled && form.hero_video_url ? (
-                <video src={form.hero_video_url} poster={form.hero_poster_url || undefined} autoPlay muted loop playsInline className="h-full w-full object-cover" />
-              ) : form.hero_poster_url ? (
-                <img src={form.hero_poster_url} alt="Hero poster" className="h-full w-full object-cover" />
-              ) : null}
-              <div className="absolute inset-0 bg-gradient-to-t from-black to-transparent" style={{ opacity: form.hero_overlay_opacity ?? 0.45 }} />
-            </div>
-          )}
+          <div className="mt-4">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Live preview</p>
+            <HeroPreviewPanel config={form} published={q.data} />
+          </div>
         </fieldset>
 
         <div className="flex justify-end">
@@ -426,6 +431,54 @@ function SoundRow({
           <Trash2 className="size-3.5" />
         </button>
       )}
+    </div>
+  );
+}
+
+function HeroVideoUpload({ slot, onDone }: { slot: "desktop" | "mobile"; onDone: (r: import("@/lib/hero-video-upload").HeroVideoUploadResult) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<HeroUploadProgress | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const label = slot === "desktop" ? "Upload desktop video" : "Upload mobile variant";
+  const help = slot === "desktop"
+    ? "MP4 (H.264) or WebM, up to 25MB. A poster frame is captured automatically."
+    : "Smaller 720p export for phones. Served automatically at ≤768px width.";
+
+  async function handle(file: File) {
+    setBusy(true); setError(null); setProgress(null);
+    try {
+      const result = await uploadHeroVideo(file, setProgress);
+      onDone(result);
+      toast.success(`${slot === "desktop" ? "Desktop" : "Mobile"} video ready`);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Upload failed";
+      setError(msg); toast.error(msg);
+    } finally { setBusy(false); }
+  }
+
+  return (
+    <div className="rounded-xl border border-dashed border-border/70 bg-muted/30 p-3 text-sm">
+      <label className="flex items-center gap-3">
+        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
+          <Upload className="size-4" />
+        </span>
+        <span className="flex-1">
+          <span className="block font-semibold text-foreground">{label}</span>
+          <span className="block text-xs text-muted-foreground">{help}</span>
+        </span>
+        <input
+          type="file"
+          accept="video/mp4,video/webm,video/*"
+          disabled={busy}
+          onChange={(e) => { const f = e.target.files?.[0]; if (f) void handle(f); e.target.value = ""; }}
+          className="block w-40 text-xs file:mr-2 file:rounded-full file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-primary-foreground disabled:opacity-50"
+        />
+      </label>
+      {progress ? (
+        <p className="mt-2 text-xs text-muted-foreground">{progress.message}</p>
+      ) : null}
+      {error ? <p className="mt-2 text-xs text-destructive">{error}</p> : null}
     </div>
   );
 }
