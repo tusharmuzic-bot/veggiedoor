@@ -118,11 +118,16 @@ function Home() {
         hero_overlay_opacity?: number;
       };
     },
-    staleTime: 60_000,
+    staleTime: 15_000,
+    refetchOnWindowFocus: true,
   });
   const heroMedia = settingsQ.data ?? {};
   const motionPrefs = useMotionPrefs();
-  const showHeroVideo = hydrated && !!heroMedia.hero_video_enabled && !!(heroMedia.hero_video_url || heroMedia.hero_video_hls_url) && !motionPrefs.reduce && !motionPrefs.saveData;
+  // Only accessibility (reduced motion) suppresses the hero video. saveData
+  // used to also hide it, but the poster already loads first and the video
+  // is preload="metadata", so the mobile-data cost is minimal and admins
+  // expect uploads to appear even on cellular.
+  const showHeroVideo = hydrated && !!heroMedia.hero_video_enabled && !!(heroMedia.hero_video_url || heroMedia.hero_video_hls_url) && !motionPrefs.reduce;
   const overlayOpacity = heroMedia.hero_overlay_opacity ?? 0.45;
   const testimonialsSection = bundle.sections.find((s) => s.key === "testimonials");
   const faqSection = bundle.sections.find((s) => s.key === "faq");
