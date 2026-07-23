@@ -14,10 +14,10 @@ type Row = {
   message: string;
   cta_label: string | null;
   cta_link: string | null;
-  background_color: string | null;
-  text_color: string | null;
+  bg_color: string | null;
+  fg_color: string | null;
   priority: number;
-  is_active: boolean;
+  active: boolean;
   starts_at: string | null;
   ends_at: string | null;
 };
@@ -41,7 +41,7 @@ export function AnnouncementBar() {
     let alive = true;
     void supabase.from("announcement_bar" as never)
       .select("*")
-      .eq("is_active", true)
+      .eq("active", true)
       .order("priority", { ascending: false })
       .limit(10)
       .then(({ data }: { data: unknown }) => {
@@ -50,7 +50,7 @@ export function AnnouncementBar() {
     const ch = supabase.channel("announcement_bar")
       .on("postgres_changes", { event: "*", schema: "public", table: "announcement_bar" }, () => {
         void supabase.from("announcement_bar" as never)
-          .select("*").eq("is_active", true).order("priority", { ascending: false }).limit(10)
+          .select("*").eq("active", true).order("priority", { ascending: false }).limit(10)
           .then(({ data }: { data: unknown }) => { if (Array.isArray(data)) setRows(data as Row[]); });
       })
       .subscribe();
@@ -76,8 +76,8 @@ export function AnnouncementBar() {
     saveDismissed(next);
   }
 
-  const bg = active.background_color || "hsl(var(--primary))";
-  const fg = active.text_color || "hsl(var(--primary-foreground))";
+  const bg = active.bg_color || "hsl(var(--primary))";
+  const fg = active.fg_color || "hsl(var(--primary-foreground))";
   const isExternal = active.cta_link && /^https?:\/\//i.test(active.cta_link);
 
   return (
