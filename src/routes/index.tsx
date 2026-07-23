@@ -350,8 +350,8 @@ function Home() {
       {/* Trust strip */}
       <section className="border-y border-border/60 bg-card/40">
         <div className="mx-auto max-w-7xl grid grid-cols-2 gap-6 px-6 py-8 md:grid-cols-4">
-          {TRUST.map((t) => (
-            <div key={t.label} className="flex items-center gap-3">
+          {TRUST.map((t, i) => (
+            <Reveal key={t.label} direction="up" delay={i * 0.06} className="flex items-center gap-3">
               <span className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary">
                 <t.icon className="size-5" />
               </span>
@@ -359,19 +359,19 @@ function Home() {
                 <p className="text-sm font-semibold text-foreground truncate">{t.label}</p>
                 <p className="text-xs text-muted-foreground truncate">{t.note}</p>
               </div>
-            </div>
+            </Reveal>
           ))}
         </div>
       </section>
 
       {/* Categories */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 py-20">
-          <div className="flex items-end justify-between mb-10">
+          <Reveal direction="up" className="flex items-end justify-between mb-10">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Shop by category</p>
               <h2 className="mt-2 font-serif text-5xl md:text-6xl font-normal text-foreground tracking-[-0.02em] leading-[0.95]">Curated categories</h2>
           </div>
-        </div>
+        </Reveal>
           <div
             className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4"
             style={{ perspective: "1200px" }}
