@@ -248,6 +248,39 @@ function InboxPage() {
     });
   }, [items, status, category, channel]);
 
+  const filteredWithDates = useMemo(() => {
+    const fromTs = dateFrom ? new Date(dateFrom).getTime() : -Infinity;
+    const toTs = dateTo ? new Date(dateTo).getTime() + 24 * 60 * 60 * 1000 : Infinity;
+    return filtered.filter((d) => {
+      const t = new Date(d.sent_at).getTime();
+      return t >= fromTs && t < toTs;
+    });
+  }, [filtered, dateFrom, dateTo]);
+
+  const visibleIds = useMemo(() => filteredWithDates.map((d) => d.id), [filteredWithDates]);
+  const allVisibleSelected = visibleIds.length > 0 && visibleIds.every((id) => selected.has(id));
+
+  function exportCsv() {
+    const rows = filteredWithDates;
+    if (rows.length === 0) { toast.error("Nothing to export with current filters"); return; }
+    const header = ["id","sent_at","status","category","channel","priority","title","body","cta_label","cta_link","opened_at","clicked_at","dismissed_at","campaign_id"];
+    const escape = (v: unknown) => {
+      const s = v == null ? "" : String(v);
+      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const lines = [header.join(",")];
+    for (const d of rows) {
+      lines.push([d.id, d.sent_at, statusOf(d), d.category, d.channel ?? "in_app", d.priority, d.title, d.body ?? "", d.cta_label ?? "", d.cta_link ?? "", d.opened_at ?? "", d.clicked_at ?? "", d.dismissed_at ?? "", d.campaign_id ?? ""].map(escape).join(","));
+    }
+    const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = `veggiedoor-inbox-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast.success(`Exported ${rows.length} row${rows.length === 1 ? "" : "s"}`);
+  }
+
   const counts = useMemo(() => {
     const c: Record<string, number> = { all: items?.length ?? 0, unread: 0, opened: 0, clicked: 0, dismissed: 0, ignored: 0 };
     (items ?? []).forEach((d) => {
