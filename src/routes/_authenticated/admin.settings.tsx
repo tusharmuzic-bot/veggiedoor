@@ -25,6 +25,7 @@ import { vibrate, useHapticSettings, saveHapticSettings, type HapticSettings } f
 import { HeroPreviewPanel } from "@/components/veggie/HeroPreviewPanel";
 import { uploadHeroVideo, type HeroUploadProgress } from "@/lib/hero-video-upload";
 import { broadcastCmsChange } from "@/lib/realtime-cache";
+import { ImageUpload } from "@/components/veggie/ImageUpload";
 
 export const Route = createFileRoute("/_authenticated/admin/settings")({ component: AdminSettings });
 
