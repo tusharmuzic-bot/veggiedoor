@@ -1285,6 +1285,18 @@ export type Database = {
           canonical_url: string | null
           created_at: string
           description: string | null
+          draft_canonical_url: string | null
+          draft_description: string | null
+          draft_og_description: string | null
+          draft_og_image_url: string | null
+          draft_og_title: string | null
+          draft_robots: string | null
+          draft_schema_json: Json | null
+          draft_title: string | null
+          draft_twitter_card: string | null
+          draft_updated_at: string | null
+          draft_updated_by: string | null
+          has_draft: boolean
           id: string
           og_description: string | null
           og_image_url: string | null
@@ -1300,6 +1312,18 @@ export type Database = {
           canonical_url?: string | null
           created_at?: string
           description?: string | null
+          draft_canonical_url?: string | null
+          draft_description?: string | null
+          draft_og_description?: string | null
+          draft_og_image_url?: string | null
+          draft_og_title?: string | null
+          draft_robots?: string | null
+          draft_schema_json?: Json | null
+          draft_title?: string | null
+          draft_twitter_card?: string | null
+          draft_updated_at?: string | null
+          draft_updated_by?: string | null
+          has_draft?: boolean
           id?: string
           og_description?: string | null
           og_image_url?: string | null
@@ -1315,6 +1339,18 @@ export type Database = {
           canonical_url?: string | null
           created_at?: string
           description?: string | null
+          draft_canonical_url?: string | null
+          draft_description?: string | null
+          draft_og_description?: string | null
+          draft_og_image_url?: string | null
+          draft_og_title?: string | null
+          draft_robots?: string | null
+          draft_schema_json?: Json | null
+          draft_title?: string | null
+          draft_twitter_card?: string | null
+          draft_updated_at?: string | null
+          draft_updated_by?: string | null
+          has_draft?: boolean
           id?: string
           og_description?: string | null
           og_image_url?: string | null
@@ -1540,6 +1576,42 @@ export type Database = {
           id?: string
           phone?: string | null
           updated_at?: string
+        }
+        Relationships: []
+      }
+      propagation_metrics: {
+        Row: {
+          acked_at: string | null
+          actor_id: string | null
+          breached: boolean
+          created_at: string
+          entity: string
+          entity_id: string | null
+          id: string
+          propagation_ms: number | null
+          saved_at: string
+        }
+        Insert: {
+          acked_at?: string | null
+          actor_id?: string | null
+          breached?: boolean
+          created_at?: string
+          entity: string
+          entity_id?: string | null
+          id?: string
+          propagation_ms?: number | null
+          saved_at?: string
+        }
+        Update: {
+          acked_at?: string | null
+          actor_id?: string | null
+          breached?: boolean
+          created_at?: string
+          entity?: string
+          entity_id?: string | null
+          id?: string
+          propagation_ms?: number | null
+          saved_at?: string
         }
         Relationships: []
       }
