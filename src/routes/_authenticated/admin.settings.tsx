@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Loader2, Save, Volume2, VolumeX, Bell, MessageSquare, Play, Vibrate, Sparkles, RefreshCw, Rocket } from "lucide-react";
+import { Loader2, Save, Volume2, VolumeX, Bell, MessageSquare, Play, Vibrate, Sparkles, RefreshCw, Rocket, Eye, EyeOff, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useSfxPrefs, setSfxEnabled, setSfxVolume, setSfxReducedMotion, setSfxHaptics, setSfxAction, setSfxCustomUrl, playSfx, type SfxName } from "@/lib/sfx";
@@ -40,17 +41,17 @@ function AdminSettings() {
   const q = useQuery({
     queryKey: ["admin-settings"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("site_settings" as never).select("key, value");
+      const { data, error } = await supabase.from("site_settings" as never).select("key, value, is_public, updated_at");
       if (error) throw error;
-      const rows = (data as unknown as { key: string; value: unknown }[]) ?? [];
+      const rows = (data as unknown as { key: string; value: unknown; is_public: boolean; updated_at: string }[]) ?? [];
       const merged: Settings = {};
       rows.forEach((r) => Object.assign(merged, r.value as object));
-      return merged;
+      return { merged, rows };
     },
   });
 
   const [form, setForm] = useState<Settings>({});
-  useEffect(() => { if (q.data) setForm(q.data); }, [q.data]);
+  useEffect(() => { if (q.data) setForm(q.data.merged); }, [q.data]);
 
   const save = useMutation({
     mutationFn: async (s: Settings) => {
@@ -65,7 +66,7 @@ function AdminSettings() {
   // settings so unrelated form edits stay in draft.
   const publishHero = async () => {
     const heroFields: (keyof Settings)[] = ["hero_video_url", "hero_video_url_mobile", "hero_video_hls_url", "hero_video_enabled", "hero_poster_url", "hero_overlay_opacity"];
-    const merged: Settings = { ...(q.data ?? {}) };
+    const merged: Settings = { ...(q.data?.merged ?? {}) };
     for (const k of heroFields) (merged as Record<string, unknown>)[k] = (form as Record<string, unknown>)[k];
     const { error } = await supabase.from("site_settings" as never).upsert({ key: "general", value: merged as never, is_public: true as never } as never, { onConflict: "key" });
     if (error) { toast.error(error.message); return; }
@@ -91,10 +92,49 @@ function AdminSettings() {
 
   if (q.isLoading) return <div className="grid place-items-center p-16"><Loader2 className="size-5 animate-spin text-muted-foreground" /></div>;
 
+  const rows = q.data?.rows ?? [];
+
   return (
     <section className="max-w-3xl">
       <h2 className="mb-1 font-serif text-2xl">Website Settings</h2>
       <p className="mb-6 text-sm text-muted-foreground">Everything on the storefront pulls from these values.</p>
+
+      <div className="mb-6 rounded-2xl border border-border/60 bg-card p-4">
+        <div className="mb-3 flex items-center justify-between">
+          <div>
+            <h3 className="font-serif text-base">Storefront visibility</h3>
+            <p className="text-xs text-muted-foreground">Only rows marked <span className="font-semibold text-primary">Public</span> reach anonymous visitors. Private rows stay hidden by RLS.</p>
+          </div>
+          <Link to="/admin/sync-health" className="inline-flex items-center gap-1 rounded-full border border-border px-3 py-1 text-xs font-semibold hover:bg-muted">
+            Sync health <ExternalLink className="size-3" />
+          </Link>
+        </div>
+        <ul className="divide-y divide-border/40 rounded-xl border border-border/60">
+          {rows.length === 0 && <li className="p-3 text-xs text-muted-foreground">No settings rows yet — save once to create the <code>general</code> row.</li>}
+          {rows.map((r) => (
+            <li key={r.key} className="flex items-center justify-between gap-3 p-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <code className="rounded bg-muted px-1.5 py-0.5 text-xs">{r.key}</code>
+                  {r.is_public ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400"><Eye className="size-3" /> Live on storefront</span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-400"><EyeOff className="size-3" /> Hidden (private)</span>
+                  )}
+                </div>
+                <p className="mt-0.5 truncate text-[11px] text-muted-foreground">Updated {new Date(r.updated_at).toLocaleString()}</p>
+              </div>
+              <a
+                href={`https://supabase.com/dashboard/project/_/editor?schema=public&table=site_settings&filter=key%3Deq%3A${encodeURIComponent(r.key)}`}
+                onClick={(e) => { e.preventDefault(); window.location.assign(r.key === "general" ? "/" : "/admin/sync-health"); }}
+                className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border px-3 py-1 text-xs font-semibold hover:bg-muted"
+              >
+                View <ExternalLink className="size-3" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
 
       <form onSubmit={(e) => { e.preventDefault(); save.mutate(form); }} className="space-y-8">
         <fieldset className="space-y-3 rounded-2xl border border-border/60 bg-card p-5">
@@ -169,7 +209,7 @@ function AdminSettings() {
           </label>
           <div className="mt-4">
             <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Live preview</p>
-            <HeroPreviewPanel config={form} published={q.data} onPublish={publishHero} />
+            <HeroPreviewPanel config={form} published={q.data?.merged} onPublish={publishHero} />
           </div>
         </fieldset>
 
