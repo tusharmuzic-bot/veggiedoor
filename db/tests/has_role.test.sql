@@ -12,8 +12,8 @@
 
 BEGIN;
 -- Bypass the FK from public.user_roles -> auth.users for synthetic test uuids.
--- Requires the postgres role (Supabase managed DB user). ROLLBACK undoes it.
-SET LOCAL session_replication_role = 'replica';
+-- DDL is transactional in Postgres, so ROLLBACK restores the constraint.
+ALTER TABLE public.user_roles DROP CONSTRAINT user_roles_user_id_fkey;
 
 DO $$
 DECLARE
