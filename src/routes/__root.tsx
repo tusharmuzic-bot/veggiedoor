@@ -225,6 +225,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <div className="ambient-depth" aria-hidden />
       <CatalogHydrator>
+        <PreviewBannerLazy />
         <AnnouncementBar />
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />
