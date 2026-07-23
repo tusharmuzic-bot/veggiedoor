@@ -25,6 +25,9 @@ import {
   searchProductsRanked,
 } from "@/lib/veggie-data";
 import { useSiteBundle } from "@/lib/use-site-bundle";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useHydrated } from "@/hooks/use-hydrated";
 
 const CATEGORY_ICONS: Record<string, React.ComponentType<React.SVGProps<SVGSVGElement>>> = {
   leafy: Salad,
