@@ -2001,54 +2001,7 @@ export type Database = {
       }
     }
     Views: {
-      page_seo_public: {
-        Row: {
-          canonical_url: string | null
-          created_at: string | null
-          description: string | null
-          id: string | null
-          og_description: string | null
-          og_image_url: string | null
-          og_title: string | null
-          path: string | null
-          robots: string | null
-          schema_json: Json | null
-          title: string | null
-          twitter_card: string | null
-          updated_at: string | null
-        }
-        Insert: {
-          canonical_url?: string | null
-          created_at?: string | null
-          description?: string | null
-          id?: string | null
-          og_description?: string | null
-          og_image_url?: string | null
-          og_title?: string | null
-          path?: string | null
-          robots?: string | null
-          schema_json?: Json | null
-          title?: string | null
-          twitter_card?: string | null
-          updated_at?: string | null
-        }
-        Update: {
-          canonical_url?: string | null
-          created_at?: string | null
-          description?: string | null
-          id?: string | null
-          og_description?: string | null
-          og_image_url?: string | null
-          og_title?: string | null
-          path?: string | null
-          robots?: string | null
-          schema_json?: Json | null
-          title?: string | null
-          twitter_card?: string | null
-          updated_at?: string | null
-        }
-        Relationships: []
-      }
+      [_ in never]: never
     }
     Functions: {
       has_role: {
