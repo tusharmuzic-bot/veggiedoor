@@ -6,7 +6,6 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Header } from "@/components/veggie/Header";
 import { Footer } from "@/components/veggie/Footer";
-import { AddressMapPicker } from "@/components/veggie/AddressMapPicker";
 import { useScrollLock } from "@/hooks/use-scroll-lock";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { enqueueMutation, registerSyncHandler } from "@/lib/sync-queue";
@@ -384,25 +383,6 @@ function AddressDialog({
             {errorMessages.length > 0
               ? `Please fix ${errorMessages.length} error${errorMessages.length > 1 ? "s" : ""}: ${errorMessages.join(" ")}`
               : ""}
-          </div>
-
-          <div>
-            <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Pick on map</label>
-            <p className="mb-2 text-xs text-muted-foreground">Drag the pin or click anywhere. City, state and pincode auto-fill.</p>
-            <AddressMapPicker
-              initial={value.latitude != null && value.longitude != null ? { lat: Number(value.latitude), lng: Number(value.longitude) } : undefined}
-              onChange={(r) =>
-                onChange({
-                  ...value,
-                  latitude: r.latitude,
-                  longitude: r.longitude,
-                  line1: r.line1 || value.line1,
-                  city: r.city || value.city,
-                  state: r.state || value.state,
-                  pincode: r.pincode || value.pincode,
-                })
-              }
-            />
           </div>
 
           <div className="grid gap-3 sm:grid-cols-3">
