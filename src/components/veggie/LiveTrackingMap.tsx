@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Navigation2, MapPin, Package } from "lucide-react";
 import type { OrderStatus } from "@/lib/store";
+import { loadGoogleMaps, FARM_HUB, isGoogleMapsConfigured } from "@/lib/google-maps";
 
 /**
  * Progress fraction along the route per order stage (0 = warehouse, 1 = home).
@@ -39,6 +40,7 @@ type Props = {
   status: OrderStatus;
   etaMinutes?: number;
   destinationLabel: string;
+  destination?: { lat: number; lng: number } | null;
 };
 
 /**
@@ -46,7 +48,7 @@ type Props = {
  * cubic-bezier route so the rider glides between stages without external
  * map tiles (fast, offline-safe, matches brand tokens in dark mode).
  */
-export function LiveTrackingMap({ status, etaMinutes, destinationLabel }: Props) {
+export function LiveTrackingMap({ status, etaMinutes, destinationLabel, destination }: Props) {
   const target = STAGE_PROGRESS[status] ?? 0;
   const [t, setT] = useState(target);
 
@@ -70,15 +72,119 @@ export function LiveTrackingMap({ status, etaMinutes, destinationLabel }: Props)
   }, [target]);
 
   const rider = useMemo(() => bezierPoint(t), [t]);
-  const kmLeft = Math.max(0, (1 - t) * 4.2).toFixed(1);
+  const kmLeft = useMemo(() => {
+    if (destination) {
+      const R = 6371;
+      const dLat = ((destination.lat - FARM_HUB.lat) * Math.PI) / 180;
+      const dLng = ((destination.lng - FARM_HUB.lng) * Math.PI) / 180;
+      const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos((FARM_HUB.lat * Math.PI) / 180) *
+          Math.cos((destination.lat * Math.PI) / 180) *
+          Math.sin(dLng / 2) ** 2;
+      const dist = 2 * R * Math.asin(Math.sqrt(a));
+      return (dist * (1 - t)).toFixed(1);
+    }
+    return Math.max(0, (1 - t) * 4.2).toFixed(1);
+  }, [t, destination]);
   const eta = status === "delivered" ? 0 : Math.max(1, Math.round((etaMinutes ?? 30) * (1 - t) + 2));
+
+  // Real Google Map track when we have destination coordinates.
+  const mapEl = useRef<HTMLDivElement | null>(null);
+  const mapObjs = useRef<{
+    map?: google.maps.Map;
+    origin?: google.maps.Marker;
+    dest?: google.maps.Marker;
+    rider?: google.maps.Marker;
+    line?: google.maps.Polyline;
+  }>({});
+  const [mapReady, setMapReady] = useState(false);
+  const useReal = !!destination && isGoogleMapsConfigured();
+
+  useEffect(() => {
+    if (!useReal || !destination) return;
+    let cancelled = false;
+    loadGoogleMaps().then((maps) => {
+      if (cancelled || !maps || !mapEl.current) return;
+      const bounds = new maps.LatLngBounds();
+      bounds.extend(FARM_HUB);
+      bounds.extend(destination);
+      const map = new maps.Map(mapEl.current, {
+        center: bounds.getCenter(),
+        zoom: 12,
+        disableDefaultUI: true,
+        clickableIcons: false,
+        gestureHandling: "cooperative",
+        styles: [
+          { featureType: "poi", stylers: [{ visibility: "off" }] },
+          { featureType: "transit", stylers: [{ visibility: "off" }] },
+        ],
+      });
+      map.fitBounds(bounds, 60);
+      const origin = new maps.Marker({
+        position: FARM_HUB,
+        map,
+        title: "VeggieDoor farm hub",
+        icon: {
+          path: maps.SymbolPath.CIRCLE,
+          scale: 8,
+          fillColor: "#16a34a",
+          fillOpacity: 1,
+          strokeColor: "#fff",
+          strokeWeight: 2,
+        },
+      });
+      const dest = new maps.Marker({
+        position: destination,
+        map,
+        title: destinationLabel,
+      });
+      const line = new maps.Polyline({
+        path: [FARM_HUB, destination],
+        map,
+        strokeColor: "#16a34a",
+        strokeOpacity: 0.85,
+        strokeWeight: 4,
+      });
+      const rider = new maps.Marker({
+        position: FARM_HUB,
+        map,
+        icon: {
+          path: maps.SymbolPath.CIRCLE,
+          scale: 10,
+          fillColor: "#16a34a",
+          fillOpacity: 1,
+          strokeColor: "#fff",
+          strokeWeight: 3,
+        },
+        zIndex: 999,
+      });
+      mapObjs.current = { map, origin, dest, rider, line };
+      setMapReady(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [useReal, destination, destinationLabel]);
+
+  // Interpolate rider marker along the straight line as `t` progresses.
+  useEffect(() => {
+    if (!mapReady || !destination) return;
+    const lat = FARM_HUB.lat + (destination.lat - FARM_HUB.lat) * t;
+    const lng = FARM_HUB.lng + (destination.lng - FARM_HUB.lng) * t;
+    mapObjs.current.rider?.setPosition({ lat, lng });
+  }, [t, mapReady, destination]);
 
   return (
     <div className="relative aspect-[16/9] w-full overflow-hidden rounded-[2rem] border border-border/70 bg-[color:var(--color-card)]" style={{ boxShadow: "var(--shadow-card)" }}>
-      {/* Base map canvas */}
-      <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-background to-accent-warm/10" />
+      {useReal ? (
+        <div ref={mapEl} className="absolute inset-0" aria-label="Live order tracking map" />
+      ) : (
+        <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-background to-accent-warm/10" />
+      )}
 
-      {/* Soft street grid */}
+      {/* Illustrative SVG fallback (hidden when a real map is rendered) */}
+      {!useReal && (
       <svg className="absolute inset-0 h-full w-full text-primary/25" viewBox="0 0 400 220" preserveAspectRatio="none" aria-hidden>
         <defs>
           <pattern id="streets" width="28" height="28" patternUnits="userSpaceOnUse">
@@ -150,6 +256,7 @@ export function LiveTrackingMap({ status, etaMinutes, destinationLabel }: Props)
           </g>
         </g>
       </svg>
+      )}
 
       {/* Endpoint labels */}
       <div className="pointer-events-none absolute left-3 top-3 flex items-center gap-2 rounded-full bg-background/85 px-3 py-1.5 text-[11px] font-semibold text-foreground shadow-sm backdrop-blur">
