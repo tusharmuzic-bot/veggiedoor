@@ -332,6 +332,73 @@ export function LiveTrackingMap({ status, etaMinutes, destinationLabel, destinat
         <span className="truncate">{destinationLabel}</span>
       </div>
 
+      {useReal && mapReady && (
+        <div className="absolute left-3 bottom-12 flex flex-col gap-1.5">
+          <button
+            type="button"
+            aria-label="Zoom in"
+            onClick={() => { const m = mapObjs.current.map; if (m) m.setZoom((m.getZoom() ?? 12) + 1); }}
+            className="grid size-8 place-items-center rounded-full bg-background/95 text-foreground shadow-sm hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <Plus className="size-3.5" />
+          </button>
+          <button
+            type="button"
+            aria-label="Zoom out"
+            onClick={() => { const m = mapObjs.current.map; if (m) m.setZoom((m.getZoom() ?? 12) - 1); }}
+            className="grid size-8 place-items-center rounded-full bg-background/95 text-foreground shadow-sm hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <Minus className="size-3.5" />
+          </button>
+          <button
+            type="button"
+            aria-label="Recenter map on route"
+            onClick={() => {
+              const m = mapObjs.current.map;
+              if (!m || !destination) return;
+              const bounds = new google.maps.LatLngBounds();
+              bounds.extend(FARM_HUB);
+              bounds.extend(destination);
+              m.fitBounds(bounds, 60);
+            }}
+            className="grid size-8 place-items-center rounded-full bg-background/95 text-foreground shadow-sm hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <Locate className="size-3.5" />
+          </button>
+        </div>
+      )}
+
+      <button
+        type="button"
+        aria-expanded={showLegend}
+        aria-controls="tracking-legend"
+        onClick={() => setShowLegend((v) => !v)}
+        className="absolute right-3 top-16 inline-flex items-center gap-1.5 rounded-full bg-background/95 px-2.5 py-1 text-[11px] font-semibold text-foreground shadow-sm backdrop-blur hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      >
+        <Info className="size-3" /> Legend
+      </button>
+      {showLegend && (
+        <div
+          id="tracking-legend"
+          role="group"
+          aria-label="Map legend"
+          className="absolute right-3 top-28 w-52 rounded-2xl border border-border/70 bg-background/95 p-3 text-[11px] shadow-lg backdrop-blur"
+        >
+          <ul className="space-y-1.5">
+            <li className="flex items-center gap-2"><span className="inline-block size-2.5 rounded-full bg-primary" /> Farm hub (origin)</li>
+            <li className="flex items-center gap-2"><span className="inline-block size-2.5 rounded-full border-2 border-primary" /> Delivery address</li>
+            <li className="flex items-center gap-2"><span className="inline-block h-1 w-6 rounded-full bg-primary" /> Route</li>
+            <li className="flex items-center gap-2">
+              <span className="relative inline-flex size-2.5">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-70" />
+                <span className="relative inline-flex size-2.5 rounded-full bg-primary" />
+              </span>
+              Rider (live)
+            </li>
+          </ul>
+        </div>
+      )}
+
       {/* Live ETA chip */}
       <motion.div
         initial={{ opacity: 0, y: -8 }}
