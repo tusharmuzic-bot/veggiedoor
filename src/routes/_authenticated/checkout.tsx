@@ -559,6 +559,28 @@ function AddressStep({
         </div>
       )}
 
+      <div className="mt-6">
+        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          Find your address
+        </label>
+        <AddressAutocomplete
+          placeholder="Search building, street, or landmark"
+          onPick={(pick: AddressPick) => {
+            setAddress({
+              ...address,
+              line1: pick.line1 ?? address.line1,
+              city: pick.city ?? address.city,
+              pincode: pick.pincode ?? address.pincode,
+              latitude: pick.lat,
+              longitude: pick.lng,
+            });
+          }}
+        />
+        <p className="mt-1.5 text-[11px] text-muted-foreground">
+          Pick a suggestion for accurate delivery — or fill the fields below manually.
+        </p>
+      </div>
+
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
         {F("name", "Full name", "Priya Sharma", {
           autoComplete: "name",
