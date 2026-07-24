@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { MapPin, Clock, Truck, Search, CheckCircle2, XCircle, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { PageShell } from "@/components/veggie/PageShell";
-import { AREAS, type Area } from "@/lib/delivery-areas";
+import { AREAS } from "@/lib/delivery-areas";
 
 export const Route = createFileRoute("/delivery-areas")({
   head: () => ({
@@ -17,7 +17,6 @@ export const Route = createFileRoute("/delivery-areas")({
 });
 
 function DeliveryAreasPage() {
-  type _A = Area; void (0 as unknown as _A);
   const [q, setQ] = useState("");
   const [pins, setPins] = useState<string[]>([]);
 
