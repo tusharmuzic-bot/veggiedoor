@@ -1,0 +1,157 @@
+import { useEffect, useRef, useState } from "react";
+import { Crosshair, AlertCircle, Loader2 } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import { loadGoogleMaps, FARM_HUB } from "@/lib/google-maps";
+import { reverseGeocode } from "@/lib/geocode.functions";
+import type { AddressPick } from "./AddressAutocomplete";
+
+type Props = {
+  lat: number | null;
+  lng: number | null;
+  onChange: (pick: AddressPick & { lat: number; lng: number }) => void;
+  className?: string;
+};
+
+/**
+ * Interactive map with a draggable pin. Users can fine-tune the exact drop
+ * spot (helpful for gated colonies / long streets). Reverse-geocodes drag
+ * ends via the gateway so the address fields stay in sync.
+ *
+ * Graceful fallback: if Maps fails to load, renders a hint and does
+ * nothing — the form keeps working with manual entry.
+ */
+export function AddressMapPicker({ lat, lng, onChange, className }: Props) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<google.maps.Map | null>(null);
+  const markerRef = useRef<google.maps.Marker | null>(null);
+  const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
+  const [busy, setBusy] = useState(false);
+  const reverse = useServerFn(reverseGeocode);
+
+  useEffect(() => {
+    let cancelled = false;
+    loadGoogleMaps().then((maps) => {
+      if (cancelled || !containerRef.current) return;
+      if (!maps) {
+        setStatus("failed");
+        return;
+      }
+      const center = { lat: lat ?? FARM_HUB.lat, lng: lng ?? FARM_HUB.lng };
+      const map = new maps.Map(containerRef.current, {
+        center,
+        zoom: lat && lng ? 16 : 12,
+        disableDefaultUI: true,
+        zoomControl: true,
+        clickableIcons: false,
+        gestureHandling: "greedy",
+      });
+      const marker = new maps.Marker({
+        position: center,
+        map,
+        draggable: true,
+        animation: maps.Animation.DROP,
+      });
+      mapRef.current = map;
+      markerRef.current = marker;
+
+      const commit = async (position: google.maps.LatLng) => {
+        setBusy(true);
+        try {
+          const hit = await reverse({ data: { lat: position.lat(), lng: position.lng() } });
+          onChange({
+            lat: position.lat(),
+            lng: position.lng(),
+            line1: hit?.line1,
+            city: hit?.city,
+            state: hit?.state,
+            pincode: hit?.pincode,
+            formatted: hit?.formatted,
+          });
+        } finally {
+          setBusy(false);
+        }
+      };
+
+      marker.addListener("dragend", () => {
+        const pos = marker.getPosition();
+        if (pos) void commit(pos);
+      });
+      map.addListener("click", (e: google.maps.MapMouseEvent) => {
+        if (!e.latLng) return;
+        marker.setPosition(e.latLng);
+        void commit(e.latLng);
+      });
+      setStatus("ready");
+    });
+    return () => {
+      cancelled = true;
+    };
+    // Only run once — subsequent lat/lng updates flow through the sync below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Sync marker + centre when parent-controlled lat/lng change (e.g. after
+  // an autocomplete selection).
+  useEffect(() => {
+    if (status !== "ready" || lat == null || lng == null) return;
+    const pos = { lat, lng };
+    markerRef.current?.setPosition(pos);
+    mapRef.current?.panTo(pos);
+    if ((mapRef.current?.getZoom() ?? 0) < 14) mapRef.current?.setZoom(16);
+  }, [lat, lng, status]);
+
+  function useMyLocation() {
+    if (!navigator.geolocation) return;
+    setBusy(true);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        markerRef.current?.setPosition(coords);
+        mapRef.current?.panTo(coords);
+        mapRef.current?.setZoom(17);
+        try {
+          const hit = await reverse({ data: coords });
+          onChange({
+            ...coords,
+            line1: hit?.line1,
+            city: hit?.city,
+            state: hit?.state,
+            pincode: hit?.pincode,
+            formatted: hit?.formatted,
+          });
+        } finally {
+          setBusy(false);
+        }
+      },
+      () => setBusy(false),
+      { enableHighAccuracy: true, timeout: 8000 },
+    );
+  }
+
+  if (status === "failed") {
+    return (
+      <div className={`flex items-start gap-2 rounded-2xl border border-border/60 bg-muted/40 p-3 text-xs text-muted-foreground ${className ?? ""}`}>
+        <AlertCircle className="mt-0.5 size-3.5 shrink-0" />
+        <span>Map preview isn't loading right now. Your address will still save from the fields below.</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className={`relative overflow-hidden rounded-2xl border border-border/70 ${className ?? ""}`}>
+      <div ref={containerRef} className="h-56 w-full bg-muted" aria-label="Pick delivery location on map" />
+      <button
+        type="button"
+        onClick={useMyLocation}
+        disabled={status !== "ready" || busy}
+        className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-card/95 px-3 py-1.5 text-xs font-semibold text-foreground shadow-lg backdrop-blur hover:bg-card disabled:opacity-60"
+      >
+        {busy ? <Loader2 className="size-3.5 animate-spin" /> : <Crosshair className="size-3.5" />}
+        Use my location
+      </button>
+      <p className="pointer-events-none absolute left-3 top-3 rounded-full bg-card/95 px-2.5 py-1 text-[10px] font-semibold text-muted-foreground backdrop-blur">
+        Drag the pin to fine-tune
+      </p>
+    </div>
+  );
+}
