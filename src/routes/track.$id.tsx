@@ -99,6 +99,7 @@ function TrackDetail() {
                 status={order.status}
                 etaMinutes={order.delivery.etaMinutes}
                 destinationLabel={`${order.address.line1}, ${order.address.city}`}
+                createdAt={order.createdAt}
                 destination={
                   order.address.latitude != null && order.address.longitude != null
                     ? { lat: order.address.latitude, lng: order.address.longitude }
