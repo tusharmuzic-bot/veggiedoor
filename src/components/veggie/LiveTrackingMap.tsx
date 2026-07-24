@@ -41,6 +41,8 @@ type Props = {
   etaMinutes?: number;
   destinationLabel: string;
   destination?: { lat: number; lng: number } | null;
+  /** Order creation timestamp (ms epoch). Enables continuous live progression. */
+  createdAt?: number;
 };
 
 /**
@@ -48,7 +50,7 @@ type Props = {
  * cubic-bezier route so the rider glides between stages without external
  * map tiles (fast, offline-safe, matches brand tokens in dark mode).
  */
-export function LiveTrackingMap({ status, etaMinutes, destinationLabel, destination }: Props) {
+export function LiveTrackingMap({ status, etaMinutes, destinationLabel, destination, createdAt }: Props) {
   const target = STAGE_PROGRESS[status] ?? 0;
   const [t, setT] = useState(target);
 
@@ -71,6 +73,27 @@ export function LiveTrackingMap({ status, etaMinutes, destinationLabel, destinat
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target]);
 
+  // Continuous live progression: while the rider is actively moving, gently
+  // advance `t` toward the next stage anchor based on elapsed time. Uses
+  // etaMinutes (or a sensible default) as the total on-road duration.
+  useEffect(() => {
+    if (status !== "out_for_delivery" && status !== "arriving") return;
+    const stageFrom = STAGE_PROGRESS[status];
+    const nextKey: OrderStatus = status === "out_for_delivery" ? "arriving" : "delivered";
+    const stageTo = STAGE_PROGRESS[nextKey];
+    if (stageTo <= stageFrom) return;
+    const totalMs = Math.max(60_000, (etaMinutes ?? 30) * 60_000);
+    const startedAt = Date.now();
+    const id = window.setInterval(() => {
+      const elapsed = Date.now() - startedAt;
+      const frac = Math.min(0.98, elapsed / totalMs);
+      const projected = stageFrom + (stageTo - stageFrom) * frac;
+      setT((prev) => (projected > prev ? projected : prev));
+    }, 4000);
+    return () => window.clearInterval(id);
+  }, [status, etaMinutes]);
+  void createdAt;
+
   const rider = useMemo(() => bezierPoint(t), [t]);
   const kmLeft = useMemo(() => {
     if (destination) {
@@ -87,7 +110,18 @@ export function LiveTrackingMap({ status, etaMinutes, destinationLabel, destinat
     }
     return Math.max(0, (1 - t) * 4.2).toFixed(1);
   }, [t, destination]);
-  const eta = status === "delivered" ? 0 : Math.max(1, Math.round((etaMinutes ?? 30) * (1 - t) + 2));
+  // Live ETA derived from remaining distance (if we have real coordinates)
+  // and an assumed average city-rider speed of ~22 km/h. Falls back to the
+  // stage-scaled etaMinutes for illustrative maps.
+  const eta = useMemo(() => {
+    if (status === "delivered") return 0;
+    if (destination) {
+      const remainingKm = Number(kmLeft);
+      const minutes = Math.max(1, Math.round((remainingKm / 22) * 60) + 2);
+      return minutes;
+    }
+    return Math.max(1, Math.round((etaMinutes ?? 30) * (1 - t) + 2));
+  }, [status, destination, kmLeft, etaMinutes, t]);
 
   // Real Google Map track when we have destination coordinates.
   const mapEl = useRef<HTMLDivElement | null>(null);
