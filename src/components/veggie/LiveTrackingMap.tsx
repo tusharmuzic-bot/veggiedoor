@@ -144,6 +144,14 @@ export function LiveTrackingMap({ status, etaMinutes, destinationLabel, destinat
     return Math.max(1, Math.round((etaMinutes ?? 30) * (1 - t) + 2));
   }, [status, destination, kmLeft, etaMinutes, t]);
 
+  // Confidence range: widens when far from destination, tightens as the
+  // rider approaches. Traffic/handoff variability shrinks with progress.
+  const etaRange = useMemo(() => {
+    if (status === "delivered" || eta <= 0) return null;
+    const jitter = Math.max(1, Math.round(eta * 0.25 * (1 - t) + 1));
+    return { low: Math.max(1, eta - jitter), high: eta + jitter };
+  }, [status, eta, t]);
+
   // Real Google Map track when we have destination coordinates.
   const mapEl = useRef<HTMLDivElement | null>(null);
   const mapObjs = useRef<{
@@ -412,8 +420,12 @@ export function LiveTrackingMap({ status, etaMinutes, destinationLabel, destinat
           <p className="text-[10px] uppercase tracking-widest opacity-80">
             {status === "delivered" ? "Delivered" : "ETA"}
           </p>
-          <p className="text-sm font-semibold tabular-nums">
-            {status === "delivered" ? "—" : `${eta} min`}
+          <p className="text-sm font-semibold tabular-nums transition-all duration-700 ease-out">
+            {status === "delivered"
+              ? "—"
+              : etaRange
+                ? `${etaRange.low}–${etaRange.high} min`
+                : `${eta} min`}
             <span className="ml-1.5 text-[11px] opacity-80">· {kmLeft} km</span>
           </p>
         </div>
