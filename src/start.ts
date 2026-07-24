@@ -5,6 +5,9 @@ import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
 
 const errorMiddleware = createMiddleware().server(async ({ next }) => {
   try {
+    // Never intercept /lovable/* — those routes authenticate themselves.
+  } catch { /* noop */ }
+  try {
     return await next();
   } catch (error) {
     if (error != null && typeof error === "object" && "statusCode" in error) {
