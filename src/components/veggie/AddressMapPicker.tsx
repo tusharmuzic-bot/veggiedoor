@@ -163,11 +163,24 @@ export function AddressMapPicker({ lat, lng, onChange, className }: Props) {
 
   return (
     <div className={`relative overflow-hidden rounded-2xl border border-border/70 ${className ?? ""}`}>
-      <div ref={containerRef} className="h-56 w-full bg-muted" aria-label="Pick delivery location on map" />
+      <div
+        ref={containerRef}
+        role="application"
+        aria-label="Pick delivery location on map. Drag the pin or click to move it. Use the Use my location button below."
+        className="h-56 w-full bg-muted"
+      />
+      <span aria-live="polite" className="sr-only">
+        {inside == null
+          ? ""
+          : inside
+            ? "Selected location is inside the delivery zone."
+            : "Selected location is outside the delivery zone."}
+      </span>
       <button
         type="button"
         onClick={useMyLocation}
         disabled={status !== "ready" || busy}
+        aria-label="Use my current location"
         className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-card/95 px-3 py-1.5 text-xs font-semibold text-foreground shadow-lg backdrop-blur hover:bg-card disabled:opacity-60"
       >
         {busy ? <Loader2 className="size-3.5 animate-spin" /> : <Crosshair className="size-3.5" />}
@@ -176,6 +189,18 @@ export function AddressMapPicker({ lat, lng, onChange, className }: Props) {
       <p className="pointer-events-none absolute left-3 top-3 rounded-full bg-card/95 px-2.5 py-1 text-[10px] font-semibold text-muted-foreground backdrop-blur">
         Drag the pin to fine-tune
       </p>
+      {/* Legend */}
+      <div
+        role="group"
+        aria-label="Map legend"
+        className="pointer-events-none absolute bottom-3 left-3 rounded-xl border border-border/60 bg-card/95 px-2.5 py-2 text-[10px] leading-tight text-muted-foreground shadow-sm backdrop-blur"
+      >
+        <p className="mb-1 font-semibold uppercase tracking-widest text-foreground/70">Legend</p>
+        <ul className="space-y-1">
+          <li className="flex items-center gap-1.5"><span className="inline-block size-2 rounded-full" style={{ background: "rgba(22,163,74,0.55)" }} /> Delivery zone</li>
+          <li className="flex items-center gap-1.5"><span className="inline-block size-2 rounded-full bg-foreground" /> Your pin</li>
+        </ul>
+      </div>
       {inside != null && (
         <div
           className={`pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold shadow-sm backdrop-blur ${
