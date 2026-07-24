@@ -49,6 +49,16 @@ function TrackDetail() {
   const [slotId, setSlotId] = useState<string | null>(null);
   const days = useMemo(() => nextDays(5), []);
 
+  // Rider contact details — in a real deployment these come from the dispatch
+  // system; for now the storefront exposes a shared rider hotline so the
+  // "call / message" actions work end-to-end on every device.
+  const RIDER = {
+    name: "Arjun M.",
+    phone: "+919999900000",
+    whatsapp: "919999900000",
+  } as const;
+  const riderReachable = order?.status === "out_for_delivery" || order?.status === "arriving";
+
   // Simulated live progression for instant orders so the tracker actually moves.
   useEffect(() => {
     if (!order || order.delivery.mode !== "instant" || order.status === "delivered" || order.status === "cancelled") return;
@@ -165,27 +175,66 @@ function TrackDetail() {
               <div className="mt-3 flex items-center gap-3">
                 <div className="grid size-12 place-items-center rounded-full bg-primary/10 text-primary font-serif text-xl">A</div>
                 <div>
-                  <p className="font-semibold text-foreground">Arjun M.</p>
+                  <p className="font-semibold text-foreground">{RIDER.name}</p>
                   <p className="text-xs text-muted-foreground">4.98 ★ · 2,140 deliveries</p>
                 </div>
               </div>
-              <div className="mt-4 grid grid-cols-2 gap-2">
-                <button className="inline-flex items-center justify-center gap-2 rounded-full bg-primary/10 py-2.5 text-xs font-semibold text-primary hover:bg-primary hover:text-primary-foreground transition-colors">
-                  <Phone className="size-3.5" /> Call
-                </button>
-                <button className="inline-flex items-center justify-center gap-2 rounded-full bg-primary/10 py-2.5 text-xs font-semibold text-primary hover:bg-primary hover:text-primary-foreground transition-colors">
-                  <MessageCircle className="size-3.5" /> Chat
-                </button>
-              </div>
+              {riderReachable ? (
+                <>
+                  <p className="mt-3 text-[11px] text-muted-foreground">
+                    Reach {RIDER.name.split(" ")[0]} directly while your order is out for delivery.
+                  </p>
+                  <div className="mt-3 grid grid-cols-3 gap-2">
+                    <a
+                      href={`tel:${RIDER.phone}`}
+                      aria-label={`Call rider ${RIDER.name}`}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-full bg-primary py-2.5 text-xs font-semibold text-primary-foreground hover:opacity-90 transition-opacity"
+                    >
+                      <Phone className="size-3.5" /> Call
+                    </a>
+                    <a
+                      href={`sms:${RIDER.phone}?body=${encodeURIComponent(`Hi, this is about order #${order.id}.`)}`}
+                      aria-label={`Send SMS to rider ${RIDER.name}`}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-full bg-primary/10 py-2.5 text-xs font-semibold text-primary hover:bg-primary hover:text-primary-foreground transition-colors"
+                    >
+                      <MessageCircle className="size-3.5" /> SMS
+                    </a>
+                    <a
+                      href={`https://wa.me/${RIDER.whatsapp}?text=${encodeURIComponent(`Hi ${RIDER.name.split(" ")[0]}, this is about my VeggieDoor order #${order.id}.`)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Message rider ${RIDER.name} on WhatsApp`}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-full bg-primary/10 py-2.5 text-xs font-semibold text-primary hover:bg-primary hover:text-primary-foreground transition-colors"
+                    >
+                      <MessageCircle className="size-3.5" /> Chat
+                    </a>
+                  </div>
+                </>
+              ) : (
+                <p className="mt-4 rounded-2xl bg-muted/40 px-3 py-2 text-[11px] text-muted-foreground">
+                  Rider contact unlocks once your order is out for delivery.
+                </p>
+              )}
             </div>
 
             <div className="rounded-3xl border border-border/70 bg-card p-5">
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                 <Clock className="size-3.5" /> Delivery
               </div>
-              <p className="mt-2 font-serif text-2xl text-foreground">
-                {order.delivery.mode === "instant" ? `Instant · ~${order.delivery.etaMinutes ?? 30} min` : `${order.delivery.date} · ${order.delivery.slot}`}
+              <p className="mt-2 font-serif text-2xl text-foreground transition-all duration-700 ease-out">
+                {order.delivery.mode === "instant"
+                  ? (() => {
+                      const e = order.delivery.etaMinutes ?? 30;
+                      const j = Math.max(1, Math.round(e * 0.2));
+                      return `Instant · ${Math.max(1, e - j)}–${e + j} min`;
+                    })()
+                  : `${order.delivery.date} · ${order.delivery.slot}`}
               </p>
+              {order.delivery.mode === "instant" && (
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  Confidence range tightens as your rider gets closer.
+                </p>
+              )}
               {order.delivery.cutoffAt && canEdit && (
                 <p className="mt-2 text-xs text-muted-foreground">Editable for {minutesUntil(order.delivery.cutoffAt)} more min</p>
               )}
