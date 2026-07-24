@@ -231,7 +231,17 @@ export function LiveTrackingMap({ status, etaMinutes, destinationLabel, destinat
   }, [t, mapReady, destination]);
 
   return (
-    <div className="relative aspect-[16/9] w-full overflow-hidden rounded-[2rem] border border-border/70 bg-[color:var(--color-card)]" style={{ boxShadow: "var(--shadow-card)" }}>
+    <div
+      role="region"
+      aria-label={`Live delivery tracking. Status ${status.replace(/_/g, " ")}. ${status === "delivered" ? "Delivered." : `ETA ${eta} minutes, ${kmLeft} km remaining.`}`}
+      className="relative aspect-[16/9] w-full overflow-hidden rounded-[2rem] border border-border/70 bg-[color:var(--color-card)]"
+      style={{ boxShadow: "var(--shadow-card)" }}
+    >
+      <span aria-live="polite" className="sr-only">
+        {status === "delivered"
+          ? "Order delivered."
+          : `Rider ${Math.round(t * 100)} percent along the route. ETA ${eta} minutes.`}
+      </span>
       {useReal ? (
         <div ref={mapEl} className="absolute inset-0" aria-label="Live order tracking map" />
       ) : (
