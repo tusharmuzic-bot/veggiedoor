@@ -100,6 +100,7 @@ function TrackDetail() {
                 etaMinutes={order.delivery.etaMinutes}
                 destinationLabel={`${order.address.line1}, ${order.address.city}`}
                 createdAt={order.createdAt}
+                orderId={order.id}
                 destination={
                   order.address.latitude != null && order.address.longitude != null
                     ? { lat: order.address.latitude, lng: order.address.longitude }
@@ -108,17 +109,35 @@ function TrackDetail() {
               />
             </div>
             <div className="p-6">
-              <ol className="space-y-5">
+              <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Delivery milestones</p>
+              <ol className="space-y-5" aria-label="Delivery milestones">
                 {FLOW.map((s, i) => {
                   const done = i < currentIdx || order.status === "delivered";
                   const active = i === currentIdx && order.status !== "delivered" && order.status !== "cancelled";
+                  const stampMs = order.statusHistory?.[s.key];
+                  const stamp = stampMs
+                    ? new Date(stampMs).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+                    : null;
+                  // Simple ETA hint for upcoming milestones: even split of remaining ETA.
+                  const remaining = FLOW.length - 1 - currentIdx;
+                  const perStage = remaining > 0 ? Math.max(1, Math.round((order.delivery.etaMinutes ?? 30) / remaining)) : 0;
+                  const stagesAhead = i - currentIdx;
+                  const etaHint = !done && !active && stagesAhead > 0
+                    ? `in ~${perStage * stagesAhead} min`
+                    : null;
                   return (
                     <li key={s.key} className="flex items-start gap-4">
                       <span className={`mt-0.5 grid size-6 place-items-center rounded-full ${done || active ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
                         {done ? <CheckCircle2 className="size-4" /> : <Circle className={`size-3 ${active ? "animate-pulse fill-primary text-primary" : ""}`} />}
                       </span>
-                      <div className="flex-1">
-                        <p className={`text-sm font-semibold ${done || active ? "text-foreground" : "text-muted-foreground"}`}>{s.label}</p>
+                      <div className="flex-1 flex items-center justify-between gap-3">
+                        <p className={`text-sm font-semibold ${done || active ? "text-foreground" : "text-muted-foreground"}`}>
+                          {s.label}
+                          {active && <span className="ml-2 text-[10px] font-bold uppercase tracking-widest text-primary">Now</span>}
+                        </p>
+                        <span className="text-[11px] tabular-nums text-muted-foreground">
+                          {stamp ?? etaHint ?? "—"}
+                        </span>
                       </div>
                     </li>
                   );
@@ -126,7 +145,14 @@ function TrackDetail() {
                 {order.status === "cancelled" && (
                   <li className="flex items-start gap-4">
                     <span className="mt-0.5 grid size-6 place-items-center rounded-full bg-destructive text-destructive-foreground"><X className="size-3.5" /></span>
-                    <p className="text-sm font-semibold text-destructive">Order cancelled</p>
+                    <div className="flex-1 flex items-center justify-between">
+                      <p className="text-sm font-semibold text-destructive">Order cancelled</p>
+                      <span className="text-[11px] tabular-nums text-muted-foreground">
+                        {order.statusHistory?.cancelled
+                          ? new Date(order.statusHistory.cancelled).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+                          : ""}
+                      </span>
+                    </div>
                   </li>
                 )}
               </ol>
