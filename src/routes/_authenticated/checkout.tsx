@@ -11,6 +11,7 @@ import { playSfx } from "@/lib/sfx";
 import { vibrate } from "@/lib/haptics";
 import { Header } from "@/components/veggie/Header";
 import { Footer } from "@/components/veggie/Footer";
+import { AddressAutocomplete, type AddressPick } from "@/components/veggie/AddressAutocomplete";
 import { useCart, useOrders, newOrderId, type Order, type DeliveryMode } from "@/lib/store";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useAuth } from "@/hooks/use-auth";
@@ -37,7 +38,7 @@ export const Route = createFileRoute("/_authenticated/checkout")({
 type Step = 0 | 1 | 2 | 3 | 4;
 const STEP_LABELS = ["Address", "Delivery", "Payment", "Review", "Confirmation"];
 
-type Address = { name: string; phone: string; line1: string; line2: string; city: string; pincode: string };
+type Address = { name: string; phone: string; line1: string; line2: string; city: string; pincode: string; latitude?: number; longitude?: number };
 
 type SavedAddress = {
   id: string;
@@ -50,6 +51,8 @@ type SavedAddress = {
   city: string;
   pincode: string;
   is_default: boolean;
+  latitude?: number | null;
+  longitude?: number | null;
 };
 
 function toCheckoutAddress(a: SavedAddress): Address {
@@ -60,6 +63,8 @@ function toCheckoutAddress(a: SavedAddress): Address {
     line2: a.line2 || a.landmark || "",
     city: a.city,
     pincode: a.pincode,
+    latitude: a.latitude ?? undefined,
+    longitude: a.longitude ?? undefined,
   };
 }
 
@@ -116,7 +121,7 @@ function readCachedSaved(): SavedAddress[] {
     queryFn: async (): Promise<SavedAddress[]> => {
       const { data, error } = await supabase
         .from("addresses")
-        .select("id,label,recipient_name,phone,line1,line2,landmark,city,pincode,is_default")
+        .select("id,label,recipient_name,phone,line1,line2,landmark,city,pincode,is_default,latitude,longitude")
         .order("is_default", { ascending: false })
         .order("created_at", { ascending: false });
       if (error) throw error;
