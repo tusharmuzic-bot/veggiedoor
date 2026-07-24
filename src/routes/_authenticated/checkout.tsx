@@ -12,6 +12,8 @@ import { vibrate } from "@/lib/haptics";
 import { Header } from "@/components/veggie/Header";
 import { Footer } from "@/components/veggie/Footer";
 import { AddressAutocomplete, type AddressPick } from "@/components/veggie/AddressAutocomplete";
+import { AddressMapPicker } from "@/components/veggie/AddressMapPicker";
+import { isPincodeCovered, findArea } from "@/lib/delivery-areas";
 import { useCart, useOrders, newOrderId, type Order, type DeliveryMode } from "@/lib/store";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useAuth } from "@/hooks/use-auth";
@@ -182,7 +184,14 @@ function readCachedSaved(): SavedAddress[] {
 
   const canNext = (): boolean => {
     if (step === 0) {
-      return !!(address.name.trim() && /^\d{10}$/.test(address.phone) && address.line1.trim() && address.city.trim() && /^\d{6}$/.test(address.pincode));
+      return !!(
+        address.name.trim() &&
+        /^\d{10}$/.test(address.phone) &&
+        address.line1.trim() &&
+        address.city.trim() &&
+        /^\d{6}$/.test(address.pincode) &&
+        isPincodeCovered(address.pincode)
+      );
     }
     if (step === 1) {
       if (mode === "instant") return true;
