@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { Navigation2, MapPin, Package } from "lucide-react";
+import { Navigation2, MapPin, Package, Info, Locate, Plus, Minus } from "lucide-react";
 import type { OrderStatus } from "@/lib/store";
 import { loadGoogleMaps, FARM_HUB, isGoogleMapsConfigured } from "@/lib/google-maps";
+import { broadcastRiderProgress, subscribeRiderProgress } from "@/lib/order-realtime";
 
 /**
  * Progress fraction along the route per order stage (0 = warehouse, 1 = home).
@@ -43,6 +44,8 @@ type Props = {
   destination?: { lat: number; lng: number } | null;
   /** Order creation timestamp (ms epoch). Enables continuous live progression. */
   createdAt?: number;
+  /** Order id — enables cross-device rider position sync via realtime. */
+  orderId?: string;
 };
 
 /**
@@ -50,9 +53,10 @@ type Props = {
  * cubic-bezier route so the rider glides between stages without external
  * map tiles (fast, offline-safe, matches brand tokens in dark mode).
  */
-export function LiveTrackingMap({ status, etaMinutes, destinationLabel, destination, createdAt }: Props) {
+export function LiveTrackingMap({ status, etaMinutes, destinationLabel, destination, createdAt, orderId }: Props) {
   const target = STAGE_PROGRESS[status] ?? 0;
   const [t, setT] = useState(target);
+  const [showLegend, setShowLegend] = useState(false);
 
   // Smoothly ease progress toward the current stage anchor so the marker
   // appears to move along the road rather than teleporting on status change.
@@ -93,6 +97,23 @@ export function LiveTrackingMap({ status, etaMinutes, destinationLabel, destinat
     return () => window.clearInterval(id);
   }, [status, etaMinutes]);
   void createdAt;
+
+  // Cross-device rider sync via Supabase Realtime broadcast: peers apply
+  // whichever `t` is furthest along, and periodically publish local progress.
+  useEffect(() => {
+    if (!orderId) return;
+    return subscribeRiderProgress(orderId, (p) => {
+      setT((prev) => (p.t > prev ? p.t : prev));
+    });
+  }, [orderId]);
+  useEffect(() => {
+    if (!orderId) return;
+    if (status === "delivered" || status === "cancelled") return;
+    const id = window.setInterval(() => {
+      broadcastRiderProgress(orderId, t, etaMinutes);
+    }, 5000);
+    return () => window.clearInterval(id);
+  }, [orderId, t, etaMinutes, status]);
 
   const rider = useMemo(() => bezierPoint(t), [t]);
   const kmLeft = useMemo(() => {
