@@ -188,6 +188,8 @@ export type Order = {
     total: number;
   };
   status: OrderStatus;
+  /** Timestamp (ms) each status was first entered, for the tracking timeline. */
+  statusHistory?: Partial<Record<OrderStatus, number>>;
 };
 
 type OrdersState = {
@@ -204,18 +206,35 @@ export const useOrders = create<OrdersState>()(
     (set, g) => ({
       orders: [],
       place: (order) => {
-        set({ orders: [order, ...g().orders] });
+        const stamped: Order = {
+          ...order,
+          statusHistory: { ...(order.statusHistory ?? {}), [order.status]: order.createdAt },
+        };
+        set({ orders: [stamped, ...g().orders] });
         void import("@/lib/order-realtime").then((m) =>
-          m.broadcastOrderPatch(order.id, { status: order.status, delivery: order.delivery }),
+          m.broadcastOrderPatch(order.id, {
+            status: order.status,
+            delivery: order.delivery,
+            statusHistory: stamped.statusHistory,
+          }),
         );
       },
       get: (id) => g().orders.find((o) => o.id === id),
       cancel: (id) => {
+        const now = Date.now();
         set({
-          orders: g().orders.map((o) => (o.id === id ? { ...o, status: "cancelled" as OrderStatus } : o)),
+          orders: g().orders.map((o) =>
+            o.id === id
+              ? {
+                  ...o,
+                  status: "cancelled" as OrderStatus,
+                  statusHistory: { ...(o.statusHistory ?? {}), cancelled: now },
+                }
+              : o,
+          ),
         });
         void import("@/lib/order-realtime").then((m) =>
-          m.broadcastOrderPatch(id, { status: "cancelled" }),
+          m.broadcastOrderPatch(id, { status: "cancelled", statusHistory: { cancelled: now } }),
         );
       },
       reschedule: (id, date, slot) => {
@@ -229,9 +248,23 @@ export const useOrders = create<OrdersState>()(
         );
       },
       advance: (id, status) => {
-        set({ orders: g().orders.map((o) => (o.id === id ? { ...o, status } : o)) });
+        const now = Date.now();
+        set({
+          orders: g().orders.map((o) =>
+            o.id === id
+              ? {
+                  ...o,
+                  status,
+                  statusHistory: {
+                    ...(o.statusHistory ?? {}),
+                    [status]: o.statusHistory?.[status] ?? now,
+                  },
+                }
+              : o,
+          ),
+        });
         void import("@/lib/order-realtime").then((m) =>
-          m.broadcastOrderPatch(id, { status }),
+          m.broadcastOrderPatch(id, { status, statusHistory: { [status]: now } }),
         );
       },
     }),
