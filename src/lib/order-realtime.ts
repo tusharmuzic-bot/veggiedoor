@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrders, type Order, type OrderStatus } from "@/lib/store";
+import { supabase as sb } from "@/integrations/supabase/client";
 
 /**
  * Cross-device live order sync.
@@ -20,7 +21,35 @@ import { useOrders, type Order, type OrderStatus } from "@/lib/store";
 type PatchPayload = {
   status?: OrderStatus;
   delivery?: Partial<Order["delivery"]>;
+  statusHistory?: Partial<Record<OrderStatus, number>>;
 };
+
+export type RiderProgressPayload = {
+  id: string;
+  /** 0..1 progress from farm hub to destination */
+  t: number;
+  etaMinutes?: number;
+  at: number;
+};
+
+const riderListeners = new Map<string, Set<(p: RiderProgressPayload) => void>>();
+
+export function broadcastRiderProgress(id: string, t: number, etaMinutes?: number) {
+  const ch = channels.get(id);
+  if (!ch) return;
+  void ch.send({
+    type: "broadcast",
+    event: "rider",
+    payload: { id, t, etaMinutes, at: Date.now() } satisfies RiderProgressPayload,
+  });
+}
+
+export function subscribeRiderProgress(id: string, cb: (p: RiderProgressPayload) => void) {
+  let set = riderListeners.get(id);
+  if (!set) { set = new Set(); riderListeners.set(id, set); }
+  set.add(cb);
+  return () => { set!.delete(cb); if (set!.size === 0) riderListeners.delete(id); };
+}
 
 const channels = new Map<string, ReturnType<typeof supabase.channel>>();
 const refCount = new Map<string, number>();
@@ -62,6 +91,9 @@ function applyPatch(id: string, patch: PatchPayload) {
         ...o,
         status: patch.status ?? o.status,
         delivery: patch.delivery ? { ...o.delivery, ...patch.delivery } : o.delivery,
+        statusHistory: patch.statusHistory
+          ? { ...(o.statusHistory ?? {}), ...patch.statusHistory }
+          : o.statusHistory,
       };
     }),
   }));
@@ -105,6 +137,30 @@ export function useOrderRealtime(id: string | undefined) {
     ch.on("broadcast", { event: "patch" }, handlePatch);
     ch.on("broadcast", { event: "hello" }, handleHello);
     ch.on("broadcast", { event: "snapshot" }, handleSnapshot);
+    const handleRider = (msg: { payload: RiderProgressPayload }) => {
+      if (!msg.payload || msg.payload.id !== id) return;
+      riderListeners.get(id)?.forEach((cb) => cb(msg.payload));
+    };
+    ch.on("broadcast", { event: "rider" }, handleRider);
+
+    // Polling fallback: if the channel never reaches SUBSCRIBED, or as a
+    // safety net, poll the DB copy every 20s for orders whose id is a UUID
+    // (client-only "VG-####" ids have no DB row to poll).
+    let poll: ReturnType<typeof setInterval> | null = null;
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+    if (isUuid) {
+      poll = setInterval(async () => {
+        try {
+          const { data } = await sb.from("orders").select("status,updated_at").eq("id", id).maybeSingle();
+          if (data?.status) {
+            const cur = useOrders.getState().orders.find((o) => o.id === id);
+            if (cur && cur.status !== data.status) {
+              applyPatch(id, { status: data.status as OrderStatus });
+            }
+          }
+        } catch { /* offline, ignore */ }
+      }, 20_000);
+    }
 
     if (count === 1) {
       ch.subscribe((status) => {
@@ -119,6 +175,7 @@ export function useOrderRealtime(id: string | undefined) {
 
     return () => {
       const left = (refCount.get(id) ?? 1) - 1;
+      if (poll) clearInterval(poll);
       if (left <= 0) {
         refCount.delete(id);
         const existing = channels.get(id);

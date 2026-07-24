@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { Navigation2, MapPin, Package } from "lucide-react";
+import { Navigation2, MapPin, Package, Info, Locate, Plus, Minus } from "lucide-react";
 import type { OrderStatus } from "@/lib/store";
 import { loadGoogleMaps, FARM_HUB, isGoogleMapsConfigured } from "@/lib/google-maps";
+import { broadcastRiderProgress, subscribeRiderProgress } from "@/lib/order-realtime";
 
 /**
  * Progress fraction along the route per order stage (0 = warehouse, 1 = home).
@@ -43,6 +44,8 @@ type Props = {
   destination?: { lat: number; lng: number } | null;
   /** Order creation timestamp (ms epoch). Enables continuous live progression. */
   createdAt?: number;
+  /** Order id — enables cross-device rider position sync via realtime. */
+  orderId?: string;
 };
 
 /**
@@ -50,9 +53,10 @@ type Props = {
  * cubic-bezier route so the rider glides between stages without external
  * map tiles (fast, offline-safe, matches brand tokens in dark mode).
  */
-export function LiveTrackingMap({ status, etaMinutes, destinationLabel, destination, createdAt }: Props) {
+export function LiveTrackingMap({ status, etaMinutes, destinationLabel, destination, createdAt, orderId }: Props) {
   const target = STAGE_PROGRESS[status] ?? 0;
   const [t, setT] = useState(target);
+  const [showLegend, setShowLegend] = useState(false);
 
   // Smoothly ease progress toward the current stage anchor so the marker
   // appears to move along the road rather than teleporting on status change.
@@ -93,6 +97,23 @@ export function LiveTrackingMap({ status, etaMinutes, destinationLabel, destinat
     return () => window.clearInterval(id);
   }, [status, etaMinutes]);
   void createdAt;
+
+  // Cross-device rider sync via Supabase Realtime broadcast: peers apply
+  // whichever `t` is furthest along, and periodically publish local progress.
+  useEffect(() => {
+    if (!orderId) return;
+    return subscribeRiderProgress(orderId, (p) => {
+      setT((prev) => (p.t > prev ? p.t : prev));
+    });
+  }, [orderId]);
+  useEffect(() => {
+    if (!orderId) return;
+    if (status === "delivered" || status === "cancelled") return;
+    const id = window.setInterval(() => {
+      broadcastRiderProgress(orderId, t, etaMinutes);
+    }, 5000);
+    return () => window.clearInterval(id);
+  }, [orderId, t, etaMinutes, status]);
 
   const rider = useMemo(() => bezierPoint(t), [t]);
   const kmLeft = useMemo(() => {
@@ -210,7 +231,17 @@ export function LiveTrackingMap({ status, etaMinutes, destinationLabel, destinat
   }, [t, mapReady, destination]);
 
   return (
-    <div className="relative aspect-[16/9] w-full overflow-hidden rounded-[2rem] border border-border/70 bg-[color:var(--color-card)]" style={{ boxShadow: "var(--shadow-card)" }}>
+    <div
+      role="region"
+      aria-label={`Live delivery tracking. Status ${status.replace(/_/g, " ")}. ${status === "delivered" ? "Delivered." : `ETA ${eta} minutes, ${kmLeft} km remaining.`}`}
+      className="relative aspect-[16/9] w-full overflow-hidden rounded-[2rem] border border-border/70 bg-[color:var(--color-card)]"
+      style={{ boxShadow: "var(--shadow-card)" }}
+    >
+      <span aria-live="polite" className="sr-only">
+        {status === "delivered"
+          ? "Order delivered."
+          : `Rider ${Math.round(t * 100)} percent along the route. ETA ${eta} minutes.`}
+      </span>
       {useReal ? (
         <div ref={mapEl} className="absolute inset-0" aria-label="Live order tracking map" />
       ) : (
@@ -300,6 +331,73 @@ export function LiveTrackingMap({ status, etaMinutes, destinationLabel, destinat
         <MapPin className="size-3.5 text-primary" />
         <span className="truncate">{destinationLabel}</span>
       </div>
+
+      {useReal && mapReady && (
+        <div className="absolute left-3 bottom-12 flex flex-col gap-1.5">
+          <button
+            type="button"
+            aria-label="Zoom in"
+            onClick={() => { const m = mapObjs.current.map; if (m) m.setZoom((m.getZoom() ?? 12) + 1); }}
+            className="grid size-8 place-items-center rounded-full bg-background/95 text-foreground shadow-sm hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <Plus className="size-3.5" />
+          </button>
+          <button
+            type="button"
+            aria-label="Zoom out"
+            onClick={() => { const m = mapObjs.current.map; if (m) m.setZoom((m.getZoom() ?? 12) - 1); }}
+            className="grid size-8 place-items-center rounded-full bg-background/95 text-foreground shadow-sm hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <Minus className="size-3.5" />
+          </button>
+          <button
+            type="button"
+            aria-label="Recenter map on route"
+            onClick={() => {
+              const m = mapObjs.current.map;
+              if (!m || !destination) return;
+              const bounds = new google.maps.LatLngBounds();
+              bounds.extend(FARM_HUB);
+              bounds.extend(destination);
+              m.fitBounds(bounds, 60);
+            }}
+            className="grid size-8 place-items-center rounded-full bg-background/95 text-foreground shadow-sm hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <Locate className="size-3.5" />
+          </button>
+        </div>
+      )}
+
+      <button
+        type="button"
+        aria-expanded={showLegend}
+        aria-controls="tracking-legend"
+        onClick={() => setShowLegend((v) => !v)}
+        className="absolute right-3 top-16 inline-flex items-center gap-1.5 rounded-full bg-background/95 px-2.5 py-1 text-[11px] font-semibold text-foreground shadow-sm backdrop-blur hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      >
+        <Info className="size-3" /> Legend
+      </button>
+      {showLegend && (
+        <div
+          id="tracking-legend"
+          role="group"
+          aria-label="Map legend"
+          className="absolute right-3 top-28 w-52 rounded-2xl border border-border/70 bg-background/95 p-3 text-[11px] shadow-lg backdrop-blur"
+        >
+          <ul className="space-y-1.5">
+            <li className="flex items-center gap-2"><span className="inline-block size-2.5 rounded-full bg-primary" /> Farm hub (origin)</li>
+            <li className="flex items-center gap-2"><span className="inline-block size-2.5 rounded-full border-2 border-primary" /> Delivery address</li>
+            <li className="flex items-center gap-2"><span className="inline-block h-1 w-6 rounded-full bg-primary" /> Route</li>
+            <li className="flex items-center gap-2">
+              <span className="relative inline-flex size-2.5">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-70" />
+                <span className="relative inline-flex size-2.5 rounded-full bg-primary" />
+              </span>
+              Rider (live)
+            </li>
+          </ul>
+        </div>
+      )}
 
       {/* Live ETA chip */}
       <motion.div
