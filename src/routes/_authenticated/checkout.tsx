@@ -302,6 +302,32 @@ function readCachedSaved(): SavedAddress[] {
 
         <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
           <section className="min-w-0">
+            {step > 0 && step < 4 && (
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card px-4 py-3">
+                <div className="flex items-start gap-2 min-w-0">
+                  <MapPin className={`mt-0.5 size-4 shrink-0 ${isPincodeCovered(address.pincode) ? "text-primary" : "text-destructive"}`} />
+                  <div className="min-w-0 text-sm">
+                    <p className="font-semibold text-foreground truncate">
+                      {address.name || "Delivery address"} · {address.line1}
+                    </p>
+                    <p className="text-xs text-muted-foreground truncate">
+                      {address.city} {address.pincode}
+                      {" · "}
+                      {isPincodeCovered(address.pincode)
+                        ? `Covered · ${findArea(address.pincode)?.window ?? "same-day"}`
+                        : "Outside delivery zone"}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setStep(0)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary hover:text-primary-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  Change address
+                </button>
+              </div>
+            )}
             <AnimatePresence mode="wait">
               <motion.div
                 key={step}
