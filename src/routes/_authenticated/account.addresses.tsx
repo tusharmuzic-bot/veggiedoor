@@ -9,6 +9,8 @@ import { Footer } from "@/components/veggie/Footer";
 import { useScrollLock } from "@/hooks/use-scroll-lock";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { enqueueMutation, registerSyncHandler } from "@/lib/sync-queue";
+import { AddressAutocomplete, type AddressPick } from "@/components/veggie/AddressAutocomplete";
+import { AddressMapPicker } from "@/components/veggie/AddressMapPicker";
 
 export const Route = createFileRoute("/_authenticated/account/addresses")({
   component: AddressesPage,
@@ -398,6 +400,38 @@ function AddressDialog({
                 {l}
               </button>
             ))}
+          </div>
+
+          <div className="space-y-3">
+            <AddressAutocomplete
+              placeholder="Search building, colony, or street"
+              onPick={(pick: AddressPick) => {
+                onChange({
+                  ...value,
+                  line1: pick.line1 ?? value.line1,
+                  city: pick.city ?? value.city,
+                  state: pick.state ?? value.state,
+                  pincode: pick.pincode ?? value.pincode,
+                  latitude: pick.lat ?? value.latitude,
+                  longitude: pick.lng ?? value.longitude,
+                });
+              }}
+            />
+            <AddressMapPicker
+              lat={value.latitude}
+              lng={value.longitude}
+              onChange={(pick) => {
+                onChange({
+                  ...value,
+                  latitude: pick.lat,
+                  longitude: pick.lng,
+                  line1: pick.line1 ?? value.line1,
+                  city: pick.city ?? value.city,
+                  state: pick.state ?? value.state,
+                  pincode: pick.pincode ?? value.pincode,
+                });
+              }}
+            />
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
