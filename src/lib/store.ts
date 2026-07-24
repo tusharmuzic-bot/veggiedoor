@@ -167,6 +167,8 @@ export type Order = {
     line2?: string;
     city: string;
     pincode: string;
+    latitude?: number;
+    longitude?: number;
   };
   delivery: {
     mode: DeliveryMode;
