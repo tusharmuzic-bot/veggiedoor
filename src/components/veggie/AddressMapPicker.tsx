@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { Crosshair, AlertCircle, Loader2 } from "lucide-react";
+import { Crosshair, AlertCircle, Loader2, CheckCircle2, XCircle } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
-import { loadGoogleMaps, FARM_HUB } from "@/lib/google-maps";
+import { loadGoogleMaps, FARM_HUB, getGoogleMapsError } from "@/lib/google-maps";
 import { reverseGeocode } from "@/lib/geocode.functions";
+import { COVERAGE_CENTER, COVERAGE_RADIUS_KM, isWithinCoverageRadius } from "@/lib/delivery-areas";
 import type { AddressPick } from "./AddressAutocomplete";
 
 type Props = {
@@ -26,6 +27,9 @@ export function AddressMapPicker({ lat, lng, onChange, className }: Props) {
   const markerRef = useRef<google.maps.Marker | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
   const [busy, setBusy] = useState(false);
+  const [inside, setInside] = useState<boolean | null>(
+    lat != null && lng != null ? isWithinCoverageRadius({ lat, lng }) : null,
+  );
   const reverse = useServerFn(reverseGeocode);
 
   useEffect(() => {
@@ -45,6 +49,21 @@ export function AddressMapPicker({ lat, lng, onChange, className }: Props) {
         clickableIcons: false,
         gestureHandling: "greedy",
       });
+
+      // Coverage overlay — a soft green disc around the farm hub so users
+      // can see at a glance whether their pin sits inside the service zone.
+      new maps.Circle({
+        map,
+        center: COVERAGE_CENTER,
+        radius: COVERAGE_RADIUS_KM * 1000,
+        strokeColor: "#16a34a",
+        strokeOpacity: 0.65,
+        strokeWeight: 1.5,
+        fillColor: "#16a34a",
+        fillOpacity: 0.08,
+        clickable: false,
+      });
+
       const marker = new maps.Marker({
         position: center,
         map,
@@ -56,6 +75,7 @@ export function AddressMapPicker({ lat, lng, onChange, className }: Props) {
 
       const commit = async (position: google.maps.LatLng) => {
         setBusy(true);
+        setInside(isWithinCoverageRadius({ lat: position.lat(), lng: position.lng() }));
         try {
           const hit = await reverse({ data: { lat: position.lat(), lng: position.lng() } });
           onChange({
@@ -98,6 +118,7 @@ export function AddressMapPicker({ lat, lng, onChange, className }: Props) {
     markerRef.current?.setPosition(pos);
     mapRef.current?.panTo(pos);
     if ((mapRef.current?.getZoom() ?? 0) < 14) mapRef.current?.setZoom(16);
+    setInside(isWithinCoverageRadius(pos));
   }, [lat, lng, status]);
 
   function useMyLocation() {
@@ -129,10 +150,13 @@ export function AddressMapPicker({ lat, lng, onChange, className }: Props) {
   }
 
   if (status === "failed") {
+    const detail = getGoogleMapsError();
     return (
       <div className={`flex items-start gap-2 rounded-2xl border border-border/60 bg-muted/40 p-3 text-xs text-muted-foreground ${className ?? ""}`}>
         <AlertCircle className="mt-0.5 size-3.5 shrink-0" />
-        <span>Map preview isn't loading right now. Your address will still save from the fields below.</span>
+        <span>
+          Map preview isn't loading right now — {detail ?? "please try again in a moment"}. Your address will still save from the fields below.
+        </span>
       </div>
     );
   }
@@ -152,6 +176,18 @@ export function AddressMapPicker({ lat, lng, onChange, className }: Props) {
       <p className="pointer-events-none absolute left-3 top-3 rounded-full bg-card/95 px-2.5 py-1 text-[10px] font-semibold text-muted-foreground backdrop-blur">
         Drag the pin to fine-tune
       </p>
+      {inside != null && (
+        <div
+          className={`pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold shadow-sm backdrop-blur ${
+            inside
+              ? "bg-primary/90 text-primary-foreground"
+              : "bg-destructive/90 text-destructive-foreground"
+          }`}
+        >
+          {inside ? <CheckCircle2 className="size-3.5" /> : <XCircle className="size-3.5" />}
+          {inside ? "Inside delivery zone" : "Outside delivery zone"}
+        </div>
+      )}
     </div>
   );
 }

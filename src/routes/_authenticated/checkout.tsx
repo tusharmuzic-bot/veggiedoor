@@ -12,6 +12,8 @@ import { vibrate } from "@/lib/haptics";
 import { Header } from "@/components/veggie/Header";
 import { Footer } from "@/components/veggie/Footer";
 import { AddressAutocomplete, type AddressPick } from "@/components/veggie/AddressAutocomplete";
+import { AddressMapPicker } from "@/components/veggie/AddressMapPicker";
+import { isPincodeCovered, findArea } from "@/lib/delivery-areas";
 import { useCart, useOrders, newOrderId, type Order, type DeliveryMode } from "@/lib/store";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useAuth } from "@/hooks/use-auth";
@@ -182,7 +184,14 @@ function readCachedSaved(): SavedAddress[] {
 
   const canNext = (): boolean => {
     if (step === 0) {
-      return !!(address.name.trim() && /^\d{10}$/.test(address.phone) && address.line1.trim() && address.city.trim() && /^\d{6}$/.test(address.pincode));
+      return !!(
+        address.name.trim() &&
+        /^\d{10}$/.test(address.phone) &&
+        address.line1.trim() &&
+        address.city.trim() &&
+        /^\d{6}$/.test(address.pincode) &&
+        isPincodeCovered(address.pincode)
+      );
     }
     if (step === 1) {
       if (mode === "instant") return true;
@@ -580,6 +589,41 @@ function AddressStep({
           Pick a suggestion for accurate delivery — or fill the fields below manually.
         </p>
       </div>
+
+      <div className="mt-4">
+        <AddressMapPicker
+          lat={address.latitude ?? null}
+          lng={address.longitude ?? null}
+          onChange={(pick) => {
+            setAddress({
+              ...address,
+              line1: pick.line1 ?? address.line1,
+              city: pick.city ?? address.city,
+              pincode: pick.pincode ?? address.pincode,
+              latitude: pick.lat,
+              longitude: pick.lng,
+            });
+          }}
+        />
+      </div>
+
+      {pincodeValid && !isPincodeCovered(address.pincode) && (
+        <div className="mt-4 flex items-start gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+          <svg className="mt-0.5 size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+          <div>
+            <p className="font-semibold">We don't deliver to {address.pincode} yet.</p>
+            <p className="mt-0.5 text-xs opacity-80">
+              Try a nearby Jammu pincode, or <Link to="/delivery-areas" className="underline underline-offset-2">browse our coverage</Link>.
+            </p>
+          </div>
+        </div>
+      )}
+      {pincodeValid && isPincodeCovered(address.pincode) && (
+        <div className="mt-4 flex items-center gap-2 rounded-2xl border border-primary/30 bg-primary/5 p-3 text-xs font-semibold text-primary">
+          <Check className="size-4" />
+          Delivering to {findArea(address.pincode)?.name ?? address.pincode} · {findArea(address.pincode)?.window ?? "same-day"}
+        </div>
+      )}
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
         {F("name", "Full name", "Priya Sharma", {
