@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { MapPin, Clock, Truck, Search, CheckCircle2, XCircle, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { PageShell } from "@/components/veggie/PageShell";
+import { AREAS, type Area } from "@/lib/delivery-areas";
 
 export const Route = createFileRoute("/delivery-areas")({
   head: () => ({
@@ -15,34 +16,8 @@ export const Route = createFileRoute("/delivery-areas")({
   component: DeliveryAreasPage,
 });
 
-type Area = { name: string; pincode: string; window: string };
-
-const AREAS: Area[] = [
-  { name: "Gandhi Nagar", pincode: "180004", window: "60–90 min" },
-  { name: "Trikuta Nagar", pincode: "180012", window: "60–90 min" },
-  { name: "Channi Himmat", pincode: "180015", window: "90–120 min" },
-  { name: "Bahu Fort", pincode: "180006", window: "90–120 min" },
-  { name: "Talab Tillo", pincode: "180002", window: "60–90 min" },
-  { name: "Rehari Colony", pincode: "180005", window: "60–90 min" },
-  { name: "Janipur", pincode: "180007", window: "90–120 min" },
-  { name: "Bakshi Nagar", pincode: "180001", window: "60–90 min" },
-  { name: "Sainik Colony", pincode: "180011", window: "90–120 min" },
-  { name: "Nanak Nagar", pincode: "180004", window: "60–90 min" },
-  { name: "Digiana", pincode: "180010", window: "120 min" },
-  { name: "Greater Kailash", pincode: "180011", window: "90 min" },
-  { name: "Roop Nagar", pincode: "180013", window: "90 min" },
-  { name: "Sarwal", pincode: "180005", window: "60–90 min" },
-  { name: "Shastri Nagar", pincode: "180004", window: "60–90 min" },
-  { name: "Paloura", pincode: "181121", window: "120 min" },
-  { name: "Miran Sahib", pincode: "181101", window: "120–150 min" },
-  { name: "R.S. Pura", pincode: "181102", window: "150 min" },
-  { name: "Bishnah", pincode: "181132", window: "150 min" },
-  { name: "Akhnoor", pincode: "181201", window: "180 min" },
-  { name: "Nagrota", pincode: "181221", window: "120 min" },
-  { name: "Samba", pincode: "184121", window: "180 min" },
-];
-
 function DeliveryAreasPage() {
+  type _A = Area; void (0 as unknown as _A);
   const [q, setQ] = useState("");
   const [pins, setPins] = useState<string[]>([]);
 
