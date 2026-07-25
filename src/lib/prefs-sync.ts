@@ -25,6 +25,43 @@ let nextAttemptAt = 0;
 let breakerOpenUntil = 0;
 let pendingWhileBackoff = false;
 
+// --- Status observers ---
+// External UI can subscribe to sync status so users see when their
+// preference changes are delayed by the rate-limit circuit breaker,
+// and can trigger a manual retry.
+export type PrefsSyncStatus =
+  | { state: "idle" }
+  | { state: "backing_off"; retryAt: number; attempts: number }
+  | { state: "breaker_open"; retryAt: number };
+
+let currentStatus: PrefsSyncStatus = { state: "idle" };
+const listeners = new Set<(s: PrefsSyncStatus) => void>();
+
+function setStatus(next: PrefsSyncStatus) {
+  currentStatus = next;
+  listeners.forEach((l) => { try { l(next); } catch { /* noop */ } });
+}
+
+export function getPrefsSyncStatus(): PrefsSyncStatus {
+  return currentStatus;
+}
+
+export function subscribePrefsSyncStatus(fn: (s: PrefsSyncStatus) => void): () => void {
+  listeners.add(fn);
+  fn(currentStatus);
+  return () => { listeners.delete(fn); };
+}
+
+/** User-initiated retry — resets the breaker/backoff and flushes now. */
+export function retryPrefsSyncNow(): void {
+  failureCount = 0;
+  nextAttemptAt = 0;
+  breakerOpenUntil = 0;
+  if (pushTimer) { clearTimeout(pushTimer); pushTimer = null; }
+  setStatus({ state: "idle" });
+  void push();
+}
+
 type Snapshot = {
   sfx?: ReturnType<typeof getSfxPrefs>;
   notif?: ReturnType<typeof getNotifPrefs>;
@@ -66,6 +103,7 @@ async function push(): Promise<void> {
     lastPushed = serialized;
     failureCount = 0;
     nextAttemptAt = 0;
+    setStatus({ state: "idle" });
   } catch (err) {
     const status = (err as { status?: number; code?: string } | null)?.status;
     const code = (err as { code?: string } | null)?.code;
@@ -76,6 +114,7 @@ async function push(): Promise<void> {
         breakerOpenUntil = Date.now() + BREAKER_COOLDOWN_MS;
         failureCount = 0;
         nextAttemptAt = 0;
+        setStatus({ state: "breaker_open", retryAt: breakerOpenUntil });
         return;
       }
       const wait = Math.min(MAX_BACKOFF_MS, BASE_BACKOFF_MS * 2 ** (failureCount - 1));
@@ -83,6 +122,7 @@ async function push(): Promise<void> {
       pendingWhileBackoff = true;
       if (pushTimer) clearTimeout(pushTimer);
       pushTimer = setTimeout(() => { pushTimer = null; void push(); }, wait);
+      setStatus({ state: "backing_off", retryAt: nextAttemptAt, attempts: failureCount });
     }
     // Non-429 errors (offline/unauth) — silently drop; next real change reschedules.
   } finally {
