@@ -185,6 +185,10 @@ export type Order = {
   totals: {
     subtotal: number;
     delivery: number;
+    platformFee?: number;
+    taxes?: number;
+    discount?: number;
+    couponCode?: string | null;
     total: number;
   };
   status: OrderStatus;
