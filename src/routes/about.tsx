@@ -9,7 +9,9 @@ export const Route = createFileRoute("/about")({
       { name: "description", content: "VeggieDoor is a Jammu-born, farm-to-home delivery service pairing regional growers with a modern, AI-guided kitchen." },
       { property: "og:title", content: "About — VeggieDoor" },
       { property: "og:description", content: "A Jammu-born, farm-to-home delivery service pairing regional growers with a modern, AI-guided kitchen." },
+      { property: "og:url", content: "https://www.veggiedoor.com/about" },
     ],
+    links: [{ rel: "canonical", href: "https://www.veggiedoor.com/about" }],
   }),
   component: AboutPage,
 });

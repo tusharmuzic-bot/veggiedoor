@@ -117,15 +117,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
       { name: "apple-mobile-web-app-title", content: "VeggieDoor" },
       { name: "format-detection", content: "telephone=no" },
-      { title: "VeggieDoor — Farm-fresh vegetables, delivered in hours" },
-      { name: "description", content: "Premium farm-to-home vegetables, fruits and herbs with same-day delivery and an AI nutrition assistant." },
       { name: "author", content: "VeggieDoor" },
-      { property: "og:title", content: "VeggieDoor — Farm-fresh vegetables, delivered in hours" },
-      { property: "og:description", content: "Premium farm-to-home vegetables, fruits and herbs with same-day delivery and an AI nutrition assistant." },
       { property: "og:type", content: "website" },
+      { property: "og:site_name", content: "VeggieDoor" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "VeggieDoor — Farm-fresh vegetables, delivered in hours" },
-      { name: "twitter:description", content: "Premium farm-to-home vegetables, fruits and herbs with same-day delivery and an AI nutrition assistant." },
     ],
     links: [
       {
