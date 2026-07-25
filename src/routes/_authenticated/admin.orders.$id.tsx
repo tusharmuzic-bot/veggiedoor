@@ -111,21 +111,46 @@ function AdminOrderDetail() {
     mutationFn: async () => {
       if (!order) throw new Error("Order not loaded");
       const cleaned = otpInput.trim();
-      if (!cleaned || cleaned !== (order.delivery_otp ?? "")) {
-        throw new Error("OTP does not match. Ask the customer to re-read the code.");
-      }
-      const { error } = await supabase
-        .from("orders")
-        .update({ otp_verified_at: new Date().toISOString(), delivered_by: driverName || null })
-        .eq("id", id);
+      const { data, error } = await supabase.rpc("verify_delivery_otp", { _order_id: id, _otp: cleaned });
       if (error) throw error;
+      const res = data as { ok: boolean; reason: string; attempts_remaining?: number; locked_until?: string | null };
+      if (!res.ok) {
+        const map: Record<string, string> = {
+          mismatch: `Wrong OTP · ${res.attempts_remaining ?? 0} attempts remaining`,
+          locked: `Locked out until ${res.locked_until ? new Date(res.locked_until).toLocaleTimeString() : "later"}`,
+          locked_after_max_attempts: "Too many failed attempts — locked for 15 minutes",
+          expired: "OTP expired — regenerate by resending the order",
+          already_verified: "Already verified",
+          no_otp: "No OTP has been issued yet",
+        };
+        throw new Error(map[res.reason] ?? res.reason);
+      }
+      // Stamp delivered_by alongside verification (RLS UPDATE by admin ok).
+      if (driverName) {
+        await supabase.from("orders").update({ delivered_by: driverName }).eq("id", id);
+      }
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin-order-detail", id] });
+      qc.invalidateQueries({ queryKey: ["admin-otp-attempts", id] });
       toast.success("OTP verified");
       setOtpInput("");
     },
     onError: (e: Error) => toast.error(e.message),
+  });
+
+  const attemptsQ = useQuery({
+    queryKey: ["admin-otp-attempts", id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("otp_verification_attempts")
+        .select("id, actor_email, success, reason, attempt_number, created_at")
+        .eq("order_id", id)
+        .order("created_at", { ascending: false })
+        .limit(20);
+      if (error) throw error;
+      return data as Array<{ id: string; actor_email: string | null; success: boolean; reason: string | null; attempt_number: number | null; created_at: string }>;
+    },
   });
 
   const markDelivered = useMutation({
