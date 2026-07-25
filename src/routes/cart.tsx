@@ -12,6 +12,7 @@ import { Footer } from "@/components/veggie/Footer";
 import { ProductCard } from "@/components/veggie/ProductCard";
 import { useCart, useWishlist, useSaved } from "@/lib/store";
 import { useHydrated } from "@/hooks/use-hydrated";
+import { useCoupon, COUPONS, computeTotals } from "@/lib/cart-extras";
 import {
   getProduct, priceFor, formatWeight, formatINR,
   FREE_DELIVERY_THRESHOLD, DELIVERY_FEE, PRODUCTS, BESTSELLERS, CATEGORIES,
@@ -29,16 +30,6 @@ export const Route = createFileRoute("/cart")({
   }),
 });
 
-// Simple demo coupons — swap for API when live.
-const COUPONS: Record<string, { off: number; label: string }> = {
-  FRESH10: { off: 0.1, label: "10% off your basket" },
-  VEGGIE20: { off: 0.2, label: "20% off — first order" },
-  HARVEST50: { off: 0.05, label: "5% off harvest special" },
-};
-
-const PLATFORM_FEE = 9;
-const TAX_RATE = 0.05;
-
 function CartPage() {
   const items = useCart((s) => s.items);
   const setQty = useCart((s) => s.setQty);
@@ -54,7 +45,9 @@ function CartPage() {
   const hydrated = useHydrated();
 
   const [coupon, setCoupon] = useState("");
-  const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
+  const appliedCoupon = useCoupon((s) => s.code);
+  const applyCoupon = useCoupon((s) => s.apply);
+  const clearCoupon = useCoupon((s) => s.clear);
 
   const detailedItems = useMemo(
     () =>
@@ -73,12 +66,8 @@ function CartPage() {
     [detailedItems],
   );
   const savings = Math.max(0, Math.round(mrp - subtotal));
-  const delivery = subtotal > 0 ? (subtotal >= FREE_DELIVERY_THRESHOLD ? 0 : DELIVERY_FEE) : 0;
-  const platformFee = subtotal > 0 ? PLATFORM_FEE : 0;
-  const taxes = Math.round(subtotal * TAX_RATE);
-  const couponInfo = appliedCoupon ? COUPONS[appliedCoupon] : null;
-  const couponDiscount = couponInfo ? Math.round(subtotal * couponInfo.off) : 0;
-  const total = Math.max(0, subtotal + delivery + platformFee + taxes - couponDiscount);
+  const totals = computeTotals(subtotal, appliedCoupon);
+  const { delivery, platformFee, taxes, discount: couponDiscount, total } = totals;
 
   const rewardPoints = Math.floor(total / 100) * 5;
 
@@ -97,8 +86,7 @@ function CartPage() {
   function handleApplyCoupon() {
     const code = coupon.trim().toUpperCase();
     if (!code) return;
-    if (COUPONS[code]) {
-      setAppliedCoupon(code);
+    if (applyCoupon(code)) {
       toast.success(`Applied ${code} — ${COUPONS[code].label}`);
     } else {
       toast.error("That code isn't valid right now.");
@@ -106,7 +94,7 @@ function CartPage() {
   }
 
   function handleRemoveCoupon() {
-    setAppliedCoupon(null);
+    clearCoupon();
     setCoupon("");
   }
 
@@ -342,7 +330,7 @@ function CartPage() {
                     {Object.entries(COUPONS).slice(0, 3).map(([code, info]) => (
                       <button
                         key={code}
-                        onClick={() => { setCoupon(code); setAppliedCoupon(code); toast.success(`Applied ${code}`); }}
+                        onClick={() => { setCoupon(code); applyCoupon(code); toast.success(`Applied ${code}`); }}
                         className="rounded-full border border-dashed border-primary/40 bg-primary/5 px-2.5 py-1 text-[11px] font-semibold text-primary hover:bg-primary/10"
                       >
                         {code} · {info.label}
