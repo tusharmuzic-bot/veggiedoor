@@ -23,7 +23,11 @@ let applyingRemote = false;
 let currentUserId: string | null = null;
 
 function snapshot(): Snapshot {
-  return { sfx: getSfxPrefs(), notif: getNotifPrefs(), updatedAt: Date.now() };
+  // Do NOT include a timestamp here — this snapshot is compared by
+  // JSON equality to decide whether to push to Supabase. A per-call
+  // Date.now() would change on every read and trigger an infinite
+  // push loop (429 auth rate limit). Timestamp is added only at push.
+  return { sfx: getSfxPrefs(), notif: getNotifPrefs() };
 }
 
 async function push(): Promise<void> {
@@ -32,7 +36,7 @@ async function push(): Promise<void> {
   const serialized = JSON.stringify(snap);
   if (serialized === lastPushed) return;
   lastPushed = serialized;
-  try { await supabase.auth.updateUser({ data: { [META_KEY]: snap } }); }
+  try { await supabase.auth.updateUser({ data: { [META_KEY]: { ...snap, updatedAt: Date.now() } } }); }
   catch { /* offline / unauth — retry on next change */ }
 }
 
@@ -102,16 +106,14 @@ export function initPrefsSync(): () => void {
 // instead we listen via a lightweight shim that watches localStorage keys
 // AND wraps a manual observer set on each setter call.
 function subscribeStores(fn: () => void): () => void {
-  // Fallback: listen to storage events (other tabs) + poll every 1.5s for
-  // in-tab changes. Cheap and avoids adding a subscribe API to each store.
+  // Listen to storage events (other tabs). In-tab changes rely on
+  // explicit calls to the setters, which already dispatch a synthetic
+  // storage event via the persist middleware. We intentionally do NOT
+  // poll — a repeating snapshot compare would hammer Supabase auth
+  // (HTTP 429) whenever the diff produced any noise.
   const onStorage = (e: StorageEvent) => {
     if (e.key === "veggiedoor.sfx.v1" || e.key === "veggiedoor.admin.notif-prefs.v1") fn();
   };
   window.addEventListener("storage", onStorage);
-  let last = JSON.stringify(snapshot());
-  const iv = setInterval(() => {
-    const cur = JSON.stringify(snapshot());
-    if (cur !== last) { last = cur; fn(); }
-  }, 1500);
-  return () => { window.removeEventListener("storage", onStorage); clearInterval(iv); };
+  return () => { window.removeEventListener("storage", onStorage); };
 }
