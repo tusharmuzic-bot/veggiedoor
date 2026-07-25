@@ -77,6 +77,7 @@ import { Route as AuthenticatedAccountOrdersRouteImport } from './routes/_authen
 import { Route as AuthenticatedAccountNotificationsRouteImport } from './routes/_authenticated/account.notifications'
 import { Route as AuthenticatedAccountInviteRouteImport } from './routes/_authenticated/account.invite'
 import { Route as AuthenticatedAccountInboxRouteImport } from './routes/_authenticated/account.inbox'
+import { Route as AuthenticatedAccountAuditRouteImport } from './routes/_authenticated/account.audit'
 import { Route as AuthenticatedAccountAiRouteImport } from './routes/_authenticated/account.ai'
 import { Route as AuthenticatedAccountAddressesRouteImport } from './routes/_authenticated/account.addresses'
 import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
@@ -453,6 +454,12 @@ const AuthenticatedAccountInboxRoute =
     path: '/inbox',
     getParentRoute: () => AuthenticatedAccountRoute,
   } as any)
+const AuthenticatedAccountAuditRoute =
+  AuthenticatedAccountAuditRouteImport.update({
+    id: '/audit',
+    path: '/audit',
+    getParentRoute: () => AuthenticatedAccountRoute,
+  } as any)
 const AuthenticatedAccountAiRoute = AuthenticatedAccountAiRouteImport.update({
   id: '/ai',
   path: '/ai',
@@ -527,6 +534,7 @@ export interface FileRoutesByFullPath {
   '/videos/$slug': typeof VideosSlugRoute
   '/account/addresses': typeof AuthenticatedAccountAddressesRoute
   '/account/ai': typeof AuthenticatedAccountAiRoute
+  '/account/audit': typeof AuthenticatedAccountAuditRoute
   '/account/inbox': typeof AuthenticatedAccountInboxRoute
   '/account/invite': typeof AuthenticatedAccountInviteRoute
   '/account/notifications': typeof AuthenticatedAccountNotificationsRoute
@@ -602,6 +610,7 @@ export interface FileRoutesByTo {
   '/videos/$slug': typeof VideosSlugRoute
   '/account/addresses': typeof AuthenticatedAccountAddressesRoute
   '/account/ai': typeof AuthenticatedAccountAiRoute
+  '/account/audit': typeof AuthenticatedAccountAuditRoute
   '/account/inbox': typeof AuthenticatedAccountInboxRoute
   '/account/invite': typeof AuthenticatedAccountInviteRoute
   '/account/notifications': typeof AuthenticatedAccountNotificationsRoute
@@ -680,6 +689,7 @@ export interface FileRoutesById {
   '/videos/$slug': typeof VideosSlugRoute
   '/_authenticated/account/addresses': typeof AuthenticatedAccountAddressesRoute
   '/_authenticated/account/ai': typeof AuthenticatedAccountAiRoute
+  '/_authenticated/account/audit': typeof AuthenticatedAccountAuditRoute
   '/_authenticated/account/inbox': typeof AuthenticatedAccountInboxRoute
   '/_authenticated/account/invite': typeof AuthenticatedAccountInviteRoute
   '/_authenticated/account/notifications': typeof AuthenticatedAccountNotificationsRoute
@@ -758,6 +768,7 @@ export interface FileRouteTypes {
     | '/videos/$slug'
     | '/account/addresses'
     | '/account/ai'
+    | '/account/audit'
     | '/account/inbox'
     | '/account/invite'
     | '/account/notifications'
@@ -833,6 +844,7 @@ export interface FileRouteTypes {
     | '/videos/$slug'
     | '/account/addresses'
     | '/account/ai'
+    | '/account/audit'
     | '/account/inbox'
     | '/account/invite'
     | '/account/notifications'
@@ -910,6 +922,7 @@ export interface FileRouteTypes {
     | '/videos/$slug'
     | '/_authenticated/account/addresses'
     | '/_authenticated/account/ai'
+    | '/_authenticated/account/audit'
     | '/_authenticated/account/inbox'
     | '/_authenticated/account/invite'
     | '/_authenticated/account/notifications'
@@ -1465,6 +1478,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAccountInboxRouteImport
       parentRoute: typeof AuthenticatedAccountRoute
     }
+    '/_authenticated/account/audit': {
+      id: '/_authenticated/account/audit'
+      path: '/audit'
+      fullPath: '/account/audit'
+      preLoaderRoute: typeof AuthenticatedAccountAuditRouteImport
+      parentRoute: typeof AuthenticatedAccountRoute
+    }
     '/_authenticated/account/ai': {
       id: '/_authenticated/account/ai'
       path: '/ai'
@@ -1534,6 +1554,7 @@ const AuthenticatedAccountOrdersRouteWithChildren =
 interface AuthenticatedAccountRouteChildren {
   AuthenticatedAccountAddressesRoute: typeof AuthenticatedAccountAddressesRoute
   AuthenticatedAccountAiRoute: typeof AuthenticatedAccountAiRoute
+  AuthenticatedAccountAuditRoute: typeof AuthenticatedAccountAuditRoute
   AuthenticatedAccountInboxRoute: typeof AuthenticatedAccountInboxRoute
   AuthenticatedAccountInviteRoute: typeof AuthenticatedAccountInviteRoute
   AuthenticatedAccountNotificationsRoute: typeof AuthenticatedAccountNotificationsRoute
@@ -1551,6 +1572,7 @@ interface AuthenticatedAccountRouteChildren {
 const AuthenticatedAccountRouteChildren: AuthenticatedAccountRouteChildren = {
   AuthenticatedAccountAddressesRoute: AuthenticatedAccountAddressesRoute,
   AuthenticatedAccountAiRoute: AuthenticatedAccountAiRoute,
+  AuthenticatedAccountAuditRoute: AuthenticatedAccountAuditRoute,
   AuthenticatedAccountInboxRoute: AuthenticatedAccountInboxRoute,
   AuthenticatedAccountInviteRoute: AuthenticatedAccountInviteRoute,
   AuthenticatedAccountNotificationsRoute:

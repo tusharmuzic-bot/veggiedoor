@@ -111,6 +111,22 @@ function InboxPage() {
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [typeQuick, setTypeQuick] = useState<string>("all");
 
+  // Retry queue for failed mark-read / delete actions. When a network error
+  // or RPC failure happens we roll back the optimistic UI, then surface a
+  // small banner offering "Retry" so the user isn't left stuck.
+  type RetryOp =
+    | { id: string; kind: "mark_read"; ids: string[]; error: string }
+    | { id: string; kind: "mark_unread"; ids: string[]; error: string }
+    | { id: string; kind: "delete"; ids: string[]; error: string };
+  const [retryQueue, setRetryQueue] = useState<RetryOp[]>([]);
+  function pushRetry(op: Omit<RetryOp, "id">) {
+    const id = crypto.randomUUID();
+    setRetryQueue((q) => [{ ...op, id } as RetryOp, ...q].slice(0, 5));
+  }
+  function dropRetry(id: string) {
+    setRetryQueue((q) => q.filter((op) => op.id !== id));
+  }
+
   // Map quick-filter chip → substring match against category names.
   const TYPE_CHIPS: Array<{ id: string; label: string; match: (cat: string) => boolean }> = [
     { id: "all", label: "All types", match: () => true },
@@ -410,7 +426,11 @@ function InboxPage() {
       return { ...x, dismissed_at: x.dismissed_at ?? now };
     }) ?? null);
     const { error } = await supabase.rpc("mark_delivery_status" as never, { _id: id, _status: next } as never);
-    if (error) { setItems(before); toast.error(error.message); }
+    if (error) {
+      setItems(before);
+      toast.error(error.message);
+      if (next === "opened") pushRetry({ kind: "mark_read", ids: [id], error: error.message });
+    }
   }
 
   async function markAllRead() {
@@ -428,9 +448,16 @@ function InboxPage() {
     setBulkBusy(true);
     const now = new Date().toISOString();
     setItems((cur) => cur?.map((x) => ids.includes(x.id) ? { ...x, opened_at: x.opened_at ?? now } : x) ?? null);
-    await Promise.all(ids.map((id) => supabase.rpc("mark_delivery_status" as never, { _id: id, _status: "opened" } as never)));
+    const results = await Promise.all(ids.map((id) => supabase.rpc("mark_delivery_status" as never, { _id: id, _status: "opened" } as never)));
+    const failed = ids.filter((_, i) => (results[i] as { error?: unknown }).error);
     setBulkBusy(false);
-    toast.success(`Marked ${ids.length} as read`);
+    if (failed.length > 0) {
+      const firstErr = (results.find((r) => (r as { error?: { message: string } }).error) as { error: { message: string } }).error.message;
+      toast.error(`${failed.length} could not be marked read`);
+      pushRetry({ kind: "mark_read", ids: failed, error: firstErr });
+    } else {
+      toast.success(`Marked ${ids.length} as read`);
+    }
     setSelected(new Set());
   }
 
@@ -455,9 +482,43 @@ function InboxPage() {
     setItems((cur) => cur?.filter((x) => !ids.includes(x.id)) ?? null);
     const { error } = await supabase.from("notification_deliveries" as never).delete().in("id", ids);
     setBulkBusy(false);
-    if (error) { setItems(before); toast.error(error.message); return; }
+    if (error) { setItems(before); toast.error(error.message); pushRetry({ kind: "delete", ids, error: error.message }); return; }
     toast.success(`Deleted ${ids.length}`);
     setSelected(new Set());
+  }
+
+  async function retryOp(op: RetryOp) {
+    if (op.kind === "delete") {
+      const before = items;
+      setItems((cur) => cur?.filter((x) => !op.ids.includes(x.id)) ?? null);
+      const { error } = await supabase.from("notification_deliveries" as never).delete().in("id", op.ids);
+      if (error) { setItems(before); toast.error(error.message); return; }
+      dropRetry(op.id);
+      toast.success(`Deleted ${op.ids.length}`);
+      return;
+    }
+    const status = op.kind === "mark_read" ? "opened" : null;
+    const now = new Date().toISOString();
+    const before = items;
+    setItems((cur) => cur?.map((x) => {
+      if (!op.ids.includes(x.id)) return x;
+      if (op.kind === "mark_read") return { ...x, opened_at: x.opened_at ?? now };
+      return { ...x, opened_at: null, clicked_at: null, dismissed_at: null };
+    }) ?? null);
+    const results = await Promise.all(op.ids.map((id) =>
+      status
+        ? supabase.rpc("mark_delivery_status" as never, { _id: id, _status: status } as never)
+        : supabase.rpc("mark_delivery_unread" as never, { _id: id } as never)
+    ));
+    const firstErr = results.find((r) => (r as { error?: { message: string } | null }).error);
+    if (firstErr) {
+      setItems(before);
+      const msg = (firstErr as { error: { message: string } }).error.message;
+      toast.error(msg);
+      return;
+    }
+    dropRetry(op.id);
+    toast.success("Retried successfully");
   }
 
   function toggleSelect(id: string) {
@@ -540,6 +601,27 @@ function InboxPage() {
         )}
 
         {/* Status pills */}
+        <div className="mb-3 flex flex-wrap gap-1.5">
+        </div>
+        {retryQueue.length > 0 && (
+          <div className="mb-3 space-y-1.5" data-testid="retry-queue">
+            {retryQueue.map((op) => (
+              <div key={op.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/5 px-3 py-2 text-xs" data-testid="retry-item" data-retry-kind={op.kind}>
+                <AlertTriangle className="size-4 text-amber-600" />
+                <span className="min-w-0 flex-1">
+                  <span className="font-semibold text-amber-700 dark:text-amber-400 capitalize">{op.kind.replace(/_/g, " ")}</span>
+                  <span className="text-muted-foreground"> failed for {op.ids.length} notification{op.ids.length === 1 ? "" : "s"} — {op.error}</span>
+                </span>
+                <button onClick={() => void retryOp(op)} data-testid="retry-btn" className="inline-flex items-center gap-1 rounded-full bg-amber-600 px-3 py-1 font-semibold text-white hover:bg-amber-700">
+                  <RefreshCw className="size-3" /> Retry
+                </button>
+                <button onClick={() => dropRetry(op.id)} aria-label="Dismiss retry" className="rounded-full p-1 text-muted-foreground hover:bg-muted">
+                  <X className="size-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
         <div className="mb-3 flex flex-wrap gap-1.5">
           {(["all","unread","opened","clicked","dismissed","ignored"] as StatusFilter[]).map((s) => (
             <button key={s} onClick={() => setStatus(s)}

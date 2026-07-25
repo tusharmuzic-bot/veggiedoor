@@ -4,7 +4,7 @@ import { Link, useMatchRoute } from "@tanstack/react-router";
 import { motion } from "framer-motion";
 import {
   User, Package, MapPin, CreditCard, Gift, Bell, BellRing,
-  Shield, Settings, Sparkles, LifeBuoy, UserPlus, Radar, Heart, LayoutDashboard,
+  Shield, ShieldAlert, Settings, Sparkles, LifeBuoy, UserPlus, Radar, Heart, LayoutDashboard,
 } from "lucide-react";
 import { Header } from "./Header";
 import { Footer } from "./Footer";
@@ -26,6 +26,7 @@ export const ACCOUNT_NAV: Item[] = [
   { label: "Notification preferences", to: "/account/notifications", icon: BellRing, group: "Communications" },
   { label: "AI conversations", to: "/account/ai", icon: Sparkles, group: "Communications" },
   { label: "Security & privacy", to: "/account/security", icon: Shield, group: "Settings" },
+  { label: "Security audit log", to: "/account/audit", icon: ShieldAlert, group: "Settings" },
   { label: "Account settings", to: "/account/settings", icon: Settings, group: "Settings" },
   { label: "Help & support", to: "/account/support", icon: LifeBuoy, group: "Support" },
 ];
