@@ -37,7 +37,9 @@ export const Route = createFileRoute("/sitemap.xml")({
               supa.from("blog_posts").select("slug, updated_at, published_at").eq("is_published", true),
               supa.from("recipes").select("slug, updated_at").eq("is_published", true),
               supa.from("videos" as never).select("slug, updated_at, published_at").eq("is_published", true),
-              supa.from("page_seo").select("path, robots"),
+              supa.rpc("get_public_page_seo").then((res) => ({
+                data: (res.data ?? []).map((r: { path: string; robots: string | null }) => ({ path: r.path, robots: r.robots })),
+              })),
             ])
           : [{ data: [] as { slug: string; updated_at: string | null; published_at: string | null }[] },
              { data: [] as { slug: string; updated_at: string | null }[] },
