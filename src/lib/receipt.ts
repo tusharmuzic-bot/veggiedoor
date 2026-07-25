@@ -4,8 +4,7 @@
 // paid on the checkout screen are what appear on the receipt.
 
 import type { Order } from "@/lib/store";
-import { formatINR } from "@/lib/pricing";
-import { getProduct } from "@/lib/veggie-data";
+import { getProduct, formatINR } from "@/lib/veggie-data";
 
 function fmtDate(ms: number): string {
   return new Date(ms).toLocaleString("en-IN", {
