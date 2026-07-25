@@ -215,6 +215,31 @@ function TrackDetail() {
           </div>
 
           <aside className="space-y-4">
+            {serverMeta?.delivery_otp && serverMeta.status === "out_for_delivery" && !serverMeta.otp_verified_at && (
+              <div className="rounded-3xl border border-primary/40 bg-primary/5 p-5">
+                <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-primary">
+                  <ShieldCheck className="size-3.5" /> Share this OTP at handover
+                </p>
+                <p className="mt-3 font-mono text-3xl tracking-[0.4em] text-foreground">{serverMeta.delivery_otp}</p>
+                <p className="mt-2 text-[11px] text-muted-foreground">Your rider will ask for this 6-digit code to confirm delivery.</p>
+              </div>
+            )}
+            {serverMeta && (serverMeta.status === "delivered" || serverMeta.otp_verified_at || serverMeta.proof_photo_url) && (
+              <div className="rounded-3xl border border-primary/40 bg-primary/5 p-5">
+                <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-primary">
+                  <CheckCircle2 className="size-3.5" /> Delivered
+                </p>
+                {serverMeta.otp_verified_at && (
+                  <p className="mt-2 text-xs text-muted-foreground">Verified at {new Date(serverMeta.otp_verified_at).toLocaleString()}{serverMeta.delivered_by ? ` · by ${serverMeta.delivered_by}` : ""}.</p>
+                )}
+                {serverMeta.proof_photo_url && (
+                  <a href={serverMeta.proof_photo_url} target="_blank" rel="noreferrer" className="mt-3 block overflow-hidden rounded-xl border border-border">
+                    <img src={serverMeta.proof_photo_url} alt="Proof of delivery" className="h-40 w-full object-cover" />
+                    <span className="flex items-center justify-center gap-1 bg-background/80 py-1 text-[11px] font-semibold"><Camera className="size-3" /> Proof of delivery</span>
+                  </a>
+                )}
+              </div>
+            )}
             <div className="rounded-3xl border border-border/70 bg-card p-5">
               <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Your rider</p>
               <div className="mt-3 flex items-center gap-3">
