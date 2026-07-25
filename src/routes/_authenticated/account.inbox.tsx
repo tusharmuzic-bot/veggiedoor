@@ -111,6 +111,22 @@ function InboxPage() {
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [typeQuick, setTypeQuick] = useState<string>("all");
 
+  // Retry queue for failed mark-read / delete actions. When a network error
+  // or RPC failure happens we roll back the optimistic UI, then surface a
+  // small banner offering "Retry" so the user isn't left stuck.
+  type RetryOp =
+    | { id: string; kind: "mark_read"; ids: string[]; error: string }
+    | { id: string; kind: "mark_unread"; ids: string[]; error: string }
+    | { id: string; kind: "delete"; ids: string[]; error: string };
+  const [retryQueue, setRetryQueue] = useState<RetryOp[]>([]);
+  function pushRetry(op: Omit<RetryOp, "id">) {
+    const id = crypto.randomUUID();
+    setRetryQueue((q) => [{ ...op, id } as RetryOp, ...q].slice(0, 5));
+  }
+  function dropRetry(id: string) {
+    setRetryQueue((q) => q.filter((op) => op.id !== id));
+  }
+
   // Map quick-filter chip → substring match against category names.
   const TYPE_CHIPS: Array<{ id: string; label: string; match: (cat: string) => boolean }> = [
     { id: "all", label: "All types", match: () => true },
@@ -410,7 +426,11 @@ function InboxPage() {
       return { ...x, dismissed_at: x.dismissed_at ?? now };
     }) ?? null);
     const { error } = await supabase.rpc("mark_delivery_status" as never, { _id: id, _status: next } as never);
-    if (error) { setItems(before); toast.error(error.message); }
+    if (error) {
+      setItems(before);
+      toast.error(error.message);
+      if (next === "opened") pushRetry({ kind: "mark_read", ids: [id], error: error.message });
+    }
   }
 
   async function markAllRead() {
@@ -455,9 +475,43 @@ function InboxPage() {
     setItems((cur) => cur?.filter((x) => !ids.includes(x.id)) ?? null);
     const { error } = await supabase.from("notification_deliveries" as never).delete().in("id", ids);
     setBulkBusy(false);
-    if (error) { setItems(before); toast.error(error.message); return; }
+    if (error) { setItems(before); toast.error(error.message); pushRetry({ kind: "delete", ids, error: error.message }); return; }
     toast.success(`Deleted ${ids.length}`);
     setSelected(new Set());
+  }
+
+  async function retryOp(op: RetryOp) {
+    if (op.kind === "delete") {
+      const before = items;
+      setItems((cur) => cur?.filter((x) => !op.ids.includes(x.id)) ?? null);
+      const { error } = await supabase.from("notification_deliveries" as never).delete().in("id", op.ids);
+      if (error) { setItems(before); toast.error(error.message); return; }
+      dropRetry(op.id);
+      toast.success(`Deleted ${op.ids.length}`);
+      return;
+    }
+    const status = op.kind === "mark_read" ? "opened" : null;
+    const now = new Date().toISOString();
+    const before = items;
+    setItems((cur) => cur?.map((x) => {
+      if (!op.ids.includes(x.id)) return x;
+      if (op.kind === "mark_read") return { ...x, opened_at: x.opened_at ?? now };
+      return { ...x, opened_at: null, clicked_at: null, dismissed_at: null };
+    }) ?? null);
+    const results = await Promise.all(op.ids.map((id) =>
+      status
+        ? supabase.rpc("mark_delivery_status" as never, { _id: id, _status: status } as never)
+        : supabase.rpc("mark_delivery_unread" as never, { _id: id } as never)
+    ));
+    const firstErr = results.find((r) => (r as { error?: { message: string } | null }).error);
+    if (firstErr) {
+      setItems(before);
+      const msg = (firstErr as { error: { message: string } }).error.message;
+      toast.error(msg);
+      return;
+    }
+    dropRetry(op.id);
+    toast.success("Retried successfully");
   }
 
   function toggleSelect(id: string) {
