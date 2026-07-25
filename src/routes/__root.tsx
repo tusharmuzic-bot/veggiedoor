@@ -118,6 +118,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "apple-mobile-web-app-title", content: "VeggieDoor" },
       { name: "format-detection", content: "telephone=no" },
       { name: "author", content: "VeggieDoor" },
+      { name: "google-site-verification", content: "502N8aLcIgFnbW9klwRMugCOO0eqWEVECNTPmvPVZxc" },
       { property: "og:type", content: "website" },
       { property: "og:site_name", content: "VeggieDoor" },
       { name: "twitter:card", content: "summary_large_image" },
