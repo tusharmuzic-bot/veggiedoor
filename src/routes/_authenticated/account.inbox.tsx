@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { AlertTriangle, Bell, Bookmark, BookmarkPlus, Check, CheckCheck, ChevronDown, ChevronUp, Clock, Download, ExternalLink, LifeBuoy, List, Loader2, MailOpen, MousePointerClick, RefreshCw, Rows, Send, Settings2, Square, SquareCheck, Trash2, X, Zap } from "lucide-react";
+import { AlertTriangle, Bell, Bookmark, BookmarkPlus, Check, CheckCheck, ChevronDown, ChevronUp, Clock, Download, ExternalLink, LifeBuoy, List, Loader2, MailOpen, MousePointerClick, RefreshCw, Rows, Search, Send, Settings2, Square, SquareCheck, Trash2, X, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Header } from "@/components/veggie/Header";
@@ -108,6 +108,18 @@ function InboxPage() {
     try { return JSON.parse(localStorage.getItem(PRESETS_KEY) ?? "[]") as FilterPreset[]; } catch { return []; }
   });
   const [timelineMode, setTimelineMode] = useState<Record<string, "grouped" | "detailed">>({});
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [typeQuick, setTypeQuick] = useState<string>("all");
+
+  // Map quick-filter chip → substring match against category names.
+  const TYPE_CHIPS: Array<{ id: string; label: string; match: (cat: string) => boolean }> = [
+    { id: "all", label: "All types", match: () => true },
+    { id: "order", label: "Orders", match: (c) => /order/i.test(c) && !/cancel|refund/i.test(c) },
+    { id: "cancel", label: "Cancellations", match: (c) => /cancel/i.test(c) },
+    { id: "refund", label: "Refunds", match: (c) => /refund/i.test(c) },
+    { id: "stock", label: "Low stock", match: (c) => /stock|inventory/i.test(c) },
+    { id: "support", label: "Support", match: (c) => /support|ticket|message/i.test(c) },
+  ];
 
   function persistPresets(next: FilterPreset[]) {
     setPresets(next);
@@ -334,11 +346,20 @@ function InboxPage() {
   const filteredWithDates = useMemo(() => {
     const fromTs = dateFrom ? new Date(dateFrom).getTime() : -Infinity;
     const toTs = dateTo ? new Date(dateTo).getTime() + 24 * 60 * 60 * 1000 : Infinity;
+    const q = searchQuery.trim().toLowerCase();
+    const chip = TYPE_CHIPS.find((c) => c.id === typeQuick) ?? TYPE_CHIPS[0];
     return filtered.filter((d) => {
       const t = new Date(d.sent_at).getTime();
-      return t >= fromTs && t < toTs;
+      if (t < fromTs || t >= toTs) return false;
+      if (!chip.match(d.category)) return false;
+      if (q) {
+        const hay = `${d.title} ${d.body ?? ""} ${d.category} ${d.cta_label ?? ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
     });
-  }, [filtered, dateFrom, dateTo]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filtered, dateFrom, dateTo, searchQuery, typeQuick]);
 
   const visibleIds = useMemo(() => filteredWithDates.map((d) => d.id), [filteredWithDates]);
   const allVisibleSelected = visibleIds.length > 0 && visibleIds.every((id) => selected.has(id));
@@ -505,6 +526,37 @@ function InboxPage() {
             <button key={s} onClick={() => setStatus(s)}
               className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold capitalize ${status === s ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:bg-muted"}`}>
               {s} <span className="tabular-nums opacity-70">{counts[s] ?? 0}</span>
+            </button>
+          ))}
+        </div>
+
+        {/* Search + quick type chips */}
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <div className="relative flex-1 min-w-[220px]">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search title, body, category…"
+              aria-label="Search notifications"
+              className="w-full rounded-full border border-border bg-background pl-9 pr-9 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+            />
+            {searchQuery && (
+              <button onClick={() => setSearchQuery("")} aria-label="Clear search" className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-muted-foreground hover:bg-muted">
+                <X className="size-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+        <div className="mb-3 flex flex-wrap gap-1.5">
+          {TYPE_CHIPS.map((chip) => (
+            <button
+              key={chip.id}
+              onClick={() => setTypeQuick(chip.id)}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${typeQuick === chip.id ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:bg-muted"}`}
+            >
+              {chip.label}
             </button>
           ))}
         </div>
