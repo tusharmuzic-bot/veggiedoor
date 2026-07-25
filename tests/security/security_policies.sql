@@ -110,8 +110,10 @@ BEGIN
   IF v_product IS NULL THEN
     RAISE NOTICE 'TEST 3b SKIP: no active products to attach';
   ELSE
-    INSERT INTO public.order_items (order_id, product_id, quantity, unit_price, line_total)
-    VALUES (v_new_order, v_product, 1, 1000, 1000);
+    INSERT INTO public.order_items
+      (order_id, product_id, product_slug, product_name, quantity, unit_price, line_total)
+    SELECT v_new_order, p.id, p.slug, p.name, 1, 1000, 1000
+      FROM public.products p WHERE p.id = v_product;
 
       v_expected := ROUND(1000 * (v_value / 100.0), 2);
     SELECT discount INTO v_discount FROM public.orders WHERE id = v_new_order;
