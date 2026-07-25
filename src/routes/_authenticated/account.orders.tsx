@@ -1,0 +1,121 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import { Loader2, Package, ArrowRight, Search } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/use-auth";
+import { AccountShell, GlassPanel } from "@/components/veggie/AccountShell";
+import { formatINR } from "@/lib/veggie-data";
+
+export const Route = createFileRoute("/_authenticated/account/orders")({
+  component: OrdersPage,
+  head: () => ({ meta: [{ title: "Your orders · VeggieDoor" }, { name: "robots", content: "noindex" }] }),
+});
+
+type OrderRow = {
+  id: string;
+  order_number: string;
+  invoice_number: string | null;
+  status: string;
+  payment_status: string | null;
+  total: number;
+  created_at: string;
+};
+
+const TABS: { key: string; label: string; match: (s: string) => boolean }[] = [
+  { key: "all", label: "All", match: () => true },
+  { key: "active", label: "Active", match: (s) => ["pending","confirmed","preparing","packed","out_for_delivery"].includes(s) },
+  { key: "delivered", label: "Delivered", match: (s) => s === "delivered" },
+  { key: "cancelled", label: "Cancelled/Refunded", match: (s) => ["cancelled","refunded"].includes(s) },
+];
+
+function OrdersPage() {
+  const { user } = useAuth();
+  const [rows, setRows] = useState<OrderRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [tab, setTab] = useState("all");
+  const [query, setQuery] = useState("");
+
+  useEffect(() => {
+    if (!user) return;
+    (async () => {
+      const { data } = await supabase
+        .from("orders")
+        .select("id, order_number, invoice_number, status, payment_status, total, created_at")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(200);
+      setRows((data ?? []) as OrderRow[]);
+      setLoading(false);
+    })();
+  }, [user]);
+
+  const filtered = useMemo(() => {
+    const t = TABS.find((x) => x.key === tab)!;
+    const q = query.trim().toLowerCase();
+    return rows.filter((r) => t.match(r.status) && (!q || r.order_number.toLowerCase().includes(q) || (r.invoice_number ?? "").toLowerCase().includes(q)));
+  }, [rows, tab, query]);
+
+  return (
+    <AccountShell title="Your orders" description="Every order you've placed, with tracking, invoices and reorder.">
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        {TABS.map((t) => (
+          <button
+            key={t.key}
+            onClick={() => setTab(t.key)}
+            className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+              tab === t.key ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border/60 text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+        <div className="ml-auto relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search order/invoice #" className="w-56 rounded-full border border-border/60 bg-card pl-8 pr-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40" />
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="grid place-items-center py-20"><Loader2 className="size-6 animate-spin text-primary" /></div>
+      ) : filtered.length === 0 ? (
+        <GlassPanel className="text-center">
+          <Package className="mx-auto size-10 text-muted-foreground/60" />
+          <p className="mt-3 font-serif text-lg">No orders here yet</p>
+          <p className="text-sm text-muted-foreground">Fresh picks are one click away.</p>
+          <Link to="/shop" className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Browse shop <ArrowRight className="size-4" /></Link>
+        </GlassPanel>
+      ) : (
+        <ul className="space-y-3">
+          {filtered.map((o) => (
+            <li key={o.id}>
+              <div className="rounded-2xl border border-border/60 bg-card/60 backdrop-blur-sm p-4 sm:p-5 hover:border-primary/40 transition-colors">
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{new Date(o.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</p>
+                    <p className="mt-0.5 font-serif text-lg text-foreground">{o.order_number}</p>
+                    <p className="text-xs text-muted-foreground">{o.invoice_number ?? "Invoice pending"}</p>
+                  </div>
+                  <StatusBadge status={o.status} />
+                  <p className="text-base font-semibold text-foreground">{formatINR(Number(o.total || 0))}</p>
+                  <div className="flex gap-2">
+                    <Link to={`/track/${o.id}`} className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-card px-3 py-1.5 text-xs font-semibold hover:bg-muted">Track</Link>
+                    <Link to={`/account/orders/${o.id}`} className="inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary px-3 py-1.5 text-xs font-semibold hover:bg-primary/15">Details</Link>
+                  </div>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </AccountShell>
+  );
+}
+
+function StatusBadge({ status }: { status: string }) {
+  const label = status.replace(/_/g, " ");
+  const cls =
+    status === "delivered" ? "bg-primary/10 text-primary"
+    : status === "cancelled" || status === "refunded" ? "bg-destructive/10 text-destructive"
+    : "bg-amber-500/10 text-amber-600 dark:text-amber-400";
+  return <span className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${cls}`}>{label}</span>;
+}
