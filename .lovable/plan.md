@@ -1,47 +1,63 @@
-Five focused CMS/admin upgrades. Each builds on existing tables (`homepage_sections`, `page_seo`, `site_settings`, `admin_activity_log`) and the existing realtime + BroadcastChannel sync path.
 
-## 1. Drag-and-drop homepage section reorder
+# Order Management, Live Tracking & Admin Notifications
 
-- Install `@dnd-kit/core` + `@dnd-kit/sortable`.
-- In `/admin` add a new route `admin.homepage.tsx` (or extend `admin.settings.tsx`) that lists rows from `homepage_sections` ordered by `display_order`.
-- Drag reorders update `display_order` in bulk via a single Supabase RPC/upsert; write an `admin_activity_log` entry per reorder.
-- Storefront (`src/routes/index.tsx`) already reads `homepage_sections` — enforce `.order("display_order", { ascending: true })` and remove any client-side re-sorting.
+## Audit findings
 
-## 2. Propagation metrics + >10s alerting
+The bones are there but the wiring has gaps I'll close:
 
-- New client util `src/lib/propagation-metrics.ts`: when admin saves settings/SEO/logo, mark timestamp keyed by row id in a small `propagation_metrics` table (or reuse `admin_activity_log` metadata).
-- Storefront `SiteSeoHandler` + `Logo` acknowledge new values on receipt via a lightweight server function that records `time_to_propagate_ms`.
-- `/admin/sync-health` gets a new "Propagation" panel: rolling avg, p95, and a red alert badge when any recent update exceeded 10s. Toast + audit-log warning row when threshold breached.
+- **Checkout writes only to a local Zustand store** (`src/lib/store.ts`), not to `public.orders`. That's the root cause of "orders don't sync to CMS". DB has orders/order_items with RLS + realtime already enabled, but nothing INSERTs into it.
+- **Admin dashboard** (`admin.index.tsx`) shows static/local stats, not DB-backed live counts.
+- **Admin orders page** (`admin.orders.tsx`, 121 lines) is a placeholder — no detail view, no status controls, no invoice.
+- **No admin new-order notification + sound**.
+- **Track page reads local Zustand**, not the DB order.
+- **Address picker** exists but coordinates aren't consistently persisted into `orders.address_snapshot`.
+- **Schema gaps**: no `invoice_number`, `platform_fee`, `taxes`, `coupon_code`, `transaction_id`, `special_instructions`, `admin_notes`, `driver_*`, `estimated_delivery_at`, `delivered_at`, `cancelled_at`, `status_history` on orders.
 
-## 3. Server-side JSON-LD validation
+## What I'll build
 
-- New server function `validateJsonLd` in `src/lib/seo.functions.ts`: parses JSON, verifies root type, `@context`, required fields per `@type` (Article/Product/Organization/FAQPage/BreadcrumbList), returns structured errors/warnings.
-- Admin SEO save calls it; save is blocked on errors, warnings shown inline.
-- `SiteSeoHandler` gains a defensive guard: if stored `schema_json` fails a lightweight shape check, skip emitting the `<script>` tag and log to console + `admin_activity_log`.
+### 1. Schema migration
+Extend `public.orders` with: `invoice_number`, `platform_fee`, `taxes`, `coupon_code`, `transaction_id`, `special_instructions`, `admin_notes`, `estimated_delivery_at`, `delivered_at`, `cancelled_at`, `driver_name`, `driver_phone`, `driver_vehicle`. Add `order_status_events` table (order_id, status, note, actor_id, created_at) with RLS + realtime. Add `admin_notifications` table for the bell (new_order, low_stock, etc.). Extend the `orders.status` check to include `preparing`, `refunded`. Auto-generate `invoice_number` (e.g. `INV-YYYYMM-XXXX`).
 
-## 4. Draft/preview mode for SEO + JSON-LD
+### 2. Real DB checkout
+- New `placeOrder` server function (`src/lib/orders.functions.ts`) using `requireSupabaseAuth`: revalidates cart via existing `computeOrderTotals`, INSERTs order + items in a transaction, returns `{ orderId, orderNumber, invoiceNumber }`.
+- `checkout.tsx` calls it instead of the local `addOrder`, then navigates to `/track/$id`.
+- Local `useOrders` becomes a thin cache mirror sourced from DB.
 
-- Migration: add `draft_title`, `draft_description`, `draft_og_*`, `draft_schema_json`, `draft_updated_at`, `draft_updated_by` columns to `page_seo`; same for relevant `site_settings` rows via a `draft` jsonb column.
-- Admin SEO editor gets "Save draft" and "Publish" buttons; live preview panel toggles Draft vs Published.
-- `SiteSeoHandler` reads draft fields only when URL has `?preview=1` AND user has admin role (via existing `usePreviewMode` + `useAdminRoles`).
+### 3. Live admin dashboard
+- Rebuild `admin.index.tsx` with DB-driven tiles: today/pending/preparing/OFD/delivered/cancelled, revenue, AOV, recent orders — via `useQuery` + Supabase realtime channel on `orders` to invalidate.
+- New-order badge, recent-orders live list.
 
-## 5. Settings audit log with revert
+### 4. Admin order details + invoice
+- `admin.orders.tsx`: filter/search/status tabs, sortable table, click row → detail drawer/page.
+- New `admin.orders.$id.tsx`: full details (customer, address with mini Google Map + "Open in Google Maps" nav link, items, totals, timeline from `order_status_events`, driver fields, admin notes).
+- Admin can change status, add notes, assign driver — writes an event row per change; existing `notify_order_status_change` trigger sends the customer notification.
+- **Invoice**: reuse `src/lib/receipt.ts` upgraded to include invoice number, QR (payment/order URL), and admin "Print" + "Download PDF" actions.
 
-- `admin_activity_log` already exists and `DiffViewer` already supports rollback for products/categories. Extend `canRollback` + `DiffViewer` handlers to cover `site_settings`, `page_seo`, `homepage_sections`, and logo changes.
-- Wire every save in `admin.settings.tsx`, `admin.seo.tsx`, and the new homepage reorder to call `logAdminAction("<entity>.update", entity, id, { before, after })`.
-- Activity page filter presets get "Settings", "SEO", "Homepage" quick chips.
+### 5. Admin real-time notifications + sound
+- Global `AdminNotificationProvider` mounted in `admin.tsx` layout: subscribes to `orders` INSERTs and `admin_notifications` INSERTs, appends to bell, shows a toast card (customer/order#/total/status).
+- Plays a subtle sound (existing `sound_assets` table has assets; wire an admin-only bell chime). Sound on/off toggle stored in `site_settings.admin_notifications` — admin-only.
+
+### 6. Customer live tracking
+- `track.$id.tsx`: switch data source to DB (`getOrder` server fn) with realtime subscription; render timeline from `order_status_events`; keep existing `LiveTrackingMap` and feed it real `address_snapshot.latitude/longitude`. Show ETA from `estimated_delivery_at`, driver info when assigned, invoice download, reorder, support.
+
+### 7. Google Maps address fix
+- Harden `AddressMapPicker.tsx`: guaranteed lat/lng on save, current-location button reliability, drag-to-refine, service-area validation via `delivery-areas.ts`. Ensure checkout persists coordinates into `address_snapshot`.
+
+### 8. QA
+- Place a real order end-to-end via Playwright, assert it appears in `admin.orders` within 2 s (realtime), status changes propagate to `/track/$id`, invoice PDF opens, admin toast+sound fires.
 
 ## Technical notes
 
-- Realtime: all four tables are already on `supabase_realtime` publication; no schema-side realtime work needed beyond new columns.
-- RLS: draft columns inherit existing `page_seo`/`site_settings` policies — only admins can write; anon read remains restricted to published fields via a view or a policy that excludes draft columns from the anon SELECT list.
-- Metrics: `propagation_metrics` table gets `authenticated` INSERT (any signed-in tab can ack) and admin-only SELECT.
+- All new tables/columns: `GRANT` block + RLS + `authenticated`/`admin` policies; realtime publication for `orders`, `order_status_events`, `admin_notifications`.
+- Server fns under `src/lib/orders.functions.ts` with `requireSupabaseAuth`; admin-only fns check `has_role(auth.uid(),'admin')`.
+- Google Maps: keep using existing browser key for the map/autocomplete; server calls (reverse-geocoding for admin nav) go through the gateway.
+- No new edge functions. Existing DB trigger `notify_order_status_change` already inserts customer notifications — I'll extend it to emit `admin_notifications` rows on INSERT.
+- Local `useOrders` store kept for offline fallback but hydrated from DB.
 
-## Deliverables
+## Out of scope (call out for later)
 
-- 1 migration (draft columns + propagation_metrics + policies/grants)
-- New files: `src/routes/_authenticated/admin.homepage.tsx`, `src/lib/seo.functions.ts`, `src/lib/propagation-metrics.ts`
-- Edits: `admin.seo.tsx`, `admin.settings.tsx`, `admin.sync-health.tsx`, `SiteSeoHandler.tsx`, `Logo.tsx`, `DiffViewer.tsx`, `index.tsx`
-- 1 new dep: `@dnd-kit/core` + `@dnd-kit/sortable`
+- Real driver GPS pings (schema is ready; needs a driver app). Live map uses simulated interpolation between store→customer until then.
+- SMS / push notifications — blocked on Twilio + push connector setup.
+- Email milestones — blocked on `notify.veggiedoor.com` domain re-verification.
 
-Approve and I'll ship it end-to-end.
+Approve and I'll ship steps 1–8 in order, starting with the migration.
