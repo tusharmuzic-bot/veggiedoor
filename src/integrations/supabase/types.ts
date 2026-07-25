@@ -2659,6 +2659,21 @@ export type Database = {
     }
     Functions: {
       generate_invoice_number: { Args: never; Returns: string }
+      get_public_page_seo: {
+        Args: never
+        Returns: {
+          canonical_url: string
+          description: string
+          og_description: string
+          og_image_url: string
+          og_title: string
+          path: string
+          robots: string
+          schema_json: Json
+          title: string
+          twitter_card: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

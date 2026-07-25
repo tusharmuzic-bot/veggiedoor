@@ -1,6 +1,30 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createHmac } from "crypto";
 
+function timingSafeStrEq(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+/**
+ * Require a shared secret so only pg_cron / the admin "Flush queue" button
+ * (both of which know CRON_SECRET) can trigger dispatch. Accept the secret
+ * from a header or ?token= for pg_cron convenience.
+ */
+function isAuthorized(request: Request): boolean {
+  const expected = process.env.CRON_SECRET;
+  if (!expected) return false;
+  const url = new URL(request.url);
+  const header =
+    request.headers.get("x-cron-secret") ||
+    request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ||
+    url.searchParams.get("token") ||
+    "";
+  return timingSafeStrEq(header, expected);
+}
+
 /**
  * Dispatches queued notification webhook deliveries. Pulls up to `BATCH`
  * pending rows whose `next_retry_at` is due, signs each payload with the
@@ -85,22 +109,20 @@ async function processBatch(): Promise<number> {
 export const Route = createFileRoute("/api/public/hooks/dispatch-webhooks")({
   server: {
     handlers: {
-      POST: async () => {
-        try {
-          const processed = await processBatch();
-          return Response.json({ ok: true, processed });
-        } catch (e) {
-          return Response.json({ ok: false, error: (e as Error).message }, { status: 500 });
-        }
-      },
-      GET: async () => {
-        try {
-          const processed = await processBatch();
-          return Response.json({ ok: true, processed });
-        } catch (e) {
-          return Response.json({ ok: false, error: (e as Error).message }, { status: 500 });
-        }
-      },
+      POST: async ({ request }: { request: Request }) => handle(request),
+      GET: async ({ request }: { request: Request }) => handle(request),
     },
   },
 });
+
+async function handle(request: Request): Promise<Response> {
+  if (!isAuthorized(request)) {
+    return new Response("Unauthorized", { status: 401 });
+  }
+  try {
+          const processed = await processBatch();
+          return Response.json({ ok: true, processed });
+        } catch (e) {
+          return Response.json({ ok: false, error: (e as Error).message }, { status: 500 });
+        }
+}
