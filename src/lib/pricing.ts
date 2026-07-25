@@ -3,7 +3,7 @@
 // Supabase imports so it is safe to import from a server function.
 
 export const FREE_DELIVERY_THRESHOLD = 499;
-export const DELIVERY_FEE = 29;
+export const DELIVERY_FEE = 39;
 export const PLATFORM_FEE = 9;
 export const TAX_RATE = 0.05;
 
