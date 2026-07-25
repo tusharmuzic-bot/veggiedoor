@@ -635,6 +635,9 @@ function InboxPage() {
               <button onClick={bulkDismiss} disabled={selected.size === 0 || bulkBusy} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1 text-xs font-semibold hover:bg-muted disabled:opacity-40">
                 <X className="size-3.5" /> Dismiss
               </button>
+              <button onClick={bulkDelete} disabled={selected.size === 0 || bulkBusy} className="inline-flex items-center gap-1.5 rounded-full border border-destructive/40 bg-background px-3 py-1 text-xs font-semibold text-destructive hover:bg-destructive/10 disabled:opacity-40" data-testid="bulk-delete">
+                <Trash2 className="size-3.5" /> Delete
+              </button>
               {selected.size > 0 && (
                 <button onClick={() => setSelected(new Set())} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1 text-xs font-semibold text-muted-foreground hover:bg-muted">
                   Clear
