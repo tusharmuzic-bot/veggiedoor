@@ -205,6 +205,11 @@ function InboxPage() {
         const row = payload.new as unknown as Delivery;
         setItems((cur) => cur?.map((x) => x.id === row.id ? { ...x, ...row } : x) ?? null);
       })
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "notification_deliveries", filter: `user_id=eq.${user.id}` }, (payload) => {
+        const oldRow = payload.old as { id?: string } | null;
+        if (!oldRow?.id) return;
+        setItems((cur) => cur?.filter((x) => x.id !== oldRow.id) ?? null);
+      })
       .on("postgres_changes", { event: "*", schema: "public", table: "notification_webhook_deliveries" }, (payload) => {
         const row = (payload.new ?? payload.old) as { payload?: { delivery_id?: string } } | null;
         const did = row?.payload?.delivery_id;
@@ -441,6 +446,20 @@ function InboxPage() {
     setSelected(new Set());
   }
 
+  async function bulkDelete() {
+    const ids = Array.from(selected);
+    if (ids.length === 0) return;
+    if (!window.confirm(`Permanently delete ${ids.length} notification${ids.length === 1 ? "" : "s"}? This cannot be undone.`)) return;
+    setBulkBusy(true);
+    const before = items;
+    setItems((cur) => cur?.filter((x) => !ids.includes(x.id)) ?? null);
+    const { error } = await supabase.from("notification_deliveries" as never).delete().in("id", ids);
+    setBulkBusy(false);
+    if (error) { setItems(before); toast.error(error.message); return; }
+    toast.success(`Deleted ${ids.length}`);
+    setSelected(new Set());
+  }
+
   function toggleSelect(id: string) {
     setSelected((cur) => { const n = new Set(cur); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   }
@@ -620,6 +639,9 @@ function InboxPage() {
               </button>
               <button onClick={bulkDismiss} disabled={selected.size === 0 || bulkBusy} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1 text-xs font-semibold hover:bg-muted disabled:opacity-40">
                 <X className="size-3.5" /> Dismiss
+              </button>
+              <button onClick={bulkDelete} disabled={selected.size === 0 || bulkBusy} className="inline-flex items-center gap-1.5 rounded-full border border-destructive/40 bg-background px-3 py-1 text-xs font-semibold text-destructive hover:bg-destructive/10 disabled:opacity-40" data-testid="bulk-delete">
+                <Trash2 className="size-3.5" /> Delete
               </button>
               {selected.size > 0 && (
                 <button onClick={() => setSelected(new Set())} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1 text-xs font-semibold text-muted-foreground hover:bg-muted">
