@@ -181,4 +181,3 @@ function QuickLink({ icon: Icon, label, hint, to }: { icon: React.ComponentType<
   );
 }
 
-}
