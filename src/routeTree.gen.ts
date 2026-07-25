@@ -63,6 +63,7 @@ import { Route as AuthenticatedAdminCouponsRouteImport } from './routes/_authent
 import { Route as AuthenticatedAdminCategoriesRouteImport } from './routes/_authenticated/admin.categories'
 import { Route as AuthenticatedAdminBulkRouteImport } from './routes/_authenticated/admin.bulk'
 import { Route as AuthenticatedAdminBlogRouteImport } from './routes/_authenticated/admin.blog'
+import { Route as AuthenticatedAdminAlertsRouteImport } from './routes/_authenticated/admin.alerts'
 import { Route as AuthenticatedAdminActivityRouteImport } from './routes/_authenticated/admin.activity'
 import { Route as AuthenticatedAccountNotificationsRouteImport } from './routes/_authenticated/account.notifications'
 import { Route as AuthenticatedAccountInboxRouteImport } from './routes/_authenticated/account.inbox'
@@ -356,6 +357,12 @@ const AuthenticatedAdminBlogRoute = AuthenticatedAdminBlogRouteImport.update({
   path: '/blog',
   getParentRoute: () => AuthenticatedAdminRoute,
 } as any)
+const AuthenticatedAdminAlertsRoute =
+  AuthenticatedAdminAlertsRouteImport.update({
+    id: '/alerts',
+    path: '/alerts',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminActivityRoute =
   AuthenticatedAdminActivityRouteImport.update({
     id: '/activity',
@@ -439,6 +446,7 @@ export interface FileRoutesByFullPath {
   '/account/inbox': typeof AuthenticatedAccountInboxRoute
   '/account/notifications': typeof AuthenticatedAccountNotificationsRoute
   '/admin/activity': typeof AuthenticatedAdminActivityRoute
+  '/admin/alerts': typeof AuthenticatedAdminAlertsRoute
   '/admin/blog': typeof AuthenticatedAdminBlogRoute
   '/admin/bulk': typeof AuthenticatedAdminBulkRoute
   '/admin/categories': typeof AuthenticatedAdminCategoriesRoute
@@ -501,6 +509,7 @@ export interface FileRoutesByTo {
   '/account/inbox': typeof AuthenticatedAccountInboxRoute
   '/account/notifications': typeof AuthenticatedAccountNotificationsRoute
   '/admin/activity': typeof AuthenticatedAdminActivityRoute
+  '/admin/alerts': typeof AuthenticatedAdminAlertsRoute
   '/admin/blog': typeof AuthenticatedAdminBlogRoute
   '/admin/bulk': typeof AuthenticatedAdminBulkRoute
   '/admin/categories': typeof AuthenticatedAdminCategoriesRoute
@@ -566,6 +575,7 @@ export interface FileRoutesById {
   '/_authenticated/account/inbox': typeof AuthenticatedAccountInboxRoute
   '/_authenticated/account/notifications': typeof AuthenticatedAccountNotificationsRoute
   '/_authenticated/admin/activity': typeof AuthenticatedAdminActivityRoute
+  '/_authenticated/admin/alerts': typeof AuthenticatedAdminAlertsRoute
   '/_authenticated/admin/blog': typeof AuthenticatedAdminBlogRoute
   '/_authenticated/admin/bulk': typeof AuthenticatedAdminBulkRoute
   '/_authenticated/admin/categories': typeof AuthenticatedAdminCategoriesRoute
@@ -631,6 +641,7 @@ export interface FileRouteTypes {
     | '/account/inbox'
     | '/account/notifications'
     | '/admin/activity'
+    | '/admin/alerts'
     | '/admin/blog'
     | '/admin/bulk'
     | '/admin/categories'
@@ -693,6 +704,7 @@ export interface FileRouteTypes {
     | '/account/inbox'
     | '/account/notifications'
     | '/admin/activity'
+    | '/admin/alerts'
     | '/admin/blog'
     | '/admin/bulk'
     | '/admin/categories'
@@ -757,6 +769,7 @@ export interface FileRouteTypes {
     | '/_authenticated/account/inbox'
     | '/_authenticated/account/notifications'
     | '/_authenticated/admin/activity'
+    | '/_authenticated/admin/alerts'
     | '/_authenticated/admin/blog'
     | '/_authenticated/admin/bulk'
     | '/_authenticated/admin/categories'
@@ -1199,6 +1212,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminBlogRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/alerts': {
+      id: '/_authenticated/admin/alerts'
+      path: '/alerts'
+      fullPath: '/admin/alerts'
+      preLoaderRoute: typeof AuthenticatedAdminAlertsRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/activity': {
       id: '/_authenticated/admin/activity'
       path: '/activity'
@@ -1290,6 +1310,7 @@ const AuthenticatedAdminOrdersRouteWithChildren =
 
 interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminActivityRoute: typeof AuthenticatedAdminActivityRoute
+  AuthenticatedAdminAlertsRoute: typeof AuthenticatedAdminAlertsRoute
   AuthenticatedAdminBlogRoute: typeof AuthenticatedAdminBlogRoute
   AuthenticatedAdminBulkRoute: typeof AuthenticatedAdminBulkRoute
   AuthenticatedAdminCategoriesRoute: typeof AuthenticatedAdminCategoriesRoute
@@ -1315,6 +1336,7 @@ interface AuthenticatedAdminRouteChildren {
 
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminActivityRoute: AuthenticatedAdminActivityRoute,
+  AuthenticatedAdminAlertsRoute: AuthenticatedAdminAlertsRoute,
   AuthenticatedAdminBlogRoute: AuthenticatedAdminBlogRoute,
   AuthenticatedAdminBulkRoute: AuthenticatedAdminBulkRoute,
   AuthenticatedAdminCategoriesRoute: AuthenticatedAdminCategoriesRoute,
