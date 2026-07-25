@@ -7,6 +7,7 @@ import { CATEGORIES, PRODUCTS } from "@/lib/veggie-data";
 import { type SearchResult, type RecentQuery } from "./SearchModal";
 import { ThemeToggle } from "./ThemeToggle";
 import { Logo } from "./Logo";
+import { ProfileMenu } from "./ProfileMenu";
 import { FlyToCart } from "./FlyToCart";
 import { MegaMenu } from "./MegaMenu";
 import { NotificationBell } from "./NotificationBell";
