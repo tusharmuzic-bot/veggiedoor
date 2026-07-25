@@ -2,19 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Briefcase, MapPin, Heart, Zap, Users, Leaf } from "lucide-react";
 import { PageShell } from "@/components/veggie/PageShell";
 
-export const Route = createFileRoute("/careers")({
-  head: () => ({
-    meta: [
-      { title: "Careers — VeggieDoor" },
-      { name: "description", content: "Join VeggieDoor and help modernise farm-to-home delivery across Jammu. Open roles in engineering, operations, design and supply." },
-      { property: "og:title", content: "Careers — VeggieDoor" },
-      { property: "og:description", content: "Help modernise farm-to-home delivery across Jammu. Open roles across engineering, ops and design." },
-    ],
-  }),
-  component: CareersPage,
-});
-
-const roles = [
+const ROLES = [
   { title: "Senior Product Engineer", team: "Engineering", type: "Full-time", location: "Jammu / Remote" },
   { title: "Operations Lead", team: "Operations", type: "Full-time", location: "Jammu" },
   { title: "Farm Sourcing Manager", team: "Supply", type: "Full-time", location: "Jammu" },
@@ -22,6 +10,52 @@ const roles = [
   { title: "Delivery Partner (Rider)", team: "Fleet", type: "Full-time", location: "Jammu" },
   { title: "Customer Happiness", team: "Support", type: "Full-time", location: "Jammu" },
 ];
+
+export const Route = createFileRoute("/careers")({
+  head: () => ({
+    meta: [
+      { title: "Careers — VeggieDoor" },
+      { name: "description", content: "Join VeggieDoor and help modernise farm-to-home delivery across Jammu. Open roles in engineering, operations, design and supply." },
+      { property: "og:title", content: "Careers — VeggieDoor" },
+      { property: "og:description", content: "Help modernise farm-to-home delivery across Jammu. Open roles across engineering, ops and design." },
+      { property: "og:url", content: "https://www.veggiedoor.com/careers" },
+    ],
+    links: [{ rel: "canonical", href: "https://www.veggiedoor.com/careers" }],
+    scripts: ROLES.map((r) => ({
+      type: "application/ld+json",
+      children: JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "JobPosting",
+        title: r.title,
+        description: `${r.title} — ${r.team} team at VeggieDoor. ${r.type} role based in ${r.location}.`,
+        employmentType: r.type === "Full-time" ? "FULL_TIME" : "OTHER",
+        datePosted: "2026-01-01",
+        hiringOrganization: {
+          "@type": "Organization",
+          name: "VeggieDoor",
+          sameAs: "https://www.veggiedoor.com",
+        },
+        jobLocation: {
+          "@type": "Place",
+          address: {
+            "@type": "PostalAddress",
+            addressLocality: "Jammu",
+            addressRegion: "JK",
+            addressCountry: "IN",
+          },
+        },
+        applicantLocationRequirements: r.location.toLowerCase().includes("remote")
+          ? { "@type": "Country", name: "India" }
+          : undefined,
+        jobLocationType: r.location.toLowerCase().includes("remote") ? "TELECOMMUTE" : undefined,
+        directApply: false,
+      }),
+    })),
+  }),
+  component: CareersPage,
+});
+
+const roles = ROLES;
 
 const perks = [
   { Icon: Heart, title: "Full health cover", desc: "Family floater + mental-wellness stipend." },
