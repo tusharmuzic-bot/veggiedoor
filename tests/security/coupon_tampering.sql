@@ -73,7 +73,7 @@ BEGIN
     RAISE EXCEPTION 'ATTACK 2 FAILED: discount out of bounds (%, sub=%)', v_discount, v_subtotal;
   END IF;
   IF v_discount <> v_expected THEN
-    RAISE EXCEPTION 'ATTACK 2 FAILED: expected discount = %, got % (coupon %%%% of %)',
+    RAISE EXCEPTION 'ATTACK 2 FAILED: expected discount=%, got=% (coupon pct=%, subtotal=%)',
       v_expected, v_discount, v_coupon_value, v_subtotal;
   END IF;
   IF v_total < 0 THEN
