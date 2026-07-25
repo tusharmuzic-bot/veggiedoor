@@ -11,8 +11,8 @@ BEGIN;
 -- We can't create the auth.users row from a test, so seed one minimally.
 DO $$
 DECLARE
-  v_user_a uuid := '11111111-1111-1111-1111-111111111111';
-  v_user_b uuid := '22222222-2222-2222-2222-222222222222';
+  v_user_a uuid;
+  v_user_b uuid;
   v_order_a uuid;
   v_order_b uuid;
   v_coupon_id uuid;
@@ -22,14 +22,13 @@ DECLARE
   v_forged boolean := false;
   v_msg text;
 BEGIN
-  -- Seed two auth users (idempotent-ish inside a tx)
-  INSERT INTO auth.users (id, email, aud, role, instance_id, email_confirmed_at)
-  VALUES
-    (v_user_a, 'test-a@veggiedoor.test', 'authenticated', 'authenticated',
-     '00000000-0000-0000-0000-000000000000', now()),
-    (v_user_b, 'test-b@veggiedoor.test', 'authenticated', 'authenticated',
-     '00000000-0000-0000-0000-000000000000', now())
-  ON CONFLICT (id) DO NOTHING;
+  -- Reuse two existing profiles (auth.users is not directly writable from tests)
+  SELECT id INTO v_user_a FROM public.profiles ORDER BY created_at LIMIT 1;
+  SELECT id INTO v_user_b FROM public.profiles
+   WHERE id <> v_user_a ORDER BY created_at LIMIT 1;
+  IF v_user_a IS NULL OR v_user_b IS NULL THEN
+    RAISE EXCEPTION 'Need at least 2 profiles to run tests';
+  END IF;
 
   -- Baseline: create a pending order as user A (bypass RLS as superuser)
   INSERT INTO public.orders (
