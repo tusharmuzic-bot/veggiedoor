@@ -48,7 +48,7 @@ export const Route = createFileRoute("/sitemap.xml")({
 
         // Any page marked noindex in the SEO editor is excluded from the sitemap.
         const noindex = new Set(
-          (seoRes.data ?? []).filter(r => (r.robots ?? "").toLowerCase().includes("noindex")).map(r => r.path),
+          (seoRes.data ?? []).filter((r: { path: string; robots: string | null }) => (r.robots ?? "").toLowerCase().includes("noindex")).map((r: { path: string; robots: string | null }) => r.path),
         );
 
         const entries: SitemapEntry[] = [
