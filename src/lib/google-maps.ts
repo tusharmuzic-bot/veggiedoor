@@ -82,7 +82,7 @@ export function loadGoogleMaps(): Promise<GMaps | null> {
       const channel = TRACKING_ID ? `&channel=${encodeURIComponent(TRACKING_ID)}` : "";
       script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(
         BROWSER_KEY,
-      )}&v=weekly&libraries=places,marker&loading=async&callback=__veggiedoorInitMap${channel}`;
+      )}&v=weekly&libraries=places,marker,geometry,routes&loading=async&callback=__veggiedoorInitMap${channel}`;
       script.async = true;
       script.defer = true;
       script.onerror = () => {
