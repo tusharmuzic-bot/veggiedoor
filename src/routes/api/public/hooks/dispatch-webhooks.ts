@@ -109,7 +109,6 @@ async function processBatch(): Promise<number> {
 export const Route = createFileRoute("/api/public/hooks/dispatch-webhooks")({
   server: {
     handlers: {
-      POST: async () => {
       POST: async ({ request }: { request: Request }) => handle(request),
       GET: async ({ request }: { request: Request }) => handle(request),
     },
