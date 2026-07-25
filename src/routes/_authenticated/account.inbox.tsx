@@ -602,6 +602,27 @@ function InboxPage() {
 
         {/* Status pills */}
         <div className="mb-3 flex flex-wrap gap-1.5">
+        </div>
+        {retryQueue.length > 0 && (
+          <div className="mb-3 space-y-1.5" data-testid="retry-queue">
+            {retryQueue.map((op) => (
+              <div key={op.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/5 px-3 py-2 text-xs" data-testid="retry-item" data-retry-kind={op.kind}>
+                <AlertTriangle className="size-4 text-amber-600" />
+                <span className="min-w-0 flex-1">
+                  <span className="font-semibold text-amber-700 dark:text-amber-400 capitalize">{op.kind.replace(/_/g, " ")}</span>
+                  <span className="text-muted-foreground"> failed for {op.ids.length} notification{op.ids.length === 1 ? "" : "s"} — {op.error}</span>
+                </span>
+                <button onClick={() => void retryOp(op)} data-testid="retry-btn" className="inline-flex items-center gap-1 rounded-full bg-amber-600 px-3 py-1 font-semibold text-white hover:bg-amber-700">
+                  <RefreshCw className="size-3" /> Retry
+                </button>
+                <button onClick={() => dropRetry(op.id)} aria-label="Dismiss retry" className="rounded-full p-1 text-muted-foreground hover:bg-muted">
+                  <X className="size-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+        <div className="mb-3 flex flex-wrap gap-1.5">
           {(["all","unread","opened","clicked","dismissed","ignored"] as StatusFilter[]).map((s) => (
             <button key={s} onClick={() => setStatus(s)}
               className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold capitalize ${status === s ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:bg-muted"}`}>
