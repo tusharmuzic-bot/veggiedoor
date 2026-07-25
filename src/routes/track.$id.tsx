@@ -1,8 +1,9 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { CheckCircle2, Circle, Phone, MessageCircle, Clock, X, CalendarClock, ArrowLeft, Download } from "lucide-react";
+import { CheckCircle2, Circle, Phone, MessageCircle, Clock, X, CalendarClock, ArrowLeft, Download, ShieldCheck, Camera } from "lucide-react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 import { Header } from "@/components/veggie/Header";
 import { Footer } from "@/components/veggie/Footer";
 import { LiveTrackingMap } from "@/components/veggie/LiveTrackingMap";
@@ -40,6 +41,35 @@ const FLOW: { key: OrderStatus; label: string }[] = [
 function TrackDetail() {
   const { id } = Route.useParams();
   useOrderRealtime(id);
+  const [serverMeta, setServerMeta] = useState<{
+    delivery_otp: string | null;
+    otp_verified_at: string | null;
+    proof_photo_url: string | null;
+    delivered_by: string | null;
+    status: string | null;
+  } | null>(null);
+
+  // Pull server-side delivery verification data (OTP to share with the rider,
+  // proof-of-delivery photo, delivered_by name) whenever the order id is a
+  // real Supabase order and progress reaches out-for-delivery / delivered.
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      const { data } = await supabase
+        .from("orders")
+        .select("delivery_otp, otp_verified_at, proof_photo_url, delivered_by, status")
+        .eq("id", id)
+        .maybeSingle();
+      if (!cancelled && data) setServerMeta(data as never);
+    }
+    void load();
+    const ch = supabase
+      .channel(`order-track-${id}`)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "orders", filter: `id=eq.${id}` }, () => void load())
+      .subscribe();
+    return () => { cancelled = true; void supabase.removeChannel(ch); };
+  }, [id]);
+
   const order = useOrders((s) => s.orders.find((o) => o.id === id));
   const cancel = useOrders((s) => s.cancel);
   const reschedule = useOrders((s) => s.reschedule);
@@ -185,6 +215,31 @@ function TrackDetail() {
           </div>
 
           <aside className="space-y-4">
+            {serverMeta?.delivery_otp && serverMeta.status === "out_for_delivery" && !serverMeta.otp_verified_at && (
+              <div className="rounded-3xl border border-primary/40 bg-primary/5 p-5">
+                <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-primary">
+                  <ShieldCheck className="size-3.5" /> Share this OTP at handover
+                </p>
+                <p className="mt-3 font-mono text-3xl tracking-[0.4em] text-foreground">{serverMeta.delivery_otp}</p>
+                <p className="mt-2 text-[11px] text-muted-foreground">Your rider will ask for this 6-digit code to confirm delivery.</p>
+              </div>
+            )}
+            {serverMeta && (serverMeta.status === "delivered" || serverMeta.otp_verified_at || serverMeta.proof_photo_url) && (
+              <div className="rounded-3xl border border-primary/40 bg-primary/5 p-5">
+                <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-primary">
+                  <CheckCircle2 className="size-3.5" /> Delivered
+                </p>
+                {serverMeta.otp_verified_at && (
+                  <p className="mt-2 text-xs text-muted-foreground">Verified at {new Date(serverMeta.otp_verified_at).toLocaleString()}{serverMeta.delivered_by ? ` · by ${serverMeta.delivered_by}` : ""}.</p>
+                )}
+                {serverMeta.proof_photo_url && (
+                  <a href={serverMeta.proof_photo_url} target="_blank" rel="noreferrer" className="mt-3 block overflow-hidden rounded-xl border border-border">
+                    <img src={serverMeta.proof_photo_url} alt="Proof of delivery" className="h-40 w-full object-cover" />
+                    <span className="flex items-center justify-center gap-1 bg-background/80 py-1 text-[11px] font-semibold"><Camera className="size-3" /> Proof of delivery</span>
+                  </a>
+                )}
+              </div>
+            )}
             <div className="rounded-3xl border border-border/70 bg-card p-5">
               <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Your rider</p>
               <div className="mt-3 flex items-center gap-3">

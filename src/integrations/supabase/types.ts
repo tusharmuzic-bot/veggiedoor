@@ -1302,7 +1302,9 @@ export type Database = {
           coupon_code: string | null
           created_at: string
           delivered_at: string | null
+          delivered_by: string | null
           delivery_fee: number
+          delivery_otp: string | null
           delivery_type: string
           discount: number
           driver_name: string | null
@@ -1313,9 +1315,12 @@ export type Database = {
           invoice_number: string | null
           notes: string | null
           order_number: string
+          otp_verified_at: string | null
           payment_method: string | null
           payment_status: string
           platform_fee: number
+          proof_photo_url: string | null
+          proof_signature_url: string | null
           scheduled_at: string | null
           special_instructions: string | null
           status: string
@@ -1333,7 +1338,9 @@ export type Database = {
           coupon_code?: string | null
           created_at?: string
           delivered_at?: string | null
+          delivered_by?: string | null
           delivery_fee?: number
+          delivery_otp?: string | null
           delivery_type?: string
           discount?: number
           driver_name?: string | null
@@ -1344,9 +1351,12 @@ export type Database = {
           invoice_number?: string | null
           notes?: string | null
           order_number?: string
+          otp_verified_at?: string | null
           payment_method?: string | null
           payment_status?: string
           platform_fee?: number
+          proof_photo_url?: string | null
+          proof_signature_url?: string | null
           scheduled_at?: string | null
           special_instructions?: string | null
           status?: string
@@ -1364,7 +1374,9 @@ export type Database = {
           coupon_code?: string | null
           created_at?: string
           delivered_at?: string | null
+          delivered_by?: string | null
           delivery_fee?: number
+          delivery_otp?: string | null
           delivery_type?: string
           discount?: number
           driver_name?: string | null
@@ -1375,9 +1387,12 @@ export type Database = {
           invoice_number?: string | null
           notes?: string | null
           order_number?: string
+          otp_verified_at?: string | null
           payment_method?: string | null
           payment_status?: string
           platform_fee?: number
+          proof_photo_url?: string | null
+          proof_signature_url?: string | null
           scheduled_at?: string | null
           special_instructions?: string | null
           status?: string

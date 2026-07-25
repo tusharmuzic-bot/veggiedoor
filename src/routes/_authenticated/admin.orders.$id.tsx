@@ -6,7 +6,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, Loader2, Printer, MapPin, Phone, User, Package } from "lucide-react";
+import { ArrowLeft, Loader2, Printer, MapPin, Phone, User, Package, ShieldCheck, Camera, CheckCircle2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatINR } from "@/lib/veggie-data";
 
@@ -38,6 +38,11 @@ type OrderRow = {
   estimated_delivery_at: string | null;
   driver_name: string | null;
   driver_phone: string | null;
+  delivery_otp: string | null;
+  otp_verified_at: string | null;
+  proof_photo_url: string | null;
+  delivered_by: string | null;
+  delivered_at: string | null;
   admin_notes: string | null;
   notes: string | null;
   address_snapshot: Record<string, string | number | undefined> & {
@@ -91,6 +96,8 @@ function AdminOrderDetail() {
   const [notes, setNotes] = useState("");
   const [driverName, setDriverName] = useState("");
   const [driverPhone, setDriverPhone] = useState("");
+  const [otpInput, setOtpInput] = useState("");
+  const [uploadingProof, setUploadingProof] = useState(false);
 
   useEffect(() => {
     if (order) {
@@ -99,6 +106,64 @@ function AdminOrderDetail() {
       setDriverPhone(order.driver_phone ?? "");
     }
   }, [order?.id, order?.admin_notes, order?.driver_name, order?.driver_phone]);
+
+  const verifyOtp = useMutation({
+    mutationFn: async () => {
+      if (!order) throw new Error("Order not loaded");
+      const cleaned = otpInput.trim();
+      if (!cleaned || cleaned !== (order.delivery_otp ?? "")) {
+        throw new Error("OTP does not match. Ask the customer to re-read the code.");
+      }
+      const { error } = await supabase
+        .from("orders")
+        .update({ otp_verified_at: new Date().toISOString(), delivered_by: driverName || null })
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-order-detail", id] });
+      toast.success("OTP verified");
+      setOtpInput("");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const markDelivered = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase
+        .from("orders")
+        .update({ status: "delivered" })
+        .eq("id", id);
+      if (error) throw error;
+      await supabase.from("order_status_events").insert({ order_id: id, status: "delivered", note: "Delivered · OTP verified" }).then(() => {}, () => {});
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-order-detail", id] });
+      qc.invalidateQueries({ queryKey: ["admin-orders"] });
+      toast.success("Marked delivered · customer notified");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  async function uploadProof(file: File) {
+    setUploadingProof(true);
+    try {
+      const ext = file.name.split(".").pop() || "jpg";
+      const path = `${id}/${Date.now()}.${ext}`;
+      const { error: upErr } = await supabase.storage.from("delivery-proof").upload(path, file, { upsert: true });
+      if (upErr) throw upErr;
+      const { data: signed } = await supabase.storage.from("delivery-proof").createSignedUrl(path, 60 * 60 * 24 * 365);
+      const url = signed?.signedUrl ?? null;
+      const { error } = await supabase.from("orders").update({ proof_photo_url: url }).eq("id", id);
+      if (error) throw error;
+      qc.invalidateQueries({ queryKey: ["admin-order-detail", id] });
+      toast.success("Proof of delivery uploaded");
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setUploadingProof(false);
+    }
+  }
 
   const updateStatus = useMutation({
     mutationFn: async (status: string) => {
@@ -320,6 +385,78 @@ function AdminOrderDetail() {
                 className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
               />
             </div>
+          </section>
+
+          <section className="rounded-3xl border border-border/60 bg-card p-6">
+            <h2 className="mb-3 flex items-center gap-2 font-semibold">
+              <ShieldCheck className="size-4 text-primary" /> Delivery verification
+            </h2>
+            {order.status === "out_for_delivery" || order.status === "delivered" ? (
+              <div className="space-y-3">
+                <div className="rounded-xl bg-muted/50 p-3">
+                  <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">OTP shared with customer</p>
+                  <p className="mt-1 font-mono text-2xl tracking-[0.4em] text-foreground">{order.delivery_otp ?? "——————"}</p>
+                </div>
+                {order.otp_verified_at ? (
+                  <div className="flex items-center gap-2 rounded-xl bg-primary/10 p-3 text-sm text-primary">
+                    <CheckCircle2 className="size-4" />
+                    <span>Verified at {new Date(order.otp_verified_at).toLocaleString()}</span>
+                  </div>
+                ) : (
+                  <div className="flex gap-2">
+                    <input
+                      value={otpInput}
+                      onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                      inputMode="numeric"
+                      maxLength={6}
+                      placeholder="Enter customer OTP"
+                      className="flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm tracking-widest"
+                    />
+                    <button
+                      onClick={() => verifyOtp.mutate()}
+                      disabled={verifyOtp.isPending || otpInput.length !== 6}
+                      className="rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-60"
+                    >
+                      {verifyOtp.isPending ? "Verifying…" : "Verify"}
+                    </button>
+                  </div>
+                )}
+
+                <div className="space-y-2">
+                  <label className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">Proof of delivery photo</label>
+                  {order.proof_photo_url ? (
+                    <a href={order.proof_photo_url} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-xl border border-border">
+                      <img src={order.proof_photo_url} alt="Proof of delivery" className="h-40 w-full object-cover" />
+                    </a>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">No proof uploaded yet.</p>
+                  )}
+                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-dashed border-border bg-background px-3 py-2 text-xs font-semibold hover:bg-muted/40">
+                    <Camera className="size-3.5" />
+                    {uploadingProof ? "Uploading…" : order.proof_photo_url ? "Replace photo" : "Capture / upload"}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      className="hidden"
+                      onChange={(e) => { const f = e.target.files?.[0]; if (f) void uploadProof(f); }}
+                    />
+                  </label>
+                </div>
+
+                {order.status !== "delivered" && order.otp_verified_at && (
+                  <button
+                    onClick={() => markDelivered.mutate()}
+                    disabled={markDelivered.isPending}
+                    className="w-full rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-60"
+                  >
+                    {markDelivered.isPending ? "Saving…" : "Mark delivered"}
+                  </button>
+                )}
+              </div>
+            ) : (
+              <p className="text-xs text-muted-foreground">OTP is generated automatically when the order moves to <span className="font-semibold text-foreground">Out for delivery</span>.</p>
+            )}
           </section>
 
           <section className="rounded-3xl border border-border/60 bg-card p-6">

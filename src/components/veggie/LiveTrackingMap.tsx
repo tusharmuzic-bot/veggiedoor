@@ -160,6 +160,9 @@ export function LiveTrackingMap({ status, etaMinutes, destinationLabel, destinat
     dest?: google.maps.Marker;
     rider?: google.maps.Marker;
     line?: google.maps.Polyline;
+    routePath?: google.maps.LatLng[];
+    routeLen?: number;
+    cumLens?: number[];
   }>({});
   const [mapReady, setMapReady] = useState(false);
   const useReal = !!destination && isGoogleMapsConfigured();
@@ -224,18 +227,62 @@ export function LiveTrackingMap({ status, etaMinutes, destinationLabel, destinat
       });
       mapObjs.current = { map, origin, dest, rider, line };
       setMapReady(true);
+      // Upgrade to a real driving route via DirectionsService with
+      // traffic-aware duration; falls back silently to the straight line.
+      try {
+        const ds = new maps.DirectionsService();
+        ds.route(
+          {
+            origin: FARM_HUB,
+            destination,
+            travelMode: maps.TravelMode.DRIVING,
+            drivingOptions: { departureTime: new Date(), trafficModel: maps.TrafficModel.BEST_GUESS },
+          },
+          (res, status) => {
+            if (status !== "OK" || !res?.routes?.[0]) return;
+            const path = res.routes[0].overview_path;
+            if (!path?.length) return;
+            line.setPath(path);
+            const cum: number[] = [0];
+            for (let i = 1; i < path.length; i++) {
+              cum.push(cum[i - 1] + maps.geometry.spherical.computeDistanceBetween(path[i - 1], path[i]));
+            }
+            mapObjs.current.routePath = path;
+            mapObjs.current.cumLens = cum;
+            mapObjs.current.routeLen = cum[cum.length - 1];
+          }
+        );
+      } catch {
+        /* leave straight-line polyline as fallback */
+      }
     });
     return () => {
       cancelled = true;
     };
   }, [useReal, destination, destinationLabel]);
 
-  // Interpolate rider marker along the straight line as `t` progresses.
+  // Interpolate rider marker along the real route (or straight line fallback)
+  // as `t` progresses. Uses cumulative distances for even pacing along the
+  // polyline so speed feels natural through turns.
   useEffect(() => {
     if (!mapReady || !destination) return;
-    const lat = FARM_HUB.lat + (destination.lat - FARM_HUB.lat) * t;
-    const lng = FARM_HUB.lng + (destination.lng - FARM_HUB.lng) * t;
-    mapObjs.current.rider?.setPosition({ lat, lng });
+    const { routePath, cumLens, routeLen, rider } = mapObjs.current;
+    if (routePath && cumLens && routeLen && routeLen > 0) {
+      const target = t * routeLen;
+      let i = 1;
+      while (i < cumLens.length && cumLens[i] < target) i++;
+      const a = routePath[i - 1];
+      const b = routePath[i] ?? routePath[i - 1];
+      const segLen = (cumLens[i] ?? cumLens[i - 1]) - cumLens[i - 1];
+      const localT = segLen > 0 ? (target - cumLens[i - 1]) / segLen : 0;
+      const lat = a.lat() + (b.lat() - a.lat()) * localT;
+      const lng = a.lng() + (b.lng() - a.lng()) * localT;
+      rider?.setPosition({ lat, lng });
+    } else {
+      const lat = FARM_HUB.lat + (destination.lat - FARM_HUB.lat) * t;
+      const lng = FARM_HUB.lng + (destination.lng - FARM_HUB.lng) * t;
+      rider?.setPosition({ lat, lng });
+    }
   }, [t, mapReady, destination]);
 
   return (
