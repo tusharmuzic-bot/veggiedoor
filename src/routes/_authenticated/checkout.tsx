@@ -19,6 +19,7 @@ import { useHydrated } from "@/hooks/use-hydrated";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { useCoupon, computeTotals, COUPONS } from "@/lib/cart-extras";
+import { computeOrderTotals } from "@/lib/checkout.functions";
 import {
   getProduct, priceFor, formatWeight, formatINR,
   FREE_DELIVERY_THRESHOLD, DELIVERY_FEE,
@@ -206,6 +207,38 @@ function readCachedSaved(): SavedAddress[] {
 
   async function submitOrder() {
     setPlacing(true);
+
+    // Server-authoritative recompute — prices come from the products
+    // table and coupon/fee/tax rules run through the shared pricing
+    // module. If this disagrees with the on-screen basket we surface
+    // the difference and let the user re-confirm before persisting.
+    let authoritative: Awaited<ReturnType<typeof computeOrderTotals>>;
+    try {
+      authoritative = await computeOrderTotals({
+        data: {
+          items: items.map((i) => ({ slug: i.slug, weightGrams: i.weightGrams, qty: i.qty })),
+          couponCode,
+        },
+      });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not verify your order — please retry.");
+      setPlacing(false);
+      return;
+    }
+    if (authoritative.couponRejected) {
+      toast.error(`Coupon ${couponCode} is no longer valid — it has been removed.`);
+      clearCoupon();
+      setPlacing(false);
+      return;
+    }
+    if (authoritative.total !== total) {
+      toast.error(
+        `Basket total changed (${formatINR(total)} → ${formatINR(authoritative.total)}). Please review before paying.`,
+      );
+      setPlacing(false);
+      return;
+    }
+
     // Simulated Razorpay handshake — replace with server-created order + signature verify.
     await new Promise((r) => setTimeout(r, 600));
 
@@ -233,6 +266,7 @@ function readCachedSaved(): SavedAddress[] {
           payment_status: payment === "cod" ? "pending" : "paid",
           status: "confirmed",
           notes: selectedSlot?.label ?? null,
+          discount: authoritative.discount,
         })
         .select("id")
         .single();
