@@ -6,7 +6,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, Loader2, Printer, MapPin, Phone, User, Package } from "lucide-react";
+import { ArrowLeft, Loader2, Printer, MapPin, Phone, User, Package, ShieldCheck, Camera, CheckCircle2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatINR } from "@/lib/veggie-data";
 
@@ -38,6 +38,11 @@ type OrderRow = {
   estimated_delivery_at: string | null;
   driver_name: string | null;
   driver_phone: string | null;
+  delivery_otp: string | null;
+  otp_verified_at: string | null;
+  proof_photo_url: string | null;
+  delivered_by: string | null;
+  delivered_at: string | null;
   admin_notes: string | null;
   notes: string | null;
   address_snapshot: Record<string, string | number | undefined> & {
@@ -91,6 +96,8 @@ function AdminOrderDetail() {
   const [notes, setNotes] = useState("");
   const [driverName, setDriverName] = useState("");
   const [driverPhone, setDriverPhone] = useState("");
+  const [otpInput, setOtpInput] = useState("");
+  const [uploadingProof, setUploadingProof] = useState(false);
 
   useEffect(() => {
     if (order) {
@@ -99,6 +106,64 @@ function AdminOrderDetail() {
       setDriverPhone(order.driver_phone ?? "");
     }
   }, [order?.id, order?.admin_notes, order?.driver_name, order?.driver_phone]);
+
+  const verifyOtp = useMutation({
+    mutationFn: async () => {
+      if (!order) throw new Error("Order not loaded");
+      const cleaned = otpInput.trim();
+      if (!cleaned || cleaned !== (order.delivery_otp ?? "")) {
+        throw new Error("OTP does not match. Ask the customer to re-read the code.");
+      }
+      const { error } = await supabase
+        .from("orders")
+        .update({ otp_verified_at: new Date().toISOString(), delivered_by: driverName || null })
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-order-detail", id] });
+      toast.success("OTP verified");
+      setOtpInput("");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const markDelivered = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase
+        .from("orders")
+        .update({ status: "delivered" })
+        .eq("id", id);
+      if (error) throw error;
+      await supabase.from("order_status_events").insert({ order_id: id, status: "delivered", note: "Delivered · OTP verified" }).then(() => {}, () => {});
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-order-detail", id] });
+      qc.invalidateQueries({ queryKey: ["admin-orders"] });
+      toast.success("Marked delivered · customer notified");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  async function uploadProof(file: File) {
+    setUploadingProof(true);
+    try {
+      const ext = file.name.split(".").pop() || "jpg";
+      const path = `${id}/${Date.now()}.${ext}`;
+      const { error: upErr } = await supabase.storage.from("delivery-proof").upload(path, file, { upsert: true });
+      if (upErr) throw upErr;
+      const { data: signed } = await supabase.storage.from("delivery-proof").createSignedUrl(path, 60 * 60 * 24 * 365);
+      const url = signed?.signedUrl ?? null;
+      const { error } = await supabase.from("orders").update({ proof_photo_url: url }).eq("id", id);
+      if (error) throw error;
+      qc.invalidateQueries({ queryKey: ["admin-order-detail", id] });
+      toast.success("Proof of delivery uploaded");
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setUploadingProof(false);
+    }
+  }
 
   const updateStatus = useMutation({
     mutationFn: async (status: string) => {
