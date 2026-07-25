@@ -417,10 +417,30 @@ function readCachedSaved(): SavedAddress[] {
                 )}
                 {step === 2 && <PaymentStep payment={payment} setPayment={setPayment} />}
                 {step === 3 && (
-                  <ReviewStep
-                    address={address} mode={mode} dateISO={dateISO} slotLabel={selectedSlot?.label ?? null}
-                    payment={payment} items={items}
-                  />
+                  <>
+                    <ReviewStep
+                      address={address} mode={mode} dateISO={dateISO} slotLabel={selectedSlot?.label ?? null}
+                      payment={payment} items={items}
+                    />
+                    <div className="mt-6 rounded-2xl border border-border/70 bg-muted/40 p-4 text-xs text-muted-foreground">
+                      <p className="font-semibold text-foreground">Final price is verified on our servers.</p>
+                      <p className="mt-1">
+                        When you place the order we recompute the total using the latest product prices and coupon rules.
+                        If anything has changed — or your coupon is no longer valid — you'll see the corrected breakdown here and can confirm before paying.
+                      </p>
+                    </div>
+                    {adjustment && (
+                      <ServerAdjustmentNotice
+                        adjustment={adjustment}
+                        onAccept={() => {
+                          setAckedAdjustmentTotal(adjustment.server.total);
+                          setAdjustment(null);
+                          void submitOrder();
+                        }}
+                        onDismiss={() => setAdjustment(null)}
+                      />
+                    )}
+                  </>
                 )}
                 {step === 4 && placedOrder && <Confirmation order={placedOrder} onTrack={() => navigate({ to: "/track/$id", params: { id: placedOrder.id } })} />}
               </motion.div>
@@ -446,10 +466,16 @@ function readCachedSaved(): SavedAddress[] {
                 ) : (
                   <button
                     onClick={submitOrder}
-                    disabled={placing}
+                    disabled={placing || !!adjustment}
                     className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)] disabled:opacity-60"
                   >
-                    {placing ? <><Loader2 className="size-4 animate-spin" /> Confirming</> : <>Place order · {formatINR(total)} <ArrowRight className="size-4" /></>}
+                    {placing ? (
+                      <><Loader2 className="size-4 animate-spin" /> Confirming</>
+                    ) : adjustment ? (
+                      <>Review updated total</>
+                    ) : (
+                      <>Place order · {formatINR(total)} <ArrowRight className="size-4" /></>
+                    )}
                   </button>
                 )}
               </div>
