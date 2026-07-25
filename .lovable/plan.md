@@ -1,63 +1,98 @@
+# Customer Account Center — Full Build
 
-# Order Management, Live Tracking & Admin Notifications
+Replace the current profile dropdown with a production-grade account ecosystem. Every menu item gets a real route, real DB persistence, and real UI. No "Coming Soon".
 
-## Audit findings
+## Scope audit first
 
-The bones are there but the wiring has gaps I'll close:
+Before writing code I'll enumerate what already exists in `src/routes/_authenticated/account.*`, the current profile menu component, and existing tables (`profiles`, `addresses`, `orders`, `notification_preferences`, `notification_deliveries`, `push_subscriptions`, etc.). Reuse everything that works; only build what's missing. This keeps the diff surgical instead of duplicating tables.
 
-- **Checkout writes only to a local Zustand store** (`src/lib/store.ts`), not to `public.orders`. That's the root cause of "orders don't sync to CMS". DB has orders/order_items with RLS + realtime already enabled, but nothing INSERTs into it.
-- **Admin dashboard** (`admin.index.tsx`) shows static/local stats, not DB-backed live counts.
-- **Admin orders page** (`admin.orders.tsx`, 121 lines) is a placeholder — no detail view, no status controls, no invoice.
-- **No admin new-order notification + sound**.
-- **Track page reads local Zustand**, not the DB order.
-- **Address picker** exists but coordinates aren't consistently persisted into `orders.address_snapshot`.
-- **Schema gaps**: no `invoice_number`, `platform_fee`, `taxes`, `coupon_code`, `transaction_id`, `special_instructions`, `admin_notes`, `driver_*`, `estimated_delivery_at`, `delivered_at`, `cancelled_at`, `status_history` on orders.
+## New/expanded database (one migration)
 
-## What I'll build
+- `user_preferences` — language, currency, theme, font_size, reduced_motion, default_address_id, default_payment_method_id, delivery_preferences jsonb.
+- `payment_methods` — kind (card/upi/wallet/cod), brand, last4, upi_vpa (masked), holder_name, is_default, expires_at. **No PANs, no CVVs** — display metadata only, gated by RLS to owner.
+- `reward_ledger` + `reward_balances` view — earn/spend rows, computed balance, loyalty tier.
+- `referrals` — code, invitee_email, status, credit_amount.
+- `coupon_redemptions` — links `coupons` to a user with used_at.
+- `support_tickets` + `support_ticket_messages` — subject, category, status, thread.
+- `ai_conversations` + `ai_messages` — title, pinned, archived, role/content parts.
+- `user_sessions` — device, ip (hashed), user_agent, last_seen_at, current flag (populated from auth events + a server fn).
+- `security_events` — password_change, email_change, login, logout_all, 2fa_toggle.
+- `data_export_requests` + `account_deletion_requests` — status, requested_at, completed_at.
+- `notification_archive` boolean on `notification_deliveries` (extend, don't duplicate).
 
-### 1. Schema migration
-Extend `public.orders` with: `invoice_number`, `platform_fee`, `taxes`, `coupon_code`, `transaction_id`, `special_instructions`, `admin_notes`, `estimated_delivery_at`, `delivered_at`, `cancelled_at`, `driver_name`, `driver_phone`, `driver_vehicle`. Add `order_status_events` table (order_id, status, note, actor_id, created_at) with RLS + realtime. Add `admin_notifications` table for the bell (new_order, low_stock, etc.). Extend the `orders.status` check to include `preparing`, `refunded`. Auto-generate `invoice_number` (e.g. `INV-YYYYMM-XXXX`).
+Every table: GRANTs, RLS scoped to `auth.uid()`, `updated_at` triggers.
 
-### 2. Real DB checkout
-- New `placeOrder` server function (`src/lib/orders.functions.ts`) using `requireSupabaseAuth`: revalidates cart via existing `computeOrderTotals`, INSERTs order + items in a transaction, returns `{ orderId, orderNumber, invoiceNumber }`.
-- `checkout.tsx` calls it instead of the local `addOrder`, then navigates to `/track/$id`.
-- Local `useOrders` becomes a thin cache mirror sourced from DB.
+## Routes (all under `/_authenticated/account/`)
 
-### 3. Live admin dashboard
-- Rebuild `admin.index.tsx` with DB-driven tiles: today/pending/preparing/OFD/delivered/cancelled, revenue, AOV, recent orders — via `useQuery` + Supabase realtime channel on `orders` to invalidate.
-- New-order badge, recent-orders live list.
+```text
+account/                    -> dashboard tiles + recent activity (already exists, refreshed)
+account/profile             -> photo, name, email, phone, DOB, delivery prefs, tier + points
+account/orders              -> tabs: Active / Delivered / Cancelled / All; search; invoice DL; reorder; review
+account/orders/$id          -> details + timeline + support + reorder
+account/track               -> list of active orders -> links to /track/$id
+account/wishlist            -> reuse existing store; add "move to cart"
+account/addresses           -> list + map picker + Home/Office/Other + default
+account/payment-methods     -> managed cards/UPI/wallet metadata + COD toggle
+account/rewards             -> balance, tier progress, ledger, coupons (available/used/expired)
+account/notifications       -> inbox: filter/search/archive/delete/mark read
+account/preferences         -> channel matrix (email/sms/push/whatsapp) × category
+account/security            -> password, email, phone, sessions, login history, logout-all, export, delete
+account/settings            -> language, currency, theme, font size, a11y, defaults
+account/ai                  -> conversation list, rename/pin/delete, resume in AI assistant
+account/support             -> tickets list + new ticket + FAQ + contact channels
+account/support/$id         -> ticket thread
+account/invite              -> referral code, share links, credit history
+```
 
-### 4. Admin order details + invoice
-- `admin.orders.tsx`: filter/search/status tabs, sortable table, click row → detail drawer/page.
-- New `admin.orders.$id.tsx`: full details (customer, address with mini Google Map + "Open in Google Maps" nav link, items, totals, timeline from `order_status_events`, driver fields, admin notes).
-- Admin can change status, add notes, assign driver — writes an event row per change; existing `notify_order_status_change` trigger sends the customer notification.
-- **Invoice**: reuse `src/lib/receipt.ts` upgraded to include invoice number, QR (payment/order URL), and admin "Print" + "Download PDF" actions.
+Router already generates from filenames — no manual routeTree edits.
 
-### 5. Admin real-time notifications + sound
-- Global `AdminNotificationProvider` mounted in `admin.tsx` layout: subscribes to `orders` INSERTs and `admin_notifications` INSERTs, appends to bell, shows a toast card (customer/order#/total/status).
-- Plays a subtle sound (existing `sound_assets` table has assets; wire an admin-only bell chime). Sound on/off toggle stored in `site_settings.admin_notifications` — admin-only.
+## Profile menu redesign
 
-### 6. Customer live tracking
-- `track.$id.tsx`: switch data source to DB (`getOrder` server fn) with realtime subscription; render timeline from `order_status_events`; keep existing `LiveTrackingMap` and feed it real `address_snapshot.latitude/longitude`. Show ETA from `estimated_delivery_at`, driver info when assigned, invoice download, reorder, support.
+`ProfileMenu.tsx` becomes a **premium mega-menu** (Apple/Amazon-tier): avatar + name + tier at top, grouped sections (Orders, Wallet, Communications, Settings, Support), each item a real `<Link>` to the routes above. Mobile: full-screen sheet. Desktop: 2-column popover with icons. No "Soon" labels — items removed if truly non-implementable (2FA marked "Enable" with real TOTP wiring, WhatsApp/Push kept as toggles that persist to prefs so future channels light up automatically).
 
-### 7. Google Maps address fix
-- Harden `AddressMapPicker.tsx`: guaranteed lat/lng on save, current-location button reliability, drag-to-refine, service-area validation via `delivery-areas.ts`. Ensure checkout persists coordinates into `address_snapshot`.
+## Backend wiring (TanStack server fns)
 
-### 8. QA
-- Place a real order end-to-end via Playwright, assert it appears in `admin.orders` within 2 s (realtime), status changes propagate to `/track/$id`, invoice PDF opens, admin toast+sound fires.
+- `src/lib/account.functions.ts` — `getAccountSummary`, `updateProfile`, `changePassword`, `changeEmail`, `changePhone`, `logoutAllDevices`, `requestDataExport`, `requestAccountDeletion`.
+- `src/lib/payments.functions.ts` — `listPaymentMethods`, `addPaymentMethod` (metadata only), `setDefaultPaymentMethod`, `deletePaymentMethod`.
+- `src/lib/rewards.functions.ts` — `getRewardSummary`, `listCoupons`, `redeemReferral`.
+- `src/lib/support.functions.ts` — `listTickets`, `createTicket`, `postTicketMessage`.
+- `src/lib/ai-conversations.functions.ts` — `listConversations`, `getConversation`, `renameConversation`, `deleteConversation`.
 
-## Technical notes
+All use `.middleware([requireSupabaseAuth])`. Data exports run a server fn that streams a zipped JSON blob of the user's rows.
 
-- All new tables/columns: `GRANT` block + RLS + `authenticated`/`admin` policies; realtime publication for `orders`, `order_status_events`, `admin_notifications`.
-- Server fns under `src/lib/orders.functions.ts` with `requireSupabaseAuth`; admin-only fns check `has_role(auth.uid(),'admin')`.
-- Google Maps: keep using existing browser key for the map/autocomplete; server calls (reverse-geocoding for admin nav) go through the gateway.
-- No new edge functions. Existing DB trigger `notify_order_status_change` already inserts customer notifications — I'll extend it to emit `admin_notifications` rows on INSERT.
-- Local `useOrders` store kept for offline fallback but hydrated from DB.
+## Preferences that persist everywhere
 
-## Out of scope (call out for later)
+Central `useUserPreferences()` hook (Query + Supabase upsert). Theme, language, currency, font size read from this on every render. Root layout applies `data-theme`, `lang`, and font-scale CSS variable. Sign-in restores from server; guest state uses localStorage and merges on login.
 
-- Real driver GPS pings (schema is ready; needs a driver app). Live map uses simulated interpolation between store→customer until then.
-- SMS / push notifications — blocked on Twilio + push connector setup.
-- Email milestones — blocked on `notify.veggiedoor.com` domain re-verification.
+## UI system
 
-Approve and I'll ship steps 1–8 in order, starting with the migration.
+- Shared `<AccountShell>` with left rail (desktop) / top tabs (mobile), glass panels, skeletons per section.
+- Framer Motion page-fade transitions (already installed), micro-interactions on save.
+- Empty states for every list.
+- Toasts via existing Sonner setup for every save.
+
+## Real, not fake
+
+- 2FA: TOTP enrollment via `supabase.auth.mfa.enroll` (native), QR + verify, backup codes stored hashed. Not a stub.
+- Sessions: pulled from `supabase.auth.listSessions` where available + our `user_sessions` table stamped on sign-in. "Log out from all devices" calls `supabase.auth.signOut({ scope: 'global' })`.
+- Data export: real ZIP with profile, orders, addresses, prefs, AI history.
+- Account deletion: creates deletion request; server fn (admin) soft-anonymizes on completion.
+
+## QA gate before I hand off
+
+1. Every menu item routes to a mounted component (no 404).
+2. Every save round-trips DB → refresh → still there.
+3. Sign out → sign back in → theme/language/prefs restored.
+4. TypeScript clean, no console errors on any account route.
+5. Mobile 375px, tablet 768px, desktop 1440px visually verified via Playwright screenshots on the key pages.
+
+## Delivery order
+
+1. Migration (all tables + RLS + grants).
+2. Preferences hook + theme/lang application in root.
+3. Profile menu redesign + all route stubs mounted with real shells.
+4. Fill each route with real data + save flows.
+5. 2FA, sessions, export, deletion.
+6. QA sweep + screenshots.
+
+I'll ship this in that order and only mark done after the QA gate passes.
