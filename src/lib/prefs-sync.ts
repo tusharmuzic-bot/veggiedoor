@@ -11,6 +11,20 @@ import type { NotifSource } from "@/lib/notif-prefs";
 const META_KEY = "veggiedoor_prefs";
 const DEBOUNCE_MS = 900;
 
+// Circuit breaker: if Supabase auth starts rate-limiting us (HTTP 429)
+// we back off exponentially instead of hammering the endpoint. After
+// MAX_FAILURES consecutive failures the breaker opens and blocks all
+// pushes for BREAKER_COOLDOWN_MS. Any successful push resets the state.
+const BASE_BACKOFF_MS = 2_000;
+const MAX_BACKOFF_MS = 5 * 60_000;
+const MAX_FAILURES = 5;
+const BREAKER_COOLDOWN_MS = 15 * 60_000;
+
+let failureCount = 0;
+let nextAttemptAt = 0;
+let breakerOpenUntil = 0;
+let pendingWhileBackoff = false;
+
 type Snapshot = {
   sfx?: ReturnType<typeof getSfxPrefs>;
   notif?: ReturnType<typeof getNotifPrefs>;
@@ -32,12 +46,50 @@ function snapshot(): Snapshot {
 
 async function push(): Promise<void> {
   if (!currentUserId) return;
+  const now = Date.now();
+  if (breakerOpenUntil > now) return;
+  if (nextAttemptAt > now) {
+    // A backoff window is still open — remember there's pending work
+    // and let the scheduled retry pick it up.
+    pendingWhileBackoff = true;
+    if (!pushTimer) pushTimer = setTimeout(() => { pushTimer = null; void push(); }, nextAttemptAt - now);
+    return;
+  }
   const snap = snapshot();
   const serialized = JSON.stringify(snap);
   if (serialized === lastPushed) return;
-  lastPushed = serialized;
-  try { await supabase.auth.updateUser({ data: { [META_KEY]: { ...snap, updatedAt: Date.now() } } }); }
-  catch { /* offline / unauth — retry on next change */ }
+  try {
+    const { error } = await supabase.auth.updateUser({
+      data: { [META_KEY]: { ...snap, updatedAt: Date.now() } },
+    });
+    if (error) throw error;
+    lastPushed = serialized;
+    failureCount = 0;
+    nextAttemptAt = 0;
+  } catch (err) {
+    const status = (err as { status?: number; code?: string } | null)?.status;
+    const code = (err as { code?: string } | null)?.code;
+    const rateLimited = status === 429 || code === "over_request_rate_limit";
+    if (rateLimited) {
+      failureCount += 1;
+      if (failureCount >= MAX_FAILURES) {
+        breakerOpenUntil = Date.now() + BREAKER_COOLDOWN_MS;
+        failureCount = 0;
+        nextAttemptAt = 0;
+        return;
+      }
+      const wait = Math.min(MAX_BACKOFF_MS, BASE_BACKOFF_MS * 2 ** (failureCount - 1));
+      nextAttemptAt = Date.now() + wait;
+      pendingWhileBackoff = true;
+      if (pushTimer) clearTimeout(pushTimer);
+      pushTimer = setTimeout(() => { pushTimer = null; void push(); }, wait);
+    }
+    // Non-429 errors (offline/unauth) — silently drop; next real change reschedules.
+  } finally {
+    if (pendingWhileBackoff && Date.now() >= nextAttemptAt && breakerOpenUntil <= Date.now()) {
+      pendingWhileBackoff = false;
+    }
+  }
 }
 
 function schedulePush(): void {
