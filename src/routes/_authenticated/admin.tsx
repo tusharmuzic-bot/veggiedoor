@@ -41,6 +41,7 @@ const NAV: readonly NavItem[] = [
   { to: "/admin/bulk", label: "Bulk Edit", icon: Layers, section: "products" },
   { to: "/admin/categories", label: "Categories", icon: LayoutGrid, section: "categories" },
   { to: "/admin/orders", label: "Orders", icon: ClipboardList, section: "orders" },
+  { to: "/admin/alerts", label: "Alerts Inbox", icon: Bell, section: "orders" },
   { to: "/admin/customers", label: "Customers", icon: Users, section: "customers" },
   { to: "/admin/coupons", label: "Coupons", icon: Ticket, section: "coupons" },
   { to: "/admin/blog", label: "Blog", icon: FileText, section: "blog" },
