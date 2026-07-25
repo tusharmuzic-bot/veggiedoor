@@ -74,6 +74,7 @@ import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/em
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
 import { Route as ApiPublicHooksDispatchWebhooksRouteImport } from './routes/api/public/hooks/dispatch-webhooks'
 import { Route as AuthenticatedAdminOrdersIdRouteImport } from './routes/_authenticated/admin.orders.$id'
+import { Route as AuthenticatedAccountOrdersIdRouteImport } from './routes/_authenticated/account.orders.$id'
 
 const WishlistRoute = WishlistRouteImport.update({
   id: '/wishlist',
@@ -423,6 +424,12 @@ const AuthenticatedAdminOrdersIdRoute =
     path: '/$id',
     getParentRoute: () => AuthenticatedAdminOrdersRoute,
   } as any)
+const AuthenticatedAccountOrdersIdRoute =
+  AuthenticatedAccountOrdersIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => AuthenticatedAccountOrdersRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -459,7 +466,7 @@ export interface FileRoutesByFullPath {
   '/account/addresses': typeof AuthenticatedAccountAddressesRoute
   '/account/inbox': typeof AuthenticatedAccountInboxRoute
   '/account/notifications': typeof AuthenticatedAccountNotificationsRoute
-  '/account/orders': typeof AuthenticatedAccountOrdersRoute
+  '/account/orders': typeof AuthenticatedAccountOrdersRouteWithChildren
   '/account/profile': typeof AuthenticatedAccountProfileRoute
   '/admin/activity': typeof AuthenticatedAdminActivityRoute
   '/admin/alerts': typeof AuthenticatedAdminAlertsRoute
@@ -485,6 +492,7 @@ export interface FileRoutesByFullPath {
   '/admin/videos': typeof AuthenticatedAdminVideosRoute
   '/api/public/sitemap-ping': typeof ApiPublicSitemapPingRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
+  '/account/orders/$id': typeof AuthenticatedAccountOrdersIdRoute
   '/admin/orders/$id': typeof AuthenticatedAdminOrdersIdRoute
   '/api/public/hooks/dispatch-webhooks': typeof ApiPublicHooksDispatchWebhooksRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
@@ -524,7 +532,7 @@ export interface FileRoutesByTo {
   '/account/addresses': typeof AuthenticatedAccountAddressesRoute
   '/account/inbox': typeof AuthenticatedAccountInboxRoute
   '/account/notifications': typeof AuthenticatedAccountNotificationsRoute
-  '/account/orders': typeof AuthenticatedAccountOrdersRoute
+  '/account/orders': typeof AuthenticatedAccountOrdersRouteWithChildren
   '/account/profile': typeof AuthenticatedAccountProfileRoute
   '/admin/activity': typeof AuthenticatedAdminActivityRoute
   '/admin/alerts': typeof AuthenticatedAdminAlertsRoute
@@ -550,6 +558,7 @@ export interface FileRoutesByTo {
   '/admin/videos': typeof AuthenticatedAdminVideosRoute
   '/api/public/sitemap-ping': typeof ApiPublicSitemapPingRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
+  '/account/orders/$id': typeof AuthenticatedAccountOrdersIdRoute
   '/admin/orders/$id': typeof AuthenticatedAdminOrdersIdRoute
   '/api/public/hooks/dispatch-webhooks': typeof ApiPublicHooksDispatchWebhooksRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
@@ -592,7 +601,7 @@ export interface FileRoutesById {
   '/_authenticated/account/addresses': typeof AuthenticatedAccountAddressesRoute
   '/_authenticated/account/inbox': typeof AuthenticatedAccountInboxRoute
   '/_authenticated/account/notifications': typeof AuthenticatedAccountNotificationsRoute
-  '/_authenticated/account/orders': typeof AuthenticatedAccountOrdersRoute
+  '/_authenticated/account/orders': typeof AuthenticatedAccountOrdersRouteWithChildren
   '/_authenticated/account/profile': typeof AuthenticatedAccountProfileRoute
   '/_authenticated/admin/activity': typeof AuthenticatedAdminActivityRoute
   '/_authenticated/admin/alerts': typeof AuthenticatedAdminAlertsRoute
@@ -618,6 +627,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/videos': typeof AuthenticatedAdminVideosRoute
   '/api/public/sitemap-ping': typeof ApiPublicSitemapPingRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
+  '/_authenticated/account/orders/$id': typeof AuthenticatedAccountOrdersIdRoute
   '/_authenticated/admin/orders/$id': typeof AuthenticatedAdminOrdersIdRoute
   '/api/public/hooks/dispatch-webhooks': typeof ApiPublicHooksDispatchWebhooksRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
@@ -686,6 +696,7 @@ export interface FileRouteTypes {
     | '/admin/videos'
     | '/api/public/sitemap-ping'
     | '/admin/'
+    | '/account/orders/$id'
     | '/admin/orders/$id'
     | '/api/public/hooks/dispatch-webhooks'
     | '/lovable/email/auth/preview'
@@ -751,6 +762,7 @@ export interface FileRouteTypes {
     | '/admin/videos'
     | '/api/public/sitemap-ping'
     | '/admin'
+    | '/account/orders/$id'
     | '/admin/orders/$id'
     | '/api/public/hooks/dispatch-webhooks'
     | '/lovable/email/auth/preview'
@@ -818,6 +830,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/videos'
     | '/api/public/sitemap-ping'
     | '/_authenticated/admin/'
+    | '/_authenticated/account/orders/$id'
     | '/_authenticated/admin/orders/$id'
     | '/api/public/hooks/dispatch-webhooks'
     | '/lovable/email/auth/preview'
@@ -1315,14 +1328,35 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminOrdersIdRouteImport
       parentRoute: typeof AuthenticatedAdminOrdersRoute
     }
+    '/_authenticated/account/orders/$id': {
+      id: '/_authenticated/account/orders/$id'
+      path: '/$id'
+      fullPath: '/account/orders/$id'
+      preLoaderRoute: typeof AuthenticatedAccountOrdersIdRouteImport
+      parentRoute: typeof AuthenticatedAccountOrdersRoute
+    }
   }
 }
+
+interface AuthenticatedAccountOrdersRouteChildren {
+  AuthenticatedAccountOrdersIdRoute: typeof AuthenticatedAccountOrdersIdRoute
+}
+
+const AuthenticatedAccountOrdersRouteChildren: AuthenticatedAccountOrdersRouteChildren =
+  {
+    AuthenticatedAccountOrdersIdRoute: AuthenticatedAccountOrdersIdRoute,
+  }
+
+const AuthenticatedAccountOrdersRouteWithChildren =
+  AuthenticatedAccountOrdersRoute._addFileChildren(
+    AuthenticatedAccountOrdersRouteChildren,
+  )
 
 interface AuthenticatedAccountRouteChildren {
   AuthenticatedAccountAddressesRoute: typeof AuthenticatedAccountAddressesRoute
   AuthenticatedAccountInboxRoute: typeof AuthenticatedAccountInboxRoute
   AuthenticatedAccountNotificationsRoute: typeof AuthenticatedAccountNotificationsRoute
-  AuthenticatedAccountOrdersRoute: typeof AuthenticatedAccountOrdersRoute
+  AuthenticatedAccountOrdersRoute: typeof AuthenticatedAccountOrdersRouteWithChildren
   AuthenticatedAccountProfileRoute: typeof AuthenticatedAccountProfileRoute
 }
 
@@ -1331,7 +1365,7 @@ const AuthenticatedAccountRouteChildren: AuthenticatedAccountRouteChildren = {
   AuthenticatedAccountInboxRoute: AuthenticatedAccountInboxRoute,
   AuthenticatedAccountNotificationsRoute:
     AuthenticatedAccountNotificationsRoute,
-  AuthenticatedAccountOrdersRoute: AuthenticatedAccountOrdersRoute,
+  AuthenticatedAccountOrdersRoute: AuthenticatedAccountOrdersRouteWithChildren,
   AuthenticatedAccountProfileRoute: AuthenticatedAccountProfileRoute,
 }
 
