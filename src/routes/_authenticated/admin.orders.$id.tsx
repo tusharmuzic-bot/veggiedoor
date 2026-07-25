@@ -40,6 +40,9 @@ type OrderRow = {
   driver_phone: string | null;
   delivery_otp: string | null;
   otp_verified_at: string | null;
+  otp_expires_at: string | null;
+  otp_attempts: number | null;
+  otp_locked_until: string | null;
   proof_photo_url: string | null;
   delivered_by: string | null;
   delivered_at: string | null;
