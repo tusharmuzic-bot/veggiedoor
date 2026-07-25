@@ -243,10 +243,15 @@ function RootComponent() {
       {!isAdmin && <SiteSeoHandler />}
       {!isAdmin && <PreviewGate />}
       <PrefsSyncStatus />
+      <PreferencesApplierMount />
       <Toaster position="bottom-right" theme="system" richColors closeButton />
     </QueryClientProvider>
   );
 }
+
+// Lazy import to avoid pulling the hook chain into SSR-critical path.
+import { PreferencesApplier } from "@/hooks/use-preferences";
+function PreferencesApplierMount() { return <PreferencesApplier />; }
 
 // Hydrate the shared catalog cache (PRODUCTS / CATEGORIES / BESTSELLERS / …)
 // before any child route renders. Runs both during SSR and on the client;
