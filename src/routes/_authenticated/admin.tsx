@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { fetchUserRoles, hasAdminAccess, canAccess, type AdminSection, type AppRole } from "@/lib/admin-permissions";
 import { MediaJobsPanel } from "@/components/admin/MediaJobsPanel";
 import { NotificationBell } from "@/components/admin/NotificationBell";
+import { AdminNotificationProvider } from "@/components/admin/AdminNotificationProvider";
 import { Logo } from "@/components/veggie/Logo";
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -201,6 +202,7 @@ function AdminLayout() {
         </main>
       </div>
       <MediaJobsPanel />
+      <AdminNotificationProvider />
     </div>
   );
 }
