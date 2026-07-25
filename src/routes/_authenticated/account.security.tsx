@@ -110,9 +110,24 @@ function SecurityPage() {
   }
 
   const kinds = useMemo(() => ["all", ...Array.from(new Set(events.map((e) => e.kind))).sort()], [events]);
+  // Timezone-safe local-midnight parser so an ISO "YYYY-MM-DD" from a
+  // <input type="date"> maps to the user's calendar day, not UTC midnight.
+  // Without this, users east of UTC see rows from the "day before" leak in
+  // (and rows near midnight leak out) whenever they filter by a date range.
+  function localDayStart(d: string): number {
+    const [y, m, day] = d.split("-").map(Number);
+    if (!y || !m || !day) return NaN;
+    return new Date(y, m - 1, day, 0, 0, 0, 0).getTime();
+  }
+  function localDayEndExclusive(d: string): number {
+    const [y, m, day] = d.split("-").map(Number);
+    if (!y || !m || !day) return NaN;
+    // First instant of the following calendar day, in local time.
+    return new Date(y, m - 1, day + 1, 0, 0, 0, 0).getTime();
+  }
   const filteredEvents = useMemo(() => {
-    const fromTs = fromDate ? new Date(fromDate).getTime() : -Infinity;
-    const toTs = toDate ? new Date(toDate).getTime() + 24 * 60 * 60 * 1000 : Infinity;
+    const fromTs = fromDate ? localDayStart(fromDate) : -Infinity;
+    const toTs = toDate ? localDayEndExclusive(toDate) : Infinity;
     return events.filter((e) => {
       if (kindFilter !== "all" && e.kind !== kindFilter) return false;
       const t = new Date(e.created_at).getTime();
