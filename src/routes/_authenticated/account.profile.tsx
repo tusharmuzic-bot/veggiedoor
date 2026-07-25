@@ -44,6 +44,10 @@ function ProfilePage() {
       const { data } = supabase.storage.from("cms-media").getPublicUrl(path);
       setAvatarUrl(data.publicUrl);
       await supabase.from("profiles").update({ avatar_url: data.publicUrl } as never).eq("id", user.id);
+      await supabase.from("security_events").insert({
+        user_id: user.id, kind: "profile_avatar_updated",
+        user_agent: navigator.userAgent, metadata: { url: data.publicUrl },
+      } as never);
       toast.success("Photo updated");
     } catch (err) {
       toast.error("Upload failed", { description: (err as Error).message });
@@ -56,6 +60,9 @@ function ProfilePage() {
     if (!user) return;
     setSaving(true);
     try {
+      const { data: before } = await supabase
+        .from("profiles").select("display_name, phone")
+        .eq("id", user.id).maybeSingle();
       const { error } = await supabase
         .from("profiles")
         .update({
@@ -66,6 +73,16 @@ function ProfilePage() {
         .eq("id", user.id);
       if (error) throw error;
       await supabase.auth.updateUser({ data: { display_name: displayName, avatar_url: avatarUrl } });
+      const b = (before ?? {}) as { display_name?: string | null; phone?: string | null };
+      const changed: Record<string, { before: string | null; after: string | null }> = {};
+      if ((b.display_name ?? null) !== (displayName || null)) changed.display_name = { before: b.display_name ?? null, after: displayName || null };
+      if ((b.phone ?? null) !== (phone || null)) changed.phone = { before: b.phone ?? null, after: phone || null };
+      if (Object.keys(changed).length) {
+        await supabase.from("security_events").insert({
+          user_id: user.id, kind: "profile_updated",
+          user_agent: navigator.userAgent, metadata: { changes: changed },
+        } as never);
+      }
       toast.success("Profile saved");
     } catch (err) {
       toast.error("Save failed", { description: (err as Error).message });
@@ -86,7 +103,7 @@ function ProfilePage() {
           <div className="flex flex-col items-center gap-3">
             <div className="grid size-28 place-items-center rounded-full bg-primary/10 text-primary overflow-hidden ring-2 ring-primary/20">
               {avatarUrl ? (
-                <img src={avatarUrl} alt="" className="size-28 object-cover" />
+                <img src={avatarUrl} alt={displayName ? `${displayName} profile photo` : "Profile photo"} className="size-28 object-cover" />
               ) : (
                 <span className="text-3xl font-bold">{(displayName || user?.email || "V").charAt(0).toUpperCase()}</span>
               )}
