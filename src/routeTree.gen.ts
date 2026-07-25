@@ -65,6 +65,7 @@ import { Route as AuthenticatedAdminBulkRouteImport } from './routes/_authentica
 import { Route as AuthenticatedAdminBlogRouteImport } from './routes/_authenticated/admin.blog'
 import { Route as AuthenticatedAdminAlertsRouteImport } from './routes/_authenticated/admin.alerts'
 import { Route as AuthenticatedAdminActivityRouteImport } from './routes/_authenticated/admin.activity'
+import { Route as AuthenticatedAccountProfileRouteImport } from './routes/_authenticated/account.profile'
 import { Route as AuthenticatedAccountNotificationsRouteImport } from './routes/_authenticated/account.notifications'
 import { Route as AuthenticatedAccountInboxRouteImport } from './routes/_authenticated/account.inbox'
 import { Route as AuthenticatedAccountAddressesRouteImport } from './routes/_authenticated/account.addresses'
@@ -369,6 +370,12 @@ const AuthenticatedAdminActivityRoute =
     path: '/activity',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAccountProfileRoute =
+  AuthenticatedAccountProfileRouteImport.update({
+    id: '/profile',
+    path: '/profile',
+    getParentRoute: () => AuthenticatedAccountRoute,
+  } as any)
 const AuthenticatedAccountNotificationsRoute =
   AuthenticatedAccountNotificationsRouteImport.update({
     id: '/notifications',
@@ -445,6 +452,7 @@ export interface FileRoutesByFullPath {
   '/account/addresses': typeof AuthenticatedAccountAddressesRoute
   '/account/inbox': typeof AuthenticatedAccountInboxRoute
   '/account/notifications': typeof AuthenticatedAccountNotificationsRoute
+  '/account/profile': typeof AuthenticatedAccountProfileRoute
   '/admin/activity': typeof AuthenticatedAdminActivityRoute
   '/admin/alerts': typeof AuthenticatedAdminAlertsRoute
   '/admin/blog': typeof AuthenticatedAdminBlogRoute
@@ -508,6 +516,7 @@ export interface FileRoutesByTo {
   '/account/addresses': typeof AuthenticatedAccountAddressesRoute
   '/account/inbox': typeof AuthenticatedAccountInboxRoute
   '/account/notifications': typeof AuthenticatedAccountNotificationsRoute
+  '/account/profile': typeof AuthenticatedAccountProfileRoute
   '/admin/activity': typeof AuthenticatedAdminActivityRoute
   '/admin/alerts': typeof AuthenticatedAdminAlertsRoute
   '/admin/blog': typeof AuthenticatedAdminBlogRoute
@@ -574,6 +583,7 @@ export interface FileRoutesById {
   '/_authenticated/account/addresses': typeof AuthenticatedAccountAddressesRoute
   '/_authenticated/account/inbox': typeof AuthenticatedAccountInboxRoute
   '/_authenticated/account/notifications': typeof AuthenticatedAccountNotificationsRoute
+  '/_authenticated/account/profile': typeof AuthenticatedAccountProfileRoute
   '/_authenticated/admin/activity': typeof AuthenticatedAdminActivityRoute
   '/_authenticated/admin/alerts': typeof AuthenticatedAdminAlertsRoute
   '/_authenticated/admin/blog': typeof AuthenticatedAdminBlogRoute
@@ -640,6 +650,7 @@ export interface FileRouteTypes {
     | '/account/addresses'
     | '/account/inbox'
     | '/account/notifications'
+    | '/account/profile'
     | '/admin/activity'
     | '/admin/alerts'
     | '/admin/blog'
@@ -703,6 +714,7 @@ export interface FileRouteTypes {
     | '/account/addresses'
     | '/account/inbox'
     | '/account/notifications'
+    | '/account/profile'
     | '/admin/activity'
     | '/admin/alerts'
     | '/admin/blog'
@@ -768,6 +780,7 @@ export interface FileRouteTypes {
     | '/_authenticated/account/addresses'
     | '/_authenticated/account/inbox'
     | '/_authenticated/account/notifications'
+    | '/_authenticated/account/profile'
     | '/_authenticated/admin/activity'
     | '/_authenticated/admin/alerts'
     | '/_authenticated/admin/blog'
@@ -1226,6 +1239,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminActivityRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/account/profile': {
+      id: '/_authenticated/account/profile'
+      path: '/profile'
+      fullPath: '/account/profile'
+      preLoaderRoute: typeof AuthenticatedAccountProfileRouteImport
+      parentRoute: typeof AuthenticatedAccountRoute
+    }
     '/_authenticated/account/notifications': {
       id: '/_authenticated/account/notifications'
       path: '/notifications'
@@ -1282,6 +1302,7 @@ interface AuthenticatedAccountRouteChildren {
   AuthenticatedAccountAddressesRoute: typeof AuthenticatedAccountAddressesRoute
   AuthenticatedAccountInboxRoute: typeof AuthenticatedAccountInboxRoute
   AuthenticatedAccountNotificationsRoute: typeof AuthenticatedAccountNotificationsRoute
+  AuthenticatedAccountProfileRoute: typeof AuthenticatedAccountProfileRoute
 }
 
 const AuthenticatedAccountRouteChildren: AuthenticatedAccountRouteChildren = {
@@ -1289,6 +1310,7 @@ const AuthenticatedAccountRouteChildren: AuthenticatedAccountRouteChildren = {
   AuthenticatedAccountInboxRoute: AuthenticatedAccountInboxRoute,
   AuthenticatedAccountNotificationsRoute:
     AuthenticatedAccountNotificationsRoute,
+  AuthenticatedAccountProfileRoute: AuthenticatedAccountProfileRoute,
 }
 
 const AuthenticatedAccountRouteWithChildren =
