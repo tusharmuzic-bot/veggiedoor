@@ -165,6 +165,10 @@ export function LiveTrackingMap({ status, etaMinutes, destinationLabel, destinat
     cumLens?: number[];
   }>({});
   const [mapReady, setMapReady] = useState(false);
+  // "route" once DirectionsService returns a real path; "straight" when we
+  // fall back to a great-circle line so the customer knows the ETA/distance
+  // is estimated rather than road-accurate.
+  const [routeMode, setRouteMode] = useState<"pending" | "route" | "straight">("pending");
   const useReal = !!destination && isGoogleMapsConfigured();
 
   useEffect(() => {
@@ -250,11 +254,15 @@ export function LiveTrackingMap({ status, etaMinutes, destinationLabel, destinat
             mapObjs.current.routePath = path;
             mapObjs.current.cumLens = cum;
             mapObjs.current.routeLen = cum[cum.length - 1];
+            setRouteMode("route");
           }
         );
       } catch {
-        /* leave straight-line polyline as fallback */
+        setRouteMode("straight");
       }
+      // If Directions doesn't respond within 6s, commit to the straight-line
+      // fallback so the UI stops showing "pending" indefinitely.
+      window.setTimeout(() => setRouteMode((m) => (m === "pending" ? "straight" : m)), 6000);
     });
     return () => {
       cancelled = true;
