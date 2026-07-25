@@ -1315,6 +1315,9 @@ export type Database = {
           invoice_number: string | null
           notes: string | null
           order_number: string
+          otp_attempts: number
+          otp_expires_at: string | null
+          otp_locked_until: string | null
           otp_verified_at: string | null
           payment_method: string | null
           payment_status: string
@@ -1351,6 +1354,9 @@ export type Database = {
           invoice_number?: string | null
           notes?: string | null
           order_number?: string
+          otp_attempts?: number
+          otp_expires_at?: string | null
+          otp_locked_until?: string | null
           otp_verified_at?: string | null
           payment_method?: string | null
           payment_status?: string
@@ -1387,6 +1393,9 @@ export type Database = {
           invoice_number?: string | null
           notes?: string | null
           order_number?: string
+          otp_attempts?: number
+          otp_expires_at?: string | null
+          otp_locked_until?: string | null
           otp_verified_at?: string | null
           payment_method?: string | null
           payment_status?: string
@@ -1404,6 +1413,47 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      otp_verification_attempts: {
+        Row: {
+          actor_email: string | null
+          actor_id: string | null
+          attempt_number: number | null
+          created_at: string
+          id: string
+          order_id: string
+          reason: string | null
+          success: boolean
+        }
+        Insert: {
+          actor_email?: string | null
+          actor_id?: string | null
+          attempt_number?: number | null
+          created_at?: string
+          id?: string
+          order_id: string
+          reason?: string | null
+          success: boolean
+        }
+        Update: {
+          actor_email?: string | null
+          actor_id?: string | null
+          attempt_number?: number | null
+          created_at?: string
+          id?: string
+          order_id?: string
+          reason?: string | null
+          success?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "otp_verification_attempts_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       page_seo: {
         Row: {
@@ -2148,6 +2198,10 @@ export type Database = {
         Returns: undefined
       }
       resend_delivery: { Args: { _id: string }; Returns: string }
+      verify_delivery_otp: {
+        Args: { _order_id: string; _otp: string }
+        Returns: Json
+      }
     }
     Enums: {
       app_role:
