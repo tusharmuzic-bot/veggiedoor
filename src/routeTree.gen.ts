@@ -67,7 +67,9 @@ import { Route as AuthenticatedAdminAlertsRouteImport } from './routes/_authenti
 import { Route as AuthenticatedAdminActivityRouteImport } from './routes/_authenticated/admin.activity'
 import { Route as AuthenticatedAccountWishlistRouteImport } from './routes/_authenticated/account.wishlist'
 import { Route as AuthenticatedAccountTrackRouteImport } from './routes/_authenticated/account.track'
+import { Route as AuthenticatedAccountSupportRouteImport } from './routes/_authenticated/account.support'
 import { Route as AuthenticatedAccountSettingsRouteImport } from './routes/_authenticated/account.settings'
+import { Route as AuthenticatedAccountSecurityRouteImport } from './routes/_authenticated/account.security'
 import { Route as AuthenticatedAccountRewardsRouteImport } from './routes/_authenticated/account.rewards'
 import { Route as AuthenticatedAccountProfileRouteImport } from './routes/_authenticated/account.profile'
 import { Route as AuthenticatedAccountPaymentMethodsRouteImport } from './routes/_authenticated/account.payment-methods'
@@ -75,6 +77,7 @@ import { Route as AuthenticatedAccountOrdersRouteImport } from './routes/_authen
 import { Route as AuthenticatedAccountNotificationsRouteImport } from './routes/_authenticated/account.notifications'
 import { Route as AuthenticatedAccountInviteRouteImport } from './routes/_authenticated/account.invite'
 import { Route as AuthenticatedAccountInboxRouteImport } from './routes/_authenticated/account.inbox'
+import { Route as AuthenticatedAccountAiRouteImport } from './routes/_authenticated/account.ai'
 import { Route as AuthenticatedAccountAddressesRouteImport } from './routes/_authenticated/account.addresses'
 import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
@@ -390,10 +393,22 @@ const AuthenticatedAccountTrackRoute =
     path: '/track',
     getParentRoute: () => AuthenticatedAccountRoute,
   } as any)
+const AuthenticatedAccountSupportRoute =
+  AuthenticatedAccountSupportRouteImport.update({
+    id: '/support',
+    path: '/support',
+    getParentRoute: () => AuthenticatedAccountRoute,
+  } as any)
 const AuthenticatedAccountSettingsRoute =
   AuthenticatedAccountSettingsRouteImport.update({
     id: '/settings',
     path: '/settings',
+    getParentRoute: () => AuthenticatedAccountRoute,
+  } as any)
+const AuthenticatedAccountSecurityRoute =
+  AuthenticatedAccountSecurityRouteImport.update({
+    id: '/security',
+    path: '/security',
     getParentRoute: () => AuthenticatedAccountRoute,
   } as any)
 const AuthenticatedAccountRewardsRoute =
@@ -438,6 +453,11 @@ const AuthenticatedAccountInboxRoute =
     path: '/inbox',
     getParentRoute: () => AuthenticatedAccountRoute,
   } as any)
+const AuthenticatedAccountAiRoute = AuthenticatedAccountAiRouteImport.update({
+  id: '/ai',
+  path: '/ai',
+  getParentRoute: () => AuthenticatedAccountRoute,
+} as any)
 const AuthenticatedAccountAddressesRoute =
   AuthenticatedAccountAddressesRouteImport.update({
     id: '/addresses',
@@ -506,6 +526,7 @@ export interface FileRoutesByFullPath {
   '/track/$id': typeof TrackIdRoute
   '/videos/$slug': typeof VideosSlugRoute
   '/account/addresses': typeof AuthenticatedAccountAddressesRoute
+  '/account/ai': typeof AuthenticatedAccountAiRoute
   '/account/inbox': typeof AuthenticatedAccountInboxRoute
   '/account/invite': typeof AuthenticatedAccountInviteRoute
   '/account/notifications': typeof AuthenticatedAccountNotificationsRoute
@@ -513,7 +534,9 @@ export interface FileRoutesByFullPath {
   '/account/payment-methods': typeof AuthenticatedAccountPaymentMethodsRoute
   '/account/profile': typeof AuthenticatedAccountProfileRoute
   '/account/rewards': typeof AuthenticatedAccountRewardsRoute
+  '/account/security': typeof AuthenticatedAccountSecurityRoute
   '/account/settings': typeof AuthenticatedAccountSettingsRoute
+  '/account/support': typeof AuthenticatedAccountSupportRoute
   '/account/track': typeof AuthenticatedAccountTrackRoute
   '/account/wishlist': typeof AuthenticatedAccountWishlistRoute
   '/admin/activity': typeof AuthenticatedAdminActivityRoute
@@ -578,6 +601,7 @@ export interface FileRoutesByTo {
   '/track/$id': typeof TrackIdRoute
   '/videos/$slug': typeof VideosSlugRoute
   '/account/addresses': typeof AuthenticatedAccountAddressesRoute
+  '/account/ai': typeof AuthenticatedAccountAiRoute
   '/account/inbox': typeof AuthenticatedAccountInboxRoute
   '/account/invite': typeof AuthenticatedAccountInviteRoute
   '/account/notifications': typeof AuthenticatedAccountNotificationsRoute
@@ -585,7 +609,9 @@ export interface FileRoutesByTo {
   '/account/payment-methods': typeof AuthenticatedAccountPaymentMethodsRoute
   '/account/profile': typeof AuthenticatedAccountProfileRoute
   '/account/rewards': typeof AuthenticatedAccountRewardsRoute
+  '/account/security': typeof AuthenticatedAccountSecurityRoute
   '/account/settings': typeof AuthenticatedAccountSettingsRoute
+  '/account/support': typeof AuthenticatedAccountSupportRoute
   '/account/track': typeof AuthenticatedAccountTrackRoute
   '/account/wishlist': typeof AuthenticatedAccountWishlistRoute
   '/admin/activity': typeof AuthenticatedAdminActivityRoute
@@ -653,6 +679,7 @@ export interface FileRoutesById {
   '/track/$id': typeof TrackIdRoute
   '/videos/$slug': typeof VideosSlugRoute
   '/_authenticated/account/addresses': typeof AuthenticatedAccountAddressesRoute
+  '/_authenticated/account/ai': typeof AuthenticatedAccountAiRoute
   '/_authenticated/account/inbox': typeof AuthenticatedAccountInboxRoute
   '/_authenticated/account/invite': typeof AuthenticatedAccountInviteRoute
   '/_authenticated/account/notifications': typeof AuthenticatedAccountNotificationsRoute
@@ -660,7 +687,9 @@ export interface FileRoutesById {
   '/_authenticated/account/payment-methods': typeof AuthenticatedAccountPaymentMethodsRoute
   '/_authenticated/account/profile': typeof AuthenticatedAccountProfileRoute
   '/_authenticated/account/rewards': typeof AuthenticatedAccountRewardsRoute
+  '/_authenticated/account/security': typeof AuthenticatedAccountSecurityRoute
   '/_authenticated/account/settings': typeof AuthenticatedAccountSettingsRoute
+  '/_authenticated/account/support': typeof AuthenticatedAccountSupportRoute
   '/_authenticated/account/track': typeof AuthenticatedAccountTrackRoute
   '/_authenticated/account/wishlist': typeof AuthenticatedAccountWishlistRoute
   '/_authenticated/admin/activity': typeof AuthenticatedAdminActivityRoute
@@ -728,6 +757,7 @@ export interface FileRouteTypes {
     | '/track/$id'
     | '/videos/$slug'
     | '/account/addresses'
+    | '/account/ai'
     | '/account/inbox'
     | '/account/invite'
     | '/account/notifications'
@@ -735,7 +765,9 @@ export interface FileRouteTypes {
     | '/account/payment-methods'
     | '/account/profile'
     | '/account/rewards'
+    | '/account/security'
     | '/account/settings'
+    | '/account/support'
     | '/account/track'
     | '/account/wishlist'
     | '/admin/activity'
@@ -800,6 +832,7 @@ export interface FileRouteTypes {
     | '/track/$id'
     | '/videos/$slug'
     | '/account/addresses'
+    | '/account/ai'
     | '/account/inbox'
     | '/account/invite'
     | '/account/notifications'
@@ -807,7 +840,9 @@ export interface FileRouteTypes {
     | '/account/payment-methods'
     | '/account/profile'
     | '/account/rewards'
+    | '/account/security'
     | '/account/settings'
+    | '/account/support'
     | '/account/track'
     | '/account/wishlist'
     | '/admin/activity'
@@ -874,6 +909,7 @@ export interface FileRouteTypes {
     | '/track/$id'
     | '/videos/$slug'
     | '/_authenticated/account/addresses'
+    | '/_authenticated/account/ai'
     | '/_authenticated/account/inbox'
     | '/_authenticated/account/invite'
     | '/_authenticated/account/notifications'
@@ -881,7 +917,9 @@ export interface FileRouteTypes {
     | '/_authenticated/account/payment-methods'
     | '/_authenticated/account/profile'
     | '/_authenticated/account/rewards'
+    | '/_authenticated/account/security'
     | '/_authenticated/account/settings'
+    | '/_authenticated/account/support'
     | '/_authenticated/account/track'
     | '/_authenticated/account/wishlist'
     | '/_authenticated/admin/activity'
@@ -1357,11 +1395,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAccountTrackRouteImport
       parentRoute: typeof AuthenticatedAccountRoute
     }
+    '/_authenticated/account/support': {
+      id: '/_authenticated/account/support'
+      path: '/support'
+      fullPath: '/account/support'
+      preLoaderRoute: typeof AuthenticatedAccountSupportRouteImport
+      parentRoute: typeof AuthenticatedAccountRoute
+    }
     '/_authenticated/account/settings': {
       id: '/_authenticated/account/settings'
       path: '/settings'
       fullPath: '/account/settings'
       preLoaderRoute: typeof AuthenticatedAccountSettingsRouteImport
+      parentRoute: typeof AuthenticatedAccountRoute
+    }
+    '/_authenticated/account/security': {
+      id: '/_authenticated/account/security'
+      path: '/security'
+      fullPath: '/account/security'
+      preLoaderRoute: typeof AuthenticatedAccountSecurityRouteImport
       parentRoute: typeof AuthenticatedAccountRoute
     }
     '/_authenticated/account/rewards': {
@@ -1411,6 +1463,13 @@ declare module '@tanstack/react-router' {
       path: '/inbox'
       fullPath: '/account/inbox'
       preLoaderRoute: typeof AuthenticatedAccountInboxRouteImport
+      parentRoute: typeof AuthenticatedAccountRoute
+    }
+    '/_authenticated/account/ai': {
+      id: '/_authenticated/account/ai'
+      path: '/ai'
+      fullPath: '/account/ai'
+      preLoaderRoute: typeof AuthenticatedAccountAiRouteImport
       parentRoute: typeof AuthenticatedAccountRoute
     }
     '/_authenticated/account/addresses': {
@@ -1474,6 +1533,7 @@ const AuthenticatedAccountOrdersRouteWithChildren =
 
 interface AuthenticatedAccountRouteChildren {
   AuthenticatedAccountAddressesRoute: typeof AuthenticatedAccountAddressesRoute
+  AuthenticatedAccountAiRoute: typeof AuthenticatedAccountAiRoute
   AuthenticatedAccountInboxRoute: typeof AuthenticatedAccountInboxRoute
   AuthenticatedAccountInviteRoute: typeof AuthenticatedAccountInviteRoute
   AuthenticatedAccountNotificationsRoute: typeof AuthenticatedAccountNotificationsRoute
@@ -1481,13 +1541,16 @@ interface AuthenticatedAccountRouteChildren {
   AuthenticatedAccountPaymentMethodsRoute: typeof AuthenticatedAccountPaymentMethodsRoute
   AuthenticatedAccountProfileRoute: typeof AuthenticatedAccountProfileRoute
   AuthenticatedAccountRewardsRoute: typeof AuthenticatedAccountRewardsRoute
+  AuthenticatedAccountSecurityRoute: typeof AuthenticatedAccountSecurityRoute
   AuthenticatedAccountSettingsRoute: typeof AuthenticatedAccountSettingsRoute
+  AuthenticatedAccountSupportRoute: typeof AuthenticatedAccountSupportRoute
   AuthenticatedAccountTrackRoute: typeof AuthenticatedAccountTrackRoute
   AuthenticatedAccountWishlistRoute: typeof AuthenticatedAccountWishlistRoute
 }
 
 const AuthenticatedAccountRouteChildren: AuthenticatedAccountRouteChildren = {
   AuthenticatedAccountAddressesRoute: AuthenticatedAccountAddressesRoute,
+  AuthenticatedAccountAiRoute: AuthenticatedAccountAiRoute,
   AuthenticatedAccountInboxRoute: AuthenticatedAccountInboxRoute,
   AuthenticatedAccountInviteRoute: AuthenticatedAccountInviteRoute,
   AuthenticatedAccountNotificationsRoute:
@@ -1497,7 +1560,9 @@ const AuthenticatedAccountRouteChildren: AuthenticatedAccountRouteChildren = {
     AuthenticatedAccountPaymentMethodsRoute,
   AuthenticatedAccountProfileRoute: AuthenticatedAccountProfileRoute,
   AuthenticatedAccountRewardsRoute: AuthenticatedAccountRewardsRoute,
+  AuthenticatedAccountSecurityRoute: AuthenticatedAccountSecurityRoute,
   AuthenticatedAccountSettingsRoute: AuthenticatedAccountSettingsRoute,
+  AuthenticatedAccountSupportRoute: AuthenticatedAccountSupportRoute,
   AuthenticatedAccountTrackRoute: AuthenticatedAccountTrackRoute,
   AuthenticatedAccountWishlistRoute: AuthenticatedAccountWishlistRoute,
 }
