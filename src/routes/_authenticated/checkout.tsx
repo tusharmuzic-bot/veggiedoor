@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  ArrowLeft, ArrowRight, Check, MapPin, Zap, CalendarClock, Home, Briefcase, PlusCircle,
+  ArrowLeft, ArrowRight, Check, MapPin, Zap, CalendarClock, Home, Briefcase, PlusCircle, AlertTriangle,
   CreditCard, ShieldCheck, Truck, Sparkles, Package, Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -20,6 +20,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { useCoupon, computeTotals, COUPONS } from "@/lib/cart-extras";
 import { computeOrderTotals } from "@/lib/checkout.functions";
+import type { ServerTotals } from "@/lib/checkout.functions";
 import {
   getProduct, priceFor, formatWeight, formatINR,
   FREE_DELIVERY_THRESHOLD, DELIVERY_FEE,
@@ -88,6 +89,14 @@ function CheckoutPage() {
   const [payment, setPayment] = useState<"razorpay" | "cod">("razorpay");
   const [placing, setPlacing] = useState(false);
   const [placedOrder, setPlacedOrder] = useState<Order | null>(null);
+  // When the server-authoritative recompute disagrees with the on-screen
+  // basket (price change or coupon rejected), we surface it inline so the
+  // customer can see the corrected breakdown BEFORE the order is placed.
+  const [adjustment, setAdjustment] = useState<
+    | { kind: "price_changed" | "coupon_rejected"; previousTotal: number; previousCoupon: string | null; server: ServerTotals }
+    | null
+  >(null);
+  const [ackedAdjustmentTotal, setAckedAdjustmentTotal] = useState<number | null>(null);
 
 const SAVED_ADDR_CACHE_KEY = "veggiedoor:addresses-cache";
 
@@ -225,19 +234,22 @@ function readCachedSaved(): SavedAddress[] {
       setPlacing(false);
       return;
     }
+    const preAckedTotal = ackedAdjustmentTotal;
     if (authoritative.couponRejected) {
-      toast.error(`Coupon ${couponCode} is no longer valid — it has been removed.`);
+      setAdjustment({ kind: "coupon_rejected", previousTotal: total, previousCoupon: couponCode, server: authoritative });
+      setAckedAdjustmentTotal(null);
       clearCoupon();
       setPlacing(false);
       return;
     }
-    if (authoritative.total !== total) {
-      toast.error(
-        `Basket total changed (${formatINR(total)} → ${formatINR(authoritative.total)}). Please review before paying.`,
-      );
+    if (authoritative.total !== total && authoritative.total !== preAckedTotal) {
+      setAdjustment({ kind: "price_changed", previousTotal: total, previousCoupon: couponCode, server: authoritative });
+      setAckedAdjustmentTotal(null);
       setPlacing(false);
       return;
     }
+    // We're proceeding — clear any stale adjustment banner.
+    setAdjustment(null);
 
     // Simulated Razorpay handshake — replace with server-created order + signature verify.
     await new Promise((r) => setTimeout(r, 600));
@@ -310,7 +322,15 @@ function readCachedSaved(): SavedAddress[] {
           ? { mode, etaMinutes: 32, cutoffAt: Date.now() + 5 * 60 * 1000 }
           : { mode, date: dateISO, slot: selectedSlot?.label, cutoffAt: selectedSlot ? slotCutoff(dateISO, selectedSlot) : undefined },
       payment: { method: payment, reference: payment === "razorpay" ? `rzp_${Math.random().toString(36).slice(2, 10)}` : undefined },
-      totals: { subtotal, delivery, platformFee, taxes, discount, couponCode: totals.couponCode, total },
+      totals: {
+        subtotal: authoritative.subtotal,
+        delivery: authoritative.delivery,
+        platformFee: authoritative.platformFee,
+        taxes: authoritative.taxes,
+        discount: authoritative.discount,
+        couponCode: authoritative.couponCode,
+        total: authoritative.total,
+      },
       status: "confirmed",
     };
     place(order);
@@ -397,10 +417,30 @@ function readCachedSaved(): SavedAddress[] {
                 )}
                 {step === 2 && <PaymentStep payment={payment} setPayment={setPayment} />}
                 {step === 3 && (
-                  <ReviewStep
-                    address={address} mode={mode} dateISO={dateISO} slotLabel={selectedSlot?.label ?? null}
-                    payment={payment} items={items}
-                  />
+                  <>
+                    <ReviewStep
+                      address={address} mode={mode} dateISO={dateISO} slotLabel={selectedSlot?.label ?? null}
+                      payment={payment} items={items}
+                    />
+                    <div className="mt-6 rounded-2xl border border-border/70 bg-muted/40 p-4 text-xs text-muted-foreground">
+                      <p className="font-semibold text-foreground">Final price is verified on our servers.</p>
+                      <p className="mt-1">
+                        When you place the order we recompute the total using the latest product prices and coupon rules.
+                        If anything has changed — or your coupon is no longer valid — you'll see the corrected breakdown here and can confirm before paying.
+                      </p>
+                    </div>
+                    {adjustment && (
+                      <ServerAdjustmentNotice
+                        adjustment={adjustment}
+                        onAccept={() => {
+                          setAckedAdjustmentTotal(adjustment.server.total);
+                          setAdjustment(null);
+                          void submitOrder();
+                        }}
+                        onDismiss={() => setAdjustment(null)}
+                      />
+                    )}
+                  </>
                 )}
                 {step === 4 && placedOrder && <Confirmation order={placedOrder} onTrack={() => navigate({ to: "/track/$id", params: { id: placedOrder.id } })} />}
               </motion.div>
@@ -426,10 +466,16 @@ function readCachedSaved(): SavedAddress[] {
                 ) : (
                   <button
                     onClick={submitOrder}
-                    disabled={placing}
+                    disabled={placing || !!adjustment}
                     className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)] disabled:opacity-60"
                   >
-                    {placing ? <><Loader2 className="size-4 animate-spin" /> Confirming</> : <>Place order · {formatINR(total)} <ArrowRight className="size-4" /></>}
+                    {placing ? (
+                      <><Loader2 className="size-4 animate-spin" /> Confirming</>
+                    ) : adjustment ? (
+                      <>Review updated total</>
+                    ) : (
+                      <>Place order · {formatINR(total)} <ArrowRight className="size-4" /></>
+                    )}
                   </button>
                 )}
               </div>
@@ -924,6 +970,93 @@ function ReviewRow({ label, body }: { label: string; body: React.ReactNode }) {
 }
 
 function Confirmation({ order, onTrack }: { order: Order; onTrack: () => void }) {
+  // placeholder anchor — real Confirmation continues below
+  return ConfirmationInner({ order, onTrack });
+}
+
+function ServerAdjustmentNotice({
+  adjustment,
+  onAccept,
+  onDismiss,
+}: {
+  adjustment: {
+    kind: "price_changed" | "coupon_rejected";
+    previousTotal: number;
+    previousCoupon: string | null;
+    server: ServerTotals;
+  };
+  onAccept: () => void;
+  onDismiss: () => void;
+}) {
+  const s = adjustment.server;
+  const delta = s.total - adjustment.previousTotal;
+  return (
+    <div
+      role="alert"
+      aria-live="assertive"
+      className="mt-4 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4"
+    >
+      <div className="flex items-start gap-3">
+        <AlertTriangle className="mt-0.5 size-5 shrink-0 text-amber-600" aria-hidden />
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold text-foreground">
+            {adjustment.kind === "coupon_rejected"
+              ? `Coupon ${adjustment.previousCoupon ?? ""} is no longer valid`
+              : "Your basket total has changed"}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {adjustment.kind === "coupon_rejected"
+              ? "We removed it and recalculated your order using current prices. Please review the updated breakdown before paying."
+              : "Product prices refreshed since you opened the basket. Please review the updated breakdown before paying."}
+          </p>
+
+          <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-6 gap-y-1 text-xs">
+            <dt className="text-muted-foreground">Subtotal</dt>
+            <dd className="tabular-nums text-foreground">{formatINR(s.subtotal)}</dd>
+            <dt className="text-muted-foreground">Delivery</dt>
+            <dd className="tabular-nums text-foreground">{s.delivery === 0 ? "Free" : formatINR(s.delivery)}</dd>
+            <dt className="text-muted-foreground">Platform fee</dt>
+            <dd className="tabular-nums text-foreground">{formatINR(s.platformFee)}</dd>
+            <dt className="text-muted-foreground">Taxes</dt>
+            <dd className="tabular-nums text-foreground">{formatINR(s.taxes)}</dd>
+            {s.discount > 0 && s.couponCode && (
+              <>
+                <dt className="text-primary">Coupon {s.couponCode}</dt>
+                <dd className="tabular-nums text-primary">− {formatINR(s.discount)}</dd>
+              </>
+            )}
+            <dt className="border-t border-border/60 pt-2 text-sm font-semibold text-foreground">Updated total</dt>
+            <dd className="border-t border-border/60 pt-2 text-sm font-semibold tabular-nums text-foreground">
+              {formatINR(s.total)}
+              <span className={`ml-2 text-xs font-medium ${delta > 0 ? "text-destructive" : delta < 0 ? "text-primary" : "text-muted-foreground"}`}>
+                {delta === 0 ? "no change" : `${delta > 0 ? "+" : "−"}${formatINR(Math.abs(delta))} vs ${formatINR(adjustment.previousTotal)}`}
+              </span>
+            </dd>
+          </dl>
+
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={onAccept}
+              className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground"
+            >
+              Pay updated total · {formatINR(s.total)}
+            </button>
+            <button
+              type="button"
+              onClick={onDismiss}
+              className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ConfirmationInner({ order, onTrack }: { order: Order; onTrack: () => void }) {
   return (
     <div className="text-center py-6">
       <motion.div

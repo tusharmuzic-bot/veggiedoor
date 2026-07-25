@@ -20,6 +20,7 @@ import { PwaUpdatePrompt } from "@/components/veggie/PwaUpdatePrompt";
 import { SiteSeoHandler } from "@/components/veggie/SiteSeoHandler";
 import { PreviewGate } from "@/components/veggie/PreviewGate";
 import { AnnouncementBar } from "@/components/veggie/AnnouncementBar";
+import { PrefsSyncStatus } from "@/components/veggie/PrefsSyncStatus";
 import { PreviewBanner } from "@/components/admin/PreviewBanner";
 import { getPublicCatalog } from "@/lib/catalog.functions";
 import { hydrateCatalog } from "@/lib/veggie-data";
@@ -241,6 +242,7 @@ function RootComponent() {
       {!isAdmin && <PwaUpdatePrompt />}
       {!isAdmin && <SiteSeoHandler />}
       {!isAdmin && <PreviewGate />}
+      <PrefsSyncStatus />
       <Toaster position="bottom-right" theme="system" richColors closeButton />
     </QueryClientProvider>
   );
