@@ -205,6 +205,11 @@ function InboxPage() {
         const row = payload.new as unknown as Delivery;
         setItems((cur) => cur?.map((x) => x.id === row.id ? { ...x, ...row } : x) ?? null);
       })
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "notification_deliveries", filter: `user_id=eq.${user.id}` }, (payload) => {
+        const oldRow = payload.old as { id?: string } | null;
+        if (!oldRow?.id) return;
+        setItems((cur) => cur?.filter((x) => x.id !== oldRow.id) ?? null);
+      })
       .on("postgres_changes", { event: "*", schema: "public", table: "notification_webhook_deliveries" }, (payload) => {
         const row = (payload.new ?? payload.old) as { payload?: { delivery_id?: string } } | null;
         const did = row?.payload?.delivery_id;
