@@ -1,12 +1,11 @@
 import { createFileRoute, Link, useParams } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Loader2, ArrowLeft, Download, Radar, LifeBuoy } from "lucide-react";
+import { Loader2, ArrowLeft, Radar, LifeBuoy, RefreshCw } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useCart } from "@/lib/store";
 import { AccountShell, GlassPanel, SectionHeading } from "@/components/veggie/AccountShell";
 import { formatINR, getProduct } from "@/lib/veggie-data";
-import { downloadReceipt } from "@/lib/receipt";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/account/orders/$id")({
@@ -17,7 +16,7 @@ export const Route = createFileRoute("/_authenticated/account/orders/$id")({
 function OrderDetail() {
   const { id } = useParams({ from: "/_authenticated/account/orders/$id" });
   const { user } = useAuth();
-  const addToCart = useCart((s) => s.addToCart);
+  const addItem = useCart((s) => s.add);
   const [order, setOrder] = useState<Record<string, unknown> | null>(null);
   const [items, setItems] = useState<Array<Record<string, unknown>>>([]);
   const [events, setEvents] = useState<Array<Record<string, unknown>>>([]);
@@ -47,26 +46,11 @@ function OrderDetail() {
   function reorder() {
     let added = 0;
     for (const it of items) {
-      const pid = it.product_id as string;
-      const p = pid ? getProduct(pid) : null;
-      if (p) { addToCart(p, Number(it.quantity ?? 1)); added++; }
+      const slug = it.product_id as string;
+      const p = slug ? getProduct(slug) : null;
+      if (p) { addItem(slug, undefined, Number(it.quantity ?? 1)); added++; }
     }
     toast.success(`Added ${added} items to cart`);
-  }
-
-  async function receipt() {
-    try {
-      await downloadReceipt({
-        orderNumber: String(order?.order_number ?? id),
-        invoiceNumber: (order?.invoice_number as string) ?? undefined,
-        items: items.map((it) => ({
-          name: (getProduct(it.product_id as string)?.name) ?? (it.name as string) ?? "Item",
-          qty: Number(it.quantity ?? 1),
-          price: Number(it.unit_price ?? 0),
-        })),
-        subtotal, deliveryFee: fee, discount, total,
-      });
-    } catch { toast.error("Could not generate receipt"); }
   }
 
   return (
@@ -80,9 +64,7 @@ function OrderDetail() {
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <div className="space-y-6">
           <GlassPanel>
-            <SectionHeading title="Items" action={
-              <button onClick={reorder} className="rounded-full bg-primary/10 text-primary px-3 py-1.5 text-xs font-semibold hover:bg-primary/15">Reorder all</button>
-            } />
+            <SectionHeading title="Items" action={<button onClick={reorder} className="inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary px-3 py-1.5 text-xs font-semibold hover:bg-primary/15"><RefreshCw className="size-3" /> Reorder all</button>} />
             <ul className="divide-y divide-border/60">
               {items.map((it) => {
                 const p = getProduct(it.product_id as string);
@@ -126,7 +108,6 @@ function OrderDetail() {
               <div className="mt-2 border-t border-border/60 pt-2 flex justify-between font-semibold"><dt>Total</dt><dd>{formatINR(total)}</dd></div>
             </dl>
             <div className="mt-4 grid gap-2">
-              <button onClick={receipt} className="inline-flex items-center justify-center gap-2 rounded-full border border-border/60 bg-card px-4 py-2 text-xs font-semibold hover:bg-muted"><Download className="size-3.5" /> Download receipt</button>
               <Link to={`/track/${id}`} className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground"><Radar className="size-3.5" /> Live tracking</Link>
               <Link to="/account/support" className="inline-flex items-center justify-center gap-2 rounded-full bg-muted px-4 py-2 text-xs font-semibold hover:bg-muted/70"><LifeBuoy className="size-3.5" /> Get help with this order</Link>
             </div>
