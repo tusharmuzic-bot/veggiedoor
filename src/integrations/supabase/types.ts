@@ -110,6 +110,42 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_notifications: {
+        Row: {
+          body: string | null
+          created_at: string
+          entity: string | null
+          entity_id: string | null
+          id: string
+          kind: string
+          metadata: Json
+          read_at: string | null
+          title: string
+        }
+        Insert: {
+          body?: string | null
+          created_at?: string
+          entity?: string | null
+          entity_id?: string | null
+          id?: string
+          kind: string
+          metadata?: Json
+          read_at?: string | null
+          title: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          entity?: string | null
+          entity_id?: string | null
+          id?: string
+          kind?: string
+          metadata?: Json
+          read_at?: string | null
+          title?: string
+        }
+        Relationships: []
+      }
       announcement_bar: {
         Row: {
           active: boolean
@@ -1223,58 +1259,132 @@ export type Database = {
           },
         ]
       }
+      order_status_events: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          id: string
+          note: string | null
+          order_id: string
+          status: string
+        }
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          note?: string | null
+          order_id: string
+          status: string
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          note?: string | null
+          order_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_status_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       orders: {
         Row: {
           address_snapshot: Json
+          admin_notes: string | null
+          cancelled_at: string | null
+          coupon_code: string | null
           created_at: string
+          delivered_at: string | null
           delivery_fee: number
           delivery_type: string
           discount: number
+          driver_name: string | null
+          driver_phone: string | null
+          driver_vehicle: string | null
+          estimated_delivery_at: string | null
           id: string
+          invoice_number: string | null
           notes: string | null
           order_number: string
           payment_method: string | null
           payment_status: string
+          platform_fee: number
           scheduled_at: string | null
+          special_instructions: string | null
           status: string
           subtotal: number
+          taxes: number
           total: number
+          transaction_id: string | null
           updated_at: string
           user_id: string
         }
         Insert: {
           address_snapshot: Json
+          admin_notes?: string | null
+          cancelled_at?: string | null
+          coupon_code?: string | null
           created_at?: string
+          delivered_at?: string | null
           delivery_fee?: number
           delivery_type?: string
           discount?: number
+          driver_name?: string | null
+          driver_phone?: string | null
+          driver_vehicle?: string | null
+          estimated_delivery_at?: string | null
           id?: string
+          invoice_number?: string | null
           notes?: string | null
           order_number?: string
           payment_method?: string | null
           payment_status?: string
+          platform_fee?: number
           scheduled_at?: string | null
+          special_instructions?: string | null
           status?: string
           subtotal?: number
+          taxes?: number
           total?: number
+          transaction_id?: string | null
           updated_at?: string
           user_id: string
         }
         Update: {
           address_snapshot?: Json
+          admin_notes?: string | null
+          cancelled_at?: string | null
+          coupon_code?: string | null
           created_at?: string
+          delivered_at?: string | null
           delivery_fee?: number
           delivery_type?: string
           discount?: number
+          driver_name?: string | null
+          driver_phone?: string | null
+          driver_vehicle?: string | null
+          estimated_delivery_at?: string | null
           id?: string
+          invoice_number?: string | null
           notes?: string | null
           order_number?: string
           payment_method?: string | null
           payment_status?: string
+          platform_fee?: number
           scheduled_at?: string | null
+          special_instructions?: string | null
           status?: string
           subtotal?: number
+          taxes?: number
           total?: number
+          transaction_id?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -2004,6 +2114,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      generate_invoice_number: { Args: never; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
