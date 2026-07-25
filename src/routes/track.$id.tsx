@@ -1,8 +1,9 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { CheckCircle2, Circle, Phone, MessageCircle, Clock, X, CalendarClock, ArrowLeft, Download } from "lucide-react";
+import { CheckCircle2, Circle, Phone, MessageCircle, Clock, X, CalendarClock, ArrowLeft, Download, ShieldCheck, Camera } from "lucide-react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 import { Header } from "@/components/veggie/Header";
 import { Footer } from "@/components/veggie/Footer";
 import { LiveTrackingMap } from "@/components/veggie/LiveTrackingMap";
@@ -40,6 +41,35 @@ const FLOW: { key: OrderStatus; label: string }[] = [
 function TrackDetail() {
   const { id } = Route.useParams();
   useOrderRealtime(id);
+  const [serverMeta, setServerMeta] = useState<{
+    delivery_otp: string | null;
+    otp_verified_at: string | null;
+    proof_photo_url: string | null;
+    delivered_by: string | null;
+    status: string | null;
+  } | null>(null);
+
+  // Pull server-side delivery verification data (OTP to share with the rider,
+  // proof-of-delivery photo, delivered_by name) whenever the order id is a
+  // real Supabase order and progress reaches out-for-delivery / delivered.
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      const { data } = await supabase
+        .from("orders")
+        .select("delivery_otp, otp_verified_at, proof_photo_url, delivered_by, status")
+        .eq("id", id)
+        .maybeSingle();
+      if (!cancelled && data) setServerMeta(data as never);
+    }
+    void load();
+    const ch = supabase
+      .channel(`order-track-${id}`)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "orders", filter: `id=eq.${id}` }, () => void load())
+      .subscribe();
+    return () => { cancelled = true; void supabase.removeChannel(ch); };
+  }, [id]);
+
   const order = useOrders((s) => s.orders.find((o) => o.id === id));
   const cancel = useOrders((s) => s.cancel);
   const reschedule = useOrders((s) => s.reschedule);
