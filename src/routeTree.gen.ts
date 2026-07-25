@@ -68,9 +68,12 @@ import { Route as AuthenticatedAdminActivityRouteImport } from './routes/_authen
 import { Route as AuthenticatedAccountWishlistRouteImport } from './routes/_authenticated/account.wishlist'
 import { Route as AuthenticatedAccountTrackRouteImport } from './routes/_authenticated/account.track'
 import { Route as AuthenticatedAccountSettingsRouteImport } from './routes/_authenticated/account.settings'
+import { Route as AuthenticatedAccountRewardsRouteImport } from './routes/_authenticated/account.rewards'
 import { Route as AuthenticatedAccountProfileRouteImport } from './routes/_authenticated/account.profile'
+import { Route as AuthenticatedAccountPaymentMethodsRouteImport } from './routes/_authenticated/account.payment-methods'
 import { Route as AuthenticatedAccountOrdersRouteImport } from './routes/_authenticated/account.orders'
 import { Route as AuthenticatedAccountNotificationsRouteImport } from './routes/_authenticated/account.notifications'
+import { Route as AuthenticatedAccountInviteRouteImport } from './routes/_authenticated/account.invite'
 import { Route as AuthenticatedAccountInboxRouteImport } from './routes/_authenticated/account.inbox'
 import { Route as AuthenticatedAccountAddressesRouteImport } from './routes/_authenticated/account.addresses'
 import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
@@ -393,10 +396,22 @@ const AuthenticatedAccountSettingsRoute =
     path: '/settings',
     getParentRoute: () => AuthenticatedAccountRoute,
   } as any)
+const AuthenticatedAccountRewardsRoute =
+  AuthenticatedAccountRewardsRouteImport.update({
+    id: '/rewards',
+    path: '/rewards',
+    getParentRoute: () => AuthenticatedAccountRoute,
+  } as any)
 const AuthenticatedAccountProfileRoute =
   AuthenticatedAccountProfileRouteImport.update({
     id: '/profile',
     path: '/profile',
+    getParentRoute: () => AuthenticatedAccountRoute,
+  } as any)
+const AuthenticatedAccountPaymentMethodsRoute =
+  AuthenticatedAccountPaymentMethodsRouteImport.update({
+    id: '/payment-methods',
+    path: '/payment-methods',
     getParentRoute: () => AuthenticatedAccountRoute,
   } as any)
 const AuthenticatedAccountOrdersRoute =
@@ -409,6 +424,12 @@ const AuthenticatedAccountNotificationsRoute =
   AuthenticatedAccountNotificationsRouteImport.update({
     id: '/notifications',
     path: '/notifications',
+    getParentRoute: () => AuthenticatedAccountRoute,
+  } as any)
+const AuthenticatedAccountInviteRoute =
+  AuthenticatedAccountInviteRouteImport.update({
+    id: '/invite',
+    path: '/invite',
     getParentRoute: () => AuthenticatedAccountRoute,
   } as any)
 const AuthenticatedAccountInboxRoute =
@@ -486,9 +507,12 @@ export interface FileRoutesByFullPath {
   '/videos/$slug': typeof VideosSlugRoute
   '/account/addresses': typeof AuthenticatedAccountAddressesRoute
   '/account/inbox': typeof AuthenticatedAccountInboxRoute
+  '/account/invite': typeof AuthenticatedAccountInviteRoute
   '/account/notifications': typeof AuthenticatedAccountNotificationsRoute
   '/account/orders': typeof AuthenticatedAccountOrdersRouteWithChildren
+  '/account/payment-methods': typeof AuthenticatedAccountPaymentMethodsRoute
   '/account/profile': typeof AuthenticatedAccountProfileRoute
+  '/account/rewards': typeof AuthenticatedAccountRewardsRoute
   '/account/settings': typeof AuthenticatedAccountSettingsRoute
   '/account/track': typeof AuthenticatedAccountTrackRoute
   '/account/wishlist': typeof AuthenticatedAccountWishlistRoute
@@ -555,9 +579,12 @@ export interface FileRoutesByTo {
   '/videos/$slug': typeof VideosSlugRoute
   '/account/addresses': typeof AuthenticatedAccountAddressesRoute
   '/account/inbox': typeof AuthenticatedAccountInboxRoute
+  '/account/invite': typeof AuthenticatedAccountInviteRoute
   '/account/notifications': typeof AuthenticatedAccountNotificationsRoute
   '/account/orders': typeof AuthenticatedAccountOrdersRouteWithChildren
+  '/account/payment-methods': typeof AuthenticatedAccountPaymentMethodsRoute
   '/account/profile': typeof AuthenticatedAccountProfileRoute
+  '/account/rewards': typeof AuthenticatedAccountRewardsRoute
   '/account/settings': typeof AuthenticatedAccountSettingsRoute
   '/account/track': typeof AuthenticatedAccountTrackRoute
   '/account/wishlist': typeof AuthenticatedAccountWishlistRoute
@@ -627,9 +654,12 @@ export interface FileRoutesById {
   '/videos/$slug': typeof VideosSlugRoute
   '/_authenticated/account/addresses': typeof AuthenticatedAccountAddressesRoute
   '/_authenticated/account/inbox': typeof AuthenticatedAccountInboxRoute
+  '/_authenticated/account/invite': typeof AuthenticatedAccountInviteRoute
   '/_authenticated/account/notifications': typeof AuthenticatedAccountNotificationsRoute
   '/_authenticated/account/orders': typeof AuthenticatedAccountOrdersRouteWithChildren
+  '/_authenticated/account/payment-methods': typeof AuthenticatedAccountPaymentMethodsRoute
   '/_authenticated/account/profile': typeof AuthenticatedAccountProfileRoute
+  '/_authenticated/account/rewards': typeof AuthenticatedAccountRewardsRoute
   '/_authenticated/account/settings': typeof AuthenticatedAccountSettingsRoute
   '/_authenticated/account/track': typeof AuthenticatedAccountTrackRoute
   '/_authenticated/account/wishlist': typeof AuthenticatedAccountWishlistRoute
@@ -699,9 +729,12 @@ export interface FileRouteTypes {
     | '/videos/$slug'
     | '/account/addresses'
     | '/account/inbox'
+    | '/account/invite'
     | '/account/notifications'
     | '/account/orders'
+    | '/account/payment-methods'
     | '/account/profile'
+    | '/account/rewards'
     | '/account/settings'
     | '/account/track'
     | '/account/wishlist'
@@ -768,9 +801,12 @@ export interface FileRouteTypes {
     | '/videos/$slug'
     | '/account/addresses'
     | '/account/inbox'
+    | '/account/invite'
     | '/account/notifications'
     | '/account/orders'
+    | '/account/payment-methods'
     | '/account/profile'
+    | '/account/rewards'
     | '/account/settings'
     | '/account/track'
     | '/account/wishlist'
@@ -839,9 +875,12 @@ export interface FileRouteTypes {
     | '/videos/$slug'
     | '/_authenticated/account/addresses'
     | '/_authenticated/account/inbox'
+    | '/_authenticated/account/invite'
     | '/_authenticated/account/notifications'
     | '/_authenticated/account/orders'
+    | '/_authenticated/account/payment-methods'
     | '/_authenticated/account/profile'
+    | '/_authenticated/account/rewards'
     | '/_authenticated/account/settings'
     | '/_authenticated/account/track'
     | '/_authenticated/account/wishlist'
@@ -1325,11 +1364,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAccountSettingsRouteImport
       parentRoute: typeof AuthenticatedAccountRoute
     }
+    '/_authenticated/account/rewards': {
+      id: '/_authenticated/account/rewards'
+      path: '/rewards'
+      fullPath: '/account/rewards'
+      preLoaderRoute: typeof AuthenticatedAccountRewardsRouteImport
+      parentRoute: typeof AuthenticatedAccountRoute
+    }
     '/_authenticated/account/profile': {
       id: '/_authenticated/account/profile'
       path: '/profile'
       fullPath: '/account/profile'
       preLoaderRoute: typeof AuthenticatedAccountProfileRouteImport
+      parentRoute: typeof AuthenticatedAccountRoute
+    }
+    '/_authenticated/account/payment-methods': {
+      id: '/_authenticated/account/payment-methods'
+      path: '/payment-methods'
+      fullPath: '/account/payment-methods'
+      preLoaderRoute: typeof AuthenticatedAccountPaymentMethodsRouteImport
       parentRoute: typeof AuthenticatedAccountRoute
     }
     '/_authenticated/account/orders': {
@@ -1344,6 +1397,13 @@ declare module '@tanstack/react-router' {
       path: '/notifications'
       fullPath: '/account/notifications'
       preLoaderRoute: typeof AuthenticatedAccountNotificationsRouteImport
+      parentRoute: typeof AuthenticatedAccountRoute
+    }
+    '/_authenticated/account/invite': {
+      id: '/_authenticated/account/invite'
+      path: '/invite'
+      fullPath: '/account/invite'
+      preLoaderRoute: typeof AuthenticatedAccountInviteRouteImport
       parentRoute: typeof AuthenticatedAccountRoute
     }
     '/_authenticated/account/inbox': {
@@ -1415,9 +1475,12 @@ const AuthenticatedAccountOrdersRouteWithChildren =
 interface AuthenticatedAccountRouteChildren {
   AuthenticatedAccountAddressesRoute: typeof AuthenticatedAccountAddressesRoute
   AuthenticatedAccountInboxRoute: typeof AuthenticatedAccountInboxRoute
+  AuthenticatedAccountInviteRoute: typeof AuthenticatedAccountInviteRoute
   AuthenticatedAccountNotificationsRoute: typeof AuthenticatedAccountNotificationsRoute
   AuthenticatedAccountOrdersRoute: typeof AuthenticatedAccountOrdersRouteWithChildren
+  AuthenticatedAccountPaymentMethodsRoute: typeof AuthenticatedAccountPaymentMethodsRoute
   AuthenticatedAccountProfileRoute: typeof AuthenticatedAccountProfileRoute
+  AuthenticatedAccountRewardsRoute: typeof AuthenticatedAccountRewardsRoute
   AuthenticatedAccountSettingsRoute: typeof AuthenticatedAccountSettingsRoute
   AuthenticatedAccountTrackRoute: typeof AuthenticatedAccountTrackRoute
   AuthenticatedAccountWishlistRoute: typeof AuthenticatedAccountWishlistRoute
@@ -1426,10 +1489,14 @@ interface AuthenticatedAccountRouteChildren {
 const AuthenticatedAccountRouteChildren: AuthenticatedAccountRouteChildren = {
   AuthenticatedAccountAddressesRoute: AuthenticatedAccountAddressesRoute,
   AuthenticatedAccountInboxRoute: AuthenticatedAccountInboxRoute,
+  AuthenticatedAccountInviteRoute: AuthenticatedAccountInviteRoute,
   AuthenticatedAccountNotificationsRoute:
     AuthenticatedAccountNotificationsRoute,
   AuthenticatedAccountOrdersRoute: AuthenticatedAccountOrdersRouteWithChildren,
+  AuthenticatedAccountPaymentMethodsRoute:
+    AuthenticatedAccountPaymentMethodsRoute,
   AuthenticatedAccountProfileRoute: AuthenticatedAccountProfileRoute,
+  AuthenticatedAccountRewardsRoute: AuthenticatedAccountRewardsRoute,
   AuthenticatedAccountSettingsRoute: AuthenticatedAccountSettingsRoute,
   AuthenticatedAccountTrackRoute: AuthenticatedAccountTrackRoute,
   AuthenticatedAccountWishlistRoute: AuthenticatedAccountWishlistRoute,
