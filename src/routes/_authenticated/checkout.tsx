@@ -18,6 +18,7 @@ import { useCart, useOrders, newOrderId, type Order, type DeliveryMode } from "@
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
+import { useCoupon, computeTotals, COUPONS } from "@/lib/cart-extras";
 import {
   getProduct, priceFor, formatWeight, formatINR,
   FREE_DELIVERY_THRESHOLD, DELIVERY_FEE,
@@ -159,8 +160,10 @@ function readCachedSaved(): SavedAddress[] {
     }, 0),
     [items],
   );
-  const delivery = subtotal > 0 ? (subtotal >= FREE_DELIVERY_THRESHOLD ? 0 : DELIVERY_FEE) : 0;
-  const total = subtotal + delivery;
+  const couponCode = useCoupon((s) => s.code);
+  const clearCoupon = useCoupon((s) => s.clear);
+  const totals = useMemo(() => computeTotals(subtotal, couponCode), [subtotal, couponCode]);
+  const { delivery, platformFee, taxes, discount, total } = totals;
 
   const days = useMemo(() => nextDays(5), []);
   const selectedSlot = SLOTS.find((s) => s.id === slotId) ?? null;
@@ -273,11 +276,12 @@ function readCachedSaved(): SavedAddress[] {
           ? { mode, etaMinutes: 32, cutoffAt: Date.now() + 5 * 60 * 1000 }
           : { mode, date: dateISO, slot: selectedSlot?.label, cutoffAt: selectedSlot ? slotCutoff(dateISO, selectedSlot) : undefined },
       payment: { method: payment, reference: payment === "razorpay" ? `rzp_${Math.random().toString(36).slice(2, 10)}` : undefined },
-      totals: { subtotal, delivery, total },
+      totals: { subtotal, delivery, platformFee, taxes, discount, couponCode: totals.couponCode, total },
       status: "confirmed",
     };
     place(order);
     clearCart();
+    clearCoupon();
     setPlacedOrder(order);
     setPlacing(false);
     setStep(4);
@@ -423,6 +427,14 @@ function readCachedSaved(): SavedAddress[] {
                 <span>{delivery === 0 ? "Free" : formatINR(delivery)}</span>
               </div>
               {delivery > 0 && <p className="text-xs text-primary">Add {formatINR(FREE_DELIVERY_THRESHOLD - subtotal)} more for free delivery</p>}
+              <div className="flex justify-between text-muted-foreground"><span>Platform fee</span><span>{formatINR(platformFee)}</span></div>
+              <div className="flex justify-between text-muted-foreground"><span>Taxes (est.)</span><span>{formatINR(taxes)}</span></div>
+              {discount > 0 && totals.couponCode && (
+                <div className="flex justify-between text-primary">
+                  <span>Coupon {totals.couponCode}{COUPONS[totals.couponCode] ? ` · ${COUPONS[totals.couponCode].label}` : ""}</span>
+                  <span>− {formatINR(discount)}</span>
+                </div>
+              )}
               <div className="flex justify-between border-t border-border/60 pt-3 text-base font-semibold text-foreground">
                 <span>Total</span><span className="font-serif text-2xl text-primary">{formatINR(total)}</span>
               </div>
