@@ -441,6 +441,20 @@ function InboxPage() {
     setSelected(new Set());
   }
 
+  async function bulkDelete() {
+    const ids = Array.from(selected);
+    if (ids.length === 0) return;
+    if (!window.confirm(`Permanently delete ${ids.length} notification${ids.length === 1 ? "" : "s"}? This cannot be undone.`)) return;
+    setBulkBusy(true);
+    const before = items;
+    setItems((cur) => cur?.filter((x) => !ids.includes(x.id)) ?? null);
+    const { error } = await supabase.from("notification_deliveries" as never).delete().in("id", ids);
+    setBulkBusy(false);
+    if (error) { setItems(before); toast.error(error.message); return; }
+    toast.success(`Deleted ${ids.length}`);
+    setSelected(new Set());
+  }
+
   function toggleSelect(id: string) {
     setSelected((cur) => { const n = new Set(cur); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   }
