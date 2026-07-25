@@ -1,0 +1,68 @@
+name: Security monitoring (scheduled)
+
+# Weekly scheduled sweep so new issues are caught even without a PR.
+# Runs the same suite as security-checks.yml plus an npm audit.
+# Requires the same secrets as security-checks.yml.
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"   # Mondays 06:00 UTC
+  workflow_dispatch:
+
+jobs:
+  weekly-sweep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version: latest }
+
+      - name: Install psql
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: SQL policy + tampering tests
+        env:
+          PGHOST: ${{ secrets.PGHOST }}
+          PGPORT: ${{ secrets.PGPORT }}
+          PGUSER: ${{ secrets.PGUSER }}
+          PGPASSWORD: ${{ secrets.PGPASSWORD }}
+          PGDATABASE: ${{ secrets.PGDATABASE }}
+        run: |
+          mkdir -p _reports
+          [ -z "$PGHOST" ] && { echo "PGHOST unset"; exit 0; }
+          psql -v ON_ERROR_STOP=1 -f tests/security/security_policies.sql \
+            > _reports/policy.txt  2>&1 || true
+          psql -v ON_ERROR_STOP=1 -f tests/security/coupon_tampering.sql \
+            > _reports/coupon.txt  2>&1 || true
+
+      - name: Webhook auth E2E
+        env:
+          VD_BASE_URL: ${{ secrets.VD_BASE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -n "$VD_BASE_URL" ] && [ -n "$CRON_SECRET" ]; then
+            python tests/e2e/webhook_auth.py > _reports/webhook.txt 2>&1 || true
+          fi
+
+      - name: Dependency audit (bun)
+        run: |
+          bun install --frozen-lockfile > /dev/null 2>&1 || bun install > /dev/null 2>&1
+          bun audit > _reports/deps.txt 2>&1 || true
+
+      - name: Build report + write job summary
+        run: |
+          python scripts/security-summary.py \
+            --policy  _reports/policy.txt \
+            --coupon  _reports/coupon.txt \
+            --webhook _reports/webhook.txt || true
+          echo ""; echo "### npm/bun audit"; echo '```'; tail -50 _reports/deps.txt; echo '```'
+          {
+            echo ""; echo "### npm/bun audit"; echo '```'
+            tail -50 _reports/deps.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with: { name: monitoring-reports, path: _reports/ }

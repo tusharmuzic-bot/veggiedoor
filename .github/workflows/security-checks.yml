@@ -1,0 +1,134 @@
+name: Security checks
+
+# Runs on every push and PR. Requires these repo secrets (Settings → Secrets):
+#   PGHOST, PGPORT, PGUSER, PGPASSWORD, PGDATABASE  — read-only test DB creds
+#   VD_BASE_URL                                     — https://veggiedoor.lovable.app or preview URL
+#   CRON_SECRET                                     — same value stored in Lovable Cloud secrets
+#
+# If any secret is missing the corresponding job is skipped (not failed) so
+# forks and dependabot PRs still land.
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+concurrency:
+  group: security-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sql-policy-tests:
+    name: SQL policy + tampering tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Guard against missing DB secrets
+        id: guard
+        env:
+          PGHOST: ${{ secrets.PGHOST }}
+        run: |
+          if [ -z "$PGHOST" ]; then
+            echo "have_db=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Skipping SQL tests — PGHOST secret not set."
+          else
+            echo "have_db=true"  >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install psql
+        if: steps.guard.outputs.have_db == 'true'
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: Run policy tests
+        if: steps.guard.outputs.have_db == 'true'
+        env:
+          PGHOST: ${{ secrets.PGHOST }}
+          PGPORT: ${{ secrets.PGPORT }}
+          PGUSER: ${{ secrets.PGUSER }}
+          PGPASSWORD: ${{ secrets.PGPASSWORD }}
+          PGDATABASE: ${{ secrets.PGDATABASE }}
+        run: |
+          mkdir -p _reports
+          psql -v ON_ERROR_STOP=1 -f tests/security/security_policies.sql \
+            > _reports/policy.txt 2>&1 || true
+          cat _reports/policy.txt
+
+      - name: Run coupon-tampering tests
+        if: steps.guard.outputs.have_db == 'true'
+        env:
+          PGHOST: ${{ secrets.PGHOST }}
+          PGPORT: ${{ secrets.PGPORT }}
+          PGUSER: ${{ secrets.PGUSER }}
+          PGPASSWORD: ${{ secrets.PGPASSWORD }}
+          PGDATABASE: ${{ secrets.PGDATABASE }}
+        run: |
+          psql -v ON_ERROR_STOP=1 -f tests/security/coupon_tampering.sql \
+            > _reports/coupon.txt 2>&1 || true
+          cat _reports/coupon.txt
+
+      - name: Upload reports
+        if: steps.guard.outputs.have_db == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: sql-reports
+          path: _reports/
+
+  webhook-e2e:
+    name: Webhook auth E2E
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+
+      - name: Guard against missing webhook secrets
+        id: guard
+        env:
+          VD_BASE_URL: ${{ secrets.VD_BASE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$VD_BASE_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "have=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Skipping webhook E2E — VD_BASE_URL or CRON_SECRET not set."
+          else
+            echo "have=true"  >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run webhook auth test
+        if: steps.guard.outputs.have == 'true'
+        env:
+          VD_BASE_URL: ${{ secrets.VD_BASE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          mkdir -p _reports
+          python tests/e2e/webhook_auth.py > _reports/webhook.txt 2>&1 || true
+          cat _reports/webhook.txt
+
+      - name: Upload report
+        if: steps.guard.outputs.have == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: webhook-report
+          path: _reports/
+
+  summary:
+    name: PR security summary
+    runs-on: ubuntu-latest
+    needs: [sql-policy-tests, webhook-e2e]
+    if: always()
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+
+      - uses: actions/download-artifact@v4
+        with: { path: _reports }
+        continue-on-error: true
+
+      - name: Build markdown summary
+        run: |
+          python scripts/security-summary.py \
+            --policy  _reports/sql-reports/policy.txt \
+            --coupon  _reports/sql-reports/coupon.txt \
+            --webhook _reports/webhook-report/webhook.txt

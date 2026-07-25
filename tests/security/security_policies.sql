@@ -179,6 +179,80 @@ BEGIN
     RAISE EXCEPTION 'TEST 5 FAILED: Owners read delivery proof missing split_part exact match';
   END IF;
   RAISE NOTICE 'TEST 5 PASS: delivery-proof owner policy uses exact path match';
+
+  ---------------------------------------------------------------------------
+  -- TEST 6: No SECURITY DEFINER function offers an unrestricted UPDATE
+  --         path around the trigger/policy (i.e. no RPC that lets a
+  --         customer flip status to delivered / paid).
+  ---------------------------------------------------------------------------
+  IF EXISTS (
+    SELECT 1
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public'
+      AND p.prosecdef = true
+      AND pg_get_functiondef(p.oid) ~* 'UPDATE\s+(public\.)?orders\s+SET[^;]*status\s*='
+      -- Allow the known-safe internal helpers.
+      AND p.proname NOT IN (
+        'recompute_order_totals',
+        'enforce_order_customer_update',
+        'trg_orders_lifecycle_timestamps',
+        'verify_delivery_otp',
+        'notify_admins_on_order_completion',
+        'notify_order_status_change',
+        'record_order_status_event',
+        'set_invoice_number',
+        'log_order_lifecycle_changes',
+        'notify_admins_on_new_order'
+      )
+  ) THEN
+    RAISE EXCEPTION 'TEST 6 FAILED: an unlisted SECURITY DEFINER function updates orders.status';
+  END IF;
+  RAISE NOTICE 'TEST 6 PASS: no unknown SECURITY DEFINER RPC mutates order status';
+
+  ---------------------------------------------------------------------------
+  -- TEST 7: The orders table is not exposed through an updatable view that
+  --         would bypass RLS / the trigger.
+  ---------------------------------------------------------------------------
+  IF EXISTS (
+    SELECT 1
+    FROM information_schema.views v
+    JOIN information_schema.view_table_usage u
+      ON u.view_schema = v.table_schema AND u.view_name = v.table_name
+    WHERE u.table_schema = 'public' AND u.table_name = 'orders'
+      AND v.is_updatable = 'YES'
+  ) THEN
+    RAISE EXCEPTION 'TEST 7 FAILED: public.orders is exposed via an updatable view';
+  END IF;
+  RAISE NOTICE 'TEST 7 PASS: no updatable view exposes orders';
+
+  ---------------------------------------------------------------------------
+  -- TEST 8: RLS is enabled on orders and no policy grants blanket UPDATE
+  --         (USING (true) / WITH CHECK (true)) to a non-admin role.
+  ---------------------------------------------------------------------------
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname='public' AND c.relname='orders' AND c.relrowsecurity
+  ) THEN
+    RAISE EXCEPTION 'TEST 8a FAILED: RLS is disabled on public.orders';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM pg_policy p
+    JOIN pg_class c ON c.oid = p.polrelid
+    WHERE c.relname='orders' AND p.polcmd IN ('w','*')  -- UPDATE / ALL
+      AND (pg_get_expr(p.polqual, p.polrelid) IS NULL
+           OR pg_get_expr(p.polqual, p.polrelid) = 'true')
+      AND (pg_get_expr(p.polwithcheck, p.polrelid) IS NULL
+           OR pg_get_expr(p.polwithcheck, p.polrelid) = 'true')
+      AND NOT (
+        pg_get_expr(p.polqual, p.polrelid) ILIKE '%has_role%admin%'
+        OR array_to_string(p.polroles::regrole[]::text[], ',') ILIKE '%service_role%'
+      )
+  ) THEN
+    RAISE EXCEPTION 'TEST 8b FAILED: an orders UPDATE policy is unrestricted (USING/CHECK true) for a non-admin role';
+  END IF;
+  RAISE NOTICE 'TEST 8 PASS: orders RLS enabled and no wildcard UPDATE policy';
 END $$;
 
 ROLLBACK;
