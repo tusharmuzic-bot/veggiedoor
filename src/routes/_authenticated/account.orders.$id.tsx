@@ -72,7 +72,7 @@ function OrderDetail() {
                   <li key={it.id as string} className="flex items-center gap-3 py-3">
                     {p?.image && <img src={p.image} alt="" className="size-14 rounded-xl object-cover" />}
                     <div className="min-w-0 flex-1">
-                      <p className="font-medium text-foreground truncate">{p?.name ?? it.name ?? "Item"}</p>
+                      <p className="font-medium text-foreground truncate">{p?.name ?? (it.name as string | undefined) ?? "Item"}</p>
                       <p className="text-xs text-muted-foreground">Qty {String(it.quantity)} · {formatINR(Number(it.unit_price ?? 0))}</p>
                     </div>
                     <p className="text-sm font-semibold">{formatINR(Number(it.line_total ?? 0))}</p>
