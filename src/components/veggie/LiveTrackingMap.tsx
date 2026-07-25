@@ -440,6 +440,11 @@ export function LiveTrackingMap({ status, etaMinutes, destinationLabel, destinat
       >
         <Info className="size-3" /> Legend
       </button>
+      {useReal && routeMode === "straight" && (
+        <div className="absolute left-3 top-14 max-w-[70%] rounded-full bg-amber-500/95 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-white shadow-sm">
+          Estimated route · straight-line fallback
+        </div>
+      )}
       {showLegend && (
         <div
           id="tracking-legend"
