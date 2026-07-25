@@ -235,52 +235,7 @@ export function Header() {
             <Heart className="size-4" />
           </Link>
           {user ? (
-            <div ref={menuRef} className="relative hidden sm:block">
-              <button
-                onClick={() => setMenuOpen((v) => !v)}
-                aria-label="Account menu"
-                aria-haspopup="menu"
-                aria-expanded={menuOpen}
-                className="grid size-11 place-items-center rounded-full bg-primary/10 text-primary hover:bg-primary/15 transition-colors focus-visible:ring-2 focus-visible:ring-primary/40"
-              >
-                <span className="text-sm font-bold uppercase">
-                  {(user.user_metadata?.display_name ?? user.email ?? "V").toString().charAt(0)}
-                </span>
-              </button>
-              {menuOpen && (
-                <div
-                  role="menu"
-                  className="absolute right-0 mt-2 w-64 overflow-hidden rounded-2xl border border-border/60 bg-popover shadow-xl"
-                >
-                  <div className="border-b border-border/60 px-4 py-3">
-                    <p className="text-sm font-semibold text-foreground truncate">
-                      {user.user_metadata?.display_name ?? "Your account"}
-                    </p>
-                    <p className="text-xs text-muted-foreground truncate">{user.email}</p>
-                  </div>
-                  <div className="py-1 text-sm">
-                    <Link to="/account" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 px-4 py-2.5 text-muted-foreground hover:bg-muted hover:text-foreground">
-                      <LayoutDashboard className="size-4" /> Dashboard
-                    </Link>
-                    <Link to="/account/addresses" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 px-4 py-2.5 text-muted-foreground hover:bg-muted hover:text-foreground">
-                      <User className="size-4" /> Addresses
-                    </Link>
-                    <Link to="/track" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 px-4 py-2.5 text-muted-foreground hover:bg-muted hover:text-foreground">
-                      <Package className="size-4" /> Orders
-                    </Link>
-                    <Link to="/wishlist" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 px-4 py-2.5 text-muted-foreground hover:bg-muted hover:text-foreground">
-                      <Heart className="size-4" /> Wishlist
-                    </Link>
-                    <button
-                      onClick={handleSignOut}
-                      className="flex w-full items-center gap-2 border-t border-border/60 px-4 py-2.5 text-left text-muted-foreground hover:bg-muted hover:text-foreground"
-                    >
-                      <LogOut className="size-4" /> Sign out
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
+            <ProfileMenu user={user} />
           ) : (
             <Link
               to="/auth"
