@@ -1,7 +1,7 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { CheckCircle2, Circle, Phone, MessageCircle, Clock, X, CalendarClock, ArrowLeft } from "lucide-react";
+import { CheckCircle2, Circle, Phone, MessageCircle, Clock, X, CalendarClock, ArrowLeft, Download } from "lucide-react";
 import { toast } from "sonner";
 import { Header } from "@/components/veggie/Header";
 import { Footer } from "@/components/veggie/Footer";
@@ -94,9 +94,24 @@ function TrackDetail() {
     <div className="min-h-screen bg-background">
       <Header />
       <main className="mx-auto max-w-5xl px-4 sm:px-6 py-10">
-        <Link to="/track" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="size-4" /> All orders
-        </Link>
+        <div className="flex items-center justify-between gap-3">
+          <Link to="/track" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+            <ArrowLeft className="size-4" /> All orders
+          </Link>
+          <button
+            onClick={async () => {
+              try {
+                const { downloadOrderReceipt } = await import("@/lib/receipt");
+                await downloadOrderReceipt(order);
+              } catch (e) {
+                toast.error(e instanceof Error ? e.message : "Could not generate receipt");
+              }
+            }}
+            className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground"
+          >
+            <Download className="size-3.5" /> Download receipt
+          </button>
+        </div>
         <header className="mt-4 mb-8">
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Live tracking</p>
           <h1 className="mt-2 font-serif text-5xl md:text-6xl font-normal tracking-[-0.02em]">Order #{order.id}</h1>

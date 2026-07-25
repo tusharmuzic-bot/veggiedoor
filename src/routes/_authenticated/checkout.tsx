@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowLeft, ArrowRight, Check, MapPin, Zap, CalendarClock, Home, Briefcase, PlusCircle, AlertTriangle,
-  CreditCard, ShieldCheck, Truck, Sparkles, Package, Loader2,
+  CreditCard, ShieldCheck, Truck, Sparkles, Package, Loader2, Download,
 } from "lucide-react";
 import { toast } from "sonner";
 import { playSfx } from "@/lib/sfx";
@@ -1081,6 +1081,19 @@ function ConfirmationInner({ order, onTrack }: { order: Order; onTrack: () => vo
       <div className="mt-6 flex items-center justify-center gap-3">
         <button onClick={onTrack} className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)]">
           Track live <ArrowRight className="size-4" />
+        </button>
+        <button
+          onClick={async () => {
+            try {
+              const { downloadOrderReceipt } = await import("@/lib/receipt");
+              await downloadOrderReceipt(order);
+            } catch (e) {
+              toast.error(e instanceof Error ? e.message : "Could not generate receipt");
+            }
+          }}
+          className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-5 py-3 text-sm font-semibold text-muted-foreground hover:text-foreground"
+        >
+          <Download className="size-4" /> Receipt
         </button>
         <Link to="/" onClick={() => toast.success("Happy shopping!")} className="rounded-full border border-border px-5 py-3 text-sm font-semibold text-muted-foreground hover:text-foreground">
           Continue shopping
