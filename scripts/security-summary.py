@@ -14,7 +14,9 @@ Exits 1 if any section failed; 0 otherwise.
 from __future__ import annotations
 import argparse, os, pathlib, re, sys
 
-PASS = "\u2705"; FAIL = "\u274c"; SKIP = "\u26a0\ufe0f"
+PASS = "\u2705"
+FAIL = "\u274c"
+SKIP = "\u26a0"
 
 def read(p: str | None) -> str:
     if not p: return ""
@@ -62,7 +64,7 @@ def main() -> int:
     sections.append((line, detail))
     any_fail = any_fail or failed
 
-    md = ["## \ud83d\udd12 Security check summary", ""]
+    md = ["## Security check summary", ""]
     for line, _ in sections: md.append(line)
     md.append("")
     for line, detail in sections:
