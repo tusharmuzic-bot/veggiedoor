@@ -119,12 +119,20 @@ BEGIN
     SELECT v_new_order, p.id, p.slug, p.name, 1, 1000, 1000
       FROM public.products p WHERE p.id = v_product;
 
-      v_expected := ROUND(1000 * (v_value / 100.0), 2);
-    SELECT discount INTO v_discount FROM public.orders WHERE id = v_new_order;
+    -- The pricing trigger overrides unit_price/line_total from the product
+    -- record, so compute the expected discount from the actual subtotal.
+    DECLARE v_actual_subtotal numeric;
+    BEGIN
+      SELECT subtotal, discount INTO v_actual_subtotal, v_discount
+        FROM public.orders WHERE id = v_new_order;
+      v_expected := ROUND(v_actual_subtotal * (v_value / 100.0), 2);
       IF v_discount <> v_expected THEN
-        RAISE EXCEPTION 'TEST 3b FAILED: expected %%% of 1000 = %, got %', v_value, v_expected, v_discount;
+        RAISE EXCEPTION 'TEST 3b FAILED: coupon % on subtotal % expected %, got %',
+          v_code, v_actual_subtotal, v_expected, v_discount;
       END IF;
-      RAISE NOTICE 'TEST 3 PASS: coupon % recomputed server-side to %', v_code, v_discount;
+      RAISE NOTICE 'TEST 3 PASS: coupon % on subtotal % recomputed server-side to %',
+        v_code, v_actual_subtotal, v_discount;
+    END;
   END IF;
     END;
   END IF;
