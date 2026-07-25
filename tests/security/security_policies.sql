@@ -74,9 +74,13 @@ BEGIN
   ---------------------------------------------------------------------------
   -- TEST 4: Discount is recomputed server-side from the coupons table
   ---------------------------------------------------------------------------
-  -- Use any existing active percent coupon; skip test if none available.
+  -- Pick an active percent coupon with the lowest min_purchase so the
+  -- server-recomputed subtotal (based on the product's real price) meets it.
   SELECT id INTO v_coupon_id FROM public.coupons
-   WHERE is_active = true AND discount_type = 'percent' LIMIT 1;
+   WHERE is_active = true AND discount_type IN ('percent','percentage')
+     AND (starts_at IS NULL OR starts_at <= now())
+     AND (expires_at IS NULL OR expires_at >= now())
+   ORDER BY COALESCE(min_purchase, 0) ASC LIMIT 1;
   IF v_coupon_id IS NULL THEN
     RAISE NOTICE 'TEST 3/4 SKIP: no active percent coupon configured';
   ELSE
