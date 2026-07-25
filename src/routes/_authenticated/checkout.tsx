@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  ArrowLeft, ArrowRight, Check, MapPin, Zap, CalendarClock, Home, Briefcase, PlusCircle,
+  ArrowLeft, ArrowRight, Check, MapPin, Zap, CalendarClock, Home, Briefcase, PlusCircle, AlertTriangle,
   CreditCard, ShieldCheck, Truck, Sparkles, Package, Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -20,6 +20,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { useCoupon, computeTotals, COUPONS } from "@/lib/cart-extras";
 import { computeOrderTotals } from "@/lib/checkout.functions";
+import type { ServerTotals } from "@/lib/checkout.functions";
 import {
   getProduct, priceFor, formatWeight, formatINR,
   FREE_DELIVERY_THRESHOLD, DELIVERY_FEE,
@@ -88,6 +89,14 @@ function CheckoutPage() {
   const [payment, setPayment] = useState<"razorpay" | "cod">("razorpay");
   const [placing, setPlacing] = useState(false);
   const [placedOrder, setPlacedOrder] = useState<Order | null>(null);
+  // When the server-authoritative recompute disagrees with the on-screen
+  // basket (price change or coupon rejected), we surface it inline so the
+  // customer can see the corrected breakdown BEFORE the order is placed.
+  const [adjustment, setAdjustment] = useState<
+    | { kind: "price_changed" | "coupon_rejected"; previousTotal: number; previousCoupon: string | null; server: ServerTotals }
+    | null
+  >(null);
+  const [ackedAdjustmentTotal, setAckedAdjustmentTotal] = useState<number | null>(null);
 
 const SAVED_ADDR_CACHE_KEY = "veggiedoor:addresses-cache";
 
@@ -225,19 +234,22 @@ function readCachedSaved(): SavedAddress[] {
       setPlacing(false);
       return;
     }
+    const preAckedTotal = ackedAdjustmentTotal;
     if (authoritative.couponRejected) {
-      toast.error(`Coupon ${couponCode} is no longer valid — it has been removed.`);
+      setAdjustment({ kind: "coupon_rejected", previousTotal: total, previousCoupon: couponCode, server: authoritative });
+      setAckedAdjustmentTotal(null);
       clearCoupon();
       setPlacing(false);
       return;
     }
-    if (authoritative.total !== total) {
-      toast.error(
-        `Basket total changed (${formatINR(total)} → ${formatINR(authoritative.total)}). Please review before paying.`,
-      );
+    if (authoritative.total !== total && authoritative.total !== preAckedTotal) {
+      setAdjustment({ kind: "price_changed", previousTotal: total, previousCoupon: couponCode, server: authoritative });
+      setAckedAdjustmentTotal(null);
       setPlacing(false);
       return;
     }
+    // We're proceeding — clear any stale adjustment banner.
+    setAdjustment(null);
 
     // Simulated Razorpay handshake — replace with server-created order + signature verify.
     await new Promise((r) => setTimeout(r, 600));
@@ -310,7 +322,15 @@ function readCachedSaved(): SavedAddress[] {
           ? { mode, etaMinutes: 32, cutoffAt: Date.now() + 5 * 60 * 1000 }
           : { mode, date: dateISO, slot: selectedSlot?.label, cutoffAt: selectedSlot ? slotCutoff(dateISO, selectedSlot) : undefined },
       payment: { method: payment, reference: payment === "razorpay" ? `rzp_${Math.random().toString(36).slice(2, 10)}` : undefined },
-      totals: { subtotal, delivery, platformFee, taxes, discount, couponCode: totals.couponCode, total },
+      totals: {
+        subtotal: authoritative.subtotal,
+        delivery: authoritative.delivery,
+        platformFee: authoritative.platformFee,
+        taxes: authoritative.taxes,
+        discount: authoritative.discount,
+        couponCode: authoritative.couponCode,
+        total: authoritative.total,
+      },
       status: "confirmed",
     };
     place(order);
