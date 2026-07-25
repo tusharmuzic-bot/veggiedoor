@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatINR } from "@/lib/veggie-data";
 import { Package, ClipboardList, Users, IndianRupee, TrendingUp, AlertTriangle, ShoppingBag, Clock } from "lucide-react";
@@ -11,6 +12,17 @@ export const Route = createFileRoute("/_authenticated/admin/")({
 });
 
 function AdminDashboard() {
+  const qc = useQueryClient();
+  // Realtime: recalc revenue, AOV, and stage counts whenever an order changes.
+  useEffect(() => {
+    const ch = supabase
+      .channel("admin-dashboard-live")
+      .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, () => {
+        qc.invalidateQueries({ queryKey: ["admin-dashboard-stats"] });
+      })
+      .subscribe();
+    return () => { void supabase.removeChannel(ch); };
+  }, [qc]);
   const q = useQuery({
     queryKey: ["admin-dashboard-stats"],
     queryFn: async () => {
