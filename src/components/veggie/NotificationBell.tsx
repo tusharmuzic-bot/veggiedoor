@@ -137,6 +137,23 @@ export function NotificationBell() {
           }
         },
       )
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "notification_deliveries", filter: `user_id=eq.${user.id}` },
+        (payload) => {
+          const n = payload.new as unknown as Delivery;
+          setItems((prev) => prev.map((i) => (i.id === n.id ? { ...i, ...n } : i)));
+        },
+      )
+      .on(
+        "postgres_changes",
+        { event: "DELETE", schema: "public", table: "notification_deliveries", filter: `user_id=eq.${user.id}` },
+        (payload) => {
+          const oldRow = payload.old as unknown as { id?: string };
+          if (!oldRow?.id) return;
+          setItems((prev) => prev.filter((i) => i.id !== oldRow.id));
+        },
+      )
       .subscribe();
     return () => { alive = false; supabase.removeChannel(ch); };
   }, [user]);
@@ -244,10 +261,10 @@ export function NotificationBell() {
                               <ExternalLink className="size-3" /> {n.cta_label ?? "Open"}
                             </button>
                           )}
-                          <button onClick={() => toggleSave(n)} title={n.saved ? "Unsave" : "Save"} className={`grid size-7 place-items-center rounded-full hover:bg-muted ${n.saved ? "text-primary" : "text-muted-foreground"}`}>
+                          <button onClick={() => toggleSave(n)} aria-label={n.saved ? "Unsave notification" : "Save notification"} title={n.saved ? "Unsave" : "Save"} className={`grid size-7 place-items-center rounded-full hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary/40 ${n.saved ? "text-primary" : "text-muted-foreground"}`}>
                             <Bookmark className="size-3.5" />
                           </button>
-                          <button onClick={() => dismiss(n)} title="Delete" className="grid size-7 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-destructive">
+                          <button onClick={() => dismiss(n)} aria-label="Delete notification" title="Delete" className="grid size-7 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-destructive focus-visible:ring-2 focus-visible:ring-primary/40">
                             <Trash2 className="size-3.5" />
                           </button>
                         </div>
