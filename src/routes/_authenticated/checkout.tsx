@@ -970,6 +970,93 @@ function ReviewRow({ label, body }: { label: string; body: React.ReactNode }) {
 }
 
 function Confirmation({ order, onTrack }: { order: Order; onTrack: () => void }) {
+  // placeholder anchor — real Confirmation continues below
+  return ConfirmationInner({ order, onTrack });
+}
+
+function ServerAdjustmentNotice({
+  adjustment,
+  onAccept,
+  onDismiss,
+}: {
+  adjustment: {
+    kind: "price_changed" | "coupon_rejected";
+    previousTotal: number;
+    previousCoupon: string | null;
+    server: ServerTotals;
+  };
+  onAccept: () => void;
+  onDismiss: () => void;
+}) {
+  const s = adjustment.server;
+  const delta = s.total - adjustment.previousTotal;
+  return (
+    <div
+      role="alert"
+      aria-live="assertive"
+      className="mt-4 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4"
+    >
+      <div className="flex items-start gap-3">
+        <AlertTriangle className="mt-0.5 size-5 shrink-0 text-amber-600" aria-hidden />
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold text-foreground">
+            {adjustment.kind === "coupon_rejected"
+              ? `Coupon ${adjustment.previousCoupon ?? ""} is no longer valid`
+              : "Your basket total has changed"}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {adjustment.kind === "coupon_rejected"
+              ? "We removed it and recalculated your order using current prices. Please review the updated breakdown before paying."
+              : "Product prices refreshed since you opened the basket. Please review the updated breakdown before paying."}
+          </p>
+
+          <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-6 gap-y-1 text-xs">
+            <dt className="text-muted-foreground">Subtotal</dt>
+            <dd className="tabular-nums text-foreground">{formatINR(s.subtotal)}</dd>
+            <dt className="text-muted-foreground">Delivery</dt>
+            <dd className="tabular-nums text-foreground">{s.delivery === 0 ? "Free" : formatINR(s.delivery)}</dd>
+            <dt className="text-muted-foreground">Platform fee</dt>
+            <dd className="tabular-nums text-foreground">{formatINR(s.platformFee)}</dd>
+            <dt className="text-muted-foreground">Taxes</dt>
+            <dd className="tabular-nums text-foreground">{formatINR(s.taxes)}</dd>
+            {s.discount > 0 && s.couponCode && (
+              <>
+                <dt className="text-primary">Coupon {s.couponCode}</dt>
+                <dd className="tabular-nums text-primary">− {formatINR(s.discount)}</dd>
+              </>
+            )}
+            <dt className="border-t border-border/60 pt-2 text-sm font-semibold text-foreground">Updated total</dt>
+            <dd className="border-t border-border/60 pt-2 text-sm font-semibold tabular-nums text-foreground">
+              {formatINR(s.total)}
+              <span className={`ml-2 text-xs font-medium ${delta > 0 ? "text-destructive" : delta < 0 ? "text-primary" : "text-muted-foreground"}`}>
+                {delta === 0 ? "no change" : `${delta > 0 ? "+" : "−"}${formatINR(Math.abs(delta))} vs ${formatINR(adjustment.previousTotal)}`}
+              </span>
+            </dd>
+          </dl>
+
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={onAccept}
+              className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground"
+            >
+              Pay updated total · {formatINR(s.total)}
+            </button>
+            <button
+              type="button"
+              onClick={onDismiss}
+              className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ConfirmationInner({ order, onTrack }: { order: Order; onTrack: () => void }) {
   return (
     <div className="text-center py-6">
       <motion.div
