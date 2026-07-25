@@ -40,6 +40,9 @@ type OrderRow = {
   driver_phone: string | null;
   delivery_otp: string | null;
   otp_verified_at: string | null;
+  otp_expires_at: string | null;
+  otp_attempts: number | null;
+  otp_locked_until: string | null;
   proof_photo_url: string | null;
   delivered_by: string | null;
   delivered_at: string | null;
@@ -111,21 +114,46 @@ function AdminOrderDetail() {
     mutationFn: async () => {
       if (!order) throw new Error("Order not loaded");
       const cleaned = otpInput.trim();
-      if (!cleaned || cleaned !== (order.delivery_otp ?? "")) {
-        throw new Error("OTP does not match. Ask the customer to re-read the code.");
-      }
-      const { error } = await supabase
-        .from("orders")
-        .update({ otp_verified_at: new Date().toISOString(), delivered_by: driverName || null })
-        .eq("id", id);
+      const { data, error } = await supabase.rpc("verify_delivery_otp", { _order_id: id, _otp: cleaned });
       if (error) throw error;
+      const res = data as { ok: boolean; reason: string; attempts_remaining?: number; locked_until?: string | null };
+      if (!res.ok) {
+        const map: Record<string, string> = {
+          mismatch: `Wrong OTP · ${res.attempts_remaining ?? 0} attempts remaining`,
+          locked: `Locked out until ${res.locked_until ? new Date(res.locked_until).toLocaleTimeString() : "later"}`,
+          locked_after_max_attempts: "Too many failed attempts — locked for 15 minutes",
+          expired: "OTP expired — regenerate by resending the order",
+          already_verified: "Already verified",
+          no_otp: "No OTP has been issued yet",
+        };
+        throw new Error(map[res.reason] ?? res.reason);
+      }
+      // Stamp delivered_by alongside verification (RLS UPDATE by admin ok).
+      if (driverName) {
+        await supabase.from("orders").update({ delivered_by: driverName }).eq("id", id);
+      }
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin-order-detail", id] });
+      qc.invalidateQueries({ queryKey: ["admin-otp-attempts", id] });
       toast.success("OTP verified");
       setOtpInput("");
     },
     onError: (e: Error) => toast.error(e.message),
+  });
+
+  const attemptsQ = useQuery({
+    queryKey: ["admin-otp-attempts", id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("otp_verification_attempts")
+        .select("id, actor_email, success, reason, attempt_number, created_at")
+        .eq("order_id", id)
+        .order("created_at", { ascending: false })
+        .limit(20);
+      if (error) throw error;
+      return data as Array<{ id: string; actor_email: string | null; success: boolean; reason: string | null; attempt_number: number | null; created_at: string }>;
+    },
   });
 
   const markDelivered = useMutation({
@@ -403,6 +431,20 @@ function AdminOrderDetail() {
                     <span>Verified at {new Date(order.otp_verified_at).toLocaleString()}</span>
                   </div>
                 ) : (
+                  <>
+                  {order.otp_expires_at && (
+                    <p className="text-[11px] text-muted-foreground">
+                      {new Date(order.otp_expires_at) < new Date()
+                        ? <span className="text-destructive font-semibold">OTP expired</span>
+                        : <>Expires at {new Date(order.otp_expires_at).toLocaleTimeString()}</>}
+                      {" · "}Attempts: {order.otp_attempts ?? 0}/5
+                      {order.otp_locked_until && new Date(order.otp_locked_until) > new Date() && (
+                        <span className="ml-1 text-destructive font-semibold">
+                          · Locked until {new Date(order.otp_locked_until).toLocaleTimeString()}
+                        </span>
+                      )}
+                    </p>
+                  )}
                   <div className="flex gap-2">
                     <input
                       value={otpInput}
@@ -420,6 +462,27 @@ function AdminOrderDetail() {
                       {verifyOtp.isPending ? "Verifying…" : "Verify"}
                     </button>
                   </div>
+                  </>
+                )}
+
+                {(attemptsQ.data?.length ?? 0) > 0 && (
+                  <details className="rounded-xl border border-border/60 bg-background p-3 text-xs">
+                    <summary className="cursor-pointer font-semibold text-foreground">
+                      Verification attempts ({attemptsQ.data!.length})
+                    </summary>
+                    <ul className="mt-2 space-y-1.5">
+                      {attemptsQ.data!.map((a) => (
+                        <li key={a.id} className="flex items-center justify-between gap-2 border-t border-border/40 pt-1.5 first:border-0 first:pt-0">
+                          <span className={`inline-flex items-center gap-1 font-semibold ${a.success ? "text-primary" : "text-destructive"}`}>
+                            {a.success ? "✓" : "✗"} {a.reason}
+                          </span>
+                          <span className="text-muted-foreground">
+                            #{a.attempt_number} · {a.actor_email ?? "—"} · {new Date(a.created_at).toLocaleTimeString()}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
                 )}
 
                 <div className="space-y-2">
