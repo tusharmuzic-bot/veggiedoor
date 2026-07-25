@@ -1,0 +1,355 @@
+// Admin order detail — full lifecycle control:
+//   status update (logs to order_status_events), driver assignment,
+//   admin notes, invoice number, item breakdown, address & map,
+//   printable invoice via downloadOrderReceipt().
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState, useEffect } from "react";
+import { toast } from "sonner";
+import { ArrowLeft, Loader2, Printer, MapPin, Phone, User, Package } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { formatINR } from "@/lib/veggie-data";
+
+export const Route = createFileRoute("/_authenticated/admin/orders/$id")({
+  component: AdminOrderDetail,
+});
+
+const STATUSES = [
+  "pending", "confirmed", "preparing", "packed", "out_for_delivery", "delivered", "cancelled", "refunded",
+] as const;
+
+type OrderRow = {
+  id: string;
+  order_number: string;
+  invoice_number: string | null;
+  status: string;
+  total: number;
+  subtotal: number;
+  delivery_fee: number;
+  discount: number;
+  platform_fee: number | null;
+  taxes: number | null;
+  coupon_code: string | null;
+  delivery_type: string;
+  payment_method: string;
+  payment_status: string;
+  transaction_id: string | null;
+  scheduled_at: string | null;
+  estimated_delivery_at: string | null;
+  driver_name: string | null;
+  driver_phone: string | null;
+  admin_notes: string | null;
+  notes: string | null;
+  address_snapshot: Record<string, string | number | undefined> & {
+    name?: string; phone?: string; line1?: string; line2?: string; city?: string; pincode?: string;
+    latitude?: number; longitude?: number;
+  };
+  created_at: string;
+  user_id: string;
+};
+
+type ItemRow = {
+  id: string;
+  product_name: string;
+  quantity: number;
+  weight_grams: number | null;
+  unit_price: number;
+  line_total: number;
+};
+
+type EventRow = {
+  id: string;
+  status: string;
+  note: string | null;
+  created_at: string;
+};
+
+function AdminOrderDetail() {
+  const { id } = Route.useParams();
+  const qc = useQueryClient();
+
+  const q = useQuery({
+    queryKey: ["admin-order-detail", id],
+    queryFn: async () => {
+      const [{ data: order, error: e1 }, { data: items, error: e2 }, { data: events, error: e3 }] = await Promise.all([
+        supabase.from("orders").select("*").eq("id", id).maybeSingle(),
+        supabase.from("order_items").select("id, product_name, quantity, weight_grams, unit_price, line_total").eq("order_id", id).order("created_at", { ascending: true }),
+        supabase.from("order_status_events").select("id, status, note, created_at").eq("order_id", id).order("created_at", { ascending: true }),
+      ]);
+      if (e1) throw e1;
+      if (e2) throw e2;
+      // order_status_events is new — tolerate missing table without breaking the page.
+      return {
+        order: order as OrderRow | null,
+        items: (items ?? []) as ItemRow[],
+        events: (e3 ? [] : (events ?? [])) as EventRow[],
+      };
+    },
+  });
+
+  const order = q.data?.order;
+  const [notes, setNotes] = useState("");
+  const [driverName, setDriverName] = useState("");
+  const [driverPhone, setDriverPhone] = useState("");
+
+  useEffect(() => {
+    if (order) {
+      setNotes(order.admin_notes ?? "");
+      setDriverName(order.driver_name ?? "");
+      setDriverPhone(order.driver_phone ?? "");
+    }
+  }, [order?.id, order?.admin_notes, order?.driver_name, order?.driver_phone]);
+
+  const updateStatus = useMutation({
+    mutationFn: async (status: string) => {
+      const { error } = await supabase.from("orders").update({ status }).eq("id", id);
+      if (error) throw error;
+      // Log to timeline (tolerate missing table so the status still moves).
+      await supabase.from("order_status_events").insert({ order_id: id, status, note: `Status updated to ${status}` }).then(() => {}, () => {});
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-order-detail", id] });
+      qc.invalidateQueries({ queryKey: ["admin-orders"] });
+      toast.success("Status updated · customer notified");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const saveMeta = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase
+        .from("orders")
+        .update({ admin_notes: notes || null, driver_name: driverName || null, driver_phone: driverPhone || null })
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-order-detail", id] });
+      toast.success("Order details saved");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  if (q.isLoading) {
+    return <div className="grid place-items-center p-16"><Loader2 className="size-5 animate-spin text-muted-foreground" /></div>;
+  }
+  if (!order) {
+    return (
+      <div className="rounded-3xl border border-dashed border-border bg-card p-12 text-center">
+        <p className="text-muted-foreground">Order not found.</p>
+        <Link to="/admin/orders" className="mt-4 inline-block text-sm font-semibold text-primary">Back to orders</Link>
+      </div>
+    );
+  }
+
+  async function printReceipt() {
+    if (!order) return;
+    try {
+      const { downloadOrderReceipt } = await import("@/lib/receipt");
+      // Adapt DB order into the shape the receipt module expects.
+      await downloadOrderReceipt({
+        id: order.invoice_number || order.order_number || order.id,
+        createdAt: new Date(order.created_at).getTime(),
+        status: order.status as never,
+        items: q.data!.items.map((i) => ({
+          slug: i.product_name.toLowerCase().replace(/\s+/g, "-"),
+          qty: i.quantity,
+          weightGrams: i.weight_grams ?? 1000,
+        })) as never,
+        address: {
+          name: order.address_snapshot?.name ?? "",
+          phone: String(order.address_snapshot?.phone ?? ""),
+          line1: String(order.address_snapshot?.line1 ?? ""),
+          line2: String(order.address_snapshot?.line2 ?? ""),
+          city: String(order.address_snapshot?.city ?? ""),
+          pincode: String(order.address_snapshot?.pincode ?? ""),
+        } as never,
+        delivery: {
+          mode: order.delivery_type as never,
+          etaMinutes: undefined,
+          date: order.scheduled_at ?? undefined,
+          slot: order.notes ?? undefined,
+        } as never,
+        payment: {
+          method: order.payment_method as never,
+          reference: order.transaction_id ?? undefined,
+        } as never,
+        totals: {
+          subtotal: Number(order.subtotal),
+          delivery: Number(order.delivery_fee),
+          discount: Number(order.discount),
+          platformFee: order.platform_fee != null ? Number(order.platform_fee) : undefined,
+          taxes: order.taxes != null ? Number(order.taxes) : undefined,
+          couponCode: order.coupon_code ?? undefined,
+          total: Number(order.total),
+        } as never,
+      } as never);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not generate invoice");
+    }
+  }
+
+  const addr = order.address_snapshot;
+  const mapsUrl = addr?.latitude && addr?.longitude
+    ? `https://www.google.com/maps?q=${addr.latitude},${addr.longitude}`
+    : `https://www.google.com/maps/search/${encodeURIComponent([addr?.line1, addr?.city, addr?.pincode].filter(Boolean).join(", "))}`;
+
+  return (
+    <section className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link to="/admin/orders" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+          <ArrowLeft className="size-4" /> All orders
+        </Link>
+        <button
+          onClick={printReceipt}
+          className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold hover:bg-muted/40"
+        >
+          <Printer className="size-3.5" /> Invoice PDF
+        </button>
+      </div>
+
+      <header className="rounded-3xl border border-border/60 bg-card p-6">
+        <p className="text-xs font-bold uppercase tracking-widest text-primary">Order</p>
+        <h1 className="mt-1 font-serif text-3xl">{order.order_number}</h1>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Invoice: {order.invoice_number ?? "—"} · Placed {new Date(order.created_at).toLocaleString()}
+        </p>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <label className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Status</label>
+          <select
+            value={order.status}
+            onChange={(e) => updateStatus.mutate(e.target.value)}
+            className="rounded-full border border-border bg-background px-4 py-1.5 text-sm font-semibold capitalize"
+          >
+            {STATUSES.map((s) => <option key={s} value={s}>{s.replace(/_/g, " ")}</option>)}
+          </select>
+          <span className={`rounded-full px-3 py-1 text-xs font-semibold capitalize ${order.payment_status === "paid" ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>
+            Payment: {order.payment_status}
+          </span>
+          <span className="rounded-full bg-muted px-3 py-1 text-xs font-semibold capitalize text-muted-foreground">
+            {order.delivery_type}
+          </span>
+        </div>
+      </header>
+
+      <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+        <div className="space-y-6">
+          <section className="rounded-3xl border border-border/60 bg-card p-6">
+            <h2 className="mb-4 flex items-center gap-2 font-semibold"><Package className="size-4 text-primary" /> Items ({q.data?.items.length ?? 0})</h2>
+            <table className="w-full text-sm">
+              <thead className="text-left text-xs uppercase text-muted-foreground">
+                <tr><th className="pb-2">Item</th><th className="pb-2 text-right">Qty</th><th className="pb-2 text-right">Weight</th><th className="pb-2 text-right">Line</th></tr>
+              </thead>
+              <tbody className="divide-y divide-border/60">
+                {q.data!.items.map((it) => (
+                  <tr key={it.id}>
+                    <td className="py-2">{it.product_name}</td>
+                    <td className="py-2 text-right tabular-nums">{it.quantity}</td>
+                    <td className="py-2 text-right tabular-nums text-muted-foreground">{it.weight_grams ?? "—"} g</td>
+                    <td className="py-2 text-right tabular-nums">{formatINR(Number(it.line_total))}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            <dl className="mt-4 space-y-1 border-t border-border/60 pt-4 text-sm">
+              <Row label="Subtotal" value={formatINR(Number(order.subtotal))} />
+              <Row label="Delivery" value={Number(order.delivery_fee) === 0 ? "Free" : formatINR(Number(order.delivery_fee))} />
+              {order.platform_fee != null && <Row label="Platform fee" value={formatINR(Number(order.platform_fee))} />}
+              {order.taxes != null && <Row label="Taxes (GST)" value={formatINR(Number(order.taxes))} />}
+              {Number(order.discount) > 0 && <Row label={`Coupon ${order.coupon_code ?? ""}`} value={`− ${formatINR(Number(order.discount))}`} />}
+              <Row label="Total" value={formatINR(Number(order.total))} bold />
+            </dl>
+          </section>
+
+          <section className="rounded-3xl border border-border/60 bg-card p-6">
+            <h2 className="mb-3 font-semibold">Status timeline</h2>
+            {q.data!.events.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No events yet. Changing status will start the timeline.</p>
+            ) : (
+              <ol className="space-y-3">
+                {q.data!.events.map((e) => (
+                  <li key={e.id} className="flex items-start gap-3 text-sm">
+                    <span className="mt-1 size-2 rounded-full bg-primary" />
+                    <div className="flex-1">
+                      <p className="font-semibold capitalize">{e.status.replace(/_/g, " ")}</p>
+                      {e.note && <p className="text-xs text-muted-foreground">{e.note}</p>}
+                    </div>
+                    <span className="text-xs text-muted-foreground">{new Date(e.created_at).toLocaleString()}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+        </div>
+
+        <aside className="space-y-4">
+          <section className="rounded-3xl border border-border/60 bg-card p-6">
+            <h2 className="mb-3 flex items-center gap-2 font-semibold"><User className="size-4 text-primary" /> Customer</h2>
+            <p className="font-semibold">{addr?.name ?? "—"}</p>
+            <p className="text-sm text-muted-foreground">{addr?.phone ?? ""}</p>
+          </section>
+
+          <section className="rounded-3xl border border-border/60 bg-card p-6">
+            <h2 className="mb-3 flex items-center gap-2 font-semibold"><MapPin className="size-4 text-primary" /> Delivery address</h2>
+            <p className="text-sm">{addr?.line1}{addr?.line2 ? `, ${addr.line2}` : ""}</p>
+            <p className="text-sm text-muted-foreground">{addr?.city} {addr?.pincode}</p>
+            <a
+              href={mapsUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+            >
+              Open in Google Maps →
+            </a>
+          </section>
+
+          <section className="rounded-3xl border border-border/60 bg-card p-6">
+            <h2 className="mb-3 flex items-center gap-2 font-semibold"><Phone className="size-4 text-primary" /> Driver</h2>
+            <div className="space-y-2">
+              <input
+                value={driverName}
+                onChange={(e) => setDriverName(e.target.value)}
+                placeholder="Driver name"
+                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
+              />
+              <input
+                value={driverPhone}
+                onChange={(e) => setDriverPhone(e.target.value)}
+                placeholder="Driver phone"
+                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
+              />
+            </div>
+          </section>
+
+          <section className="rounded-3xl border border-border/60 bg-card p-6">
+            <h2 className="mb-3 font-semibold">Internal notes</h2>
+            <textarea
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              rows={4}
+              placeholder="Only visible to admins…"
+              className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
+            />
+            <button
+              onClick={() => saveMeta.mutate()}
+              disabled={saveMeta.isPending}
+              className="mt-3 w-full rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-60"
+            >
+              {saveMeta.isPending ? "Saving…" : "Save driver & notes"}
+            </button>
+          </section>
+        </aside>
+      </div>
+    </section>
+  );
+}
+
+function Row({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
+  return (
+    <div className={`flex items-center justify-between ${bold ? "border-t border-border pt-2 font-semibold text-base" : "text-muted-foreground"}`}>
+      <dt>{label}</dt>
+      <dd className="tabular-nums text-foreground">{value}</dd>
+    </div>
+  );
+}

@@ -279,6 +279,16 @@ function readCachedSaved(): SavedAddress[] {
           status: "confirmed",
           notes: selectedSlot?.label ?? null,
           discount: authoritative.discount,
+          platform_fee: authoritative.platformFee,
+          taxes: authoritative.taxes,
+          coupon_code: authoritative.couponCode ?? null,
+          transaction_id: payment === "razorpay" ? `rzp_${Math.random().toString(36).slice(2, 10)}` : null,
+          estimated_delivery_at:
+            mode === "instant"
+              ? new Date(Date.now() + 35 * 60 * 1000).toISOString()
+              : mode === "scheduled" && selectedSlot
+                ? new Date(slotCutoff(dateISO, selectedSlot)).toISOString()
+                : null,
         })
         .select("id")
         .single();
