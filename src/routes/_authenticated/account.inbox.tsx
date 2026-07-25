@@ -448,9 +448,16 @@ function InboxPage() {
     setBulkBusy(true);
     const now = new Date().toISOString();
     setItems((cur) => cur?.map((x) => ids.includes(x.id) ? { ...x, opened_at: x.opened_at ?? now } : x) ?? null);
-    await Promise.all(ids.map((id) => supabase.rpc("mark_delivery_status" as never, { _id: id, _status: "opened" } as never)));
+    const results = await Promise.all(ids.map((id) => supabase.rpc("mark_delivery_status" as never, { _id: id, _status: "opened" } as never)));
+    const failed = ids.filter((_, i) => (results[i] as { error?: unknown }).error);
     setBulkBusy(false);
-    toast.success(`Marked ${ids.length} as read`);
+    if (failed.length > 0) {
+      const firstErr = (results.find((r) => (r as { error?: { message: string } }).error) as { error: { message: string } }).error.message;
+      toast.error(`${failed.length} could not be marked read`);
+      pushRetry({ kind: "mark_read", ids: failed, error: firstErr });
+    } else {
+      toast.success(`Marked ${ids.length} as read`);
+    }
     setSelected(new Set());
   }
 
