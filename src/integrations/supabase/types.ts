@@ -2655,9 +2655,92 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      page_seo_public: {
+        Row: {
+          canonical_url: string | null
+          created_at: string | null
+          description: string | null
+          id: string | null
+          og_description: string | null
+          og_image_url: string | null
+          og_title: string | null
+          path: string | null
+          robots: string | null
+          schema_json: Json | null
+          title: string | null
+          twitter_card: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          canonical_url?: string | null
+          created_at?: string | null
+          description?: string | null
+          id?: string | null
+          og_description?: string | null
+          og_image_url?: string | null
+          og_title?: string | null
+          path?: string | null
+          robots?: string | null
+          schema_json?: Json | null
+          title?: string | null
+          twitter_card?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          canonical_url?: string | null
+          created_at?: string | null
+          description?: string | null
+          id?: string | null
+          og_description?: string | null
+          og_image_url?: string | null
+          og_title?: string | null
+          path?: string | null
+          robots?: string | null
+          schema_json?: Json | null
+          title?: string | null
+          twitter_card?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
+      admin_get_page_seo: {
+        Args: never
+        Returns: {
+          canonical_url: string | null
+          created_at: string
+          description: string | null
+          draft_canonical_url: string | null
+          draft_description: string | null
+          draft_og_description: string | null
+          draft_og_image_url: string | null
+          draft_og_title: string | null
+          draft_robots: string | null
+          draft_schema_json: Json | null
+          draft_title: string | null
+          draft_twitter_card: string | null
+          draft_updated_at: string | null
+          draft_updated_by: string | null
+          has_draft: boolean
+          id: string
+          og_description: string | null
+          og_image_url: string | null
+          og_title: string | null
+          path: string
+          robots: string | null
+          schema_json: Json | null
+          title: string | null
+          twitter_card: string | null
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "page_seo"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       generate_invoice_number: { Args: never; Returns: string }
       has_role: {
         Args: {
