@@ -1948,29 +1948,52 @@ export type Database = {
       profiles: {
         Row: {
           avatar_url: string | null
+          bio: string | null
           created_at: string
+          date_of_birth: string | null
+          default_address_id: string | null
           display_name: string | null
+          gender: string | null
           id: string
           phone: string | null
+          preferred_language: string | null
           updated_at: string
         }
         Insert: {
           avatar_url?: string | null
+          bio?: string | null
           created_at?: string
+          date_of_birth?: string | null
+          default_address_id?: string | null
           display_name?: string | null
+          gender?: string | null
           id: string
           phone?: string | null
+          preferred_language?: string | null
           updated_at?: string
         }
         Update: {
           avatar_url?: string | null
+          bio?: string | null
           created_at?: string
+          date_of_birth?: string | null
+          default_address_id?: string | null
           display_name?: string | null
+          gender?: string | null
           id?: string
           phone?: string | null
+          preferred_language?: string | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "profiles_default_address_id_fkey"
+            columns: ["default_address_id"]
+            isOneToOne: false
+            referencedRelation: "addresses"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       propagation_metrics: {
         Row: {
