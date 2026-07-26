@@ -103,6 +103,50 @@ function AdminLayout() {
   }, []);
   const path = loc.pathname;
   const { roles } = Route.useRouteContext() as { roles: AppRole[] };
+  const { user } = Route.useRouteContext() as { user: { email?: string | null } };
+  const hasAccess = hasAdminAccess(roles);
+
+  const signOutDenied = async () => {
+    await supabase.auth.signOut();
+    toast.success("Signed out");
+    nav({ to: "/auth", search: { redirect: "/admin" } as never });
+  };
+
+  if (!hasAccess) {
+    return (
+      <div className="min-h-screen grid place-items-center bg-muted/30 p-6">
+        <div className="max-w-md w-full rounded-2xl border border-border/60 bg-card p-8 text-center shadow-sm">
+          <div className="mx-auto mb-4 grid size-12 place-items-center rounded-full bg-destructive/10 text-destructive">
+            <ShieldCheck className="size-6" />
+          </div>
+          <h1 className="text-2xl font-bold">Admin access required</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            You're signed in as <span className="font-semibold text-foreground">{user?.email ?? "unknown"}</span>,
+            but this account doesn't have admin permissions.
+          </p>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Sign in with an admin email (e.g. the account you use to manage VeggieDoor),
+            or ask a super admin to grant your account access from Admin → Roles &amp; Access.
+          </p>
+          <div className="mt-6 flex flex-col gap-2">
+            <button
+              onClick={signOutDenied}
+              className="w-full rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90"
+            >
+              Sign out and switch accounts
+            </button>
+            <Link
+              to="/"
+              className="w-full rounded-full border border-border px-4 py-2.5 text-sm font-semibold hover:bg-muted"
+            >
+              Back to storefront
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const items = NAV.filter(t => canAccess(roles, t.section));
   const label = roles.includes("super_admin") ? "Super Admin" : roles.includes("admin") ? "Admin" : roles[0] ?? "Staff";
 
