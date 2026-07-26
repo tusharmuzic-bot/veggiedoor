@@ -28,7 +28,6 @@ import { subscribeRealtimeCache } from "@/lib/realtime-cache";
 import { getSiteBundle } from "@/lib/site-content.functions";
 import { initPrefsSync } from "@/lib/prefs-sync";
 import { loadHapticSettings } from "@/lib/haptics";
-import { useHydrated } from "@/hooks/use-hydrated";
 
 const catalogQueryOptions = queryOptions({
   queryKey: ["public-catalog"],
@@ -178,11 +177,12 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const hydrated = useHydrated();
   // Admin is a fully isolated application shell: no storefront chrome
   // (announcement bar, mobile nav, PWA prompt, storefront SEO handler,
-  // preview gate) is allowed to render inside /admin/*.
-  const isAdmin = hydrated && pathname.startsWith("/admin");
+  // preview gate) is allowed to render inside /admin/*. This check must
+  // work during SSR as well as after hydration, so we read `pathname`
+  // directly instead of gating on `useHydrated()`.
+  const isAdmin = pathname.startsWith("/admin");
 
   // Boot lightweight perf monitoring once per session; safe to call more than once.
   useEffect(() => {

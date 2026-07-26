@@ -28,6 +28,7 @@ export function MobileBottomNav() {
   return (
     <nav
       aria-label="Mobile navigation"
+      data-storefront-chrome="mobile-nav"
       className="glass-strong fixed inset-x-3 bottom-3 z-40 flex items-center justify-around rounded-3xl px-2 py-2 shadow-[0_16px_40px_-16px_rgba(0,0,0,0.25)] md:hidden"
       style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 0.5rem)" }}
     >

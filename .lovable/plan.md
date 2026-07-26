@@ -1,61 +1,67 @@
-# Account Center audit & Motion toggle removal
+## Scope
 
-## Audit findings
+Four hardening tasks. Server-side gate uses cookie-bridged admin session + SSR loader; server-fn RBAC becomes a full audit (there are almost no admin-only server functions today — admin writes go through the browser `adminSupabase` client against RLS-gated tables, so hardening = RLS audit + wrap privileged writes in `requireAdmin` server fns).
 
-Every menu item you listed already has its own dedicated route file under `src/routes/_authenticated/`, and each renders unique content — nothing is a copy of another page. The pages share one wrapper (`AccountShell`) which shows the sidebar + title on every page; that's why they can *look* similar on a quick glance, but the body content is distinct per route.
+## 1. Cookie-bridged admin session + SSR `/admin` loader
 
-Current route → file → status:
+- On admin sign-in success in `AdminLoginScreen`, POST the admin access token to a new server route `src/routes/api/admin-session.ts` that:
+  - Verifies the token with `supabase.auth.getUser(token)`.
+  - Verifies role via `has_role(user_id, 'admin' | 'super_admin')`.
+  - Sets httpOnly, Secure, SameSite=Strict cookie `vd_admin_at` (short TTL, refreshed on activity) and `vd_admin_uid`.
+  - Returns 403 if not admin.
+- On admin sign-out, DELETE clears the cookie.
+- Convert `src/routes/admin.tsx` from `ssr: false` to a `beforeLoad` that:
+  - Reads `vd_admin_at` cookie via `getRequestHeader('cookie')` in a server fn `verifyAdminCookie`.
+  - Re-validates the token + role server-side.
+  - Non-admins → return a flag; component renders Access Denied. Unauthenticated → renders AdminLoginScreen (no redirect, keeps URL at `/admin`).
+- Client `AdminGate` continues to also verify (belt-and-suspenders), but SSR shell no longer leaks admin HTML pre-auth.
 
-| Menu item | Route | Backing file | State |
-|---|---|---|---|
-| Overview | `/account` | `account.tsx` | Working (profile summary, orders, rewards) |
-| My profile | `/account/profile` | `account.profile.tsx` (145 lines) | Editable, saves to `profiles` |
-| Orders | `/account/orders` | `account.orders.tsx` (120) | Live list from `orders` |
-| Order detail | `/account/orders/:id` | `account.orders.$id.tsx` (118) | Detail + invoice |
-| Live tracking | `/account/track` | `account.track.tsx` (67) | Real order + map |
-| Wishlist | `/wishlist` | (top-level) | Working via `useWishlist` |
-| Addresses | `/account/addresses` | `account.addresses.tsx` (580) | Full CRUD + Google Places + map picker |
-| Payment methods | `/account/payment-methods` | `account.payment-methods.tsx` (131) | CRUD + default |
-| Coupons & rewards | `/account/rewards` | `account.rewards.tsx` (112) | Ledger + coupons |
-| Invite friends | `/account/invite` | `account.invite.tsx` (99) | Referral code + share |
-| Inbox | `/account/inbox` | `account.inbox.tsx` (1019) | Realtime deliveries |
-| Notification preferences | `/account/notifications` | `account.notifications.tsx` (293) | Per-channel toggles |
-| Security & privacy | `/account/security` | `account.security.tsx` (268) | Password, sessions, data export/delete |
-| Audit log | `/account/audit` | `account.audit.tsx` (154) | Security events |
-| Account settings | `/account/settings` | `account.settings.tsx` (64) | Theme, text size, language, currency |
-| Support | `/account/support` | `account.support.tsx` (147) | Tickets |
-| AI conversations | `/account/ai` | `account.ai.tsx` (98) | Chat history |
+## 2. Server-fn RBAC hardening
 
-So the routes and DB wiring exist. What's missing vs. your spec is (a) some fields on Profile you listed, (b) a dedicated **Shopping settings** and **Communication settings** split (currently rolled into `/account/settings` and `/account/notifications`), and (c) verification that every Save actually round-trips.
+- Add `requireAdmin` middleware in `src/integrations/supabase/auth-middleware.ts` — extends `requireSupabaseAuth`, calls `has_role(userId, 'admin')` OR `'super_admin'`, throws 403 otherwise.
+- Add `requireSuperAdmin` variant.
+- Audit every `*.functions.ts`: none currently perform admin writes (all admin writes go through client `adminSupabase` + RLS). Confirmed via grep. Action: document this + add a smoke test that any *future* server fn touching admin-only tables must use `requireAdmin`.
+- RLS audit script `db/tests/admin_rls_audit.sql`: for each admin-mutable table (products, categories, blog_posts, recipes, homepage_sections, coupons, nav_menus, site_settings, redirects, etc.) assert INSERT/UPDATE/DELETE policies gate on `has_role(auth.uid(), 'admin')`. Runs in `db-regression.yml`.
 
-## What I'll do
+## 3. Storefront-chrome guard (dual)
 
-### 1. Remove the "Reduce motion" toggle (immediate)
-- Delete `<ReduceMotionToggle />` from `src/components/veggie/Footer.tsx`.
-- Also remove the checkbox row in `/account/settings` labelled "Reduce motion".
-- Keep `src/lib/reduce-motion.ts` and `src/lib/motion-prefs.ts` in place so system-level `prefers-reduced-motion` from the OS is still honoured for accessibility (WCAG). Only the user-facing toggle is removed.
+- **Static lint**: `scripts/check-admin-imports.mjs` — walks `src/routes/admin*.tsx` + `src/components/admin/**`, fails if it imports `@/components/veggie/(Header|Footer|MobileBottomNav|AnnouncementBar|ProfileMenu|CartSheet|GooeySearch|SearchModal|PageShell)`. Wired into `package.json` `lint` and CI.
+- **Runtime Playwright**: `tests/e2e/admin_isolation.spec.ts` (Playwright, not Python — matches existing `.spec.ts` pattern). Visits `/admin`, `/admin/products`, `/admin/orders` unauthenticated + as customer + as admin. Asserts absence of `[data-storefront-chrome]` (add this attr to `Header`, `Footer`, `MobileBottomNav`) and presence of `[data-admin-shell]`.
 
-### 2. Fill in profile fields
-Extend `public.profiles` with the columns your spec calls out that aren't there yet: `date_of_birth`, `gender`, `preferred_language`, `default_address_id`, `bio`. Then add those fields to `/account/profile` with validation + save.
+## 4. Cross-session E2E
 
-### 3. Split settings into three dedicated pages
-- `/account/settings` — Appearance only (theme, text size, language, currency).
-- `/account/shopping` — new page: preferred delivery time, default quantity unit, favourite categories, default address, default payment method, delivery notes. All saved to `user_preferences.delivery_preferences` (jsonb).
-- `/account/communications` — new page: per-category / per-channel toggles (order updates, promos, blog, recipes, coupons). Wired to `notification_preferences`.
+- `tests/e2e/session_isolation.spec.ts` (Playwright). Uses env `E2E_CUSTOMER_EMAIL/PASS`, `E2E_ADMIN_EMAIL/PASS`; skips if unset.
+- Flow: sign in as customer at `/auth`, verify `/account` loads. Open `/admin`, sign in as admin. Verify `localStorage[sb-veggiedoor-auth]` (customer key) and `localStorage[sb-veggiedoor-admin-auth]` are distinct users. Reload `/admin` → still admin; reload `/account` → still customer. Open new tab (new BrowserContext linked via storageState) → same assertion holds. Sign out of admin → customer session on `/account` still valid. Sign out of customer → admin session on `/admin` still valid.
 
-Update `ACCOUNT_NAV` in `AccountShell.tsx` and add the two route files.
+## Files to add/change
 
-### 4. Round-trip verification
-For each editable page, verify Save → DB → refresh → same value. Where a Save is missing feedback, add a `toast` and disabled-while-pending state. Report any page that doesn't persist.
+**New**
+- `src/routes/api/admin-session.ts` — cookie mint/clear route.
+- `src/lib/admin-session.functions.ts` — `verifyAdminCookie` server fn used by `admin.tsx` loader.
+- `scripts/check-admin-imports.mjs` — static import guard.
+- `tests/e2e/admin_isolation.spec.ts`, `tests/e2e/session_isolation.spec.ts`.
+- `db/tests/admin_rls_audit.sql`.
 
-## Not doing (unless you confirm)
-- No visual redesign — spec says "not a design request".
-- No renaming existing routes to your suggested URLs (`/account/coupons` vs `/account/rewards`, `/account/live-tracking` vs `/account/track`). Renames break shared links, PWA install shortcuts, and my existing tests. If you want the URL text changed I'll add redirects rather than move files.
-- No Live Chat, no new payment provider integrations, no loyalty-tier engine — those are their own projects.
+**Edit**
+- `src/integrations/supabase/auth-middleware.ts` — add `requireAdmin`, `requireSuperAdmin`.
+- `src/routes/admin.tsx` — swap `ssr: false` for cookie loader, wire POST/DELETE to session route on sign-in/out.
+- `src/components/veggie/Header.tsx`, `Footer.tsx`, `MobileBottomNav.tsx` — add `data-storefront-chrome` attr on root.
+- `src/routes/__root.tsx` — add `data-admin-shell` marker when on `/admin`.
+- `package.json` — `"lint:admin-isolation": "node scripts/check-admin-imports.mjs"`, add to CI.
+- `.github/workflows/security-checks.yml` — invoke lint + Playwright specs.
 
-## Technical notes
-- Migration adds nullable columns only; no data loss.
-- `user_preferences.delivery_preferences` is already `jsonb` on the row created per-user by trigger, so shopping settings need no schema change.
-- `notification_preferences` already has `categories`, `channel_categories`, and per-channel master switches — communications page just needs a UI.
+## Explicit non-goals
 
-Approve and I'll ship it in one pass.
+- Not moving admin auth off Supabase Auth.
+- Not adding a separate admin subdomain (would be a cleaner isolation but larger change).
+- Not rewriting admin CMS pages to go through server fns (they still hit `adminSupabase` → RLS); the RLS audit + admin cookie is the security boundary.
+
+## Verification
+
+- `bun run lint:admin-isolation` — passes.
+- `bun run tsgo` — clean.
+- `psql -f db/tests/admin_rls_audit.sql` — all admin tables gated.
+- Playwright: `admin_isolation.spec.ts`, `session_isolation.spec.ts` — green when env creds set.
+- Manual: curl `/admin` unauthenticated → HTML contains AdminLoginScreen, no Header/Footer markers.
+
+Approve to proceed, or tell me which sections to trim (e.g. drop RLS audit script, or skip cookie bridge and keep client-only gate).

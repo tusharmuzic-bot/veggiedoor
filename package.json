@@ -9,6 +9,7 @@
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
     "lint": "eslint .",
+    "lint:admin-isolation": "node scripts/check-admin-imports.mjs",
     "format": "prettier --write .",
     "db:test": "bash scripts/db-test.sh"
   },

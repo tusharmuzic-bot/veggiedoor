@@ -40,6 +40,7 @@ import { Route as VideosSlugRouteImport } from './routes/videos.$slug'
 import { Route as TrackIdRouteImport } from './routes/track.$id'
 import { Route as ProductSlugRouteImport } from './routes/product.$slug'
 import { Route as CategorySlugRouteImport } from './routes/category.$slug'
+import { Route as ApiAdminSessionRouteImport } from './routes/api/admin-session'
 import { Route as AdminVideosRouteImport } from './routes/admin.videos'
 import { Route as AdminSyncHealthRouteImport } from './routes/admin.sync-health'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
@@ -240,6 +241,11 @@ const ProductSlugRoute = ProductSlugRouteImport.update({
 const CategorySlugRoute = CategorySlugRouteImport.update({
   id: '/category/$slug',
   path: '/category/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAdminSessionRoute = ApiAdminSessionRouteImport.update({
+  id: '/api/admin-session',
+  path: '/api/admin-session',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminVideosRoute = AdminVideosRouteImport.update({
@@ -546,6 +552,7 @@ export interface FileRoutesByFullPath {
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/sync-health': typeof AdminSyncHealthRoute
   '/admin/videos': typeof AdminVideosRoute
+  '/api/admin-session': typeof ApiAdminSessionRoute
   '/category/$slug': typeof CategorySlugRoute
   '/product/$slug': typeof ProductSlugRoute
   '/track/$id': typeof TrackIdRoute
@@ -624,6 +631,7 @@ export interface FileRoutesByTo {
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/sync-health': typeof AdminSyncHealthRoute
   '/admin/videos': typeof AdminVideosRoute
+  '/api/admin-session': typeof ApiAdminSessionRoute
   '/category/$slug': typeof CategorySlugRoute
   '/product/$slug': typeof ProductSlugRoute
   '/track/$id': typeof TrackIdRoute
@@ -705,6 +713,7 @@ export interface FileRoutesById {
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/sync-health': typeof AdminSyncHealthRoute
   '/admin/videos': typeof AdminVideosRoute
+  '/api/admin-session': typeof ApiAdminSessionRoute
   '/category/$slug': typeof CategorySlugRoute
   '/product/$slug': typeof ProductSlugRoute
   '/track/$id': typeof TrackIdRoute
@@ -786,6 +795,7 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/admin/sync-health'
     | '/admin/videos'
+    | '/api/admin-session'
     | '/category/$slug'
     | '/product/$slug'
     | '/track/$id'
@@ -864,6 +874,7 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/admin/sync-health'
     | '/admin/videos'
+    | '/api/admin-session'
     | '/category/$slug'
     | '/product/$slug'
     | '/track/$id'
@@ -944,6 +955,7 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/admin/sync-health'
     | '/admin/videos'
+    | '/api/admin-session'
     | '/category/$slug'
     | '/product/$slug'
     | '/track/$id'
@@ -1001,6 +1013,7 @@ export interface RootRouteChildren {
   TrackRoute: typeof TrackRouteWithChildren
   VideosRoute: typeof VideosRouteWithChildren
   WishlistRoute: typeof WishlistRoute
+  ApiAdminSessionRoute: typeof ApiAdminSessionRoute
   CategorySlugRoute: typeof CategorySlugRoute
   ProductSlugRoute: typeof ProductSlugRoute
   ApiPublicSitemapPingRoute: typeof ApiPublicSitemapPingRoute
@@ -1226,6 +1239,13 @@ declare module '@tanstack/react-router' {
       path: '/category/$slug'
       fullPath: '/category/$slug'
       preLoaderRoute: typeof CategorySlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin-session': {
+      id: '/api/admin-session'
+      path: '/api/admin-session'
+      fullPath: '/api/admin-session'
+      preLoaderRoute: typeof ApiAdminSessionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/videos': {
@@ -1746,6 +1766,7 @@ const rootRouteChildren: RootRouteChildren = {
   TrackRoute: TrackRouteWithChildren,
   VideosRoute: VideosRouteWithChildren,
   WishlistRoute: WishlistRoute,
+  ApiAdminSessionRoute: ApiAdminSessionRoute,
   CategorySlugRoute: CategorySlugRoute,
   ProductSlugRoute: ProductSlugRoute,
   ApiPublicSitemapPingRoute: ApiPublicSitemapPingRoute,

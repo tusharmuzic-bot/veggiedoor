@@ -47,7 +47,7 @@ export function Footer() {
     { title: "Support", items: supportLinks },
   ];
   return (
-    <footer className="mt-24 border-t border-border/60 bg-muted/40">
+    <footer data-storefront-chrome="footer" className="mt-24 border-t border-border/60 bg-muted/40">
       <div className="mx-auto max-w-7xl px-6 py-16">
         <div className="grid gap-12 md:grid-cols-12">
           <div className="md:col-span-4 max-w-sm">

@@ -84,6 +84,7 @@ export function AnnouncementBar() {
     <div
       role="region"
       aria-label="Site announcement"
+      data-storefront-chrome="announcement"
       className="relative flex items-center justify-center gap-3 px-4 py-2 text-xs font-medium"
       style={{ background: bg, color: fg }}
     >
