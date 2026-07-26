@@ -105,7 +105,7 @@ function LiveTrackingPage() {
           <p className="mt-4 font-serif text-2xl">Nothing on the way</p>
           <p className="mt-1 text-sm text-muted-foreground">Place an order and this page will spring to life with rider updates.</p>
           <div className="mt-5 flex justify-center gap-2">
-            <Link to="/shop" search={{ mode: "instant" }} className="inline-flex items-center gap-1.5 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground">Start shopping</Link>
+            <Link to="/shop" search={{ q: undefined, category: undefined, mode: "instant" }} className="inline-flex items-center gap-1.5 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground">Start shopping</Link>
             <Link to="/account/orders" className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-card px-5 py-2.5 text-sm font-semibold hover:bg-muted">All orders</Link>
           </div>
         </GlassPanel>

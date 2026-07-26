@@ -60,7 +60,7 @@ function AccountPage() {
     queryClient.clear();
     await supabase.auth.signOut();
     toast.success("Signed out");
-    navigate({ to: "/auth", search: {}, replace: true });
+    navigate({ to: "/auth", search: { redirect: undefined }, replace: true });
   }
 
   const active = orders.filter((o) => ACTIVE.has(o.status));
@@ -96,7 +96,7 @@ function AccountPage() {
         {active.length === 0 ? (
           <GlassPanel className="text-center text-sm text-muted-foreground">
             <Radar className="mx-auto mb-2 size-6 text-primary" />
-            No orders in progress. <Link to="/shop" search={{ mode: "instant" }} className="font-semibold text-primary hover:underline">Start shopping →</Link>
+            No orders in progress. <Link to="/shop" search={{ q: undefined, category: undefined, mode: "instant" }} className="font-semibold text-primary hover:underline">Start shopping →</Link>
           </GlassPanel>
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2">

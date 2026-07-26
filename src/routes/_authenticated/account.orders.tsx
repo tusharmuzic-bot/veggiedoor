@@ -110,7 +110,7 @@ function OrdersPage() {
           <Package className="mx-auto size-10 text-muted-foreground/60" />
           <p className="mt-3 font-serif text-lg">No orders here yet</p>
           <p className="text-sm text-muted-foreground">Fresh picks are one click away.</p>
-          <Link to="/shop" search={{ mode: "instant" }} className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Browse shop <ArrowRight className="size-4" /></Link>
+          <Link to="/shop" search={{ q: undefined, category: undefined, mode: "instant" }} className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Browse shop <ArrowRight className="size-4" /></Link>
         </GlassPanel>
       ) : (
         <ul className="space-y-3">

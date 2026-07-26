@@ -240,7 +240,7 @@ export function Header() {
           ) : (
             <Link
               to="/auth"
-              search={{}}
+              search={{ redirect: undefined }}
               aria-label="Sign in"
               className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-card px-3.5 py-2 text-xs font-semibold text-foreground hover:bg-muted transition-colors focus-visible:ring-2 focus-visible:ring-primary/40"
             >
