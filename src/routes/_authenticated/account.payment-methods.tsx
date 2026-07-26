@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Loader2, CreditCard, Plus, Star, Trash2 } from "lucide-react";
+import { Loader2, CreditCard, Plus, Star, Trash2, Pencil, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
@@ -20,6 +20,7 @@ function PaymentMethodsPage() {
   const [kind, setKind] = useState<"card" | "upi" | "wallet" | "cod">("upi");
   const [form, setForm] = useState({ brand: "", last4: "", upi_vpa: "", holder_name: "", expires_month: "", expires_year: "", wallet_provider: "" });
   const [saving, setSaving] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   async function load() {
     if (!user) return;
@@ -29,19 +30,42 @@ function PaymentMethodsPage() {
   }
   useEffect(() => { load(); }, [user]);
 
-  async function add() {
+  async function save() {
     if (!user) return;
     setSaving(true);
     const payload: Record<string, unknown> = { user_id: user.id, kind, holder_name: form.holder_name || null };
     if (kind === "card") { payload.brand = form.brand || null; payload.last4 = form.last4.slice(-4) || null; payload.expires_month = form.expires_month ? Number(form.expires_month) : null; payload.expires_year = form.expires_year ? Number(form.expires_year) : null; }
     if (kind === "upi") { payload.upi_vpa = form.upi_vpa || null; }
     if (kind === "wallet") { payload.wallet_provider = form.wallet_provider || null; }
-    const { error } = await supabase.from("payment_methods").insert(payload as never);
+    const { error } = editingId
+      ? await supabase.from("payment_methods").update(payload as never).eq("id", editingId).eq("user_id", user.id)
+      : await supabase.from("payment_methods").insert(payload as never);
     setSaving(false);
     if (error) return toast.error("Could not save", { description: error.message });
     setForm({ brand: "", last4: "", upi_vpa: "", holder_name: "", expires_month: "", expires_year: "", wallet_provider: "" });
-    toast.success("Payment method added");
+    toast.success(editingId ? "Payment method updated" : "Payment method added");
+    setEditingId(null);
     load();
+  }
+
+  function startEdit(pm: PM) {
+    setEditingId(pm.id);
+    setKind(pm.kind as typeof kind);
+    setForm({
+      brand: pm.brand ?? "",
+      last4: pm.last4 ?? "",
+      upi_vpa: pm.upi_vpa ?? "",
+      holder_name: pm.holder_name ?? "",
+      expires_month: pm.expires_month ? String(pm.expires_month) : "",
+      expires_year: pm.expires_year ? String(pm.expires_year) : "",
+      wallet_provider: "",
+    });
+    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function cancelEdit() {
+    setEditingId(null);
+    setForm({ brand: "", last4: "", upi_vpa: "", holder_name: "", expires_month: "", expires_year: "", wallet_provider: "" });
   }
 
   async function makeDefault(id: string) {
@@ -63,7 +87,12 @@ function PaymentMethodsPage() {
   return (
     <AccountShell title="Payment methods" description="Save your preferred ways to pay for faster checkout.">
       <GlassPanel className="mb-6">
-        <SectionHeading title="Add a method" />
+        <SectionHeading
+          title={editingId ? "Edit method" : "Add a method"}
+          action={editingId ? (
+            <button onClick={cancelEdit} className="inline-flex items-center gap-1 rounded-full bg-muted px-3 py-1.5 text-xs font-semibold hover:bg-muted/70"><X className="size-3" /> Cancel edit</button>
+          ) : null}
+        />
         <div className="mb-3 flex flex-wrap gap-1.5">
           {(["upi","card","wallet","cod"] as const).map((k) => (
             <button key={k} onClick={() => setKind(k)} className={`rounded-full border px-3 py-1.5 text-xs font-semibold capitalize ${kind===k?"bg-primary text-primary-foreground border-primary":"bg-card border-border/60 text-muted-foreground hover:text-foreground"}`}>{k === "cod" ? "Cash on delivery" : k.toUpperCase()}</button>
@@ -94,8 +123,8 @@ function PaymentMethodsPage() {
         )}
         {kind === "cod" && <p className="text-sm text-muted-foreground">Save Cash on Delivery as a preferred option — no details required.</p>}
         <div className="mt-4 flex justify-end">
-          <button onClick={add} disabled={saving} className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60">
-            {saving ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />} Save method
+          <button onClick={save} disabled={saving} className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60">
+            {saving ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />} {editingId ? "Update method" : "Save method"}
           </button>
         </div>
         <p className="mt-2 text-[11px] text-muted-foreground">We never store full card numbers or CVV. Only display metadata (brand, last 4).</p>
@@ -122,6 +151,7 @@ function PaymentMethodsPage() {
               ) : (
                 <button onClick={() => makeDefault(pm.id)} className="rounded-full border border-border/60 bg-card px-3 py-1.5 text-xs font-semibold hover:bg-muted">Make default</button>
               )}
+              <button onClick={() => startEdit(pm)} aria-label="Edit" className="grid size-9 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"><Pencil className="size-4" /></button>
               <button onClick={() => remove(pm.id)} aria-label="Remove" className="grid size-9 place-items-center rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><Trash2 className="size-4" /></button>
             </li>
           ))}
