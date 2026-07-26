@@ -241,3 +241,186 @@ function AdminLayout() {
     </div>
   );
 }
+// -------------------- Admin Gate (dedicated login) --------------------
+type GateCtx = { roles: AppRole[] };
+const AdminGateContext = createContext<GateCtx | null>(null);
+function useAdminGateCtx(): GateCtx {
+  const v = useContext(AdminGateContext);
+  if (!v) throw new Error("AdminGateContext missing");
+  return v;
+}
+
+function AdminGate() {
+  const [status, setStatus] = useState<"loading" | "signed_out" | "denied" | "ok">("loading");
+  const [roles, setRoles] = useState<AppRole[]>([]);
+  const [email, setEmail] = useState<string | null>(null);
+
+  const refresh = async () => {
+    setStatus("loading");
+    const { data } = await supabase.auth.getUser();
+    const user = data.user;
+    if (!user) { setEmail(null); setRoles([]); setStatus("signed_out"); return; }
+    setEmail(user.email ?? null);
+    try {
+      const r = await fetchUserRolesStrict(user.id);
+      setRoles(r);
+      setStatus(hasAdminAccess(r) ? "ok" : "denied");
+    } catch {
+      setStatus("denied");
+    }
+  };
+
+  useEffect(() => {
+    refresh();
+    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") refresh();
+    });
+    return () => { sub.subscription.unsubscribe(); };
+  }, []);
+
+  if (status === "loading") {
+    return (
+      <div className="min-h-screen grid place-items-center bg-muted/30">
+        <Loader2 className="size-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+  if (status === "signed_out") return <AdminLoginScreen onSuccess={refresh} />;
+  if (status === "denied") return <AccessDeniedScreen email={email} onSignedOut={refresh} />;
+  return (
+    <AdminGateContext.Provider value={{ roles }}>
+      <AdminLayout />
+    </AdminGateContext.Provider>
+  );
+}
+
+function AdminLoginScreen({ onSuccess }: { onSuccess: () => void }) {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [remember, setRemember] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true); setErr(null);
+    const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    if (error || !data.user) { setErr(error?.message ?? "Sign-in failed"); setBusy(false); return; }
+    try {
+      const roles = await fetchUserRolesStrict(data.user.id);
+      if (!hasAdminAccess(roles)) {
+        await supabase.auth.signOut();
+        setErr("This account does not have admin access.");
+        setBusy(false);
+        return;
+      }
+    } catch {
+      await supabase.auth.signOut();
+      setErr("Could not verify admin permissions.");
+      setBusy(false);
+      return;
+    }
+    if (!remember) {
+      // Best-effort: clear persisted session marker so browser close ends session.
+      try { window.sessionStorage.setItem("veggiedoor-admin-no-remember", "1"); } catch { /* ignore */ }
+    }
+    toast.success("Welcome back");
+    setBusy(false);
+    onSuccess();
+  }
+
+  return (
+    <div className="min-h-screen grid place-items-center bg-gradient-to-br from-muted/40 to-background p-6">
+      <div className="w-full max-w-md rounded-3xl border border-border/60 bg-card p-8 shadow-2xl">
+        <div className="flex flex-col items-center text-center">
+          <Logo className="h-10 w-auto" />
+          <span className="mt-3 rounded-full bg-primary/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.22em] text-primary">
+            Admin CMS
+          </span>
+          <h1 className="mt-4 text-2xl font-bold">Sign in to VeggieDoor Admin</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Restricted to authorized administrators.</p>
+        </div>
+
+        <form onSubmit={submit} className="mt-6 flex flex-col gap-3">
+          <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Email</label>
+          <div className="relative">
+            <MailIcon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <input
+              type="email" required autoComplete="email"
+              value={email} onChange={(e) => setEmail(e.target.value)}
+              className="w-full rounded-xl border border-border/60 bg-background px-9 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+              placeholder="admin@veggiedoor.com"
+            />
+          </div>
+
+          <label className="mt-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Password</label>
+          <div className="relative">
+            <Lock className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <input
+              type="password" required autoComplete="current-password"
+              value={password} onChange={(e) => setPassword(e.target.value)}
+              className="w-full rounded-xl border border-border/60 bg-background px-9 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+              placeholder="••••••••"
+            />
+          </div>
+
+          <div className="mt-1 flex items-center justify-between text-xs">
+            <label className="inline-flex items-center gap-2 text-muted-foreground">
+              <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="accent-primary" />
+              Remember me
+            </label>
+            <span className="text-muted-foreground/70">Forgot password? Contact a super admin.</span>
+          </div>
+
+          {err && (
+            <p className="mt-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+              {err}
+            </p>
+          )}
+
+          <button
+            type="submit" disabled={busy}
+            className="mt-3 inline-flex items-center justify-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-60"
+          >
+            {busy ? <Loader2 className="size-4 animate-spin" /> : <ShieldCheck className="size-4" />}
+            {busy ? "Signing in…" : "Sign in to Admin"}
+          </button>
+        </form>
+
+        <p className="mt-6 text-center text-[11px] text-muted-foreground">
+          Not an administrator? <Link to="/" className="font-semibold text-primary hover:underline">Return to VeggieDoor</Link>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function AccessDeniedScreen({ email, onSignedOut }: { email: string | null; onSignedOut: () => void }) {
+  const signOut = async () => {
+    await supabase.auth.signOut();
+    toast.success("Signed out");
+    onSignedOut();
+  };
+  return (
+    <div className="min-h-screen grid place-items-center bg-muted/30 p-6">
+      <div className="max-w-md w-full rounded-2xl border border-border/60 bg-card p-8 text-center shadow-sm">
+        <div className="mx-auto mb-4 grid size-12 place-items-center rounded-full bg-destructive/10 text-destructive">
+          <ShieldCheck className="size-6" />
+        </div>
+        <h1 className="text-2xl font-bold">Admin access required</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          You're signed in as <span className="font-semibold text-foreground">{email ?? "unknown"}</span>,
+          but this account doesn't have admin permissions.
+        </p>
+        <div className="mt-6 flex flex-col gap-2">
+          <button onClick={signOut} className="w-full rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90">
+            Sign in with another account
+          </button>
+          <Link to="/" className="w-full rounded-full border border-border px-4 py-2.5 text-sm font-semibold hover:bg-muted">
+            Back to storefront
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
