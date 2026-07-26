@@ -7,7 +7,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { useWishlist } from "@/lib/store";
 import { formatINR } from "@/lib/veggie-data";
 import { AccountShell, GlassPanel, SectionHeading } from "@/components/veggie/AccountShell";
-import { fetchUserRoles, hasAdminAccess } from "@/lib/admin-permissions";
 
 export const Route = createFileRoute("/_authenticated/account")({
   component: AccountPage,
@@ -25,7 +24,6 @@ function AccountPage() {
   const queryClient = useQueryClient();
   const wishCount = useWishlist((s) => s.slugs.length);
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [isAdmin, setIsAdmin] = useState(false);
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [rewards, setRewards] = useState(0);
 
@@ -37,9 +35,6 @@ function AccountPage() {
       .eq("id", user.id)
       .maybeSingle()
       .then(({ data }) => alive && setProfile(data ?? null));
-    fetchUserRoles(user.id).then((roles) => {
-      if (alive) setIsAdmin(hasAdminAccess(roles));
-    });
     supabase
       .from("orders")
       .select("id, order_number, total, status, created_at")
