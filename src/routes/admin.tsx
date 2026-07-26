@@ -7,6 +7,7 @@ import {
   ChevronLeft, ChevronRight, Bell, Radio, ShieldCheck, Rows3, AlertTriangle, RefreshCw, Loader2, Mail as MailIcon, Lock,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { createContext, useContext } from "react";
 import { toast } from "sonner";
 import { fetchUserRolesStrict, hasAdminAccess, canAccess, type AdminSection, type AppRole } from "@/lib/admin-permissions";
 import { MediaJobsPanel } from "@/components/admin/MediaJobsPanel";
