@@ -68,6 +68,7 @@ import { Route as AuthenticatedAdminActivityRouteImport } from './routes/_authen
 import { Route as AuthenticatedAccountWishlistRouteImport } from './routes/_authenticated/account.wishlist'
 import { Route as AuthenticatedAccountTrackRouteImport } from './routes/_authenticated/account.track'
 import { Route as AuthenticatedAccountSupportRouteImport } from './routes/_authenticated/account.support'
+import { Route as AuthenticatedAccountShoppingRouteImport } from './routes/_authenticated/account.shopping'
 import { Route as AuthenticatedAccountSettingsRouteImport } from './routes/_authenticated/account.settings'
 import { Route as AuthenticatedAccountSecurityRouteImport } from './routes/_authenticated/account.security'
 import { Route as AuthenticatedAccountRewardsRouteImport } from './routes/_authenticated/account.rewards'
@@ -400,6 +401,12 @@ const AuthenticatedAccountSupportRoute =
     path: '/support',
     getParentRoute: () => AuthenticatedAccountRoute,
   } as any)
+const AuthenticatedAccountShoppingRoute =
+  AuthenticatedAccountShoppingRouteImport.update({
+    id: '/shopping',
+    path: '/shopping',
+    getParentRoute: () => AuthenticatedAccountRoute,
+  } as any)
 const AuthenticatedAccountSettingsRoute =
   AuthenticatedAccountSettingsRouteImport.update({
     id: '/settings',
@@ -544,6 +551,7 @@ export interface FileRoutesByFullPath {
   '/account/rewards': typeof AuthenticatedAccountRewardsRoute
   '/account/security': typeof AuthenticatedAccountSecurityRoute
   '/account/settings': typeof AuthenticatedAccountSettingsRoute
+  '/account/shopping': typeof AuthenticatedAccountShoppingRoute
   '/account/support': typeof AuthenticatedAccountSupportRoute
   '/account/track': typeof AuthenticatedAccountTrackRoute
   '/account/wishlist': typeof AuthenticatedAccountWishlistRoute
@@ -620,6 +628,7 @@ export interface FileRoutesByTo {
   '/account/rewards': typeof AuthenticatedAccountRewardsRoute
   '/account/security': typeof AuthenticatedAccountSecurityRoute
   '/account/settings': typeof AuthenticatedAccountSettingsRoute
+  '/account/shopping': typeof AuthenticatedAccountShoppingRoute
   '/account/support': typeof AuthenticatedAccountSupportRoute
   '/account/track': typeof AuthenticatedAccountTrackRoute
   '/account/wishlist': typeof AuthenticatedAccountWishlistRoute
@@ -699,6 +708,7 @@ export interface FileRoutesById {
   '/_authenticated/account/rewards': typeof AuthenticatedAccountRewardsRoute
   '/_authenticated/account/security': typeof AuthenticatedAccountSecurityRoute
   '/_authenticated/account/settings': typeof AuthenticatedAccountSettingsRoute
+  '/_authenticated/account/shopping': typeof AuthenticatedAccountShoppingRoute
   '/_authenticated/account/support': typeof AuthenticatedAccountSupportRoute
   '/_authenticated/account/track': typeof AuthenticatedAccountTrackRoute
   '/_authenticated/account/wishlist': typeof AuthenticatedAccountWishlistRoute
@@ -778,6 +788,7 @@ export interface FileRouteTypes {
     | '/account/rewards'
     | '/account/security'
     | '/account/settings'
+    | '/account/shopping'
     | '/account/support'
     | '/account/track'
     | '/account/wishlist'
@@ -854,6 +865,7 @@ export interface FileRouteTypes {
     | '/account/rewards'
     | '/account/security'
     | '/account/settings'
+    | '/account/shopping'
     | '/account/support'
     | '/account/track'
     | '/account/wishlist'
@@ -932,6 +944,7 @@ export interface FileRouteTypes {
     | '/_authenticated/account/rewards'
     | '/_authenticated/account/security'
     | '/_authenticated/account/settings'
+    | '/_authenticated/account/shopping'
     | '/_authenticated/account/support'
     | '/_authenticated/account/track'
     | '/_authenticated/account/wishlist'
@@ -1415,6 +1428,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAccountSupportRouteImport
       parentRoute: typeof AuthenticatedAccountRoute
     }
+    '/_authenticated/account/shopping': {
+      id: '/_authenticated/account/shopping'
+      path: '/shopping'
+      fullPath: '/account/shopping'
+      preLoaderRoute: typeof AuthenticatedAccountShoppingRouteImport
+      parentRoute: typeof AuthenticatedAccountRoute
+    }
     '/_authenticated/account/settings': {
       id: '/_authenticated/account/settings'
       path: '/settings'
@@ -1564,6 +1584,7 @@ interface AuthenticatedAccountRouteChildren {
   AuthenticatedAccountRewardsRoute: typeof AuthenticatedAccountRewardsRoute
   AuthenticatedAccountSecurityRoute: typeof AuthenticatedAccountSecurityRoute
   AuthenticatedAccountSettingsRoute: typeof AuthenticatedAccountSettingsRoute
+  AuthenticatedAccountShoppingRoute: typeof AuthenticatedAccountShoppingRoute
   AuthenticatedAccountSupportRoute: typeof AuthenticatedAccountSupportRoute
   AuthenticatedAccountTrackRoute: typeof AuthenticatedAccountTrackRoute
   AuthenticatedAccountWishlistRoute: typeof AuthenticatedAccountWishlistRoute
@@ -1584,6 +1605,7 @@ const AuthenticatedAccountRouteChildren: AuthenticatedAccountRouteChildren = {
   AuthenticatedAccountRewardsRoute: AuthenticatedAccountRewardsRoute,
   AuthenticatedAccountSecurityRoute: AuthenticatedAccountSecurityRoute,
   AuthenticatedAccountSettingsRoute: AuthenticatedAccountSettingsRoute,
+  AuthenticatedAccountShoppingRoute: AuthenticatedAccountShoppingRoute,
   AuthenticatedAccountSupportRoute: AuthenticatedAccountSupportRoute,
   AuthenticatedAccountTrackRoute: AuthenticatedAccountTrackRoute,
   AuthenticatedAccountWishlistRoute: AuthenticatedAccountWishlistRoute,
