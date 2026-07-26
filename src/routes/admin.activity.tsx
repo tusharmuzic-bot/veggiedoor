@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import { downloadCsv } from "@/lib/csv-validation";
 import { logAdminAction } from "@/lib/admin-audit";
 
-export const Route = createFileRoute("/_authenticated/admin/activity")({ component: AdminActivity });
+export const Route = createFileRoute("/admin/activity")({ component: AdminActivity });
 
 type SortKey = "newest" | "oldest";
 type Preset = { id: string; name: string; needle: string; action: string; from: string; to: string; sort: SortKey };

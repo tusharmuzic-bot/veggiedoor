@@ -6,7 +6,7 @@ import { logAdminAction } from "@/lib/admin-audit";
 import { toast } from "sonner";
 import { Loader2, Save, RotateCcw, Search } from "lucide-react";
 
-export const Route = createFileRoute("/_authenticated/admin/bulk")({
+export const Route = createFileRoute("/admin/bulk")({
   component: BulkEdit,
   head: () => ({ meta: [{ title: "Bulk edit · Admin · VeggieDoor" }, { name: "robots", content: "noindex, nofollow" }] }),
 });

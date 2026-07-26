@@ -14,7 +14,7 @@ import { NotificationBell } from "@/components/admin/NotificationBell";
 import { AdminNotificationProvider } from "@/components/admin/AdminNotificationProvider";
 import { Logo } from "@/components/veggie/Logo";
 
-export const Route = createFileRoute("/_authenticated/admin")({
+export const Route = createFileRoute("/admin")({
   ssr: false,
   beforeLoad: async ({ context, location }) => {
     const roles = await fetchUserRolesStrict(context.user.id);

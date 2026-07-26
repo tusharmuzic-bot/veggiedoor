@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { logAdminAction } from "@/lib/admin-audit";
 
-export const Route = createFileRoute("/_authenticated/admin/notifications")({
+export const Route = createFileRoute("/admin/notifications")({
   component: AdminNotifications,
   head: () => ({ meta: [{ title: "Notifications · Admin" }, { name: "robots", content: "noindex, nofollow" }] }),
 });

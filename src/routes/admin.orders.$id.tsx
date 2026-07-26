@@ -10,7 +10,7 @@ import { ArrowLeft, Loader2, Printer, MapPin, Phone, User, Package, ShieldCheck,
 import { supabase } from "@/integrations/supabase/client";
 import { formatINR } from "@/lib/veggie-data";
 
-export const Route = createFileRoute("/_authenticated/admin/orders/$id")({
+export const Route = createFileRoute("/admin/orders/$id")({
   component: AdminOrderDetail,
 });
 

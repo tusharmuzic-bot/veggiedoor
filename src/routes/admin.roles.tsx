@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { UserCog, Shield, Search, X, Check } from "lucide-react";
 
-export const Route = createFileRoute("/_authenticated/admin/roles")({
+export const Route = createFileRoute("/admin/roles")({
   component: RolesAdmin,
   head: () => ({ meta: [{ title: "Roles & Access · Admin" }, { name: "robots", content: "noindex, nofollow" }] }),
 });

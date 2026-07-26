@@ -14,7 +14,7 @@ import { formatINR } from "@/lib/veggie-data";
 import { resolveAssetUrl } from "@/lib/asset-url";
 import { SmartImage } from "@/components/veggie/SmartImage";
 
-export const Route = createFileRoute("/_authenticated/admin/products")({
+export const Route = createFileRoute("/admin/products")({
   component: AdminProducts,
 });
 

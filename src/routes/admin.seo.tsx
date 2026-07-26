@@ -9,7 +9,7 @@ import { validateJsonLd } from "@/lib/seo.functions";
 import { markSaved } from "@/lib/propagation-metrics";
 import { logAdminAction } from "@/lib/admin-audit";
 
-export const Route = createFileRoute("/_authenticated/admin/seo")({
+export const Route = createFileRoute("/admin/seo")({
   component: SeoAdmin,
   head: () => ({ meta: [{ title: "SEO · Admin" }, { name: "robots", content: "noindex, nofollow" }] }),
 });

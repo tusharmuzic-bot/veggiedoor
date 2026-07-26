@@ -11,7 +11,7 @@ import {
   type DbVideo,
 } from "@/lib/videos.functions";
 
-export const Route = createFileRoute("/_authenticated/admin/videos")({
+export const Route = createFileRoute("/admin/videos")({
   component: AdminVideos,
   head: () => ({
     meta: [

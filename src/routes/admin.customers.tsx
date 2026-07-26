@@ -5,7 +5,7 @@ import { Users, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { formatINR } from "@/lib/veggie-data";
 
-export const Route = createFileRoute("/_authenticated/admin/customers")({
+export const Route = createFileRoute("/admin/customers")({
   component: AdminCustomers,
 });
 

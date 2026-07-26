@@ -28,7 +28,7 @@ import { uploadHeroVideo, type HeroUploadProgress } from "@/lib/hero-video-uploa
 import { broadcastCmsChange } from "@/lib/realtime-cache";
 import { ImageUpload } from "@/components/veggie/ImageUpload";
 
-export const Route = createFileRoute("/_authenticated/admin/settings")({ component: AdminSettings });
+export const Route = createFileRoute("/admin/settings")({ component: AdminSettings });
 
 type Settings = {
   brand_name?: string; support_email?: string; support_phone?: string; whatsapp?: string;

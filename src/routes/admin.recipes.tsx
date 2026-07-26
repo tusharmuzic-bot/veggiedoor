@@ -8,7 +8,7 @@ import { resolveAssetUrl } from "@/lib/asset-url";
 import { toast } from "sonner";
 import { Plus, Trash2, Save, ChefHat, X, GripVertical } from "lucide-react";
 
-export const Route = createFileRoute("/_authenticated/admin/recipes")({
+export const Route = createFileRoute("/admin/recipes")({
   component: RecipesAdmin,
   head: () => ({ meta: [{ title: "Recipes CMS · Admin" }, { name: "robots", content: "noindex, nofollow" }] }),
 });

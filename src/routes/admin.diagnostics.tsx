@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { playSfx } from "@/lib/sfx";
 
-export const Route = createFileRoute("/_authenticated/admin/diagnostics")({
+export const Route = createFileRoute("/admin/diagnostics")({
   component: Diagnostics,
   head: () => ({ meta: [{ title: "Diagnostics · Admin" }, { name: "robots", content: "noindex, nofollow" }] }),
 });

@@ -15,7 +15,7 @@ import { canPerform } from "@/lib/admin-permissions";
 import { resignBatch } from "@/lib/storage-url";
 import { playSfx } from "@/lib/sfx";
 
-export const Route = createFileRoute("/_authenticated/admin/media")({
+export const Route = createFileRoute("/admin/media")({
   component: MediaLibrary,
   head: () => ({ meta: [{ title: "Media library · Admin" }, { name: "robots", content: "noindex, nofollow" }] }),
 });

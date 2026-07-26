@@ -5,7 +5,7 @@ import { Plus, Pencil, Trash2, Loader2, X, Ticket } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 
-export const Route = createFileRoute("/_authenticated/admin/coupons")({ component: AdminCoupons });
+export const Route = createFileRoute("/admin/coupons")({ component: AdminCoupons });
 
 type Coupon = {
   id?: string; code: string; description: string | null; discount_type: "percent" | "fixed";
