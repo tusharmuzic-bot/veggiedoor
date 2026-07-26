@@ -29,7 +29,7 @@ function ShoppingSettingsPage() {
   const [defaultPaymentId, setDefaultPaymentId] = useState<string>("");
   const [prefs, setPrefs] = useState<DeliveryPrefs>({});
   const [addresses, setAddresses] = useState<Array<{ id: string; label: string | null; line1: string | null }>>([]);
-  const [payments, setPayments] = useState<Array<{ id: string; type: string | null; brand: string | null; last4: string | null }>>([]);
+  const [payments, setPayments] = useState<Array<{ id: string; kind: string | null; brand: string | null; last4: string | null }>>([]);
   const [categories, setCategories] = useState<Array<{ id: string; name: string; slug: string }>>([]);
 
   useEffect(() => {
@@ -38,7 +38,7 @@ function ShoppingSettingsPage() {
       const [{ data: prefRow }, { data: addr }, { data: pm }, { data: cats }] = await Promise.all([
         supabase.from("user_preferences").select("*").eq("user_id", user.id).maybeSingle(),
         supabase.from("addresses").select("id, label, line1").eq("user_id", user.id).order("created_at", { ascending: false }),
-        supabase.from("payment_methods").select("id, type, brand, last4").eq("user_id", user.id).order("created_at", { ascending: false }),
+        supabase.from("payment_methods").select("id, kind, brand, last4").eq("user_id", user.id).order("created_at", { ascending: false }),
         supabase.from("categories").select("id, name, slug").order("name"),
       ]);
       const p = (prefRow ?? {}) as Record<string, unknown>;
@@ -46,7 +46,7 @@ function ShoppingSettingsPage() {
       setDefaultPaymentId((p.default_payment_method_id as string) ?? "");
       setPrefs(((p.delivery_preferences as DeliveryPrefs) ?? {}));
       setAddresses((addr ?? []) as Array<{ id: string; label: string | null; line1: string | null }>);
-      setPayments((pm ?? []) as Array<{ id: string; type: string | null; brand: string | null; last4: string | null }>);
+      setPayments((pm ?? []) as Array<{ id: string; kind: string | null; brand: string | null; last4: string | null }>);
       setCategories((cats ?? []) as Array<{ id: string; name: string; slug: string }>);
       setLoading(false);
     })();
@@ -102,7 +102,7 @@ function ShoppingSettingsPage() {
             <select value={defaultPaymentId} onChange={(e) => setDefaultPaymentId(e.target.value)} className={inp}>
               <option value="">None</option>
               {payments.map((p) => (
-                <option key={p.id} value={p.id}>{[p.brand ?? p.type, p.last4 ? `•• ${p.last4}` : null].filter(Boolean).join(" ") || p.id.slice(0, 8)}</option>
+                <option key={p.id} value={p.id}>{[p.brand ?? p.kind, p.last4 ? `•• ${p.last4}` : null].filter(Boolean).join(" ") || p.id.slice(0, 8)}</option>
               ))}
             </select>
           </Field>
