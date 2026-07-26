@@ -44,12 +44,12 @@ function TrackHubPage() {
           <Package className="mx-auto size-10 text-muted-foreground/60" />
           <p className="mt-3 font-serif text-lg">Nothing on the way right now</p>
           <p className="text-sm text-muted-foreground">When an order is being prepared, you'll see it here in real time.</p>
-          <Link to="/shop" className="mt-4 inline-flex rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Start a new order</Link>
+          <Link to="/shop" search={{ q: undefined, category: undefined, mode: "instant" }} className="mt-4 inline-flex rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Start a new order</Link>
         </GlassPanel>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
           {rows.map((o) => (
-            <Link to={`/track/${o.id}`} key={o.id} className="group rounded-2xl border border-border/60 bg-card/60 p-5 hover:border-primary/40 transition-colors">
+            <Link to="/track/$id" params={{ id: o.id }} key={o.id} className="group rounded-2xl border border-border/60 bg-card/60 p-5 hover:border-primary/40 transition-colors">
               <div className="flex items-center gap-3">
                 <div className="grid size-12 place-items-center rounded-2xl bg-primary/10 text-primary"><Radar className="size-5" /></div>
                 <div className="min-w-0 flex-1">

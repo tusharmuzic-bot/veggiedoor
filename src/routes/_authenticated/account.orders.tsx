@@ -110,7 +110,7 @@ function OrdersPage() {
           <Package className="mx-auto size-10 text-muted-foreground/60" />
           <p className="mt-3 font-serif text-lg">No orders here yet</p>
           <p className="text-sm text-muted-foreground">Fresh picks are one click away.</p>
-          <Link to="/shop" className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Browse shop <ArrowRight className="size-4" /></Link>
+          <Link to="/shop" search={{ q: undefined, category: undefined, mode: "instant" }} className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Browse shop <ArrowRight className="size-4" /></Link>
         </GlassPanel>
       ) : (
         <ul className="space-y-3">
@@ -126,7 +126,7 @@ function OrdersPage() {
                   <StatusBadge status={o.status} />
                   <p className="text-base font-semibold text-foreground">{formatINR(Number(o.total || 0))}</p>
                   <div className="flex flex-wrap gap-2">
-                    <Link to={`/track/${o.id}`} className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-card px-3 py-1.5 text-xs font-semibold hover:bg-muted">Track</Link>
+                    <Link to="/track/$id" params={{ id: o.id }} className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-card px-3 py-1.5 text-xs font-semibold hover:bg-muted">Track</Link>
                     <button
                       onClick={() => downloadInvoice(o.id)}
                       disabled={busyId === o.id}
@@ -143,7 +143,7 @@ function OrdersPage() {
                         <XCircle className="size-3" /> Cancel
                       </button>
                     )}
-                    <Link to={`/account/orders/${o.id}`} className="inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary px-3 py-1.5 text-xs font-semibold hover:bg-primary/15">Details</Link>
+                    <Link to="/account/orders/$id" params={{ id: o.id }} className="inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary px-3 py-1.5 text-xs font-semibold hover:bg-primary/15">Details</Link>
                   </div>
                 </div>
               </div>

@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useWishlist } from "@/lib/store";
 import { formatINR } from "@/lib/veggie-data";
 import { AccountShell, GlassPanel, SectionHeading } from "@/components/veggie/AccountShell";
+import { fetchUserRoles, hasAdminAccess } from "@/lib/admin-permissions";
 
 export const Route = createFileRoute("/_authenticated/account")({
   component: AccountPage,
@@ -36,9 +37,9 @@ function AccountPage() {
       .eq("id", user.id)
       .maybeSingle()
       .then(({ data }) => alive && setProfile(data ?? null));
-    supabase
-      .rpc("has_role", { _user_id: user.id, _role: "admin" })
-      .then(({ data }) => { if (alive) setIsAdmin(Boolean(data)); });
+    fetchUserRoles(user.id).then((roles) => {
+      if (alive) setIsAdmin(hasAdminAccess(roles));
+    });
     supabase
       .from("orders")
       .select("id, order_number, total, status, created_at")
@@ -59,7 +60,7 @@ function AccountPage() {
     queryClient.clear();
     await supabase.auth.signOut();
     toast.success("Signed out");
-    navigate({ to: "/auth", replace: true });
+    navigate({ to: "/auth", search: { redirect: undefined }, replace: true });
   }
 
   const active = orders.filter((o) => ACTIVE.has(o.status));
@@ -95,7 +96,7 @@ function AccountPage() {
         {active.length === 0 ? (
           <GlassPanel className="text-center text-sm text-muted-foreground">
             <Radar className="mx-auto mb-2 size-6 text-primary" />
-            No orders in progress. <Link to="/shop" className="font-semibold text-primary hover:underline">Start shopping →</Link>
+            No orders in progress. <Link to="/shop" search={{ q: undefined, category: undefined, mode: "instant" }} className="font-semibold text-primary hover:underline">Start shopping →</Link>
           </GlassPanel>
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2">
