@@ -12,9 +12,11 @@
 // This file is hand-authored (not the generated `auth-middleware.ts`).
 import { createMiddleware } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "./auth-middleware";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "./types";
 
 async function assertRole(
-  supabase: { rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }> },
+  supabase: SupabaseClient<Database>,
   userId: string,
   role: "admin" | "super_admin",
 ): Promise<boolean> {
