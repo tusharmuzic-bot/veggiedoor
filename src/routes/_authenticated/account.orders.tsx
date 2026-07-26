@@ -1,10 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { Loader2, Package, ArrowRight, Search } from "lucide-react";
+import { Loader2, Package, ArrowRight, Search, FileDown, XCircle } from "lucide-react";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { AccountShell, GlassPanel } from "@/components/veggie/AccountShell";
-import { formatINR } from "@/lib/veggie-data";
+import { formatINR, getProduct } from "@/lib/veggie-data";
+import { downloadDbInvoice, type DbOrder, type DbOrderItem } from "@/lib/receipt-db";
 
 export const Route = createFileRoute("/_authenticated/account/orders")({
   component: OrdersPage,
@@ -34,6 +36,7 @@ function OrdersPage() {
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState("all");
   const [query, setQuery] = useState("");
+  const [busyId, setBusyId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -48,6 +51,31 @@ function OrdersPage() {
       setLoading(false);
     })();
   }, [user]);
+
+  async function downloadInvoice(id: string) {
+    setBusyId(id);
+    try {
+      const { data: o } = await supabase.from("orders").select("*").eq("id", id).maybeSingle();
+      const { data: it } = await supabase.from("order_items").select("*").eq("order_id", id);
+      if (!o) throw new Error("Order not found");
+      await downloadDbInvoice(o as unknown as DbOrder, (it ?? []) as unknown as DbOrderItem[], (slug) => getProduct(slug)?.name ?? slug);
+    } catch (e) {
+      toast.error("Could not generate invoice", { description: (e as Error).message });
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function cancelOrder(id: string) {
+    if (!user) return;
+    if (!confirm("Cancel this order? This cannot be undone.")) return;
+    setBusyId(id);
+    const { error } = await supabase.from("orders").update({ status: "cancelled" }).eq("id", id).eq("user_id", user.id);
+    setBusyId(null);
+    if (error) return toast.error("Could not cancel", { description: error.message });
+    toast.success("Order cancelled");
+    setRows((r) => r.map((o) => (o.id === id ? { ...o, status: "cancelled" } : o)));
+  }
 
   const filtered = useMemo(() => {
     const t = TABS.find((x) => x.key === tab)!;
@@ -97,8 +125,24 @@ function OrdersPage() {
                   </div>
                   <StatusBadge status={o.status} />
                   <p className="text-base font-semibold text-foreground">{formatINR(Number(o.total || 0))}</p>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <Link to={`/track/${o.id}`} className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-card px-3 py-1.5 text-xs font-semibold hover:bg-muted">Track</Link>
+                    <button
+                      onClick={() => downloadInvoice(o.id)}
+                      disabled={busyId === o.id}
+                      className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-card px-3 py-1.5 text-xs font-semibold hover:bg-muted disabled:opacity-60"
+                    >
+                      {busyId === o.id ? <Loader2 className="size-3 animate-spin" /> : <FileDown className="size-3" />} Invoice
+                    </button>
+                    {(o.status === "pending" || o.status === "confirmed") && (
+                      <button
+                        onClick={() => cancelOrder(o.id)}
+                        disabled={busyId === o.id}
+                        className="inline-flex items-center gap-1 rounded-full bg-destructive/10 text-destructive px-3 py-1.5 text-xs font-semibold hover:bg-destructive/15 disabled:opacity-60"
+                      >
+                        <XCircle className="size-3" /> Cancel
+                      </button>
+                    )}
                     <Link to={`/account/orders/${o.id}`} className="inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary px-3 py-1.5 text-xs font-semibold hover:bg-primary/15">Details</Link>
                   </div>
                 </div>
