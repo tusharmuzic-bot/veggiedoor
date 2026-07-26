@@ -102,11 +102,6 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  loader: ({ context }) =>
-    Promise.all([
-      context.queryClient.ensureQueryData(catalogQueryOptions),
-      context.queryClient.ensureQueryData(siteBundleQueryOptions),
-    ]),
   head: () => ({
     meta: [
       { charSet: "utf-8" },
@@ -227,19 +222,25 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {!isAdmin && <div className="ambient-depth" aria-hidden />}
-      <CatalogHydrator>
-        {!isAdmin && <PreviewBanner />}
-        {!isAdmin && <AnnouncementBar />}
-        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+      {isAdmin ? (
         <Outlet />
-      </CatalogHydrator>
-      {!isAdmin && <MobileBottomNav />}
-      {!isAdmin && <PwaUpdatePrompt />}
-      {!isAdmin && <SiteSeoHandler />}
-      {!isAdmin && <PreviewGate />}
-      <PrefsSyncStatus />
-      <PreferencesApplierMount />
+      ) : (
+        <>
+          <div className="ambient-depth" aria-hidden />
+          <CatalogHydrator>
+            <PreviewBanner />
+            <AnnouncementBar />
+            {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+            <Outlet />
+          </CatalogHydrator>
+          <MobileBottomNav />
+          <PwaUpdatePrompt />
+          <SiteSeoHandler />
+          <PreviewGate />
+          <PrefsSyncStatus />
+          <PreferencesApplierMount />
+        </>
+      )}
       <Toaster position="bottom-right" theme="system" richColors closeButton />
     </QueryClientProvider>
   );

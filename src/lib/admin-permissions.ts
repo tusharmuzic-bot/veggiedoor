@@ -51,6 +51,13 @@ export async function fetchUserRoles(userId: string): Promise<AppRole[]> {
   return data.map(r => r.role as AppRole);
 }
 
+/** Fetch roles for route-level authorization. Permission/read failures must be surfaced, not treated as "not admin". */
+export async function fetchUserRolesStrict(userId: string): Promise<AppRole[]> {
+  const { data, error } = await supabase.from("user_roles").select("role").eq("user_id", userId);
+  if (error) throw new Error(`Unable to verify admin permissions: ${error.message}`);
+  return (data ?? []).map(r => r.role as AppRole);
+}
+
 /** True if the user has any admin-panel access at all. */
 export function hasAdminAccess(roles: AppRole[]): boolean {
   if (roles.includes("super_admin") || roles.includes("admin")) return true;

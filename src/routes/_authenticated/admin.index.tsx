@@ -9,6 +9,7 @@ import { SyncHealthWidget } from "@/components/admin/SyncHealthWidget";
 
 export const Route = createFileRoute("/_authenticated/admin/")({
   component: AdminDashboard,
+  head: () => ({ meta: [{ title: "Dashboard · VeggieDoor Admin" }, { name: "robots", content: "noindex, nofollow" }] }),
 });
 
 function AdminDashboard() {

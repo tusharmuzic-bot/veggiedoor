@@ -1,14 +1,14 @@
-import { createFileRoute, Link, Outlet, redirect, useLocation, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, redirect, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import {
   Package, LayoutGrid, ClipboardList, LayoutDashboard, Users, Ticket, Mail,
   Image as ImageIcon, Settings, Activity, Menu, X, LogOut, Home,
   FileText, ChefHat, UserCog, Search, Eye, Upload, Stethoscope, Video, Layers,
-  ChevronLeft, ChevronRight, Bell, Radio, ShieldCheck, Rows3,
+  ChevronLeft, ChevronRight, Bell, Radio, ShieldCheck, Rows3, AlertTriangle, RefreshCw,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { fetchUserRoles, hasAdminAccess, canAccess, type AdminSection, type AppRole } from "@/lib/admin-permissions";
+import { fetchUserRolesStrict, hasAdminAccess, canAccess, type AdminSection, type AppRole } from "@/lib/admin-permissions";
 import { MediaJobsPanel } from "@/components/admin/MediaJobsPanel";
 import { NotificationBell } from "@/components/admin/NotificationBell";
 import { AdminNotificationProvider } from "@/components/admin/AdminNotificationProvider";
@@ -16,7 +16,7 @@ import { Logo } from "@/components/veggie/Logo";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   beforeLoad: async ({ context, location }) => {
-    const roles = await fetchUserRoles(context.user.id);
+    const roles = await fetchUserRolesStrict(context.user.id);
     // Per-section RBAC: if the user has admin access but not this section,
     // redirect to a section they CAN access instead of a silent bounce home.
     if (hasAdminAccess(roles)) {
@@ -33,8 +33,54 @@ export const Route = createFileRoute("/_authenticated/admin")({
     return { roles };
   },
   component: AdminLayout,
+  errorComponent: AdminErrorBoundary,
   head: () => ({ meta: [{ title: "Admin CMS · VeggieDoor" }, { name: "robots", content: "noindex, nofollow" }] }),
 });
+
+function adminErrorMessage(error: unknown): string {
+  if (error instanceof Error && error.message) return error.message;
+  if (error instanceof Response) return `Request failed with status ${error.status}.`;
+  return "The admin app could not finish loading. Please retry, or sign in again if your session expired.";
+}
+
+function AdminErrorBoundary({ error, reset }: { error: unknown; reset: () => void }) {
+  const router = useRouter();
+  useEffect(() => {
+    console.error("Admin application failed to load", error);
+  }, [error]);
+
+  return (
+    <div className="min-h-screen bg-muted/30 p-6">
+      <div className="mx-auto grid min-h-[calc(100vh-3rem)] max-w-xl place-items-center">
+        <section className="w-full rounded-2xl border border-border/60 bg-card p-8 text-center shadow-sm">
+          <div className="mx-auto mb-4 grid size-12 place-items-center rounded-full bg-destructive/10 text-destructive">
+            <AlertTriangle className="size-6" />
+          </div>
+          <h1 className="text-2xl font-bold">Admin couldn&apos;t load</h1>
+          <p className="mt-2 text-sm text-muted-foreground">{adminErrorMessage(error)}</p>
+          <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
+            <button
+              onClick={() => {
+                router.invalidate();
+                reset();
+              }}
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90"
+            >
+              <RefreshCw className="size-4" /> Retry admin
+            </button>
+            <Link
+              to="/auth"
+              search={{ redirect: "/admin" } as never}
+              className="inline-flex items-center justify-center rounded-full border border-border px-4 py-2.5 text-sm font-semibold hover:bg-muted"
+            >
+              Sign in again
+            </Link>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
 
 type NavItem = { to: string; label: string; icon: typeof LayoutDashboard; exact?: boolean; section: AdminSection };
 const NAV: readonly NavItem[] = [
