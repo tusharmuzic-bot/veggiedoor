@@ -76,6 +76,7 @@ import { Route as AuthenticatedAccountProfileRouteImport } from './routes/_authe
 import { Route as AuthenticatedAccountPaymentMethodsRouteImport } from './routes/_authenticated/account.payment-methods'
 import { Route as AuthenticatedAccountOrdersRouteImport } from './routes/_authenticated/account.orders'
 import { Route as AuthenticatedAccountNotificationsRouteImport } from './routes/_authenticated/account.notifications'
+import { Route as AuthenticatedAccountLiveTrackingRouteImport } from './routes/_authenticated/account.live-tracking'
 import { Route as AuthenticatedAccountInviteRouteImport } from './routes/_authenticated/account.invite'
 import { Route as AuthenticatedAccountInboxRouteImport } from './routes/_authenticated/account.inbox'
 import { Route as AuthenticatedAccountAuditRouteImport } from './routes/_authenticated/account.audit'
@@ -449,6 +450,12 @@ const AuthenticatedAccountNotificationsRoute =
     path: '/notifications',
     getParentRoute: () => AuthenticatedAccountRoute,
   } as any)
+const AuthenticatedAccountLiveTrackingRoute =
+  AuthenticatedAccountLiveTrackingRouteImport.update({
+    id: '/live-tracking',
+    path: '/live-tracking',
+    getParentRoute: () => AuthenticatedAccountRoute,
+  } as any)
 const AuthenticatedAccountInviteRoute =
   AuthenticatedAccountInviteRouteImport.update({
     id: '/invite',
@@ -544,6 +551,7 @@ export interface FileRoutesByFullPath {
   '/account/audit': typeof AuthenticatedAccountAuditRoute
   '/account/inbox': typeof AuthenticatedAccountInboxRoute
   '/account/invite': typeof AuthenticatedAccountInviteRoute
+  '/account/live-tracking': typeof AuthenticatedAccountLiveTrackingRoute
   '/account/notifications': typeof AuthenticatedAccountNotificationsRoute
   '/account/orders': typeof AuthenticatedAccountOrdersRouteWithChildren
   '/account/payment-methods': typeof AuthenticatedAccountPaymentMethodsRoute
@@ -621,6 +629,7 @@ export interface FileRoutesByTo {
   '/account/audit': typeof AuthenticatedAccountAuditRoute
   '/account/inbox': typeof AuthenticatedAccountInboxRoute
   '/account/invite': typeof AuthenticatedAccountInviteRoute
+  '/account/live-tracking': typeof AuthenticatedAccountLiveTrackingRoute
   '/account/notifications': typeof AuthenticatedAccountNotificationsRoute
   '/account/orders': typeof AuthenticatedAccountOrdersRouteWithChildren
   '/account/payment-methods': typeof AuthenticatedAccountPaymentMethodsRoute
@@ -701,6 +710,7 @@ export interface FileRoutesById {
   '/_authenticated/account/audit': typeof AuthenticatedAccountAuditRoute
   '/_authenticated/account/inbox': typeof AuthenticatedAccountInboxRoute
   '/_authenticated/account/invite': typeof AuthenticatedAccountInviteRoute
+  '/_authenticated/account/live-tracking': typeof AuthenticatedAccountLiveTrackingRoute
   '/_authenticated/account/notifications': typeof AuthenticatedAccountNotificationsRoute
   '/_authenticated/account/orders': typeof AuthenticatedAccountOrdersRouteWithChildren
   '/_authenticated/account/payment-methods': typeof AuthenticatedAccountPaymentMethodsRoute
@@ -781,6 +791,7 @@ export interface FileRouteTypes {
     | '/account/audit'
     | '/account/inbox'
     | '/account/invite'
+    | '/account/live-tracking'
     | '/account/notifications'
     | '/account/orders'
     | '/account/payment-methods'
@@ -858,6 +869,7 @@ export interface FileRouteTypes {
     | '/account/audit'
     | '/account/inbox'
     | '/account/invite'
+    | '/account/live-tracking'
     | '/account/notifications'
     | '/account/orders'
     | '/account/payment-methods'
@@ -937,6 +949,7 @@ export interface FileRouteTypes {
     | '/_authenticated/account/audit'
     | '/_authenticated/account/inbox'
     | '/_authenticated/account/invite'
+    | '/_authenticated/account/live-tracking'
     | '/_authenticated/account/notifications'
     | '/_authenticated/account/orders'
     | '/_authenticated/account/payment-methods'
@@ -1484,6 +1497,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAccountNotificationsRouteImport
       parentRoute: typeof AuthenticatedAccountRoute
     }
+    '/_authenticated/account/live-tracking': {
+      id: '/_authenticated/account/live-tracking'
+      path: '/live-tracking'
+      fullPath: '/account/live-tracking'
+      preLoaderRoute: typeof AuthenticatedAccountLiveTrackingRouteImport
+      parentRoute: typeof AuthenticatedAccountRoute
+    }
     '/_authenticated/account/invite': {
       id: '/_authenticated/account/invite'
       path: '/invite'
@@ -1577,6 +1597,7 @@ interface AuthenticatedAccountRouteChildren {
   AuthenticatedAccountAuditRoute: typeof AuthenticatedAccountAuditRoute
   AuthenticatedAccountInboxRoute: typeof AuthenticatedAccountInboxRoute
   AuthenticatedAccountInviteRoute: typeof AuthenticatedAccountInviteRoute
+  AuthenticatedAccountLiveTrackingRoute: typeof AuthenticatedAccountLiveTrackingRoute
   AuthenticatedAccountNotificationsRoute: typeof AuthenticatedAccountNotificationsRoute
   AuthenticatedAccountOrdersRoute: typeof AuthenticatedAccountOrdersRouteWithChildren
   AuthenticatedAccountPaymentMethodsRoute: typeof AuthenticatedAccountPaymentMethodsRoute
@@ -1596,6 +1617,7 @@ const AuthenticatedAccountRouteChildren: AuthenticatedAccountRouteChildren = {
   AuthenticatedAccountAuditRoute: AuthenticatedAccountAuditRoute,
   AuthenticatedAccountInboxRoute: AuthenticatedAccountInboxRoute,
   AuthenticatedAccountInviteRoute: AuthenticatedAccountInviteRoute,
+  AuthenticatedAccountLiveTrackingRoute: AuthenticatedAccountLiveTrackingRoute,
   AuthenticatedAccountNotificationsRoute:
     AuthenticatedAccountNotificationsRoute,
   AuthenticatedAccountOrdersRoute: AuthenticatedAccountOrdersRouteWithChildren,
