@@ -1,11 +1,12 @@
 import { createFileRoute, Link, useParams } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Loader2, ArrowLeft, Radar, LifeBuoy, RefreshCw } from "lucide-react";
+import { Loader2, ArrowLeft, Radar, LifeBuoy, RefreshCw, FileDown, XCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useCart } from "@/lib/store";
 import { AccountShell, GlassPanel, SectionHeading } from "@/components/veggie/AccountShell";
 import { formatINR, getProduct } from "@/lib/veggie-data";
+import { downloadDbInvoice, type DbOrder, type DbOrderItem } from "@/lib/receipt-db";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/account/orders/$id")({
@@ -21,6 +22,7 @@ function OrderDetail() {
   const [items, setItems] = useState<Array<Record<string, unknown>>>([]);
   const [events, setEvents] = useState<Array<Record<string, unknown>>>([]);
   const [loading, setLoading] = useState(true);
+  const [cancelling, setCancelling] = useState(false);
 
   useEffect(() => {
     if (!user || !id) return;
@@ -52,6 +54,37 @@ function OrderDetail() {
     }
     toast.success(`Added ${added} items to cart`);
   }
+
+  async function downloadInvoice() {
+    if (!order) return;
+    try {
+      await downloadDbInvoice(
+        order as unknown as DbOrder,
+        items as unknown as DbOrderItem[],
+        (slug) => getProduct(slug)?.name ?? slug,
+      );
+    } catch (e) {
+      toast.error("Could not generate invoice", { description: (e as Error).message });
+    }
+  }
+
+  async function cancelOrder() {
+    if (!order || !user) return;
+    if (!confirm("Cancel this order? This cannot be undone.")) return;
+    setCancelling(true);
+    const { error } = await supabase
+      .from("orders")
+      .update({ status: "cancelled" })
+      .eq("id", order.id as string)
+      .eq("user_id", user.id);
+    setCancelling(false);
+    if (error) return toast.error("Could not cancel", { description: error.message });
+    toast.success("Order cancelled");
+    setOrder({ ...order, status: "cancelled" });
+  }
+
+  const status = String(order.status);
+  const canCancel = status === "pending" || status === "confirmed";
 
   return (
     <AccountShell title={`Order ${order.order_number}`} description={`Placed ${new Date(order.created_at as string).toLocaleString("en-IN")}`}>
@@ -109,6 +142,12 @@ function OrderDetail() {
             </dl>
             <div className="mt-4 grid gap-2">
               <Link to={`/track/${id}`} className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground"><Radar className="size-3.5" /> Live tracking</Link>
+              <button onClick={downloadInvoice} className="inline-flex items-center justify-center gap-2 rounded-full border border-border/60 bg-card px-4 py-2 text-xs font-semibold hover:bg-muted"><FileDown className="size-3.5" /> Download invoice</button>
+              {canCancel && (
+                <button onClick={cancelOrder} disabled={cancelling} className="inline-flex items-center justify-center gap-2 rounded-full bg-destructive/10 text-destructive px-4 py-2 text-xs font-semibold hover:bg-destructive/15 disabled:opacity-60">
+                  {cancelling ? <Loader2 className="size-3.5 animate-spin" /> : <XCircle className="size-3.5" />} Cancel order
+                </button>
+              )}
               <Link to="/account/support" className="inline-flex items-center justify-center gap-2 rounded-full bg-muted px-4 py-2 text-xs font-semibold hover:bg-muted/70"><LifeBuoy className="size-3.5" /> Get help with this order</Link>
             </div>
           </GlassPanel>
