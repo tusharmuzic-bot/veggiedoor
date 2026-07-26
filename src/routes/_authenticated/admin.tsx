@@ -17,17 +17,19 @@ import { Logo } from "@/components/veggie/Logo";
 export const Route = createFileRoute("/_authenticated/admin")({
   beforeLoad: async ({ context, location }) => {
     const roles = await fetchUserRoles(context.user.id);
-    if (!hasAdminAccess(roles)) {
-      throw redirect({ to: "/", search: { unauthorized: 1 } as never });
+    // Per-section RBAC: if the user has admin access but not this section,
+    // redirect to a section they CAN access instead of a silent bounce home.
+    if (hasAdminAccess(roles)) {
+      const section = sectionForPath(location.pathname);
+      if (section && !canAccess(roles, section)) {
+        const firstAllowed = SECTION_ORDER.find((s) => canAccess(roles, s));
+        const to = firstAllowed ? PATH_FOR_SECTION[firstAllowed] : "/";
+        throw redirect({ to, search: { forbidden: 1 } as never });
+      }
     }
-    // Enforce per-section RBAC on the current path.
-    const section = sectionForPath(location.pathname);
-    if (section && !canAccess(roles, section)) {
-      // Send them to the first section they CAN access.
-      const firstAllowed = SECTION_ORDER.find(s => canAccess(roles, s));
-      const to = firstAllowed ? PATH_FOR_SECTION[firstAllowed] : "/";
-      throw redirect({ to, search: { forbidden: 1 } as never });
-    }
+    // If the user has NO admin access at all, don't silently redirect to "/"
+    // — that made users think the admin panel was broken. Fall through and
+    // render an explicit "Access denied" screen with their signed-in email.
     return { roles };
   },
   component: AdminLayout,
