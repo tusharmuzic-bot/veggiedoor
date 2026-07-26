@@ -65,6 +65,7 @@ import { Route as AuthenticatedAdminBulkRouteImport } from './routes/_authentica
 import { Route as AuthenticatedAdminBlogRouteImport } from './routes/_authenticated/admin.blog'
 import { Route as AuthenticatedAdminAlertsRouteImport } from './routes/_authenticated/admin.alerts'
 import { Route as AuthenticatedAdminActivityRouteImport } from './routes/_authenticated/admin.activity'
+import { Route as AuthenticatedAccountWishlistRouteImport } from './routes/_authenticated/account.wishlist'
 import { Route as AuthenticatedAccountTrackRouteImport } from './routes/_authenticated/account.track'
 import { Route as AuthenticatedAccountSupportRouteImport } from './routes/_authenticated/account.support'
 import { Route as AuthenticatedAccountShoppingRouteImport } from './routes/_authenticated/account.shopping'
@@ -382,6 +383,12 @@ const AuthenticatedAdminActivityRoute =
     path: '/activity',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAccountWishlistRoute =
+  AuthenticatedAccountWishlistRouteImport.update({
+    id: '/wishlist',
+    path: '/wishlist',
+    getParentRoute: () => AuthenticatedAccountRoute,
+  } as any)
 const AuthenticatedAccountTrackRoute =
   AuthenticatedAccountTrackRouteImport.update({
     id: '/track',
@@ -547,6 +554,7 @@ export interface FileRoutesByFullPath {
   '/account/shopping': typeof AuthenticatedAccountShoppingRoute
   '/account/support': typeof AuthenticatedAccountSupportRoute
   '/account/track': typeof AuthenticatedAccountTrackRoute
+  '/account/wishlist': typeof AuthenticatedAccountWishlistRoute
   '/admin/activity': typeof AuthenticatedAdminActivityRoute
   '/admin/alerts': typeof AuthenticatedAdminAlertsRoute
   '/admin/blog': typeof AuthenticatedAdminBlogRoute
@@ -623,6 +631,7 @@ export interface FileRoutesByTo {
   '/account/shopping': typeof AuthenticatedAccountShoppingRoute
   '/account/support': typeof AuthenticatedAccountSupportRoute
   '/account/track': typeof AuthenticatedAccountTrackRoute
+  '/account/wishlist': typeof AuthenticatedAccountWishlistRoute
   '/admin/activity': typeof AuthenticatedAdminActivityRoute
   '/admin/alerts': typeof AuthenticatedAdminAlertsRoute
   '/admin/blog': typeof AuthenticatedAdminBlogRoute
@@ -702,6 +711,7 @@ export interface FileRoutesById {
   '/_authenticated/account/shopping': typeof AuthenticatedAccountShoppingRoute
   '/_authenticated/account/support': typeof AuthenticatedAccountSupportRoute
   '/_authenticated/account/track': typeof AuthenticatedAccountTrackRoute
+  '/_authenticated/account/wishlist': typeof AuthenticatedAccountWishlistRoute
   '/_authenticated/admin/activity': typeof AuthenticatedAdminActivityRoute
   '/_authenticated/admin/alerts': typeof AuthenticatedAdminAlertsRoute
   '/_authenticated/admin/blog': typeof AuthenticatedAdminBlogRoute
@@ -781,6 +791,7 @@ export interface FileRouteTypes {
     | '/account/shopping'
     | '/account/support'
     | '/account/track'
+    | '/account/wishlist'
     | '/admin/activity'
     | '/admin/alerts'
     | '/admin/blog'
@@ -857,6 +868,7 @@ export interface FileRouteTypes {
     | '/account/shopping'
     | '/account/support'
     | '/account/track'
+    | '/account/wishlist'
     | '/admin/activity'
     | '/admin/alerts'
     | '/admin/blog'
@@ -935,6 +947,7 @@ export interface FileRouteTypes {
     | '/_authenticated/account/shopping'
     | '/_authenticated/account/support'
     | '/_authenticated/account/track'
+    | '/_authenticated/account/wishlist'
     | '/_authenticated/admin/activity'
     | '/_authenticated/admin/alerts'
     | '/_authenticated/admin/blog'
@@ -1394,6 +1407,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminActivityRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/account/wishlist': {
+      id: '/_authenticated/account/wishlist'
+      path: '/wishlist'
+      fullPath: '/account/wishlist'
+      preLoaderRoute: typeof AuthenticatedAccountWishlistRouteImport
+      parentRoute: typeof AuthenticatedAccountRoute
+    }
     '/_authenticated/account/track': {
       id: '/_authenticated/account/track'
       path: '/track'
@@ -1567,6 +1587,7 @@ interface AuthenticatedAccountRouteChildren {
   AuthenticatedAccountShoppingRoute: typeof AuthenticatedAccountShoppingRoute
   AuthenticatedAccountSupportRoute: typeof AuthenticatedAccountSupportRoute
   AuthenticatedAccountTrackRoute: typeof AuthenticatedAccountTrackRoute
+  AuthenticatedAccountWishlistRoute: typeof AuthenticatedAccountWishlistRoute
 }
 
 const AuthenticatedAccountRouteChildren: AuthenticatedAccountRouteChildren = {
@@ -1587,6 +1608,7 @@ const AuthenticatedAccountRouteChildren: AuthenticatedAccountRouteChildren = {
   AuthenticatedAccountShoppingRoute: AuthenticatedAccountShoppingRoute,
   AuthenticatedAccountSupportRoute: AuthenticatedAccountSupportRoute,
   AuthenticatedAccountTrackRoute: AuthenticatedAccountTrackRoute,
+  AuthenticatedAccountWishlistRoute: AuthenticatedAccountWishlistRoute,
 }
 
 const AuthenticatedAccountRouteWithChildren =
