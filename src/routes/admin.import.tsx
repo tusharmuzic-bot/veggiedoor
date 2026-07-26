@@ -15,7 +15,7 @@ import { scheduleImport } from "@/lib/import-scheduler";
 import { useAdminRoles } from "@/hooks/use-admin-roles";
 import { canPerform } from "@/lib/admin-permissions";
 
-export const Route = createFileRoute("/_authenticated/admin/import")({
+export const Route = createFileRoute("/admin/import")({
   component: BulkImport,
   head: () => ({ meta: [{ title: "Bulk import · Admin" }, { name: "robots", content: "noindex, nofollow" }] }),
 });

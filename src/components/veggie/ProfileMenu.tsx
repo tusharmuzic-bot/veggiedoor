@@ -11,7 +11,6 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { User as SbUser } from "@supabase/supabase-js";
-import { fetchUserRoles, hasAdminAccess } from "@/lib/admin-permissions";
 
 type Item = { label: string; to: string; icon: React.ComponentType<{ className?: string }>; hint?: string };
 type Group = { title: string; items: Item[] };
@@ -67,7 +66,6 @@ const GROUPS: Group[] = [
 export function ProfileMenu({ user }: { user: SbUser }) {
   const [open, setOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [isAdmin, setIsAdmin] = useState(false);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -87,14 +85,6 @@ export function ProfileMenu({ user }: { user: SbUser }) {
     };
   }, []);
 
-  useEffect(() => {
-    let alive = true;
-    fetchUserRoles(user.id).then((roles) => {
-      if (alive) setIsAdmin(hasAdminAccess(roles));
-    });
-    return () => { alive = false; };
-  }, [user.id]);
-
   async function signOut() {
     setOpen(false); setMobileOpen(false);
     await qc.cancelQueries();
@@ -108,17 +98,7 @@ export function ProfileMenu({ user }: { user: SbUser }) {
     ?? user.email?.split("@")[0] ?? "there";
   const initial = (displayName ?? "V").toString().charAt(0).toUpperCase();
   const avatarUrl = user.user_metadata?.avatar_url as string | undefined;
-  const groups = isAdmin
-    ? [
-        {
-          title: "Admin",
-          items: [
-            { label: "Open admin panel", to: "/admin", icon: Shield, hint: "CMS dashboard" },
-          ],
-        },
-        ...GROUPS,
-      ]
-    : GROUPS;
+  const groups = GROUPS;
 
   const AvatarButton = ({ onClick, ariaExpanded }: { onClick: () => void; ariaExpanded: boolean }) => (
     <button

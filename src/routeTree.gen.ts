@@ -30,41 +30,42 @@ import { Route as ContactRouteImport } from './routes/contact'
 import { Route as CartRouteImport } from './routes/cart'
 import { Route as CareersRouteImport } from './routes/careers'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AccessibilityRouteImport } from './routes/accessibility'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as VideosSlugRouteImport } from './routes/videos.$slug'
 import { Route as TrackIdRouteImport } from './routes/track.$id'
 import { Route as ProductSlugRouteImport } from './routes/product.$slug'
 import { Route as CategorySlugRouteImport } from './routes/category.$slug'
+import { Route as AdminVideosRouteImport } from './routes/admin.videos'
+import { Route as AdminSyncHealthRouteImport } from './routes/admin.sync-health'
+import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
+import { Route as AdminSeoRouteImport } from './routes/admin.seo'
+import { Route as AdminSecurityAuditRouteImport } from './routes/admin.security-audit'
+import { Route as AdminRolesRouteImport } from './routes/admin.roles'
+import { Route as AdminRecipesRouteImport } from './routes/admin.recipes'
+import { Route as AdminProductsRouteImport } from './routes/admin.products'
+import { Route as AdminOrdersRouteImport } from './routes/admin.orders'
+import { Route as AdminNotificationsRouteImport } from './routes/admin.notifications'
+import { Route as AdminMessagesRouteImport } from './routes/admin.messages'
+import { Route as AdminMediaRouteImport } from './routes/admin.media'
+import { Route as AdminImportRouteImport } from './routes/admin.import'
+import { Route as AdminHomepageRouteImport } from './routes/admin.homepage'
+import { Route as AdminDiagnosticsRouteImport } from './routes/admin.diagnostics'
+import { Route as AdminCustomersRouteImport } from './routes/admin.customers'
+import { Route as AdminCouponsRouteImport } from './routes/admin.coupons'
+import { Route as AdminCategoriesRouteImport } from './routes/admin.categories'
+import { Route as AdminBulkRouteImport } from './routes/admin.bulk'
+import { Route as AdminBlogRouteImport } from './routes/admin.blog'
+import { Route as AdminAlertsRouteImport } from './routes/admin.alerts'
+import { Route as AdminActivityRouteImport } from './routes/admin.activity'
 import { Route as AuthenticatedCheckoutRouteImport } from './routes/_authenticated/checkout'
-import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
-import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
 import { Route as ApiPublicSitemapPingRouteImport } from './routes/api/public/sitemap-ping'
-import { Route as AuthenticatedAdminVideosRouteImport } from './routes/_authenticated/admin.videos'
-import { Route as AuthenticatedAdminSyncHealthRouteImport } from './routes/_authenticated/admin.sync-health'
-import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authenticated/admin.settings'
-import { Route as AuthenticatedAdminSeoRouteImport } from './routes/_authenticated/admin.seo'
-import { Route as AuthenticatedAdminSecurityAuditRouteImport } from './routes/_authenticated/admin.security-audit'
-import { Route as AuthenticatedAdminRolesRouteImport } from './routes/_authenticated/admin.roles'
-import { Route as AuthenticatedAdminRecipesRouteImport } from './routes/_authenticated/admin.recipes'
-import { Route as AuthenticatedAdminProductsRouteImport } from './routes/_authenticated/admin.products'
-import { Route as AuthenticatedAdminOrdersRouteImport } from './routes/_authenticated/admin.orders'
-import { Route as AuthenticatedAdminNotificationsRouteImport } from './routes/_authenticated/admin.notifications'
-import { Route as AuthenticatedAdminMessagesRouteImport } from './routes/_authenticated/admin.messages'
-import { Route as AuthenticatedAdminMediaRouteImport } from './routes/_authenticated/admin.media'
-import { Route as AuthenticatedAdminImportRouteImport } from './routes/_authenticated/admin.import'
-import { Route as AuthenticatedAdminHomepageRouteImport } from './routes/_authenticated/admin.homepage'
-import { Route as AuthenticatedAdminDiagnosticsRouteImport } from './routes/_authenticated/admin.diagnostics'
-import { Route as AuthenticatedAdminCustomersRouteImport } from './routes/_authenticated/admin.customers'
-import { Route as AuthenticatedAdminCouponsRouteImport } from './routes/_authenticated/admin.coupons'
-import { Route as AuthenticatedAdminCategoriesRouteImport } from './routes/_authenticated/admin.categories'
-import { Route as AuthenticatedAdminBulkRouteImport } from './routes/_authenticated/admin.bulk'
-import { Route as AuthenticatedAdminBlogRouteImport } from './routes/_authenticated/admin.blog'
-import { Route as AuthenticatedAdminAlertsRouteImport } from './routes/_authenticated/admin.alerts'
-import { Route as AuthenticatedAdminActivityRouteImport } from './routes/_authenticated/admin.activity'
+import { Route as AdminOrdersIdRouteImport } from './routes/admin.orders.$id'
 import { Route as AuthenticatedAccountWishlistRouteImport } from './routes/_authenticated/account.wishlist'
 import { Route as AuthenticatedAccountTrackRouteImport } from './routes/_authenticated/account.track'
 import { Route as AuthenticatedAccountSupportRouteImport } from './routes/_authenticated/account.support'
@@ -85,7 +86,6 @@ import { Route as AuthenticatedAccountAddressesRouteImport } from './routes/_aut
 import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
 import { Route as ApiPublicHooksDispatchWebhooksRouteImport } from './routes/api/public/hooks/dispatch-webhooks'
-import { Route as AuthenticatedAdminOrdersIdRouteImport } from './routes/_authenticated/admin.orders.$id'
 import { Route as AuthenticatedAccountOrdersIdRouteImport } from './routes/_authenticated/account.orders.$id'
 
 const WishlistRoute = WishlistRouteImport.update({
@@ -193,6 +193,11 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AccessibilityRoute = AccessibilityRouteImport.update({
   id: '/accessibility',
   path: '/accessibility',
@@ -211,6 +216,11 @@ const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRoute,
 } as any)
 const VideosSlugRoute = VideosSlugRouteImport.update({
   id: '/$slug',
@@ -232,14 +242,119 @@ const CategorySlugRoute = CategorySlugRouteImport.update({
   path: '/category/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminVideosRoute = AdminVideosRouteImport.update({
+  id: '/videos',
+  path: '/videos',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminSyncHealthRoute = AdminSyncHealthRouteImport.update({
+  id: '/sync-health',
+  path: '/sync-health',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminSettingsRoute = AdminSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminSeoRoute = AdminSeoRouteImport.update({
+  id: '/seo',
+  path: '/seo',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminSecurityAuditRoute = AdminSecurityAuditRouteImport.update({
+  id: '/security-audit',
+  path: '/security-audit',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminRolesRoute = AdminRolesRouteImport.update({
+  id: '/roles',
+  path: '/roles',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminRecipesRoute = AdminRecipesRouteImport.update({
+  id: '/recipes',
+  path: '/recipes',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminProductsRoute = AdminProductsRouteImport.update({
+  id: '/products',
+  path: '/products',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminOrdersRoute = AdminOrdersRouteImport.update({
+  id: '/orders',
+  path: '/orders',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminNotificationsRoute = AdminNotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminMessagesRoute = AdminMessagesRouteImport.update({
+  id: '/messages',
+  path: '/messages',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminMediaRoute = AdminMediaRouteImport.update({
+  id: '/media',
+  path: '/media',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminImportRoute = AdminImportRouteImport.update({
+  id: '/import',
+  path: '/import',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminHomepageRoute = AdminHomepageRouteImport.update({
+  id: '/homepage',
+  path: '/homepage',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminDiagnosticsRoute = AdminDiagnosticsRouteImport.update({
+  id: '/diagnostics',
+  path: '/diagnostics',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminCustomersRoute = AdminCustomersRouteImport.update({
+  id: '/customers',
+  path: '/customers',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminCouponsRoute = AdminCouponsRouteImport.update({
+  id: '/coupons',
+  path: '/coupons',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminCategoriesRoute = AdminCategoriesRouteImport.update({
+  id: '/categories',
+  path: '/categories',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminBulkRoute = AdminBulkRouteImport.update({
+  id: '/bulk',
+  path: '/bulk',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminBlogRoute = AdminBlogRouteImport.update({
+  id: '/blog',
+  path: '/blog',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminAlertsRoute = AdminAlertsRouteImport.update({
+  id: '/alerts',
+  path: '/alerts',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminActivityRoute = AdminActivityRouteImport.update({
+  id: '/activity',
+  path: '/activity',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AuthenticatedCheckoutRoute = AuthenticatedCheckoutRouteImport.update({
   id: '/checkout',
   path: '/checkout',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
-  id: '/admin',
-  path: '/admin',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedAccountRoute = AuthenticatedAccountRouteImport.update({
@@ -247,143 +362,16 @@ const AuthenticatedAccountRoute = AuthenticatedAccountRouteImport.update({
   path: '/account',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AuthenticatedAdminRoute,
-} as any)
 const ApiPublicSitemapPingRoute = ApiPublicSitemapPingRouteImport.update({
   id: '/api/public/sitemap-ping',
   path: '/api/public/sitemap-ping',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedAdminVideosRoute =
-  AuthenticatedAdminVideosRouteImport.update({
-    id: '/videos',
-    path: '/videos',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminSyncHealthRoute =
-  AuthenticatedAdminSyncHealthRouteImport.update({
-    id: '/sync-health',
-    path: '/sync-health',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminSettingsRoute =
-  AuthenticatedAdminSettingsRouteImport.update({
-    id: '/settings',
-    path: '/settings',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminSeoRoute = AuthenticatedAdminSeoRouteImport.update({
-  id: '/seo',
-  path: '/seo',
-  getParentRoute: () => AuthenticatedAdminRoute,
+const AdminOrdersIdRoute = AdminOrdersIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => AdminOrdersRoute,
 } as any)
-const AuthenticatedAdminSecurityAuditRoute =
-  AuthenticatedAdminSecurityAuditRouteImport.update({
-    id: '/security-audit',
-    path: '/security-audit',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminRolesRoute = AuthenticatedAdminRolesRouteImport.update({
-  id: '/roles',
-  path: '/roles',
-  getParentRoute: () => AuthenticatedAdminRoute,
-} as any)
-const AuthenticatedAdminRecipesRoute =
-  AuthenticatedAdminRecipesRouteImport.update({
-    id: '/recipes',
-    path: '/recipes',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminProductsRoute =
-  AuthenticatedAdminProductsRouteImport.update({
-    id: '/products',
-    path: '/products',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminOrdersRoute =
-  AuthenticatedAdminOrdersRouteImport.update({
-    id: '/orders',
-    path: '/orders',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminNotificationsRoute =
-  AuthenticatedAdminNotificationsRouteImport.update({
-    id: '/notifications',
-    path: '/notifications',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminMessagesRoute =
-  AuthenticatedAdminMessagesRouteImport.update({
-    id: '/messages',
-    path: '/messages',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminMediaRoute = AuthenticatedAdminMediaRouteImport.update({
-  id: '/media',
-  path: '/media',
-  getParentRoute: () => AuthenticatedAdminRoute,
-} as any)
-const AuthenticatedAdminImportRoute =
-  AuthenticatedAdminImportRouteImport.update({
-    id: '/import',
-    path: '/import',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminHomepageRoute =
-  AuthenticatedAdminHomepageRouteImport.update({
-    id: '/homepage',
-    path: '/homepage',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminDiagnosticsRoute =
-  AuthenticatedAdminDiagnosticsRouteImport.update({
-    id: '/diagnostics',
-    path: '/diagnostics',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminCustomersRoute =
-  AuthenticatedAdminCustomersRouteImport.update({
-    id: '/customers',
-    path: '/customers',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminCouponsRoute =
-  AuthenticatedAdminCouponsRouteImport.update({
-    id: '/coupons',
-    path: '/coupons',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminCategoriesRoute =
-  AuthenticatedAdminCategoriesRouteImport.update({
-    id: '/categories',
-    path: '/categories',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminBulkRoute = AuthenticatedAdminBulkRouteImport.update({
-  id: '/bulk',
-  path: '/bulk',
-  getParentRoute: () => AuthenticatedAdminRoute,
-} as any)
-const AuthenticatedAdminBlogRoute = AuthenticatedAdminBlogRouteImport.update({
-  id: '/blog',
-  path: '/blog',
-  getParentRoute: () => AuthenticatedAdminRoute,
-} as any)
-const AuthenticatedAdminAlertsRoute =
-  AuthenticatedAdminAlertsRouteImport.update({
-    id: '/alerts',
-    path: '/alerts',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminActivityRoute =
-  AuthenticatedAdminActivityRouteImport.update({
-    id: '/activity',
-    path: '/activity',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
 const AuthenticatedAccountWishlistRoute =
   AuthenticatedAccountWishlistRouteImport.update({
     id: '/wishlist',
@@ -501,12 +489,6 @@ const ApiPublicHooksDispatchWebhooksRoute =
     path: '/api/public/hooks/dispatch-webhooks',
     getParentRoute: () => rootRouteImport,
   } as any)
-const AuthenticatedAdminOrdersIdRoute =
-  AuthenticatedAdminOrdersIdRouteImport.update({
-    id: '/$id',
-    path: '/$id',
-    getParentRoute: () => AuthenticatedAdminOrdersRoute,
-  } as any)
 const AuthenticatedAccountOrdersIdRoute =
   AuthenticatedAccountOrdersIdRouteImport.update({
     id: '/$id',
@@ -518,6 +500,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/accessibility': typeof AccessibilityRoute
+  '/admin': typeof AdminRouteWithChildren
   '/auth': typeof AuthRoute
   '/careers': typeof CareersRoute
   '/cart': typeof CartRoute
@@ -540,12 +523,34 @@ export interface FileRoutesByFullPath {
   '/videos': typeof VideosRouteWithChildren
   '/wishlist': typeof WishlistRoute
   '/account': typeof AuthenticatedAccountRouteWithChildren
-  '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/checkout': typeof AuthenticatedCheckoutRoute
+  '/admin/activity': typeof AdminActivityRoute
+  '/admin/alerts': typeof AdminAlertsRoute
+  '/admin/blog': typeof AdminBlogRoute
+  '/admin/bulk': typeof AdminBulkRoute
+  '/admin/categories': typeof AdminCategoriesRoute
+  '/admin/coupons': typeof AdminCouponsRoute
+  '/admin/customers': typeof AdminCustomersRoute
+  '/admin/diagnostics': typeof AdminDiagnosticsRoute
+  '/admin/homepage': typeof AdminHomepageRoute
+  '/admin/import': typeof AdminImportRoute
+  '/admin/media': typeof AdminMediaRoute
+  '/admin/messages': typeof AdminMessagesRoute
+  '/admin/notifications': typeof AdminNotificationsRoute
+  '/admin/orders': typeof AdminOrdersRouteWithChildren
+  '/admin/products': typeof AdminProductsRoute
+  '/admin/recipes': typeof AdminRecipesRoute
+  '/admin/roles': typeof AdminRolesRoute
+  '/admin/security-audit': typeof AdminSecurityAuditRoute
+  '/admin/seo': typeof AdminSeoRoute
+  '/admin/settings': typeof AdminSettingsRoute
+  '/admin/sync-health': typeof AdminSyncHealthRoute
+  '/admin/videos': typeof AdminVideosRoute
   '/category/$slug': typeof CategorySlugRoute
   '/product/$slug': typeof ProductSlugRoute
   '/track/$id': typeof TrackIdRoute
   '/videos/$slug': typeof VideosSlugRoute
+  '/admin/': typeof AdminIndexRoute
   '/account/addresses': typeof AuthenticatedAccountAddressesRoute
   '/account/ai': typeof AuthenticatedAccountAiRoute
   '/account/audit': typeof AuthenticatedAccountAuditRoute
@@ -563,32 +568,9 @@ export interface FileRoutesByFullPath {
   '/account/support': typeof AuthenticatedAccountSupportRoute
   '/account/track': typeof AuthenticatedAccountTrackRoute
   '/account/wishlist': typeof AuthenticatedAccountWishlistRoute
-  '/admin/activity': typeof AuthenticatedAdminActivityRoute
-  '/admin/alerts': typeof AuthenticatedAdminAlertsRoute
-  '/admin/blog': typeof AuthenticatedAdminBlogRoute
-  '/admin/bulk': typeof AuthenticatedAdminBulkRoute
-  '/admin/categories': typeof AuthenticatedAdminCategoriesRoute
-  '/admin/coupons': typeof AuthenticatedAdminCouponsRoute
-  '/admin/customers': typeof AuthenticatedAdminCustomersRoute
-  '/admin/diagnostics': typeof AuthenticatedAdminDiagnosticsRoute
-  '/admin/homepage': typeof AuthenticatedAdminHomepageRoute
-  '/admin/import': typeof AuthenticatedAdminImportRoute
-  '/admin/media': typeof AuthenticatedAdminMediaRoute
-  '/admin/messages': typeof AuthenticatedAdminMessagesRoute
-  '/admin/notifications': typeof AuthenticatedAdminNotificationsRoute
-  '/admin/orders': typeof AuthenticatedAdminOrdersRouteWithChildren
-  '/admin/products': typeof AuthenticatedAdminProductsRoute
-  '/admin/recipes': typeof AuthenticatedAdminRecipesRoute
-  '/admin/roles': typeof AuthenticatedAdminRolesRoute
-  '/admin/security-audit': typeof AuthenticatedAdminSecurityAuditRoute
-  '/admin/seo': typeof AuthenticatedAdminSeoRoute
-  '/admin/settings': typeof AuthenticatedAdminSettingsRoute
-  '/admin/sync-health': typeof AuthenticatedAdminSyncHealthRoute
-  '/admin/videos': typeof AuthenticatedAdminVideosRoute
+  '/admin/orders/$id': typeof AdminOrdersIdRoute
   '/api/public/sitemap-ping': typeof ApiPublicSitemapPingRoute
-  '/admin/': typeof AuthenticatedAdminIndexRoute
   '/account/orders/$id': typeof AuthenticatedAccountOrdersIdRoute
-  '/admin/orders/$id': typeof AuthenticatedAdminOrdersIdRoute
   '/api/public/hooks/dispatch-webhooks': typeof ApiPublicHooksDispatchWebhooksRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
@@ -620,10 +602,33 @@ export interface FileRoutesByTo {
   '/wishlist': typeof WishlistRoute
   '/account': typeof AuthenticatedAccountRouteWithChildren
   '/checkout': typeof AuthenticatedCheckoutRoute
+  '/admin/activity': typeof AdminActivityRoute
+  '/admin/alerts': typeof AdminAlertsRoute
+  '/admin/blog': typeof AdminBlogRoute
+  '/admin/bulk': typeof AdminBulkRoute
+  '/admin/categories': typeof AdminCategoriesRoute
+  '/admin/coupons': typeof AdminCouponsRoute
+  '/admin/customers': typeof AdminCustomersRoute
+  '/admin/diagnostics': typeof AdminDiagnosticsRoute
+  '/admin/homepage': typeof AdminHomepageRoute
+  '/admin/import': typeof AdminImportRoute
+  '/admin/media': typeof AdminMediaRoute
+  '/admin/messages': typeof AdminMessagesRoute
+  '/admin/notifications': typeof AdminNotificationsRoute
+  '/admin/orders': typeof AdminOrdersRouteWithChildren
+  '/admin/products': typeof AdminProductsRoute
+  '/admin/recipes': typeof AdminRecipesRoute
+  '/admin/roles': typeof AdminRolesRoute
+  '/admin/security-audit': typeof AdminSecurityAuditRoute
+  '/admin/seo': typeof AdminSeoRoute
+  '/admin/settings': typeof AdminSettingsRoute
+  '/admin/sync-health': typeof AdminSyncHealthRoute
+  '/admin/videos': typeof AdminVideosRoute
   '/category/$slug': typeof CategorySlugRoute
   '/product/$slug': typeof ProductSlugRoute
   '/track/$id': typeof TrackIdRoute
   '/videos/$slug': typeof VideosSlugRoute
+  '/admin': typeof AdminIndexRoute
   '/account/addresses': typeof AuthenticatedAccountAddressesRoute
   '/account/ai': typeof AuthenticatedAccountAiRoute
   '/account/audit': typeof AuthenticatedAccountAuditRoute
@@ -641,32 +646,9 @@ export interface FileRoutesByTo {
   '/account/support': typeof AuthenticatedAccountSupportRoute
   '/account/track': typeof AuthenticatedAccountTrackRoute
   '/account/wishlist': typeof AuthenticatedAccountWishlistRoute
-  '/admin/activity': typeof AuthenticatedAdminActivityRoute
-  '/admin/alerts': typeof AuthenticatedAdminAlertsRoute
-  '/admin/blog': typeof AuthenticatedAdminBlogRoute
-  '/admin/bulk': typeof AuthenticatedAdminBulkRoute
-  '/admin/categories': typeof AuthenticatedAdminCategoriesRoute
-  '/admin/coupons': typeof AuthenticatedAdminCouponsRoute
-  '/admin/customers': typeof AuthenticatedAdminCustomersRoute
-  '/admin/diagnostics': typeof AuthenticatedAdminDiagnosticsRoute
-  '/admin/homepage': typeof AuthenticatedAdminHomepageRoute
-  '/admin/import': typeof AuthenticatedAdminImportRoute
-  '/admin/media': typeof AuthenticatedAdminMediaRoute
-  '/admin/messages': typeof AuthenticatedAdminMessagesRoute
-  '/admin/notifications': typeof AuthenticatedAdminNotificationsRoute
-  '/admin/orders': typeof AuthenticatedAdminOrdersRouteWithChildren
-  '/admin/products': typeof AuthenticatedAdminProductsRoute
-  '/admin/recipes': typeof AuthenticatedAdminRecipesRoute
-  '/admin/roles': typeof AuthenticatedAdminRolesRoute
-  '/admin/security-audit': typeof AuthenticatedAdminSecurityAuditRoute
-  '/admin/seo': typeof AuthenticatedAdminSeoRoute
-  '/admin/settings': typeof AuthenticatedAdminSettingsRoute
-  '/admin/sync-health': typeof AuthenticatedAdminSyncHealthRoute
-  '/admin/videos': typeof AuthenticatedAdminVideosRoute
+  '/admin/orders/$id': typeof AdminOrdersIdRoute
   '/api/public/sitemap-ping': typeof ApiPublicSitemapPingRoute
-  '/admin': typeof AuthenticatedAdminIndexRoute
   '/account/orders/$id': typeof AuthenticatedAccountOrdersIdRoute
-  '/admin/orders/$id': typeof AuthenticatedAdminOrdersIdRoute
   '/api/public/hooks/dispatch-webhooks': typeof ApiPublicHooksDispatchWebhooksRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
@@ -677,6 +659,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/about': typeof AboutRoute
   '/accessibility': typeof AccessibilityRoute
+  '/admin': typeof AdminRouteWithChildren
   '/auth': typeof AuthRoute
   '/careers': typeof CareersRoute
   '/cart': typeof CartRoute
@@ -699,12 +682,34 @@ export interface FileRoutesById {
   '/videos': typeof VideosRouteWithChildren
   '/wishlist': typeof WishlistRoute
   '/_authenticated/account': typeof AuthenticatedAccountRouteWithChildren
-  '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/_authenticated/checkout': typeof AuthenticatedCheckoutRoute
+  '/admin/activity': typeof AdminActivityRoute
+  '/admin/alerts': typeof AdminAlertsRoute
+  '/admin/blog': typeof AdminBlogRoute
+  '/admin/bulk': typeof AdminBulkRoute
+  '/admin/categories': typeof AdminCategoriesRoute
+  '/admin/coupons': typeof AdminCouponsRoute
+  '/admin/customers': typeof AdminCustomersRoute
+  '/admin/diagnostics': typeof AdminDiagnosticsRoute
+  '/admin/homepage': typeof AdminHomepageRoute
+  '/admin/import': typeof AdminImportRoute
+  '/admin/media': typeof AdminMediaRoute
+  '/admin/messages': typeof AdminMessagesRoute
+  '/admin/notifications': typeof AdminNotificationsRoute
+  '/admin/orders': typeof AdminOrdersRouteWithChildren
+  '/admin/products': typeof AdminProductsRoute
+  '/admin/recipes': typeof AdminRecipesRoute
+  '/admin/roles': typeof AdminRolesRoute
+  '/admin/security-audit': typeof AdminSecurityAuditRoute
+  '/admin/seo': typeof AdminSeoRoute
+  '/admin/settings': typeof AdminSettingsRoute
+  '/admin/sync-health': typeof AdminSyncHealthRoute
+  '/admin/videos': typeof AdminVideosRoute
   '/category/$slug': typeof CategorySlugRoute
   '/product/$slug': typeof ProductSlugRoute
   '/track/$id': typeof TrackIdRoute
   '/videos/$slug': typeof VideosSlugRoute
+  '/admin/': typeof AdminIndexRoute
   '/_authenticated/account/addresses': typeof AuthenticatedAccountAddressesRoute
   '/_authenticated/account/ai': typeof AuthenticatedAccountAiRoute
   '/_authenticated/account/audit': typeof AuthenticatedAccountAuditRoute
@@ -722,32 +727,9 @@ export interface FileRoutesById {
   '/_authenticated/account/support': typeof AuthenticatedAccountSupportRoute
   '/_authenticated/account/track': typeof AuthenticatedAccountTrackRoute
   '/_authenticated/account/wishlist': typeof AuthenticatedAccountWishlistRoute
-  '/_authenticated/admin/activity': typeof AuthenticatedAdminActivityRoute
-  '/_authenticated/admin/alerts': typeof AuthenticatedAdminAlertsRoute
-  '/_authenticated/admin/blog': typeof AuthenticatedAdminBlogRoute
-  '/_authenticated/admin/bulk': typeof AuthenticatedAdminBulkRoute
-  '/_authenticated/admin/categories': typeof AuthenticatedAdminCategoriesRoute
-  '/_authenticated/admin/coupons': typeof AuthenticatedAdminCouponsRoute
-  '/_authenticated/admin/customers': typeof AuthenticatedAdminCustomersRoute
-  '/_authenticated/admin/diagnostics': typeof AuthenticatedAdminDiagnosticsRoute
-  '/_authenticated/admin/homepage': typeof AuthenticatedAdminHomepageRoute
-  '/_authenticated/admin/import': typeof AuthenticatedAdminImportRoute
-  '/_authenticated/admin/media': typeof AuthenticatedAdminMediaRoute
-  '/_authenticated/admin/messages': typeof AuthenticatedAdminMessagesRoute
-  '/_authenticated/admin/notifications': typeof AuthenticatedAdminNotificationsRoute
-  '/_authenticated/admin/orders': typeof AuthenticatedAdminOrdersRouteWithChildren
-  '/_authenticated/admin/products': typeof AuthenticatedAdminProductsRoute
-  '/_authenticated/admin/recipes': typeof AuthenticatedAdminRecipesRoute
-  '/_authenticated/admin/roles': typeof AuthenticatedAdminRolesRoute
-  '/_authenticated/admin/security-audit': typeof AuthenticatedAdminSecurityAuditRoute
-  '/_authenticated/admin/seo': typeof AuthenticatedAdminSeoRoute
-  '/_authenticated/admin/settings': typeof AuthenticatedAdminSettingsRoute
-  '/_authenticated/admin/sync-health': typeof AuthenticatedAdminSyncHealthRoute
-  '/_authenticated/admin/videos': typeof AuthenticatedAdminVideosRoute
+  '/admin/orders/$id': typeof AdminOrdersIdRoute
   '/api/public/sitemap-ping': typeof ApiPublicSitemapPingRoute
-  '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/account/orders/$id': typeof AuthenticatedAccountOrdersIdRoute
-  '/_authenticated/admin/orders/$id': typeof AuthenticatedAdminOrdersIdRoute
   '/api/public/hooks/dispatch-webhooks': typeof ApiPublicHooksDispatchWebhooksRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
@@ -758,6 +740,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/accessibility'
+    | '/admin'
     | '/auth'
     | '/careers'
     | '/cart'
@@ -780,29 +763,7 @@ export interface FileRouteTypes {
     | '/videos'
     | '/wishlist'
     | '/account'
-    | '/admin'
     | '/checkout'
-    | '/category/$slug'
-    | '/product/$slug'
-    | '/track/$id'
-    | '/videos/$slug'
-    | '/account/addresses'
-    | '/account/ai'
-    | '/account/audit'
-    | '/account/inbox'
-    | '/account/invite'
-    | '/account/live-tracking'
-    | '/account/notifications'
-    | '/account/orders'
-    | '/account/payment-methods'
-    | '/account/profile'
-    | '/account/rewards'
-    | '/account/security'
-    | '/account/settings'
-    | '/account/shopping'
-    | '/account/support'
-    | '/account/track'
-    | '/account/wishlist'
     | '/admin/activity'
     | '/admin/alerts'
     | '/admin/blog'
@@ -825,10 +786,31 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/admin/sync-health'
     | '/admin/videos'
-    | '/api/public/sitemap-ping'
+    | '/category/$slug'
+    | '/product/$slug'
+    | '/track/$id'
+    | '/videos/$slug'
     | '/admin/'
-    | '/account/orders/$id'
+    | '/account/addresses'
+    | '/account/ai'
+    | '/account/audit'
+    | '/account/inbox'
+    | '/account/invite'
+    | '/account/live-tracking'
+    | '/account/notifications'
+    | '/account/orders'
+    | '/account/payment-methods'
+    | '/account/profile'
+    | '/account/rewards'
+    | '/account/security'
+    | '/account/settings'
+    | '/account/shopping'
+    | '/account/support'
+    | '/account/track'
+    | '/account/wishlist'
     | '/admin/orders/$id'
+    | '/api/public/sitemap-ping'
+    | '/account/orders/$id'
     | '/api/public/hooks/dispatch-webhooks'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
@@ -860,27 +842,6 @@ export interface FileRouteTypes {
     | '/wishlist'
     | '/account'
     | '/checkout'
-    | '/category/$slug'
-    | '/product/$slug'
-    | '/track/$id'
-    | '/videos/$slug'
-    | '/account/addresses'
-    | '/account/ai'
-    | '/account/audit'
-    | '/account/inbox'
-    | '/account/invite'
-    | '/account/live-tracking'
-    | '/account/notifications'
-    | '/account/orders'
-    | '/account/payment-methods'
-    | '/account/profile'
-    | '/account/rewards'
-    | '/account/security'
-    | '/account/settings'
-    | '/account/shopping'
-    | '/account/support'
-    | '/account/track'
-    | '/account/wishlist'
     | '/admin/activity'
     | '/admin/alerts'
     | '/admin/blog'
@@ -903,10 +864,31 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/admin/sync-health'
     | '/admin/videos'
-    | '/api/public/sitemap-ping'
+    | '/category/$slug'
+    | '/product/$slug'
+    | '/track/$id'
+    | '/videos/$slug'
     | '/admin'
-    | '/account/orders/$id'
+    | '/account/addresses'
+    | '/account/ai'
+    | '/account/audit'
+    | '/account/inbox'
+    | '/account/invite'
+    | '/account/live-tracking'
+    | '/account/notifications'
+    | '/account/orders'
+    | '/account/payment-methods'
+    | '/account/profile'
+    | '/account/rewards'
+    | '/account/security'
+    | '/account/settings'
+    | '/account/shopping'
+    | '/account/support'
+    | '/account/track'
+    | '/account/wishlist'
     | '/admin/orders/$id'
+    | '/api/public/sitemap-ping'
+    | '/account/orders/$id'
     | '/api/public/hooks/dispatch-webhooks'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
@@ -916,6 +898,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/about'
     | '/accessibility'
+    | '/admin'
     | '/auth'
     | '/careers'
     | '/cart'
@@ -938,12 +921,34 @@ export interface FileRouteTypes {
     | '/videos'
     | '/wishlist'
     | '/_authenticated/account'
-    | '/_authenticated/admin'
     | '/_authenticated/checkout'
+    | '/admin/activity'
+    | '/admin/alerts'
+    | '/admin/blog'
+    | '/admin/bulk'
+    | '/admin/categories'
+    | '/admin/coupons'
+    | '/admin/customers'
+    | '/admin/diagnostics'
+    | '/admin/homepage'
+    | '/admin/import'
+    | '/admin/media'
+    | '/admin/messages'
+    | '/admin/notifications'
+    | '/admin/orders'
+    | '/admin/products'
+    | '/admin/recipes'
+    | '/admin/roles'
+    | '/admin/security-audit'
+    | '/admin/seo'
+    | '/admin/settings'
+    | '/admin/sync-health'
+    | '/admin/videos'
     | '/category/$slug'
     | '/product/$slug'
     | '/track/$id'
     | '/videos/$slug'
+    | '/admin/'
     | '/_authenticated/account/addresses'
     | '/_authenticated/account/ai'
     | '/_authenticated/account/audit'
@@ -961,32 +966,9 @@ export interface FileRouteTypes {
     | '/_authenticated/account/support'
     | '/_authenticated/account/track'
     | '/_authenticated/account/wishlist'
-    | '/_authenticated/admin/activity'
-    | '/_authenticated/admin/alerts'
-    | '/_authenticated/admin/blog'
-    | '/_authenticated/admin/bulk'
-    | '/_authenticated/admin/categories'
-    | '/_authenticated/admin/coupons'
-    | '/_authenticated/admin/customers'
-    | '/_authenticated/admin/diagnostics'
-    | '/_authenticated/admin/homepage'
-    | '/_authenticated/admin/import'
-    | '/_authenticated/admin/media'
-    | '/_authenticated/admin/messages'
-    | '/_authenticated/admin/notifications'
-    | '/_authenticated/admin/orders'
-    | '/_authenticated/admin/products'
-    | '/_authenticated/admin/recipes'
-    | '/_authenticated/admin/roles'
-    | '/_authenticated/admin/security-audit'
-    | '/_authenticated/admin/seo'
-    | '/_authenticated/admin/settings'
-    | '/_authenticated/admin/sync-health'
-    | '/_authenticated/admin/videos'
+    | '/admin/orders/$id'
     | '/api/public/sitemap-ping'
-    | '/_authenticated/admin/'
     | '/_authenticated/account/orders/$id'
-    | '/_authenticated/admin/orders/$id'
     | '/api/public/hooks/dispatch-webhooks'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
@@ -997,6 +979,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AboutRoute: typeof AboutRoute
   AccessibilityRoute: typeof AccessibilityRoute
+  AdminRoute: typeof AdminRouteWithChildren
   AuthRoute: typeof AuthRoute
   CareersRoute: typeof CareersRoute
   CartRoute: typeof CartRoute
@@ -1175,6 +1158,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/accessibility': {
       id: '/accessibility'
       path: '/accessibility'
@@ -1202,6 +1192,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/videos/$slug': {
       id: '/videos/$slug'
@@ -1231,18 +1228,165 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CategorySlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/videos': {
+      id: '/admin/videos'
+      path: '/videos'
+      fullPath: '/admin/videos'
+      preLoaderRoute: typeof AdminVideosRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/sync-health': {
+      id: '/admin/sync-health'
+      path: '/sync-health'
+      fullPath: '/admin/sync-health'
+      preLoaderRoute: typeof AdminSyncHealthRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/settings': {
+      id: '/admin/settings'
+      path: '/settings'
+      fullPath: '/admin/settings'
+      preLoaderRoute: typeof AdminSettingsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/seo': {
+      id: '/admin/seo'
+      path: '/seo'
+      fullPath: '/admin/seo'
+      preLoaderRoute: typeof AdminSeoRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/security-audit': {
+      id: '/admin/security-audit'
+      path: '/security-audit'
+      fullPath: '/admin/security-audit'
+      preLoaderRoute: typeof AdminSecurityAuditRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/roles': {
+      id: '/admin/roles'
+      path: '/roles'
+      fullPath: '/admin/roles'
+      preLoaderRoute: typeof AdminRolesRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/recipes': {
+      id: '/admin/recipes'
+      path: '/recipes'
+      fullPath: '/admin/recipes'
+      preLoaderRoute: typeof AdminRecipesRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/products': {
+      id: '/admin/products'
+      path: '/products'
+      fullPath: '/admin/products'
+      preLoaderRoute: typeof AdminProductsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/orders': {
+      id: '/admin/orders'
+      path: '/orders'
+      fullPath: '/admin/orders'
+      preLoaderRoute: typeof AdminOrdersRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/notifications': {
+      id: '/admin/notifications'
+      path: '/notifications'
+      fullPath: '/admin/notifications'
+      preLoaderRoute: typeof AdminNotificationsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/messages': {
+      id: '/admin/messages'
+      path: '/messages'
+      fullPath: '/admin/messages'
+      preLoaderRoute: typeof AdminMessagesRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/media': {
+      id: '/admin/media'
+      path: '/media'
+      fullPath: '/admin/media'
+      preLoaderRoute: typeof AdminMediaRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/import': {
+      id: '/admin/import'
+      path: '/import'
+      fullPath: '/admin/import'
+      preLoaderRoute: typeof AdminImportRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/homepage': {
+      id: '/admin/homepage'
+      path: '/homepage'
+      fullPath: '/admin/homepage'
+      preLoaderRoute: typeof AdminHomepageRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/diagnostics': {
+      id: '/admin/diagnostics'
+      path: '/diagnostics'
+      fullPath: '/admin/diagnostics'
+      preLoaderRoute: typeof AdminDiagnosticsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/customers': {
+      id: '/admin/customers'
+      path: '/customers'
+      fullPath: '/admin/customers'
+      preLoaderRoute: typeof AdminCustomersRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/coupons': {
+      id: '/admin/coupons'
+      path: '/coupons'
+      fullPath: '/admin/coupons'
+      preLoaderRoute: typeof AdminCouponsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/categories': {
+      id: '/admin/categories'
+      path: '/categories'
+      fullPath: '/admin/categories'
+      preLoaderRoute: typeof AdminCategoriesRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/bulk': {
+      id: '/admin/bulk'
+      path: '/bulk'
+      fullPath: '/admin/bulk'
+      preLoaderRoute: typeof AdminBulkRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/blog': {
+      id: '/admin/blog'
+      path: '/blog'
+      fullPath: '/admin/blog'
+      preLoaderRoute: typeof AdminBlogRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/alerts': {
+      id: '/admin/alerts'
+      path: '/alerts'
+      fullPath: '/admin/alerts'
+      preLoaderRoute: typeof AdminAlertsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/activity': {
+      id: '/admin/activity'
+      path: '/activity'
+      fullPath: '/admin/activity'
+      preLoaderRoute: typeof AdminActivityRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/_authenticated/checkout': {
       id: '/_authenticated/checkout'
       path: '/checkout'
       fullPath: '/checkout'
       preLoaderRoute: typeof AuthenticatedCheckoutRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/admin': {
-      id: '/_authenticated/admin'
-      path: '/admin'
-      fullPath: '/admin'
-      preLoaderRoute: typeof AuthenticatedAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/account': {
@@ -1252,13 +1396,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAccountRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/admin/': {
-      id: '/_authenticated/admin/'
-      path: '/'
-      fullPath: '/admin/'
-      preLoaderRoute: typeof AuthenticatedAdminIndexRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
     '/api/public/sitemap-ping': {
       id: '/api/public/sitemap-ping'
       path: '/api/public/sitemap-ping'
@@ -1266,159 +1403,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicSitemapPingRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/admin/videos': {
-      id: '/_authenticated/admin/videos'
-      path: '/videos'
-      fullPath: '/admin/videos'
-      preLoaderRoute: typeof AuthenticatedAdminVideosRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/sync-health': {
-      id: '/_authenticated/admin/sync-health'
-      path: '/sync-health'
-      fullPath: '/admin/sync-health'
-      preLoaderRoute: typeof AuthenticatedAdminSyncHealthRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/settings': {
-      id: '/_authenticated/admin/settings'
-      path: '/settings'
-      fullPath: '/admin/settings'
-      preLoaderRoute: typeof AuthenticatedAdminSettingsRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/seo': {
-      id: '/_authenticated/admin/seo'
-      path: '/seo'
-      fullPath: '/admin/seo'
-      preLoaderRoute: typeof AuthenticatedAdminSeoRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/security-audit': {
-      id: '/_authenticated/admin/security-audit'
-      path: '/security-audit'
-      fullPath: '/admin/security-audit'
-      preLoaderRoute: typeof AuthenticatedAdminSecurityAuditRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/roles': {
-      id: '/_authenticated/admin/roles'
-      path: '/roles'
-      fullPath: '/admin/roles'
-      preLoaderRoute: typeof AuthenticatedAdminRolesRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/recipes': {
-      id: '/_authenticated/admin/recipes'
-      path: '/recipes'
-      fullPath: '/admin/recipes'
-      preLoaderRoute: typeof AuthenticatedAdminRecipesRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/products': {
-      id: '/_authenticated/admin/products'
-      path: '/products'
-      fullPath: '/admin/products'
-      preLoaderRoute: typeof AuthenticatedAdminProductsRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/orders': {
-      id: '/_authenticated/admin/orders'
-      path: '/orders'
-      fullPath: '/admin/orders'
-      preLoaderRoute: typeof AuthenticatedAdminOrdersRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/notifications': {
-      id: '/_authenticated/admin/notifications'
-      path: '/notifications'
-      fullPath: '/admin/notifications'
-      preLoaderRoute: typeof AuthenticatedAdminNotificationsRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/messages': {
-      id: '/_authenticated/admin/messages'
-      path: '/messages'
-      fullPath: '/admin/messages'
-      preLoaderRoute: typeof AuthenticatedAdminMessagesRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/media': {
-      id: '/_authenticated/admin/media'
-      path: '/media'
-      fullPath: '/admin/media'
-      preLoaderRoute: typeof AuthenticatedAdminMediaRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/import': {
-      id: '/_authenticated/admin/import'
-      path: '/import'
-      fullPath: '/admin/import'
-      preLoaderRoute: typeof AuthenticatedAdminImportRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/homepage': {
-      id: '/_authenticated/admin/homepage'
-      path: '/homepage'
-      fullPath: '/admin/homepage'
-      preLoaderRoute: typeof AuthenticatedAdminHomepageRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/diagnostics': {
-      id: '/_authenticated/admin/diagnostics'
-      path: '/diagnostics'
-      fullPath: '/admin/diagnostics'
-      preLoaderRoute: typeof AuthenticatedAdminDiagnosticsRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/customers': {
-      id: '/_authenticated/admin/customers'
-      path: '/customers'
-      fullPath: '/admin/customers'
-      preLoaderRoute: typeof AuthenticatedAdminCustomersRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/coupons': {
-      id: '/_authenticated/admin/coupons'
-      path: '/coupons'
-      fullPath: '/admin/coupons'
-      preLoaderRoute: typeof AuthenticatedAdminCouponsRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/categories': {
-      id: '/_authenticated/admin/categories'
-      path: '/categories'
-      fullPath: '/admin/categories'
-      preLoaderRoute: typeof AuthenticatedAdminCategoriesRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/bulk': {
-      id: '/_authenticated/admin/bulk'
-      path: '/bulk'
-      fullPath: '/admin/bulk'
-      preLoaderRoute: typeof AuthenticatedAdminBulkRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/blog': {
-      id: '/_authenticated/admin/blog'
-      path: '/blog'
-      fullPath: '/admin/blog'
-      preLoaderRoute: typeof AuthenticatedAdminBlogRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/alerts': {
-      id: '/_authenticated/admin/alerts'
-      path: '/alerts'
-      fullPath: '/admin/alerts'
-      preLoaderRoute: typeof AuthenticatedAdminAlertsRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/activity': {
-      id: '/_authenticated/admin/activity'
-      path: '/activity'
-      fullPath: '/admin/activity'
-      preLoaderRoute: typeof AuthenticatedAdminActivityRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
+    '/admin/orders/$id': {
+      id: '/admin/orders/$id'
+      path: '/$id'
+      fullPath: '/admin/orders/$id'
+      preLoaderRoute: typeof AdminOrdersIdRouteImport
+      parentRoute: typeof AdminOrdersRoute
     }
     '/_authenticated/account/wishlist': {
       id: '/_authenticated/account/wishlist'
@@ -1560,13 +1550,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksDispatchWebhooksRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/admin/orders/$id': {
-      id: '/_authenticated/admin/orders/$id'
-      path: '/$id'
-      fullPath: '/admin/orders/$id'
-      preLoaderRoute: typeof AuthenticatedAdminOrdersIdRouteImport
-      parentRoute: typeof AuthenticatedAdminOrdersRoute
-    }
     '/_authenticated/account/orders/$id': {
       id: '/_authenticated/account/orders/$id'
       path: '/$id'
@@ -1636,89 +1619,84 @@ const AuthenticatedAccountRouteChildren: AuthenticatedAccountRouteChildren = {
 const AuthenticatedAccountRouteWithChildren =
   AuthenticatedAccountRoute._addFileChildren(AuthenticatedAccountRouteChildren)
 
-interface AuthenticatedAdminOrdersRouteChildren {
-  AuthenticatedAdminOrdersIdRoute: typeof AuthenticatedAdminOrdersIdRoute
-}
-
-const AuthenticatedAdminOrdersRouteChildren: AuthenticatedAdminOrdersRouteChildren =
-  {
-    AuthenticatedAdminOrdersIdRoute: AuthenticatedAdminOrdersIdRoute,
-  }
-
-const AuthenticatedAdminOrdersRouteWithChildren =
-  AuthenticatedAdminOrdersRoute._addFileChildren(
-    AuthenticatedAdminOrdersRouteChildren,
-  )
-
-interface AuthenticatedAdminRouteChildren {
-  AuthenticatedAdminActivityRoute: typeof AuthenticatedAdminActivityRoute
-  AuthenticatedAdminAlertsRoute: typeof AuthenticatedAdminAlertsRoute
-  AuthenticatedAdminBlogRoute: typeof AuthenticatedAdminBlogRoute
-  AuthenticatedAdminBulkRoute: typeof AuthenticatedAdminBulkRoute
-  AuthenticatedAdminCategoriesRoute: typeof AuthenticatedAdminCategoriesRoute
-  AuthenticatedAdminCouponsRoute: typeof AuthenticatedAdminCouponsRoute
-  AuthenticatedAdminCustomersRoute: typeof AuthenticatedAdminCustomersRoute
-  AuthenticatedAdminDiagnosticsRoute: typeof AuthenticatedAdminDiagnosticsRoute
-  AuthenticatedAdminHomepageRoute: typeof AuthenticatedAdminHomepageRoute
-  AuthenticatedAdminImportRoute: typeof AuthenticatedAdminImportRoute
-  AuthenticatedAdminMediaRoute: typeof AuthenticatedAdminMediaRoute
-  AuthenticatedAdminMessagesRoute: typeof AuthenticatedAdminMessagesRoute
-  AuthenticatedAdminNotificationsRoute: typeof AuthenticatedAdminNotificationsRoute
-  AuthenticatedAdminOrdersRoute: typeof AuthenticatedAdminOrdersRouteWithChildren
-  AuthenticatedAdminProductsRoute: typeof AuthenticatedAdminProductsRoute
-  AuthenticatedAdminRecipesRoute: typeof AuthenticatedAdminRecipesRoute
-  AuthenticatedAdminRolesRoute: typeof AuthenticatedAdminRolesRoute
-  AuthenticatedAdminSecurityAuditRoute: typeof AuthenticatedAdminSecurityAuditRoute
-  AuthenticatedAdminSeoRoute: typeof AuthenticatedAdminSeoRoute
-  AuthenticatedAdminSettingsRoute: typeof AuthenticatedAdminSettingsRoute
-  AuthenticatedAdminSyncHealthRoute: typeof AuthenticatedAdminSyncHealthRoute
-  AuthenticatedAdminVideosRoute: typeof AuthenticatedAdminVideosRoute
-  AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
-}
-
-const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
-  AuthenticatedAdminActivityRoute: AuthenticatedAdminActivityRoute,
-  AuthenticatedAdminAlertsRoute: AuthenticatedAdminAlertsRoute,
-  AuthenticatedAdminBlogRoute: AuthenticatedAdminBlogRoute,
-  AuthenticatedAdminBulkRoute: AuthenticatedAdminBulkRoute,
-  AuthenticatedAdminCategoriesRoute: AuthenticatedAdminCategoriesRoute,
-  AuthenticatedAdminCouponsRoute: AuthenticatedAdminCouponsRoute,
-  AuthenticatedAdminCustomersRoute: AuthenticatedAdminCustomersRoute,
-  AuthenticatedAdminDiagnosticsRoute: AuthenticatedAdminDiagnosticsRoute,
-  AuthenticatedAdminHomepageRoute: AuthenticatedAdminHomepageRoute,
-  AuthenticatedAdminImportRoute: AuthenticatedAdminImportRoute,
-  AuthenticatedAdminMediaRoute: AuthenticatedAdminMediaRoute,
-  AuthenticatedAdminMessagesRoute: AuthenticatedAdminMessagesRoute,
-  AuthenticatedAdminNotificationsRoute: AuthenticatedAdminNotificationsRoute,
-  AuthenticatedAdminOrdersRoute: AuthenticatedAdminOrdersRouteWithChildren,
-  AuthenticatedAdminProductsRoute: AuthenticatedAdminProductsRoute,
-  AuthenticatedAdminRecipesRoute: AuthenticatedAdminRecipesRoute,
-  AuthenticatedAdminRolesRoute: AuthenticatedAdminRolesRoute,
-  AuthenticatedAdminSecurityAuditRoute: AuthenticatedAdminSecurityAuditRoute,
-  AuthenticatedAdminSeoRoute: AuthenticatedAdminSeoRoute,
-  AuthenticatedAdminSettingsRoute: AuthenticatedAdminSettingsRoute,
-  AuthenticatedAdminSyncHealthRoute: AuthenticatedAdminSyncHealthRoute,
-  AuthenticatedAdminVideosRoute: AuthenticatedAdminVideosRoute,
-  AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
-}
-
-const AuthenticatedAdminRouteWithChildren =
-  AuthenticatedAdminRoute._addFileChildren(AuthenticatedAdminRouteChildren)
-
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAccountRoute: typeof AuthenticatedAccountRouteWithChildren
-  AuthenticatedAdminRoute: typeof AuthenticatedAdminRouteWithChildren
   AuthenticatedCheckoutRoute: typeof AuthenticatedCheckoutRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAccountRoute: AuthenticatedAccountRouteWithChildren,
-  AuthenticatedAdminRoute: AuthenticatedAdminRouteWithChildren,
   AuthenticatedCheckoutRoute: AuthenticatedCheckoutRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
+interface AdminOrdersRouteChildren {
+  AdminOrdersIdRoute: typeof AdminOrdersIdRoute
+}
+
+const AdminOrdersRouteChildren: AdminOrdersRouteChildren = {
+  AdminOrdersIdRoute: AdminOrdersIdRoute,
+}
+
+const AdminOrdersRouteWithChildren = AdminOrdersRoute._addFileChildren(
+  AdminOrdersRouteChildren,
+)
+
+interface AdminRouteChildren {
+  AdminActivityRoute: typeof AdminActivityRoute
+  AdminAlertsRoute: typeof AdminAlertsRoute
+  AdminBlogRoute: typeof AdminBlogRoute
+  AdminBulkRoute: typeof AdminBulkRoute
+  AdminCategoriesRoute: typeof AdminCategoriesRoute
+  AdminCouponsRoute: typeof AdminCouponsRoute
+  AdminCustomersRoute: typeof AdminCustomersRoute
+  AdminDiagnosticsRoute: typeof AdminDiagnosticsRoute
+  AdminHomepageRoute: typeof AdminHomepageRoute
+  AdminImportRoute: typeof AdminImportRoute
+  AdminMediaRoute: typeof AdminMediaRoute
+  AdminMessagesRoute: typeof AdminMessagesRoute
+  AdminNotificationsRoute: typeof AdminNotificationsRoute
+  AdminOrdersRoute: typeof AdminOrdersRouteWithChildren
+  AdminProductsRoute: typeof AdminProductsRoute
+  AdminRecipesRoute: typeof AdminRecipesRoute
+  AdminRolesRoute: typeof AdminRolesRoute
+  AdminSecurityAuditRoute: typeof AdminSecurityAuditRoute
+  AdminSeoRoute: typeof AdminSeoRoute
+  AdminSettingsRoute: typeof AdminSettingsRoute
+  AdminSyncHealthRoute: typeof AdminSyncHealthRoute
+  AdminVideosRoute: typeof AdminVideosRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+}
+
+const AdminRouteChildren: AdminRouteChildren = {
+  AdminActivityRoute: AdminActivityRoute,
+  AdminAlertsRoute: AdminAlertsRoute,
+  AdminBlogRoute: AdminBlogRoute,
+  AdminBulkRoute: AdminBulkRoute,
+  AdminCategoriesRoute: AdminCategoriesRoute,
+  AdminCouponsRoute: AdminCouponsRoute,
+  AdminCustomersRoute: AdminCustomersRoute,
+  AdminDiagnosticsRoute: AdminDiagnosticsRoute,
+  AdminHomepageRoute: AdminHomepageRoute,
+  AdminImportRoute: AdminImportRoute,
+  AdminMediaRoute: AdminMediaRoute,
+  AdminMessagesRoute: AdminMessagesRoute,
+  AdminNotificationsRoute: AdminNotificationsRoute,
+  AdminOrdersRoute: AdminOrdersRouteWithChildren,
+  AdminProductsRoute: AdminProductsRoute,
+  AdminRecipesRoute: AdminRecipesRoute,
+  AdminRolesRoute: AdminRolesRoute,
+  AdminSecurityAuditRoute: AdminSecurityAuditRoute,
+  AdminSeoRoute: AdminSeoRoute,
+  AdminSettingsRoute: AdminSettingsRoute,
+  AdminSyncHealthRoute: AdminSyncHealthRoute,
+  AdminVideosRoute: AdminVideosRoute,
+  AdminIndexRoute: AdminIndexRoute,
+}
+
+const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
 interface TrackRouteChildren {
   TrackIdRoute: typeof TrackIdRoute
@@ -1746,6 +1724,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AboutRoute: AboutRoute,
   AccessibilityRoute: AccessibilityRoute,
+  AdminRoute: AdminRouteWithChildren,
   AuthRoute: AuthRoute,
   CareersRoute: CareersRoute,
   CartRoute: CartRoute,

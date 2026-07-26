@@ -7,7 +7,7 @@ import { Activity, AlertTriangle, CheckCircle2, RefreshCw, Radio, MousePointerCl
 import { fetchRecentMetrics, type MetricRow } from "@/lib/propagation-metrics";
 import { Timer } from "lucide-react";
 
-export const Route = createFileRoute("/_authenticated/admin/sync-health")({
+export const Route = createFileRoute("/admin/sync-health")({
   component: SyncHealthPage,
   head: () => ({ meta: [{ title: "Sync health · Admin" }, { name: "robots", content: "noindex, nofollow" }] }),
 });

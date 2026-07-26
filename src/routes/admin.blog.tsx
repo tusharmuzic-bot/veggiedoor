@@ -10,7 +10,7 @@ import { Plus, Trash2, Save, Eye, FileText, X } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-export const Route = createFileRoute("/_authenticated/admin/blog")({
+export const Route = createFileRoute("/admin/blog")({
   component: BlogAdmin,
   head: () => ({ meta: [{ title: "Blog CMS · Admin" }, { name: "robots", content: "noindex, nofollow" }] }),
 });

@@ -8,7 +8,7 @@ import { ImageUpload } from "@/components/veggie/ImageUpload";
 import { SmartImage } from "@/components/veggie/SmartImage";
 import { resolveAssetUrl } from "@/lib/asset-url";
 
-export const Route = createFileRoute("/_authenticated/admin/categories")({
+export const Route = createFileRoute("/admin/categories")({
   component: AdminCategories,
 });
 

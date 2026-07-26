@@ -15,7 +15,7 @@ import { logAdminAction } from "@/lib/admin-audit";
 import { markSaved } from "@/lib/propagation-metrics";
 import { broadcastCmsChange } from "@/lib/realtime-cache";
 
-export const Route = createFileRoute("/_authenticated/admin/homepage")({
+export const Route = createFileRoute("/admin/homepage")({
   component: HomepageAdmin,
   head: () => ({ meta: [{ title: "Homepage sections · Admin" }, { name: "robots", content: "noindex, nofollow" }] }),
 });

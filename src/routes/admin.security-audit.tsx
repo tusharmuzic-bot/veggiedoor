@@ -5,7 +5,7 @@ import { ShieldCheck, Loader2, ExternalLink, Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatDistanceToNow } from "date-fns";
 
-export const Route = createFileRoute("/_authenticated/admin/security-audit")({
+export const Route = createFileRoute("/admin/security-audit")({
   component: SecurityAudit,
   head: () => ({
     meta: [

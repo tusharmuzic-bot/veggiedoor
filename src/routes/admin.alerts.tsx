@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
-export const Route = createFileRoute("/_authenticated/admin/alerts")({
+export const Route = createFileRoute("/admin/alerts")({
   component: AdminAlerts,
   head: () => ({ meta: [{ title: "Alerts Inbox · Admin" }, { name: "robots", content: "noindex, nofollow" }] }),
 });

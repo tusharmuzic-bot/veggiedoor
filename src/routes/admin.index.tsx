@@ -7,7 +7,7 @@ import { Package, ClipboardList, Users, IndianRupee, TrendingUp, AlertTriangle, 
 import { AreaChart, Area, BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid } from "recharts";
 import { SyncHealthWidget } from "@/components/admin/SyncHealthWidget";
 
-export const Route = createFileRoute("/_authenticated/admin/")({
+export const Route = createFileRoute("/admin/")({
   component: AdminDashboard,
   head: () => ({ meta: [{ title: "Dashboard · VeggieDoor Admin" }, { name: "robots", content: "noindex, nofollow" }] }),
 });

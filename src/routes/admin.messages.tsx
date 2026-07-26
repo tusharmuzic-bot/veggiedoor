@@ -5,7 +5,7 @@ import { Loader2, Mail, Check, Archive, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 
-export const Route = createFileRoute("/_authenticated/admin/messages")({ component: AdminMessages });
+export const Route = createFileRoute("/admin/messages")({ component: AdminMessages });
 
 type Msg = {
   id: string; kind: string; name: string | null; email: string | null; phone: string | null;

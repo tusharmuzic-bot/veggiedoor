@@ -7,7 +7,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { useWishlist } from "@/lib/store";
 import { formatINR } from "@/lib/veggie-data";
 import { AccountShell, GlassPanel, SectionHeading } from "@/components/veggie/AccountShell";
-import { fetchUserRoles, hasAdminAccess } from "@/lib/admin-permissions";
 
 export const Route = createFileRoute("/_authenticated/account")({
   component: AccountPage,
@@ -25,7 +24,6 @@ function AccountPage() {
   const queryClient = useQueryClient();
   const wishCount = useWishlist((s) => s.slugs.length);
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [isAdmin, setIsAdmin] = useState(false);
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [rewards, setRewards] = useState(0);
 
@@ -37,9 +35,6 @@ function AccountPage() {
       .eq("id", user.id)
       .maybeSingle()
       .then(({ data }) => alive && setProfile(data ?? null));
-    fetchUserRoles(user.id).then((roles) => {
-      if (alive) setIsAdmin(hasAdminAccess(roles));
-    });
     supabase
       .from("orders")
       .select("id, order_number, total, status, created_at")
@@ -146,10 +141,7 @@ function AccountPage() {
       </div>
 
       {/* Footer actions */}
-      <div className="mt-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/60 bg-card/60 p-4">
-        {isAdmin ? (
-          <Link to="/admin" className="text-sm font-semibold text-primary hover:underline">Open admin panel →</Link>
-        ) : <span />}
+      <div className="mt-10 flex flex-wrap items-center justify-end gap-3 rounded-2xl border border-border/60 bg-card/60 p-4">
         <button onClick={handleSignOut} className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card px-4 py-2 text-sm font-semibold hover:bg-muted">
           <LogOut className="size-4" /> Sign out
         </button>
