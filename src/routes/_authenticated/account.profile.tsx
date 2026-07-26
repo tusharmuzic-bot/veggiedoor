@@ -16,6 +16,12 @@ function ProfilePage() {
   const [displayName, setDisplayName] = useState("");
   const [phone, setPhone] = useState("");
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [dob, setDob] = useState("");
+  const [gender, setGender] = useState("");
+  const [preferredLanguage, setPreferredLanguage] = useState("");
+  const [defaultAddressId, setDefaultAddressId] = useState("");
+  const [bio, setBio] = useState("");
+  const [addresses, setAddresses] = useState<Array<{ id: string; label: string | null; line1: string | null }>>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -29,6 +35,17 @@ function ProfilePage() {
       setDisplayName((p.display_name as string) ?? user.user_metadata?.display_name ?? "");
       setPhone((p.phone as string) ?? user.phone ?? "");
       setAvatarUrl((p.avatar_url as string) ?? (user.user_metadata?.avatar_url as string) ?? null);
+      setDob((p.date_of_birth as string) ?? "");
+      setGender((p.gender as string) ?? "");
+      setPreferredLanguage((p.preferred_language as string) ?? "");
+      setDefaultAddressId((p.default_address_id as string) ?? "");
+      setBio((p.bio as string) ?? "");
+      const { data: addr } = await supabase
+        .from("addresses")
+        .select("id, label, line1")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false });
+      setAddresses((addr ?? []) as Array<{ id: string; label: string | null; line1: string | null }>);
       setLoading(false);
     })();
   }, [user]);
@@ -58,6 +75,7 @@ function ProfilePage() {
 
   async function save() {
     if (!user) return;
+    if (bio.length > 500) { toast.error("Bio must be 500 characters or fewer"); return; }
     setSaving(true);
     try {
       const { data: before } = await supabase
@@ -69,6 +87,11 @@ function ProfilePage() {
           display_name: displayName || null,
           phone: phone || null,
           avatar_url: avatarUrl,
+          date_of_birth: dob || null,
+          gender: gender || null,
+          preferred_language: preferredLanguage || null,
+          default_address_id: defaultAddressId || null,
+          bio: bio || null,
         } as never)
         .eq("id", user.id);
       if (error) throw error;
@@ -122,6 +145,36 @@ function ProfilePage() {
             <Field label="Display name"><input value={displayName} onChange={(e) => setDisplayName(e.target.value)} className={inp} maxLength={80} /></Field>
             <Field label="Email"><input value={user?.email ?? ""} readOnly disabled className={`${inp} opacity-70`} /></Field>
             <Field label="Phone"><input value={phone} onChange={(e) => setPhone(e.target.value)} className={inp} placeholder="+91…" maxLength={20} /></Field>
+            <Field label="Date of birth"><input type="date" value={dob} onChange={(e) => setDob(e.target.value)} className={inp} /></Field>
+            <Field label="Gender">
+              <select value={gender} onChange={(e) => setGender(e.target.value)} className={inp}>
+                <option value="">Prefer not to say</option>
+                <option value="female">Female</option>
+                <option value="male">Male</option>
+                <option value="nonbinary">Non-binary</option>
+                <option value="other">Other</option>
+                <option value="prefer_not_to_say">Prefer not to say</option>
+              </select>
+            </Field>
+            <Field label="Preferred language">
+              <select value={preferredLanguage} onChange={(e) => setPreferredLanguage(e.target.value)} className={inp}>
+                <option value="">System default</option>
+                <option value="en">English</option>
+                <option value="hi">हिन्दी (Hindi)</option>
+                <option value="ur">اردو (Urdu)</option>
+              </select>
+            </Field>
+            <Field label="Default address" full>
+              <select value={defaultAddressId} onChange={(e) => setDefaultAddressId(e.target.value)} className={inp}>
+                <option value="">None selected</option>
+                {addresses.map((a) => (
+                  <option key={a.id} value={a.id}>{[a.label, a.line1].filter(Boolean).join(" · ") || a.id.slice(0, 8)}</option>
+                ))}
+              </select>
+            </Field>
+            <Field label={`Bio (${bio.length}/500)`} full>
+              <textarea value={bio} onChange={(e) => setBio(e.target.value.slice(0, 500))} rows={3} className={inp} placeholder="Say a bit about yourself (optional)" />
+            </Field>
           </div>
         </div>
         <div className="mt-6 flex justify-end">

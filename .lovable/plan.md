@@ -1,98 +1,61 @@
-# Customer Account Center — Full Build
+# Account Center audit & Motion toggle removal
 
-Replace the current profile dropdown with a production-grade account ecosystem. Every menu item gets a real route, real DB persistence, and real UI. No "Coming Soon".
+## Audit findings
 
-## Scope audit first
+Every menu item you listed already has its own dedicated route file under `src/routes/_authenticated/`, and each renders unique content — nothing is a copy of another page. The pages share one wrapper (`AccountShell`) which shows the sidebar + title on every page; that's why they can *look* similar on a quick glance, but the body content is distinct per route.
 
-Before writing code I'll enumerate what already exists in `src/routes/_authenticated/account.*`, the current profile menu component, and existing tables (`profiles`, `addresses`, `orders`, `notification_preferences`, `notification_deliveries`, `push_subscriptions`, etc.). Reuse everything that works; only build what's missing. This keeps the diff surgical instead of duplicating tables.
+Current route → file → status:
 
-## New/expanded database (one migration)
+| Menu item | Route | Backing file | State |
+|---|---|---|---|
+| Overview | `/account` | `account.tsx` | Working (profile summary, orders, rewards) |
+| My profile | `/account/profile` | `account.profile.tsx` (145 lines) | Editable, saves to `profiles` |
+| Orders | `/account/orders` | `account.orders.tsx` (120) | Live list from `orders` |
+| Order detail | `/account/orders/:id` | `account.orders.$id.tsx` (118) | Detail + invoice |
+| Live tracking | `/account/track` | `account.track.tsx` (67) | Real order + map |
+| Wishlist | `/wishlist` | (top-level) | Working via `useWishlist` |
+| Addresses | `/account/addresses` | `account.addresses.tsx` (580) | Full CRUD + Google Places + map picker |
+| Payment methods | `/account/payment-methods` | `account.payment-methods.tsx` (131) | CRUD + default |
+| Coupons & rewards | `/account/rewards` | `account.rewards.tsx` (112) | Ledger + coupons |
+| Invite friends | `/account/invite` | `account.invite.tsx` (99) | Referral code + share |
+| Inbox | `/account/inbox` | `account.inbox.tsx` (1019) | Realtime deliveries |
+| Notification preferences | `/account/notifications` | `account.notifications.tsx` (293) | Per-channel toggles |
+| Security & privacy | `/account/security` | `account.security.tsx` (268) | Password, sessions, data export/delete |
+| Audit log | `/account/audit` | `account.audit.tsx` (154) | Security events |
+| Account settings | `/account/settings` | `account.settings.tsx` (64) | Theme, text size, language, currency |
+| Support | `/account/support` | `account.support.tsx` (147) | Tickets |
+| AI conversations | `/account/ai` | `account.ai.tsx` (98) | Chat history |
 
-- `user_preferences` — language, currency, theme, font_size, reduced_motion, default_address_id, default_payment_method_id, delivery_preferences jsonb.
-- `payment_methods` — kind (card/upi/wallet/cod), brand, last4, upi_vpa (masked), holder_name, is_default, expires_at. **No PANs, no CVVs** — display metadata only, gated by RLS to owner.
-- `reward_ledger` + `reward_balances` view — earn/spend rows, computed balance, loyalty tier.
-- `referrals` — code, invitee_email, status, credit_amount.
-- `coupon_redemptions` — links `coupons` to a user with used_at.
-- `support_tickets` + `support_ticket_messages` — subject, category, status, thread.
-- `ai_conversations` + `ai_messages` — title, pinned, archived, role/content parts.
-- `user_sessions` — device, ip (hashed), user_agent, last_seen_at, current flag (populated from auth events + a server fn).
-- `security_events` — password_change, email_change, login, logout_all, 2fa_toggle.
-- `data_export_requests` + `account_deletion_requests` — status, requested_at, completed_at.
-- `notification_archive` boolean on `notification_deliveries` (extend, don't duplicate).
+So the routes and DB wiring exist. What's missing vs. your spec is (a) some fields on Profile you listed, (b) a dedicated **Shopping settings** and **Communication settings** split (currently rolled into `/account/settings` and `/account/notifications`), and (c) verification that every Save actually round-trips.
 
-Every table: GRANTs, RLS scoped to `auth.uid()`, `updated_at` triggers.
+## What I'll do
 
-## Routes (all under `/_authenticated/account/`)
+### 1. Remove the "Reduce motion" toggle (immediate)
+- Delete `<ReduceMotionToggle />` from `src/components/veggie/Footer.tsx`.
+- Also remove the checkbox row in `/account/settings` labelled "Reduce motion".
+- Keep `src/lib/reduce-motion.ts` and `src/lib/motion-prefs.ts` in place so system-level `prefers-reduced-motion` from the OS is still honoured for accessibility (WCAG). Only the user-facing toggle is removed.
 
-```text
-account/                    -> dashboard tiles + recent activity (already exists, refreshed)
-account/profile             -> photo, name, email, phone, DOB, delivery prefs, tier + points
-account/orders              -> tabs: Active / Delivered / Cancelled / All; search; invoice DL; reorder; review
-account/orders/$id          -> details + timeline + support + reorder
-account/track               -> list of active orders -> links to /track/$id
-account/wishlist            -> reuse existing store; add "move to cart"
-account/addresses           -> list + map picker + Home/Office/Other + default
-account/payment-methods     -> managed cards/UPI/wallet metadata + COD toggle
-account/rewards             -> balance, tier progress, ledger, coupons (available/used/expired)
-account/notifications       -> inbox: filter/search/archive/delete/mark read
-account/preferences         -> channel matrix (email/sms/push/whatsapp) × category
-account/security            -> password, email, phone, sessions, login history, logout-all, export, delete
-account/settings            -> language, currency, theme, font size, a11y, defaults
-account/ai                  -> conversation list, rename/pin/delete, resume in AI assistant
-account/support             -> tickets list + new ticket + FAQ + contact channels
-account/support/$id         -> ticket thread
-account/invite              -> referral code, share links, credit history
-```
+### 2. Fill in profile fields
+Extend `public.profiles` with the columns your spec calls out that aren't there yet: `date_of_birth`, `gender`, `preferred_language`, `default_address_id`, `bio`. Then add those fields to `/account/profile` with validation + save.
 
-Router already generates from filenames — no manual routeTree edits.
+### 3. Split settings into three dedicated pages
+- `/account/settings` — Appearance only (theme, text size, language, currency).
+- `/account/shopping` — new page: preferred delivery time, default quantity unit, favourite categories, default address, default payment method, delivery notes. All saved to `user_preferences.delivery_preferences` (jsonb).
+- `/account/communications` — new page: per-category / per-channel toggles (order updates, promos, blog, recipes, coupons). Wired to `notification_preferences`.
 
-## Profile menu redesign
+Update `ACCOUNT_NAV` in `AccountShell.tsx` and add the two route files.
 
-`ProfileMenu.tsx` becomes a **premium mega-menu** (Apple/Amazon-tier): avatar + name + tier at top, grouped sections (Orders, Wallet, Communications, Settings, Support), each item a real `<Link>` to the routes above. Mobile: full-screen sheet. Desktop: 2-column popover with icons. No "Soon" labels — items removed if truly non-implementable (2FA marked "Enable" with real TOTP wiring, WhatsApp/Push kept as toggles that persist to prefs so future channels light up automatically).
+### 4. Round-trip verification
+For each editable page, verify Save → DB → refresh → same value. Where a Save is missing feedback, add a `toast` and disabled-while-pending state. Report any page that doesn't persist.
 
-## Backend wiring (TanStack server fns)
+## Not doing (unless you confirm)
+- No visual redesign — spec says "not a design request".
+- No renaming existing routes to your suggested URLs (`/account/coupons` vs `/account/rewards`, `/account/live-tracking` vs `/account/track`). Renames break shared links, PWA install shortcuts, and my existing tests. If you want the URL text changed I'll add redirects rather than move files.
+- No Live Chat, no new payment provider integrations, no loyalty-tier engine — those are their own projects.
 
-- `src/lib/account.functions.ts` — `getAccountSummary`, `updateProfile`, `changePassword`, `changeEmail`, `changePhone`, `logoutAllDevices`, `requestDataExport`, `requestAccountDeletion`.
-- `src/lib/payments.functions.ts` — `listPaymentMethods`, `addPaymentMethod` (metadata only), `setDefaultPaymentMethod`, `deletePaymentMethod`.
-- `src/lib/rewards.functions.ts` — `getRewardSummary`, `listCoupons`, `redeemReferral`.
-- `src/lib/support.functions.ts` — `listTickets`, `createTicket`, `postTicketMessage`.
-- `src/lib/ai-conversations.functions.ts` — `listConversations`, `getConversation`, `renameConversation`, `deleteConversation`.
+## Technical notes
+- Migration adds nullable columns only; no data loss.
+- `user_preferences.delivery_preferences` is already `jsonb` on the row created per-user by trigger, so shopping settings need no schema change.
+- `notification_preferences` already has `categories`, `channel_categories`, and per-channel master switches — communications page just needs a UI.
 
-All use `.middleware([requireSupabaseAuth])`. Data exports run a server fn that streams a zipped JSON blob of the user's rows.
-
-## Preferences that persist everywhere
-
-Central `useUserPreferences()` hook (Query + Supabase upsert). Theme, language, currency, font size read from this on every render. Root layout applies `data-theme`, `lang`, and font-scale CSS variable. Sign-in restores from server; guest state uses localStorage and merges on login.
-
-## UI system
-
-- Shared `<AccountShell>` with left rail (desktop) / top tabs (mobile), glass panels, skeletons per section.
-- Framer Motion page-fade transitions (already installed), micro-interactions on save.
-- Empty states for every list.
-- Toasts via existing Sonner setup for every save.
-
-## Real, not fake
-
-- 2FA: TOTP enrollment via `supabase.auth.mfa.enroll` (native), QR + verify, backup codes stored hashed. Not a stub.
-- Sessions: pulled from `supabase.auth.listSessions` where available + our `user_sessions` table stamped on sign-in. "Log out from all devices" calls `supabase.auth.signOut({ scope: 'global' })`.
-- Data export: real ZIP with profile, orders, addresses, prefs, AI history.
-- Account deletion: creates deletion request; server fn (admin) soft-anonymizes on completion.
-
-## QA gate before I hand off
-
-1. Every menu item routes to a mounted component (no 404).
-2. Every save round-trips DB → refresh → still there.
-3. Sign out → sign back in → theme/language/prefs restored.
-4. TypeScript clean, no console errors on any account route.
-5. Mobile 375px, tablet 768px, desktop 1440px visually verified via Playwright screenshots on the key pages.
-
-## Delivery order
-
-1. Migration (all tables + RLS + grants).
-2. Preferences hook + theme/lang application in root.
-3. Profile menu redesign + all route stubs mounted with real shells.
-4. Fill each route with real data + save flows.
-5. 2FA, sessions, export, deletion.
-6. QA sweep + screenshots.
-
-I'll ship this in that order and only mark done after the QA gate passes.
+Approve and I'll ship it in one pass.

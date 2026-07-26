@@ -32,13 +32,6 @@ function SettingsPage() {
             <button key={v} onClick={() => save.mutate({ font_size: v })} className={`rounded-2xl border py-3 text-sm font-semibold ${prefs.font_size === v ? "border-primary bg-primary/5 text-primary" : "border-border/60 bg-card hover:border-primary/40"}`}>{l}</button>
           ))}
         </div>
-        <label className="mt-5 flex items-center justify-between rounded-2xl border border-border/60 bg-card p-4">
-          <div>
-            <p className="font-semibold text-foreground">Reduce motion</p>
-            <p className="text-xs text-muted-foreground">Minimize animations for a calmer experience.</p>
-          </div>
-          <input type="checkbox" checked={prefs.reduced_motion} onChange={(e) => save.mutate({ reduced_motion: e.target.checked })} className="size-5 accent-primary" />
-        </label>
       </GlassPanel>
 
       <GlassPanel>
