@@ -1,6 +1,7 @@
 import { createFileRoute, Link, Outlet, useLocation, useRouter } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { adminSupabase } from "@/integrations/supabase/admin-client";
+import { verifyAdminCookie, type AdminGatePhase } from "@/lib/admin-session.functions";
 import {
   Package, LayoutGrid, ClipboardList, LayoutDashboard, Users, Ticket, Mail,
   Image as ImageIcon, Settings, Activity, Menu, X, LogOut, Home,
@@ -16,8 +17,18 @@ import { NotificationBell } from "@/components/admin/NotificationBell";
 import { AdminNotificationProvider } from "@/components/admin/AdminNotificationProvider";
 import { Logo } from "@/components/veggie/Logo";
 
+// Server-side gate: reads the httpOnly `vd_admin_at` cookie and returns
+// { phase: 'ok' | 'login' | 'denied' } BEFORE the admin component tree
+// is sent to the browser. Non-admins never receive admin HTML.
+// The client `AdminGate` re-validates in the browser for defence in depth.
 export const Route = createFileRoute("/admin")({
-  ssr: false,
+  loader: async () => {
+    try {
+      return await verifyAdminCookie();
+    } catch {
+      return { phase: "login" as AdminGatePhase, userId: null };
+    }
+  },
   component: AdminGate,
   errorComponent: AdminErrorBoundary,
   head: () => ({ meta: [{ title: "Admin CMS · VeggieDoor" }, { name: "robots", content: "noindex, nofollow" }] }),
@@ -298,6 +309,7 @@ async function restoreCustomerSession() {
 }
 
 function AdminGate() {
+  const initial = Route.useLoaderData();
   const [status, setStatus] = useState<"loading" | "signed_out" | "denied" | "ok">("loading");
   const [roles, setRoles] = useState<AppRole[]>([]);
   const [email, setEmail] = useState<string | null>(null);
@@ -313,6 +325,8 @@ function AdminGate() {
       setRoles(r);
       if (hasAdminAccess(r)) {
         await bridgeAdminSession();
+        // Ensure the SSR cookie is in sync with the admin session.
+        await mintAdminCookie();
         setStatus("ok");
       } else {
         setStatus("denied");
@@ -323,6 +337,9 @@ function AdminGate() {
   };
 
   useEffect(() => {
+    // Fast path: use SSR verdict for the first paint, then re-verify client-side.
+    if (initial?.phase === "ok") setStatus("ok");
+    else if (initial?.phase === "denied") setStatus("denied");
     refresh();
     // Listen ONLY on the admin client so customer sign-in/out never triggers
     // an admin re-check (and vice versa).
@@ -330,11 +347,12 @@ function AdminGate() {
       if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") refresh();
     });
     return () => { sub.subscription.unsubscribe(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   if (status === "loading") {
     return (
-      <div className="min-h-screen grid place-items-center bg-muted/30">
+      <div className="min-h-screen grid place-items-center bg-muted/30" data-admin-loading>
         <Loader2 className="size-6 animate-spin text-muted-foreground" />
       </div>
     );
