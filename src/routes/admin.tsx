@@ -154,6 +154,8 @@ function AdminLayout() {
     // Sign out ONLY the admin session. The customer session (stored under a
     // separate localStorage key by the shared supabase client) is untouched.
     await adminSupabase.auth.signOut();
+    // Clear the server-side admin cookie so SSR shows the login screen next request.
+    await clearAdminCookie();
     // Restore any customer session that we bridged over when admin signed in.
     await restoreCustomerSession();
     toast.success("Signed out of Admin");
@@ -164,7 +166,7 @@ function AdminLayout() {
   const mainOffset = collapsed ? "lg:pl-16" : "lg:pl-64";
 
   return (
-    <div className="min-h-screen bg-muted/30">
+    <div className="min-h-screen bg-muted/30" data-admin-shell>
       {/* Sidebar */}
       <aside className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-border/60 bg-card transition-all duration-200 lg:translate-x-0 ${asideWidth} ${open ? "translate-x-0" : "-translate-x-full"}`}>
         <div className={`flex items-center gap-2 border-b border-border/60 py-3 ${collapsed ? "px-2 justify-center" : "px-4"}`}>
@@ -308,6 +310,32 @@ async function restoreCustomerSession() {
   }
 }
 
+// -------- Server-side admin cookie helpers --------
+// Mint the httpOnly `vd_admin_at` cookie by POSTing the current admin
+// access token to /api/admin-session. The server verifies the token AND
+// the admin role before setting the cookie. Safe to call repeatedly.
+async function mintAdminCookie(): Promise<void> {
+  try {
+    const { data } = await adminSupabase.auth.getSession();
+    const token = data.session?.access_token;
+    if (!token) return;
+    await fetch("/api/admin-session", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ access_token: token }),
+      credentials: "same-origin",
+    });
+  } catch {
+    /* best-effort; client gate still protects */
+  }
+}
+
+async function clearAdminCookie(): Promise<void> {
+  try {
+    await fetch("/api/admin-session", { method: "DELETE", credentials: "same-origin" });
+  } catch { /* ignore */ }
+}
+
 function AdminGate() {
   const initial = Route.useLoaderData();
   const [status, setStatus] = useState<"loading" | "signed_out" | "denied" | "ok">("loading");
@@ -404,7 +432,7 @@ function AdminLoginScreen({ onSuccess }: { onSuccess: () => void }) {
   }
 
   return (
-    <div className="min-h-screen grid place-items-center bg-gradient-to-br from-muted/40 to-background p-6">
+    <div className="min-h-screen grid place-items-center bg-gradient-to-br from-muted/40 to-background p-6" data-admin-login>
       <div className="w-full max-w-md rounded-3xl border border-border/60 bg-card p-8 shadow-2xl">
         <div className="flex flex-col items-center text-center">
           <Logo className="h-10 w-auto" />
@@ -472,11 +500,12 @@ function AdminLoginScreen({ onSuccess }: { onSuccess: () => void }) {
 function AccessDeniedScreen({ email, onSignedOut }: { email: string | null; onSignedOut: () => void }) {
   const signOut = async () => {
     await adminSupabase.auth.signOut();
+    await clearAdminCookie();
     toast.success("Signed out");
     onSignedOut();
   };
   return (
-    <div className="min-h-screen grid place-items-center bg-muted/30 p-6">
+    <div className="min-h-screen grid place-items-center bg-muted/30 p-6" data-admin-denied>
       <div className="max-w-md w-full rounded-2xl border border-border/60 bg-card p-8 text-center shadow-sm">
         <div className="mx-auto mb-4 grid size-12 place-items-center rounded-full bg-destructive/10 text-destructive">
           <ShieldCheck className="size-6" />
