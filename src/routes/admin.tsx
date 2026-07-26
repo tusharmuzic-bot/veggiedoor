@@ -4,7 +4,7 @@ import {
   Package, LayoutGrid, ClipboardList, LayoutDashboard, Users, Ticket, Mail,
   Image as ImageIcon, Settings, Activity, Menu, X, LogOut, Home,
   FileText, ChefHat, UserCog, Search, Eye, Upload, Stethoscope, Video, Layers,
-  ChevronLeft, ChevronRight, Bell, Radio, ShieldCheck, Rows3, AlertTriangle, RefreshCw,
+  ChevronLeft, ChevronRight, Bell, Radio, ShieldCheck, Rows3, AlertTriangle, RefreshCw, Loader2, Mail as MailIcon, Lock,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -16,24 +16,7 @@ import { Logo } from "@/components/veggie/Logo";
 
 export const Route = createFileRoute("/admin")({
   ssr: false,
-  beforeLoad: async ({ context, location }) => {
-    const roles = await fetchUserRolesStrict(context.user.id);
-    // Per-section RBAC: if the user has admin access but not this section,
-    // redirect to a section they CAN access instead of a silent bounce home.
-    if (hasAdminAccess(roles)) {
-      const section = sectionForPath(location.pathname);
-      if (section && !canAccess(roles, section)) {
-        const firstAllowed = SECTION_ORDER.find((s) => canAccess(roles, s));
-        const to = firstAllowed ? PATH_FOR_SECTION[firstAllowed] : "/";
-        throw redirect({ to, search: { forbidden: 1 } as never });
-      }
-    }
-    // If the user has NO admin access at all, don't silently redirect to "/"
-    // — that made users think the admin panel was broken. Fall through and
-    // render an explicit "Access denied" screen with their signed-in email.
-    return { roles };
-  },
-  component: AdminLayout,
+  component: AdminGate,
   errorComponent: AdminErrorBoundary,
   head: () => ({ meta: [{ title: "Admin CMS · VeggieDoor" }, { name: "robots", content: "noindex, nofollow" }] }),
 });
