@@ -105,7 +105,7 @@ function LiveTrackingPage() {
           <p className="mt-4 font-serif text-2xl">Nothing on the way</p>
           <p className="mt-1 text-sm text-muted-foreground">Place an order and this page will spring to life with rider updates.</p>
           <div className="mt-5 flex justify-center gap-2">
-            <Link to="/shop" className="inline-flex items-center gap-1.5 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground">Start shopping</Link>
+            <Link to="/shop" search={{ mode: "instant" }} className="inline-flex items-center gap-1.5 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground">Start shopping</Link>
             <Link to="/account/orders" className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-card px-5 py-2.5 text-sm font-semibold hover:bg-muted">All orders</Link>
           </div>
         </GlassPanel>
@@ -189,8 +189,8 @@ function LiveTrackingPage() {
               )}
             </div>
             <div className="mt-4 grid gap-2">
-              <Link to={`/track/${order.id}`} className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground"><Radar className="size-3.5" /> Full tracker</Link>
-              <Link to={`/account/orders/${order.id}`} className="inline-flex items-center justify-center gap-2 rounded-full border border-border/60 bg-card px-4 py-2 text-xs font-semibold hover:bg-muted">Order details</Link>
+              <Link to="/track/$id" params={{ id: order.id }} className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground"><Radar className="size-3.5" /> Full tracker</Link>
+              <Link to="/account/orders/$id" params={{ id: order.id }} className="inline-flex items-center justify-center gap-2 rounded-full border border-border/60 bg-card px-4 py-2 text-xs font-semibold hover:bg-muted">Order details</Link>
             </div>
           </GlassPanel>
         </aside>

@@ -102,7 +102,7 @@ function WishlistPage() {
           </span>
           <p className="mt-4 font-serif text-2xl">No saves yet</p>
           <p className="mt-1 text-sm text-muted-foreground">Tap the heart on any product to save it here for later.</p>
-          <Link to="/shop" className="mt-5 inline-flex items-center gap-1.5 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground">
+          <Link to="/shop" search={{ mode: "instant" }} className="mt-5 inline-flex items-center gap-1.5 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground">
             Browse produce <ArrowRight className="size-4" />
           </Link>
         </GlassPanel>

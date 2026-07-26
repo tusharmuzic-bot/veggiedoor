@@ -141,7 +141,7 @@ function OrderDetail() {
               <div className="mt-2 border-t border-border/60 pt-2 flex justify-between font-semibold"><dt>Total</dt><dd>{formatINR(total)}</dd></div>
             </dl>
             <div className="mt-4 grid gap-2">
-              <Link to={`/track/${id}`} className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground"><Radar className="size-3.5" /> Live tracking</Link>
+              <Link to="/track/$id" params={{ id }} className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground"><Radar className="size-3.5" /> Live tracking</Link>
               <button onClick={downloadInvoice} className="inline-flex items-center justify-center gap-2 rounded-full border border-border/60 bg-card px-4 py-2 text-xs font-semibold hover:bg-muted"><FileDown className="size-3.5" /> Download invoice</button>
               {canCancel && (
                 <button onClick={cancelOrder} disabled={cancelling} className="inline-flex items-center justify-center gap-2 rounded-full bg-destructive/10 text-destructive px-4 py-2 text-xs font-semibold hover:bg-destructive/15 disabled:opacity-60">
