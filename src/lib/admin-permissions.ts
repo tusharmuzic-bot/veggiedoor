@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type AppRole =
   | "customer" | "content_editor" | "customer_support" | "inventory_manager"
@@ -45,15 +46,15 @@ export function canAccess(roles: AppRole[], section: AdminSection): boolean {
 }
 
 /** Fetch every role the current user holds. */
-export async function fetchUserRoles(userId: string): Promise<AppRole[]> {
-  const { data, error } = await supabase.from("user_roles").select("role").eq("user_id", userId);
+export async function fetchUserRoles(userId: string, client: SupabaseClient = supabase): Promise<AppRole[]> {
+  const { data, error } = await client.from("user_roles").select("role").eq("user_id", userId);
   if (error || !data) return [];
   return data.map(r => r.role as AppRole);
 }
 
 /** Fetch roles for route-level authorization. Permission/read failures must be surfaced, not treated as "not admin". */
-export async function fetchUserRolesStrict(userId: string): Promise<AppRole[]> {
-  const { data, error } = await supabase.from("user_roles").select("role").eq("user_id", userId);
+export async function fetchUserRolesStrict(userId: string, client: SupabaseClient = supabase): Promise<AppRole[]> {
+  const { data, error } = await client.from("user_roles").select("role").eq("user_id", userId);
   if (error) throw new Error(`Unable to verify admin permissions: ${error.message}`);
   return (data ?? []).map(r => r.role as AppRole);
 }
