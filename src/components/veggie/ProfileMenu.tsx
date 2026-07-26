@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { User as SbUser } from "@supabase/supabase-js";
+import { fetchUserRoles, hasAdminAccess } from "@/lib/admin-permissions";
 
 type Item = { label: string; to: string; icon: React.ComponentType<{ className?: string }>; hint?: string };
 type Group = { title: string; items: Item[] };
@@ -66,6 +67,7 @@ const GROUPS: Group[] = [
 export function ProfileMenu({ user }: { user: SbUser }) {
   const [open, setOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -85,6 +87,14 @@ export function ProfileMenu({ user }: { user: SbUser }) {
     };
   }, []);
 
+  useEffect(() => {
+    let alive = true;
+    fetchUserRoles(user.id).then((roles) => {
+      if (alive) setIsAdmin(hasAdminAccess(roles));
+    });
+    return () => { alive = false; };
+  }, [user.id]);
+
   async function signOut() {
     setOpen(false); setMobileOpen(false);
     await qc.cancelQueries();
@@ -98,6 +108,17 @@ export function ProfileMenu({ user }: { user: SbUser }) {
     ?? user.email?.split("@")[0] ?? "there";
   const initial = (displayName ?? "V").toString().charAt(0).toUpperCase();
   const avatarUrl = user.user_metadata?.avatar_url as string | undefined;
+  const groups = isAdmin
+    ? [
+        {
+          title: "Admin",
+          items: [
+            { label: "Open admin panel", to: "/admin", icon: Shield, hint: "CMS dashboard" },
+          ],
+        },
+        ...GROUPS,
+      ]
+    : GROUPS;
 
   const AvatarButton = ({ onClick, ariaExpanded }: { onClick: () => void; ariaExpanded: boolean }) => (
     <button
@@ -132,7 +153,7 @@ export function ProfileMenu({ user }: { user: SbUser }) {
 
   const Body = ({ onNav }: { onNav: () => void }) => (
     <div className="grid gap-x-4 gap-y-2 p-2 sm:grid-cols-2">
-      {GROUPS.map((g) => (
+      {groups.map((g) => (
         <div key={g.title} className="p-1.5">
           <p className="px-2 pb-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70">{g.title}</p>
           <ul className="space-y-0.5">

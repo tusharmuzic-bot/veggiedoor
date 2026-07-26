@@ -15,6 +15,7 @@ import { AdminNotificationProvider } from "@/components/admin/AdminNotificationP
 import { Logo } from "@/components/veggie/Logo";
 
 export const Route = createFileRoute("/_authenticated/admin")({
+  ssr: false,
   beforeLoad: async ({ context, location }) => {
     const roles = await fetchUserRolesStrict(context.user.id);
     // Per-section RBAC: if the user has admin access but not this section,
