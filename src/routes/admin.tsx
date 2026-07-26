@@ -1,5 +1,6 @@
-import { createFileRoute, Link, Outlet, redirect, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, useLocation, useRouter } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
+import { adminSupabase } from "@/integrations/supabase/admin-client";
 import {
   Package, LayoutGrid, ClipboardList, LayoutDashboard, Users, Ticket, Mail,
   Image as ImageIcon, Settings, Activity, Menu, X, LogOut, Home,
@@ -53,13 +54,12 @@ function AdminErrorBoundary({ error, reset }: { error: unknown; reset: () => voi
             >
               <RefreshCw className="size-4" /> Retry admin
             </button>
-            <Link
-              to="/auth"
-              search={{ redirect: "/admin" } as never}
+            <a
+              href="/admin"
               className="inline-flex items-center justify-center rounded-full border border-border px-4 py-2.5 text-sm font-semibold hover:bg-muted"
             >
-              Sign in again
-            </Link>
+              Return to admin sign-in
+            </a>
           </div>
         </section>
       </div>
@@ -110,7 +110,6 @@ function sectionForPath(pathname: string): AdminSection | null {
 
 function AdminLayout() {
   const loc = useLocation();
-  const nav = useNavigate();
   const [open, setOpen] = useState(false);
   // Desktop collapse (icon-only). Persist per user across visits.
   const [collapsed, setCollapsed] = useState<boolean>(() => {
@@ -141,10 +140,13 @@ function AdminLayout() {
   const active = (t: NavItem) => t.exact ? path === t.to : path.startsWith(t.to);
 
   const signOut = async () => {
-    await supabase.auth.signOut();
-    toast.success("Signed out");
-    // Admin sign-out returns to the admin sign-in surface, not the storefront.
-    nav({ to: "/auth", search: { redirect: "/admin" } as never });
+    // Sign out ONLY the admin session. The customer session (stored under a
+    // separate localStorage key by the shared supabase client) is untouched.
+    await adminSupabase.auth.signOut();
+    // Restore any customer session that we bridged over when admin signed in.
+    await restoreCustomerSession();
+    toast.success("Signed out of Admin");
+    // Stay on /admin — the gate will re-render the AdminLoginScreen.
   };
 
   const asideWidth = collapsed ? "lg:w-16" : "lg:w-64";
@@ -250,6 +252,51 @@ function useAdminGateCtx(): GateCtx {
   return v;
 }
 
+// -------- Session bridging (admin <-> shared client) --------
+// The admin CMS uses `adminSupabase` for authentication, but many admin pages
+// still call `supabase.from(...)` on the shared client for RLS-scoped reads.
+// To make those queries run as the admin user WITHOUT permanently clobbering
+// the storefront's customer session, we snapshot the shared client's current
+// session (customer) into memory, then push the admin session into the shared
+// client. On admin sign-out we restore the snapshot.
+let _customerSnapshot:
+  | { access_token: string; refresh_token: string }
+  | null = null;
+let _bridgedAdminAccess: string | null = null;
+
+async function bridgeAdminSession() {
+  const { data: adminData } = await adminSupabase.auth.getSession();
+  const admin = adminData.session;
+  if (!admin) return;
+  if (_bridgedAdminAccess === admin.access_token) return; // already bridged
+  const { data: sharedData } = await supabase.auth.getSession();
+  const shared = sharedData.session;
+  // Only snapshot if the shared session is a DIFFERENT user (not already the admin).
+  if (shared && shared.user.id !== admin.user.id && !_customerSnapshot) {
+    _customerSnapshot = {
+      access_token: shared.access_token,
+      refresh_token: shared.refresh_token,
+    };
+  }
+  await supabase.auth.setSession({
+    access_token: admin.access_token,
+    refresh_token: admin.refresh_token,
+  });
+  _bridgedAdminAccess = admin.access_token;
+}
+
+async function restoreCustomerSession() {
+  _bridgedAdminAccess = null;
+  if (_customerSnapshot) {
+    const snap = _customerSnapshot;
+    _customerSnapshot = null;
+    await supabase.auth.setSession(snap);
+  } else {
+    // No prior customer session — clear the shared client's local session only.
+    await supabase.auth.signOut({ scope: "local" });
+  }
+}
+
 function AdminGate() {
   const [status, setStatus] = useState<"loading" | "signed_out" | "denied" | "ok">("loading");
   const [roles, setRoles] = useState<AppRole[]>([]);
@@ -257,14 +304,19 @@ function AdminGate() {
 
   const refresh = async () => {
     setStatus("loading");
-    const { data } = await supabase.auth.getUser();
+    const { data } = await adminSupabase.auth.getUser();
     const user = data.user;
     if (!user) { setEmail(null); setRoles([]); setStatus("signed_out"); return; }
     setEmail(user.email ?? null);
     try {
-      const r = await fetchUserRolesStrict(user.id);
+      const r = await fetchUserRolesStrict(user.id, adminSupabase);
       setRoles(r);
-      setStatus(hasAdminAccess(r) ? "ok" : "denied");
+      if (hasAdminAccess(r)) {
+        await bridgeAdminSession();
+        setStatus("ok");
+      } else {
+        setStatus("denied");
+      }
     } catch {
       setStatus("denied");
     }
@@ -272,7 +324,9 @@ function AdminGate() {
 
   useEffect(() => {
     refresh();
-    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
+    // Listen ONLY on the admin client so customer sign-in/out never triggers
+    // an admin re-check (and vice versa).
+    const { data: sub } = adminSupabase.auth.onAuthStateChange((event) => {
       if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") refresh();
     });
     return () => { sub.subscription.unsubscribe(); };
@@ -304,18 +358,20 @@ function AdminLoginScreen({ onSuccess }: { onSuccess: () => void }) {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true); setErr(null);
-    const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    // Sign in on the ADMIN client only. This does not create a session on
+    // the shared customer client's localStorage key.
+    const { data, error } = await adminSupabase.auth.signInWithPassword({ email: email.trim(), password });
     if (error || !data.user) { setErr(error?.message ?? "Sign-in failed"); setBusy(false); return; }
     try {
-      const roles = await fetchUserRolesStrict(data.user.id);
+      const roles = await fetchUserRolesStrict(data.user.id, adminSupabase);
       if (!hasAdminAccess(roles)) {
-        await supabase.auth.signOut();
+        await adminSupabase.auth.signOut();
         setErr("This account does not have admin access.");
         setBusy(false);
         return;
       }
     } catch {
-      await supabase.auth.signOut();
+      await adminSupabase.auth.signOut();
       setErr("Could not verify admin permissions.");
       setBusy(false);
       return;
@@ -397,7 +453,7 @@ function AdminLoginScreen({ onSuccess }: { onSuccess: () => void }) {
 
 function AccessDeniedScreen({ email, onSignedOut }: { email: string | null; onSignedOut: () => void }) {
   const signOut = async () => {
-    await supabase.auth.signOut();
+    await adminSupabase.auth.signOut();
     toast.success("Signed out");
     onSignedOut();
   };
