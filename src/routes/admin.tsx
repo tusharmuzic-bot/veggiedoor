@@ -338,7 +338,15 @@ async function clearAdminCookie(): Promise<void> {
 
 function AdminGate() {
   const initial = Route.useLoaderData();
-  const [status, setStatus] = useState<"loading" | "signed_out" | "denied" | "ok">("loading");
+  // Seed status from the SSR verdict so the initial HTML paints the
+  // correct screen (login / denied / ok) instead of a loading spinner
+  // that leaks no admin data but adds a flash.
+  const seed: "loading" | "signed_out" | "denied" | "ok" =
+    initial?.phase === "ok" ? "ok"
+    : initial?.phase === "denied" ? "denied"
+    : initial?.phase === "login" ? "signed_out"
+    : "loading";
+  const [status, setStatus] = useState<"loading" | "signed_out" | "denied" | "ok">(seed);
   const [roles, setRoles] = useState<AppRole[]>([]);
   const [email, setEmail] = useState<string | null>(null);
 
