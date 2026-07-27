@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { ImageUpload } from "@/components/veggie/ImageUpload";
 import { toast } from "sonner";
@@ -402,7 +402,7 @@ function SearchConsolePanel() {
         : siteUrl.replace(/\/$/, "");
       const feedpath = `${origin}/sitemap.xml`;
       await submit({ data: { siteUrl, feedpath } });
-      await logAdminAction("gsc.sitemap.submit", { siteUrl, feedpath });
+      await logAdminAction("gsc.sitemap.submit", "sitemap", feedpath);
       toast.success("Sitemap submitted to Google");
       await loadSitemaps(siteUrl);
     } catch (err) {
