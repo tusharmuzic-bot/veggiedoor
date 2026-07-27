@@ -4,6 +4,7 @@ import { Loader2, ShieldCheck, ShieldAlert, RefreshCw, Play, Download } from "lu
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { playSfx } from "@/lib/sfx";
+import { MapsDiagnostics } from "@/components/admin/MapsDiagnostics";
 
 export const Route = createFileRoute("/admin/diagnostics")({
   component: Diagnostics,
@@ -202,6 +203,9 @@ function Diagnostics() {
           <li>If both fail: check the sampled object exists and RLS policies allow read for the current role.</li>
           <li>If list() is denied: RLS on <code>storage.objects</code> is blocking reads — grant SELECT to the admin role.</li>
         </ul>
+      </div>
+      <div className="mt-8">
+        <MapsDiagnostics />
       </div>
     </section>
   );

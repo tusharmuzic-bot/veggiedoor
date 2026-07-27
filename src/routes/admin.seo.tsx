@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { ImageUpload } from "@/components/veggie/ImageUpload";
 import { toast } from "sonner";
@@ -8,6 +8,16 @@ import { Plus, Trash2, Save, Search, ArrowRight, Globe, X, FileCode2 } from "luc
 import { validateJsonLd } from "@/lib/seo.functions";
 import { markSaved } from "@/lib/propagation-metrics";
 import { logAdminAction } from "@/lib/admin-audit";
+import { useServerFn } from "@tanstack/react-start";
+import {
+  listSearchConsoleSites,
+  listSearchConsoleSitemaps,
+  submitSearchConsoleSitemap,
+  inspectSearchConsoleUrl,
+  type GscSite,
+  type GscSitemap,
+} from "@/lib/search-console.functions";
+import { Loader2, RefreshCw, Send } from "lucide-react";
 
 export const Route = createFileRoute("/admin/seo")({
   component: SeoAdmin,
@@ -320,6 +330,206 @@ function SitemapTab() {
         <a href="/robots.txt" target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-sm font-semibold hover:bg-muted">
           <FileCode2 className="size-4" /> View /robots.txt
         </a>
+      </div>
+      <div className="md:col-span-2">
+        <SearchConsolePanel />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Google Search Console workflow: pick a verified property, view its
+ * currently-submitted sitemaps, resubmit /sitemap.xml, and inspect any
+ * URL's live indexing status. Fully admin-gated on the server side.
+ */
+function SearchConsolePanel() {
+  const listSites = useServerFn(listSearchConsoleSites);
+  const listMaps = useServerFn(listSearchConsoleSitemaps);
+  const submit = useServerFn(submitSearchConsoleSitemap);
+  const inspect = useServerFn(inspectSearchConsoleUrl);
+
+  const [sites, setSites] = useState<GscSite[]>([]);
+  const [siteUrl, setSiteUrl] = useState<string>("");
+  const [sitemaps, setSitemaps] = useState<GscSitemap[]>([]);
+  const [loadingSites, setLoadingSites] = useState(false);
+  const [loadingMaps, setLoadingMaps] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [inspecting, setInspecting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [inspectUrl, setInspectUrlValue] = useState<string>(
+    typeof window !== "undefined" ? `${window.location.origin}/` : "",
+  );
+  const [inspectResult, setInspectResult] = useState<string | null>(null);
+
+  const loadSites = async () => {
+    setLoadingSites(true);
+    setError(null);
+    try {
+      const { sites } = await listSites();
+      setSites(sites);
+      if (sites.length > 0 && !siteUrl) setSiteUrl(sites[0].siteUrl);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setLoadingSites(false);
+    }
+  };
+
+  const loadSitemaps = async (url: string) => {
+    if (!url) return;
+    setLoadingMaps(true);
+    try {
+      const { sitemaps } = await listMaps({ data: { siteUrl: url } });
+      setSitemaps(sitemaps);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setLoadingMaps(false);
+    }
+  };
+
+  useEffect(() => { loadSites(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (siteUrl) loadSitemaps(siteUrl); }, [siteUrl]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const submitCurrent = async () => {
+    if (!siteUrl) return;
+    setSubmitting(true);
+    setError(null);
+    try {
+      const origin = siteUrl.startsWith("sc-domain:")
+        ? `https://${siteUrl.replace("sc-domain:", "")}`
+        : siteUrl.replace(/\/$/, "");
+      const feedpath = `${origin}/sitemap.xml`;
+      await submit({ data: { siteUrl, feedpath } });
+      await logAdminAction("gsc.sitemap.submit", "sitemap", feedpath);
+      toast.success("Sitemap submitted to Google");
+      await loadSitemaps(siteUrl);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setError(msg);
+      toast.error(msg);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const runInspect = async () => {
+    if (!siteUrl || !inspectUrl) return;
+    setInspecting(true);
+    setInspectResult(null);
+    try {
+      const res = await inspect({ data: { siteUrl, inspectionUrl: inspectUrl } });
+      const idx = res.inspectionResult?.indexStatusResult;
+      setInspectResult(
+        idx
+          ? `${idx.verdict ?? "?"} · ${idx.coverageState ?? "?"}${idx.lastCrawlTime ? ` · last crawl ${new Date(idx.lastCrawlTime).toLocaleString()}` : ""}`
+          : "No indexing data returned.",
+      );
+    } catch (err) {
+      setInspectResult(err instanceof Error ? err.message : String(err));
+    } finally {
+      setInspecting(false);
+    }
+  };
+
+  return (
+    <div data-testid="gsc-panel" className="rounded-3xl border border-border/60 bg-card p-5">
+      <div className="mb-4 flex items-start justify-between gap-3">
+        <div>
+          <h3 className="font-serif text-xl">Google Search Console</h3>
+          <p className="text-sm text-muted-foreground">Submit sitemaps and inspect the live indexing state of any URL.</p>
+        </div>
+        <button
+          onClick={loadSites}
+          disabled={loadingSites}
+          className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-2 text-xs font-semibold hover:bg-muted disabled:opacity-50"
+        >
+          {loadingSites ? <Loader2 className="size-3.5 animate-spin" /> : <RefreshCw className="size-3.5" />} Refresh
+        </button>
+      </div>
+
+      {error && (
+        <div data-testid="gsc-error" className="mb-3 rounded-xl bg-destructive/10 px-3 py-2 text-xs text-destructive">
+          {error}
+        </div>
+      )}
+
+      {sites.length === 0 ? (
+        <p className="rounded-xl bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+          {loadingSites ? "Loading verified properties…" : "No verified Search Console properties available for the connected Google account."}
+        </p>
+      ) : (
+        <label className="mb-4 block">
+          <span className="mb-1 block text-xs font-semibold uppercase text-muted-foreground">Property</span>
+          <select
+            data-testid="gsc-site-select"
+            value={siteUrl}
+            onChange={(e) => setSiteUrl(e.target.value)}
+            className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+          >
+            {sites.map((s) => (
+              <option key={s.siteUrl} value={s.siteUrl}>{s.siteUrl} · {s.permissionLevel}</option>
+            ))}
+          </select>
+        </label>
+      )}
+
+      <div className="mb-4 rounded-2xl border border-border/50 bg-background/40 p-4">
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <h4 className="text-sm font-semibold">Submitted sitemaps</h4>
+          <button
+            data-testid="gsc-submit-sitemap"
+            onClick={submitCurrent}
+            disabled={!siteUrl || submitting}
+            className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
+          >
+            {submitting ? <Loader2 className="size-3.5 animate-spin" /> : <Send className="size-3.5" />} Submit /sitemap.xml
+          </button>
+        </div>
+        {loadingMaps ? (
+          <p className="text-xs text-muted-foreground">Loading…</p>
+        ) : sitemaps.length === 0 ? (
+          <p className="text-xs text-muted-foreground">No sitemaps submitted yet for this property.</p>
+        ) : (
+          <ul data-testid="gsc-sitemap-list" className="divide-y divide-border/40 text-xs">
+            {sitemaps.map((sm) => (
+              <li key={sm.path} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <a href={sm.path} target="_blank" rel="noreferrer" className="truncate font-mono text-primary hover:underline">{sm.path}</a>
+                <span className="text-muted-foreground">
+                  {sm.lastSubmitted ? `submitted ${new Date(sm.lastSubmitted).toLocaleDateString()}` : "—"}
+                  {sm.errors && Number(sm.errors) > 0 ? ` · ${sm.errors} errors` : ""}
+                  {sm.warnings && Number(sm.warnings) > 0 ? ` · ${sm.warnings} warnings` : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div className="rounded-2xl border border-border/50 bg-background/40 p-4">
+        <h4 className="mb-2 text-sm font-semibold">Inspect URL indexing</h4>
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            data-testid="gsc-inspect-input"
+            type="url"
+            value={inspectUrl}
+            onChange={(e) => setInspectUrlValue(e.target.value)}
+            placeholder="https://www.veggiedoor.com/"
+            className="min-w-0 flex-1 rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+          />
+          <button
+            data-testid="gsc-inspect-run"
+            onClick={runInspect}
+            disabled={!siteUrl || !inspectUrl || inspecting}
+            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-2 text-xs font-semibold hover:bg-muted disabled:opacity-50"
+          >
+            {inspecting ? <Loader2 className="size-3.5 animate-spin" /> : <Search className="size-3.5" />} Inspect
+          </button>
+        </div>
+        {inspectResult && (
+          <p data-testid="gsc-inspect-result" className="mt-2 rounded-xl bg-muted/40 px-3 py-2 text-xs">{inspectResult}</p>
+        )}
       </div>
     </div>
   );
