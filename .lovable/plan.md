@@ -1,67 +1,65 @@
-## Scope
 
-Four hardening tasks. Server-side gate uses cookie-bridged admin session + SSR loader; server-fn RBAC becomes a full audit (there are almost no admin-only server functions today — admin writes go through the browser `adminSupabase` client against RLS-gated tables, so hardening = RLS audit + wrap privileged writes in `requireAdmin` server fns).
+## Approach
 
-## 1. Cookie-bridged admin session + SSR `/admin` loader
+This is a big surface area (15+ account routes, 10+ admin routes, dozens of tables). To ship value without weeks of churn and regressions, I'll work in audit-first phases. Each phase produces a runnable, testable improvement, and I stop after each to show you what changed before starting the next.
 
-- On admin sign-in success in `AdminLoginScreen`, POST the admin access token to a new server route `src/routes/api/admin-session.ts` that:
-  - Verifies the token with `supabase.auth.getUser(token)`.
-  - Verifies role via `has_role(user_id, 'admin' | 'super_admin')`.
-  - Sets httpOnly, Secure, SameSite=Strict cookie `vd_admin_at` (short TTL, refreshed on activity) and `vd_admin_uid`.
-  - Returns 403 if not admin.
-- On admin sign-out, DELETE clears the cookie.
-- Convert `src/routes/admin.tsx` from `ssr: false` to a `beforeLoad` that:
-  - Reads `vd_admin_at` cookie via `getRequestHeader('cookie')` in a server fn `verifyAdminCookie`.
-  - Re-validates the token + role server-side.
-  - Non-admins → return a flag; component renders Access Denied. Unauthenticated → renders AdminLoginScreen (no redirect, keeps URL at `/admin`).
-- Client `AdminGate` continues to also verify (belt-and-suspenders), but SSR shell no longer leaks admin HTML pre-auth.
+I will **not** rewrite pages that already work correctly against the DB — I'll only touch what's actually placeholder, broken, or out of sync.
 
-## 2. Server-fn RBAC hardening
+---
 
-- Add `requireAdmin` middleware in `src/integrations/supabase/auth-middleware.ts` — extends `requireSupabaseAuth`, calls `has_role(userId, 'admin')` OR `'super_admin'`, throws 403 otherwise.
-- Add `requireSuperAdmin` variant.
-- Audit every `*.functions.ts`: none currently perform admin writes (all admin writes go through client `adminSupabase` + RLS). Confirmed via grep. Action: document this + add a smoke test that any *future* server fn touching admin-only tables must use `requireAdmin`.
-- RLS audit script `db/tests/admin_rls_audit.sql`: for each admin-mutable table (products, categories, blog_posts, recipes, homepage_sections, coupons, nav_menus, site_settings, redirects, etc.) assert INSERT/UPDATE/DELETE policies gate on `has_role(auth.uid(), 'admin')`. Runs in `db-regression.yml`.
+## Phase 0 — Audit (I do this first, no code changes)
 
-## 3. Storefront-chrome guard (dual)
+Walk every `/account/*` route + every `/admin/*` counterpart and record for each:
+- Is the data real (Supabase query) or hardcoded/placeholder?
+- Do writes persist? (submit, refresh, verify)
+- Does it invalidate cache / show live updates?
+- Does the admin CMS show the same record?
 
-- **Static lint**: `scripts/check-admin-imports.mjs` — walks `src/routes/admin*.tsx` + `src/components/admin/**`, fails if it imports `@/components/veggie/(Header|Footer|MobileBottomNav|AnnouncementBar|ProfileMenu|CartSheet|GooeySearch|SearchModal|PageShell)`. Wired into `package.json` `lint` and CI.
-- **Runtime Playwright**: `tests/e2e/admin_isolation.spec.ts` (Playwright, not Python — matches existing `.spec.ts` pattern). Visits `/admin`, `/admin/products`, `/admin/orders` unauthenticated + as customer + as admin. Asserts absence of `[data-storefront-chrome]` (add this attr to `Header`, `Footer`, `MobileBottomNav`) and presence of `[data-admin-shell]`.
+Deliverable: a short audit table posted in chat (route → status → gap). You approve which gaps to fix before I touch code.
 
-## 4. Cross-session E2E
+## Phase 1 — Account home tiles + orders/tracking sync
 
-- `tests/e2e/session_isolation.spec.ts` (Playwright). Uses env `E2E_CUSTOMER_EMAIL/PASS`, `E2E_ADMIN_EMAIL/PASS`; skips if unset.
-- Flow: sign in as customer at `/auth`, verify `/account` loads. Open `/admin`, sign in as admin. Verify `localStorage[sb-veggiedoor-auth]` (customer key) and `localStorage[sb-veggiedoor-admin-auth]` are distinct users. Reload `/admin` → still admin; reload `/account` → still customer. Open new tab (new BrowserContext linked via storageState) → same assertion holds. Sign out of admin → customer session on `/account` still valid. Sign out of customer → admin session on `/admin` still valid.
+- `/account` landing: replace any placeholder stats with live counts (orders by status, wishlist count, rewards balance, active order card linking to `/track/:id`).
+- Orders list + detail: verify Supabase queries, product slug lookups, invoice download, cancel, reorder.
+- Live tracking: verify realtime status stream and map; make sure admin status changes appear on customer screen without refresh (already partially wired via `order-realtime.ts`).
 
-## Files to add/change
+## Phase 2 — Profile / Settings / Shopping / Payment / Addresses persistence
 
-**New**
-- `src/routes/api/admin-session.ts` — cookie mint/clear route.
-- `src/lib/admin-session.functions.ts` — `verifyAdminCookie` server fn used by `admin.tsx` loader.
-- `scripts/check-admin-imports.mjs` — static import guard.
-- `tests/e2e/admin_isolation.spec.ts`, `tests/e2e/session_isolation.spec.ts`.
-- `db/tests/admin_rls_audit.sql`.
+- Every editable field: verify write → refresh → still there.
+- Fix any "Save" button that toasts success but doesn't persist.
+- Apply defaults (address, payment, delivery window) in checkout from `user_preferences` / `profiles.default_address_id`.
+- Address book: confirm add/edit/delete/set-default work; map picker returns valid lat/lng.
 
-**Edit**
-- `src/integrations/supabase/auth-middleware.ts` — add `requireAdmin`, `requireSuperAdmin`.
-- `src/routes/admin.tsx` — swap `ssr: false` for cookie loader, wire POST/DELETE to session route on sign-in/out.
-- `src/components/veggie/Header.tsx`, `Footer.tsx`, `MobileBottomNav.tsx` — add `data-storefront-chrome` attr on root.
-- `src/routes/__root.tsx` — add `data-admin-shell` marker when on `/admin`.
-- `package.json` — `"lint:admin-isolation": "node scripts/check-admin-imports.mjs"`, add to CI.
-- `.github/workflows/security-checks.yml` — invoke lint + Playwright specs.
+## Phase 3 — Rewards / Coupons / Notifications / Support / AI / Wishlist
 
-## Explicit non-goals
+- Rewards page: read from `reward_ledger`; show balance, history, referrals from `referrals`.
+- Coupons page: available (public active), used (from `coupon_redemptions`), expired.
+- Notifications: bell + `/account/notifications` from `notification_deliveries`; mark read/unread; prefs persist to `notification_preferences`.
+- Support: raise ticket → `support_tickets`; message thread → `support_ticket_messages`; admin sees + can reply from `/admin/messages`.
+- AI conversations: list/rename/delete/continue from `ai_conversations` + `ai_messages`.
+- Wishlist: add/remove/move-to-cart/share; admin analytics card on `/admin/customers` (top wished items).
 
-- Not moving admin auth off Supabase Auth.
-- Not adding a separate admin subdomain (would be a cleaner isolation but larger change).
-- Not rewriting admin CMS pages to go through server fns (they still hit `adminSupabase` → RLS); the RLS audit + admin cookie is the security boundary.
+## Phase 4 — Admin CMS mirror + realtime
 
-## Verification
+- Confirm every customer write appears in the corresponding admin view (orders, tickets, addresses, coupons used, rewards granted, wishlist).
+- Confirm realtime cache invalidation is registered for each involved table in `src/lib/realtime-cache.ts`.
+- Add missing admin views where gaps exist (e.g. per-customer drawer showing orders + addresses + tickets + wishlist).
 
-- `bun run lint:admin-isolation` — passes.
-- `bun run tsgo` — clean.
-- `psql -f db/tests/admin_rls_audit.sql` — all admin tables gated.
-- Playwright: `admin_isolation.spec.ts`, `session_isolation.spec.ts` — green when env creds set.
-- Manual: curl `/admin` unauthenticated → HTML contains AdminLoginScreen, no Header/Footer markers.
+## Phase 5 — QA sweep
 
-Approve to proceed, or tell me which sections to trim (e.g. drop RLS audit script, or skip cookie bridge and keep client-only gate).
+- Console + network clean on every account route.
+- Playwright smoke: signup → set profile → add address → add to cart → checkout → track → cancel → refund path, admin sees each step.
+
+---
+
+## What I need from you
+
+1. **Approve this phased approach** (or tell me to compress phases).
+2. **After Phase 0 audit**, you'll get the concrete gap list and choose what's in scope. I won't refactor pages that already work correctly — that's the biggest risk in a request this size.
+
+## Technical notes (for reference)
+
+- All customer data already has tables (see project schema): `orders`, `order_items`, `addresses`, `payment_methods`, `wishlist_items`, `reward_ledger`, `referrals`, `coupons`, `coupon_redemptions`, `notification_deliveries`, `notification_preferences`, `support_tickets`, `support_ticket_messages`, `ai_conversations`, `ai_messages`, `user_preferences`, `profiles`.
+- Realtime sync is centralized in `src/lib/realtime-cache.ts` — new tables only need to be added to `TABLE_INVALIDATIONS` there.
+- No schema migrations expected in Phases 1–3 unless the audit finds a missing column; Phase 4 may add a `customer_activity` admin view.
+- Admin ↔ customer session isolation (separate `storageKey`) stays intact.
