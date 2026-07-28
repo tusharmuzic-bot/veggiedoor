@@ -148,6 +148,35 @@ function Card({ title, icon: Icon, children }: { title: string; icon: typeof Act
   );
 }
 
+function RenderLoopCard() {
+  const { data: m } = useQuery({
+    queryKey: ["sync-health", "loop-metrics"],
+    queryFn: async () => getLoopMetrics(),
+    refetchInterval: 1000,
+  });
+  const metrics = m ?? getLoopMetrics();
+  const alert = metrics.loopDetections > 0;
+  return (
+    <div
+      data-testid="render-loop-metrics"
+      className={`rounded-2xl border p-5 ${alert ? "border-red-500/60 bg-red-500/5" : "border-border/60 bg-card"}`}
+    >
+      <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        <Gauge className="size-3.5" /> Widget render-loop monitor
+      </div>
+      <div className="grid gap-4 sm:grid-cols-4">
+        <Stat label="Loops detected" value={String(metrics.loopDetections)} tone={alert ? "danger" : undefined} />
+        <Stat label="Peak emits/sec" value={String(metrics.peakEmitsPerSec)} />
+        <Stat label="Current window" value={`${metrics.currentEmitsInWindow}/${metrics.threshold}`} />
+        <Stat label="Last loop" value={metrics.lastLoopAt ? ago(metrics.lastLoopAt) : "never"} />
+      </div>
+      <p className="mt-3 text-xs text-muted-foreground">
+        Snapshot changes exceeding {metrics.threshold} within {metrics.windowMs}ms are flagged as a potential React #185 loop.
+      </p>
+    </div>
+  );
+}
+
 function PropagationPanel() {
   const { data, isLoading } = useQuery<MetricRow[]>({
     queryKey: ["propagation-metrics"],
