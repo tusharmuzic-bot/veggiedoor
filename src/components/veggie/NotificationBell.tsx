@@ -203,6 +203,7 @@ export function NotificationBell() {
       void nav({ to: n.cta_link as string });
     }
   }
+  handleClickRef.current = handleClick;
 
   if (!user) return null;
   return (
