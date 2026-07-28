@@ -1757,6 +1757,45 @@ export type Database = {
         }
         Relationships: []
       }
+      pricing_mismatch_events: {
+        Row: {
+          coupon_code: string | null
+          created_at: string
+          delta: number | null
+          id: string
+          items: Json
+          kind: string
+          previous_total: number
+          server_total: number
+          user_agent: string | null
+          user_id: string | null
+        }
+        Insert: {
+          coupon_code?: string | null
+          created_at?: string
+          delta?: number | null
+          id?: string
+          items?: Json
+          kind: string
+          previous_total: number
+          server_total: number
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          coupon_code?: string | null
+          created_at?: string
+          delta?: number | null
+          id?: string
+          items?: Json
+          kind?: string
+          previous_total?: number
+          server_total?: number
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       products: {
         Row: {
           allow_custom_qty: boolean
