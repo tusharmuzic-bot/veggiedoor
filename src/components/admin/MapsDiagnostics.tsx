@@ -33,6 +33,11 @@ export function MapsDiagnostics() {
   const [running, setRunning] = useState(false);
   const mapDivRef = useRef<HTMLDivElement | null>(null);
   const geocode = useServerFn(geocodeAddress);
+  // `useServerFn` returns a new function reference on every render. Keep it
+  // in a ref so `run` stays stable and the mount-effect doesn't loop
+  // (would otherwise trigger React error #185: max update depth exceeded).
+  const geocodeRef = useRef(geocode);
+  useEffect(() => { geocodeRef.current = geocode; }, [geocode]);
 
   const set = useCallback((key: string, status: Status, detail?: string) => {
     setSteps((prev) => prev.map((s) => (s.key === key ? { ...s, status, detail } : s)));
@@ -118,7 +123,7 @@ export function MapsDiagnostics() {
     // 6. Server-side geocode
     set("geocode", "running");
     try {
-      const hit = await geocode({ data: { query: "Connaught Place, New Delhi" } });
+      const hit = await geocodeRef.current({ data: { query: "Connaught Place, New Delhi" } });
       if (!hit) set("geocode", "fail", "Gateway responded but returned no result. Check GOOGLE_MAPS_API_KEY server restrictions.");
       else set("geocode", "ok", `Resolved → ${hit.formatted}`);
     } catch (err) {
@@ -126,10 +131,11 @@ export function MapsDiagnostics() {
     }
 
     setRunning(false);
-  }, [geocode, set]);
+  }, [set]);
 
   // Run once on mount so admins see the current state without clicking.
-  useEffect(() => { run(); }, [run]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { run(); }, []);
 
   const overall = steps.every((s) => s.status === "ok")
     ? "ok"
