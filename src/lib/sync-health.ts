@@ -43,7 +43,14 @@ const state: State = {
 };
 
 const listeners = new Set<() => void>();
-const emit = () => listeners.forEach((l) => l());
+// Cached immutable snapshot returned by `snapshot()`. Must be a stable
+// reference between mutations — otherwise `useSyncExternalStore` sees a
+// new object on every render and loops (React error #185).
+let cachedSnapshot: State = { ...state, events: state.events.slice() };
+const emit = () => {
+  cachedSnapshot = { ...state, events: state.events.slice() };
+  listeners.forEach((l) => l());
+};
 
 function push(ev: Omit<SyncEvent, "id" | "at">) {
   const entry: SyncEvent = { ...ev, id: crypto.randomUUID(), at: Date.now() };
@@ -64,7 +71,7 @@ export const syncHealth = {
     return () => listeners.delete(fn);
   },
   snapshot(): State {
-    return { ...state, events: state.events.slice() };
+    return cachedSnapshot;
   },
   setStatus(status: ChannelStatus, message?: string) {
     if (state.status === status) return;
