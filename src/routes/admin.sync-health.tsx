@@ -2,8 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { useSyncHealth, syncHealth, type SyncEvent } from "@/lib/sync-health";
-import { Activity, AlertTriangle, CheckCircle2, RefreshCw, Radio, MousePointerClick, Zap, Trash2, TrendingDown } from "lucide-react";
+import { useSyncHealth, syncHealth, getLoopMetrics, type SyncEvent } from "@/lib/sync-health";
+import { Activity, AlertTriangle, CheckCircle2, RefreshCw, Radio, MousePointerClick, Zap, Trash2, TrendingDown, Gauge } from "lucide-react";
 import { fetchRecentMetrics, type MetricRow } from "@/lib/propagation-metrics";
 import { Timer } from "lucide-react";
 
@@ -56,7 +56,7 @@ function SyncHealthPage() {
   }, [health.status]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" data-testid="admin-sync-health">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold">CMS Sync Health</h1>
@@ -93,6 +93,8 @@ function SyncHealthPage() {
           <p className="mt-2 text-xs text-muted-foreground">This session</p>
         </Card>
       </div>
+
+      <RenderLoopCard />
 
       <div className="rounded-2xl border border-border/60 bg-card">
         <div className="flex items-center justify-between border-b border-border/60 px-5 py-3">
