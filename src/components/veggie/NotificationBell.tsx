@@ -59,6 +59,10 @@ export function NotificationBell() {
     enabled: true, sound_muted: false, categories: {},
   });
   const snoozeRef = useRef<{ all?: number; cats: Record<string, number> }>({ cats: {} });
+  // Realtime toasts are wired up inside an effect that only re-runs on user
+  // change, so they must call the latest handler through a ref instead of
+  // capturing a stale closure from the render that created the channel.
+  const handleClickRef = useRef<(n: Delivery) => void>(() => {});
 
   const unread = useMemo(() => items.filter((i) => !i.opened_at && !i.dismissed_at).length, [items]);
   const visible = useMemo(
@@ -131,7 +135,7 @@ export function NotificationBell() {
             toast(n.title, {
               description: n.body ?? undefined,
               action: n.cta_link
-                ? { label: n.cta_label ?? "Open", onClick: () => handleClick(n) }
+                ? { label: n.cta_label ?? "Open", onClick: () => handleClickRef.current(n) }
                 : undefined,
             });
           }
