@@ -6,6 +6,7 @@
 // or component needed to change when we moved to database-backed content.
 import type { DbProduct, DbCategory, PublicCatalog } from "@/lib/catalog.functions";
 import { resolveAssetUrl } from "@/lib/asset-url";
+import { computePriceForGrams } from "@/lib/price-for-grams";
 
 export type Nutrient = { label: string; value: number; unit: string };
 
@@ -111,27 +112,20 @@ export function priceFor(product: Product, grams: number): number {
  * Falls back to the legacy ratio math so any unmigrated seed row still works.
  */
 export function priceForGrams(product: Product, grams: number): number {
-  const g = Math.max(1, Math.round(grams));
-  if (product.pricingMode === "per_kg" && product.pricePerKg) {
-    return Math.round((product.pricePerKg * g) / 1000);
-  }
-  if (product.pricingMode === "per_gram" && product.pricePerGram) {
-    return Math.round(product.pricePerGram * g);
-  }
-  if (product.pricingMode === "per_unit" && product.pricePerUnit) {
-    return Math.round(product.pricePerUnit);
-  }
-  if (product.pricingMode === "variants" && product.weightVariants.length > 0) {
-    const exact = product.weightVariants.find((v) => v.grams === g);
-    if (exact) return Math.round(exact.price);
-    // Linear interpolation from the nearest variant (kg-normalised).
-    const sorted = [...product.weightVariants].sort((a, b) => a.grams - b.grams);
-    const anchor = sorted.find((v) => v.grams >= g) ?? sorted[sorted.length - 1];
-    return Math.round((anchor.price / anchor.grams) * g);
-  }
-  // Legacy fallback
-  const ratio = g / product.defaultWeight;
-  return Math.round(product.price * ratio);
+  // Delegates to the shared pure helper so the server's authoritative
+  // recompute in checkout.functions.ts uses the exact same math.
+  return computePriceForGrams(
+    {
+      pricingMode: product.pricingMode,
+      pricePerKg: product.pricePerKg,
+      pricePerGram: product.pricePerGram,
+      pricePerUnit: product.pricePerUnit,
+      weightVariants: product.weightVariants,
+      legacyPricePerUnit: product.price,
+      legacyBaseWeightGrams: product.defaultWeight,
+    },
+    grams,
+  );
 }
 
 /** Savings vs the notional per-kg base, used by the slider callout. */

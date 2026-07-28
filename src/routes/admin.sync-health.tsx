@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useSyncHealth, syncHealth, type SyncEvent } from "@/lib/sync-health";
-import { Activity, AlertTriangle, CheckCircle2, RefreshCw, Radio, MousePointerClick, Zap, Trash2 } from "lucide-react";
+import { Activity, AlertTriangle, CheckCircle2, RefreshCw, Radio, MousePointerClick, Zap, Trash2, TrendingDown } from "lucide-react";
 import { fetchRecentMetrics, type MetricRow } from "@/lib/propagation-metrics";
 import { Timer } from "lucide-react";
 
@@ -130,6 +130,7 @@ function SyncHealthPage() {
       </div>
 
       <PropagationPanel />
+      <PricingMismatchPanel />
     </div>
   );
 }
@@ -187,6 +188,89 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: "da
     <div>
       <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{label}</p>
       <p className={`mt-1 text-2xl font-bold ${tone === "danger" ? "text-red-600" : ""}`}>{value}</p>
+    </div>
+  );
+}
+
+type MismatchRow = {
+  id: string;
+  kind: "price_changed" | "coupon_rejected";
+  previous_total: number;
+  server_total: number;
+  delta: number;
+  coupon_code: string | null;
+  items: Array<{ slug?: string; qty?: number; weightGrams?: number; pricingMode?: string | null }>;
+  created_at: string;
+};
+
+function PricingMismatchPanel() {
+  const { data } = useQuery<MismatchRow[]>({
+    queryKey: ["pricing-mismatch-events"],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("pricing_mismatch_events" as never)
+        .select("id, kind, previous_total, server_total, delta, coupon_code, items, created_at")
+        .order("created_at", { ascending: false })
+        .limit(50);
+      return (data ?? []) as unknown as MismatchRow[];
+    },
+    refetchInterval: 15000,
+  });
+  const rows = data ?? [];
+  const last24h = rows.filter((r) => Date.now() - new Date(r.created_at).getTime() < 24 * 3600 * 1000);
+  const priceChanged = last24h.filter((r) => r.kind === "price_changed").length;
+  const couponRejected = last24h.filter((r) => r.kind === "coupon_rejected").length;
+  const modeCounts = new Map<string, number>();
+  for (const r of last24h) for (const it of r.items ?? []) {
+    const mode = it.pricingMode ?? "unknown";
+    modeCounts.set(mode, (modeCounts.get(mode) ?? 0) + 1);
+  }
+  const topModes = Array.from(modeCounts.entries()).sort((a, b) => b[1] - a[1]);
+  return (
+    <div className="rounded-2xl border border-border/60 bg-card">
+      <div className="flex items-center justify-between border-b border-border/60 px-5 py-3">
+        <h2 className="flex items-center gap-2 font-semibold">
+          <TrendingDown className="size-4" /> Basket-total mismatches
+        </h2>
+        <span className="text-xs text-muted-foreground">Last 50 checkout attempts</span>
+      </div>
+      <div className="grid gap-4 p-5 sm:grid-cols-4">
+        <Stat label="Last 24h" value={String(last24h.length)} tone={last24h.length > 0 ? "danger" : undefined} />
+        <Stat label="Price changed" value={String(priceChanged)} />
+        <Stat label="Coupon rejected" value={String(couponRejected)} />
+        <Stat label="Top pricing mode" value={topModes[0] ? `${topModes[0][0]} · ${topModes[0][1]}` : "—"} />
+      </div>
+      {rows.length === 0 ? (
+        <div className="border-t border-border/60 px-5 py-3 text-xs text-emerald-600">
+          <CheckCircle2 className="mr-1 inline size-3" /> No basket-total mismatches recorded.
+        </div>
+      ) : (
+        <ol className="divide-y divide-border/50 border-t border-border/60">
+          {rows.slice(0, 8).map((r) => (
+            <li key={r.id} className="flex items-start gap-3 px-5 py-3 text-xs">
+              <span className={`grid size-8 shrink-0 place-items-center rounded-full ${r.kind === "coupon_rejected" ? "bg-amber-500/10 text-amber-600" : "bg-red-500/10 text-red-600"}`}>
+                <AlertTriangle className="size-4" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <span className="font-semibold uppercase tracking-wider text-muted-foreground">{r.kind.replace("_", " ")}</span>
+                  {r.coupon_code && <span className="rounded-full bg-muted px-2 py-0.5 font-mono">{r.coupon_code}</span>}
+                  <span className="ml-auto text-muted-foreground">{ago(new Date(r.created_at).getTime())}</span>
+                </div>
+                <p className="mt-0.5">
+                  ₹{r.previous_total} → ₹{r.server_total}
+                  <span className={`ml-2 font-semibold ${r.delta > 0 ? "text-red-600" : "text-emerald-600"}`}>
+                    {r.delta > 0 ? "+" : ""}{r.delta}
+                  </span>
+                </p>
+                <p className="mt-0.5 truncate text-muted-foreground">
+                  {(r.items ?? []).map((it) => `${it.slug}(${it.pricingMode ?? "?"})×${it.qty}@${it.weightGrams}g`).join(", ")}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
     </div>
   );
 }

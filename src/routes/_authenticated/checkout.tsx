@@ -21,6 +21,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCoupon, computeTotals, COUPONS } from "@/lib/cart-extras";
 import { computeOrderTotals } from "@/lib/checkout.functions";
 import type { ServerTotals } from "@/lib/checkout.functions";
+import { logPricingMismatch } from "@/lib/pricing-telemetry.functions";
 import {
   getProduct, priceFor, formatWeight, formatINR,
   FREE_DELIVERY_THRESHOLD, DELIVERY_FEE,
@@ -240,12 +241,36 @@ function readCachedSaved(): SavedAddress[] {
       setAckedAdjustmentTotal(null);
       clearCoupon();
       setPlacing(false);
+      void logPricingMismatch({
+        data: {
+          kind: "coupon_rejected",
+          previousTotal: total,
+          serverTotal: authoritative.total,
+          couponCode,
+          items: authoritative.itemBreakdown.map((i) => ({
+            slug: i.slug, qty: i.qty, weightGrams: i.weightGrams, pricingMode: i.pricingMode,
+          })),
+          userAgent: typeof navigator !== "undefined" ? navigator.userAgent : null,
+        },
+      }).catch(() => {});
       return;
     }
     if (authoritative.total !== total && authoritative.total !== preAckedTotal) {
       setAdjustment({ kind: "price_changed", previousTotal: total, previousCoupon: couponCode, server: authoritative });
       setAckedAdjustmentTotal(null);
       setPlacing(false);
+      void logPricingMismatch({
+        data: {
+          kind: "price_changed",
+          previousTotal: total,
+          serverTotal: authoritative.total,
+          couponCode,
+          items: authoritative.itemBreakdown.map((i) => ({
+            slug: i.slug, qty: i.qty, weightGrams: i.weightGrams, pricingMode: i.pricingMode,
+          })),
+          userAgent: typeof navigator !== "undefined" ? navigator.userAgent : null,
+        },
+      }).catch(() => {});
       return;
     }
     // We're proceeding — clear any stale adjustment banner.
