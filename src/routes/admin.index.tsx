@@ -34,7 +34,7 @@ function AdminDashboard() {
       const startYear = new Date(now.getFullYear(), 0, 1).toISOString();
 
       const [orders, products, customers, lowStock, recent] = await Promise.all([
-        supabase.from("orders").select("id, total, status, delivery_type, payment_status, created_at, items:order_items(product_id, product_name, quantity, subtotal)"),
+        supabase.from("orders").select("id, total, status, delivery_type, payment_status, created_at, items:order_items(product_id, product_name, quantity, line_total)"),
         supabase.from("products").select("id, stock, is_active"),
         supabase.from("profiles").select("id"),
         supabase.from("products").select("id, name, stock").lt("stock", 10).eq("is_active", true).order("stock").limit(6),
@@ -68,10 +68,10 @@ function AdminDashboard() {
       // Top products
       const productAgg = new Map<string, { name: string; qty: number; revenue: number }>();
       for (const o of os) {
-        for (const it of (o as unknown as { items?: { product_name: string; quantity: number; subtotal: number }[] }).items ?? []) {
+        for (const it of (o as unknown as { items?: { product_name: string; quantity: number; line_total: number }[] }).items ?? []) {
           const cur = productAgg.get(it.product_name) ?? { name: it.product_name, qty: 0, revenue: 0 };
           cur.qty += Number(it.quantity || 0);
-          cur.revenue += Number(it.subtotal || 0);
+          cur.revenue += Number(it.line_total || 0);
           productAgg.set(it.product_name, cur);
         }
       }
