@@ -251,13 +251,33 @@
 }
 
 /* Hide the "Edit with Lovable" badge on published deployments */
+/* The badge is injected as an iframe/link element; these rules remove it
+ * from the visual tree AND the layout flow so it cannot occupy space,
+ * intercept clicks, or cause CLS. */
 #lovable-badge,
 [id^="lovable-badge"],
-a[href*="lovable.dev"][target="_blank"] {
+iframe#lovable-badge,
+iframe[id^="lovable-badge"],
+a[href*="lovable.dev"][target="_blank"],
+a[href*="lovable.app"][target="_blank"],
+.lovable-badge,
+[data-lovable-badge] {
   display: none !important;
   visibility: hidden !important;
   opacity: 0 !important;
   pointer-events: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: 0 !important;
+  max-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+  position: absolute !important;
+  z-index: -9999 !important;
 }
 
 /* Soft depth-shadow utility for premium cards */
