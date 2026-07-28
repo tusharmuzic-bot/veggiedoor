@@ -2,8 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { useSyncHealth, syncHealth, type SyncEvent } from "@/lib/sync-health";
-import { Activity, AlertTriangle, CheckCircle2, RefreshCw, Radio, MousePointerClick, Zap, Trash2, TrendingDown } from "lucide-react";
+import { useSyncHealth, syncHealth, getLoopMetrics, type SyncEvent } from "@/lib/sync-health";
+import { Activity, AlertTriangle, CheckCircle2, RefreshCw, Radio, MousePointerClick, Zap, Trash2, TrendingDown, Gauge } from "lucide-react";
 import { fetchRecentMetrics, type MetricRow } from "@/lib/propagation-metrics";
 import { Timer } from "lucide-react";
 
@@ -56,7 +56,7 @@ function SyncHealthPage() {
   }, [health.status]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" data-testid="admin-sync-health">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold">CMS Sync Health</h1>
@@ -93,6 +93,8 @@ function SyncHealthPage() {
           <p className="mt-2 text-xs text-muted-foreground">This session</p>
         </Card>
       </div>
+
+      <RenderLoopCard />
 
       <div className="rounded-2xl border border-border/60 bg-card">
         <div className="flex items-center justify-between border-b border-border/60 px-5 py-3">
@@ -142,6 +144,35 @@ function Card({ title, icon: Icon, children }: { title: string; icon: typeof Act
         <Icon className="size-3.5" /> {title}
       </div>
       {children}
+    </div>
+  );
+}
+
+function RenderLoopCard() {
+  const { data: m } = useQuery({
+    queryKey: ["sync-health", "loop-metrics"],
+    queryFn: async () => getLoopMetrics(),
+    refetchInterval: 1000,
+  });
+  const metrics = m ?? getLoopMetrics();
+  const alert = metrics.loopDetections > 0;
+  return (
+    <div
+      data-testid="render-loop-metrics"
+      className={`rounded-2xl border p-5 ${alert ? "border-red-500/60 bg-red-500/5" : "border-border/60 bg-card"}`}
+    >
+      <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        <Gauge className="size-3.5" /> Widget render-loop monitor
+      </div>
+      <div className="grid gap-4 sm:grid-cols-4">
+        <Stat label="Loops detected" value={String(metrics.loopDetections)} tone={alert ? "danger" : undefined} />
+        <Stat label="Peak emits/sec" value={String(metrics.peakEmitsPerSec)} />
+        <Stat label="Current window" value={`${metrics.currentEmitsInWindow}/${metrics.threshold}`} />
+        <Stat label="Last loop" value={metrics.lastLoopAt ? ago(metrics.lastLoopAt) : "never"} />
+      </div>
+      <p className="mt-3 text-xs text-muted-foreground">
+        Snapshot changes exceeding {metrics.threshold} within {metrics.windowMs}ms are flagged as a potential React #185 loop.
+      </p>
     </div>
   );
 }
