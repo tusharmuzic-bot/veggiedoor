@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Loader2, Play, ShieldCheck, ShieldAlert, MapPin, KeyRound, KeyRound as KeyIcon } from "lucide-react";
+import { Loader2, Play, ShieldCheck, ShieldAlert, MapPin, KeyRound } from "lucide-react";
 import { loadGoogleMaps, isGoogleMapsConfigured, getGoogleMapsError, resetGoogleMapsLoader } from "@/lib/google-maps";
 import { useServerFn } from "@tanstack/react-start";
 import { geocodeAddress } from "@/lib/geocode.functions";
@@ -172,7 +172,7 @@ export function MapsDiagnostics() {
         className="rounded-3xl border border-amber-500/30 bg-amber-500/5 p-5"
       >
         <div className="flex items-start gap-3">
-          <KeyIcon className="mt-0.5 size-5 text-amber-600" />
+          <KeyRound className="mt-0.5 size-5 text-amber-600" />
           <div className="min-w-0 flex-1">
             <h2 className="font-serif text-2xl">Google Maps isn&apos;t configured</h2>
             <p className="mt-1 text-sm text-muted-foreground">
