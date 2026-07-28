@@ -48,11 +48,15 @@ function OrderDetail() {
   function reorder() {
     let added = 0;
     for (const it of items) {
-      const slug = it.product_id as string;
+      const slug = (it.product_slug as string | undefined) ?? "";
       const p = slug ? getProduct(slug) : null;
       if (p) { addItem(slug, undefined, Number(it.quantity ?? 1)); added++; }
     }
-    toast.success(`Added ${added} items to cart`);
+    if (added === 0) {
+      toast.error("Those products aren't available right now");
+    } else {
+      toast.success(`Added ${added} item${added === 1 ? "" : "s"} to cart`);
+    }
   }
 
   async function downloadInvoice() {
@@ -100,13 +104,17 @@ function OrderDetail() {
             <SectionHeading title="Items" action={<button onClick={reorder} className="inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary px-3 py-1.5 text-xs font-semibold hover:bg-primary/15"><RefreshCw className="size-3" /> Reorder all</button>} />
             <ul className="divide-y divide-border/60">
               {items.map((it) => {
-                const p = getProduct(it.product_id as string);
+                const slug = (it.product_slug as string | undefined) ?? "";
+                const p = slug ? getProduct(slug) : null;
+                const name = p?.name ?? (it.product_name as string | undefined) ?? (it.name as string | undefined) ?? "Item";
+                const image = p?.image ?? (it.image_url as string | undefined) ?? null;
+                const weight = it.weight_grams != null ? ` · ${Number(it.weight_grams)}g` : "";
                 return (
                   <li key={it.id as string} className="flex items-center gap-3 py-3">
-                    {p?.image && <img src={p.image} alt="" className="size-14 rounded-xl object-cover" />}
+                    {image && <img src={image} alt="" className="size-14 rounded-xl object-cover" />}
                     <div className="min-w-0 flex-1">
-                      <p className="font-medium text-foreground truncate">{p?.name ?? (it.name as string | undefined) ?? "Item"}</p>
-                      <p className="text-xs text-muted-foreground">Qty {String(it.quantity)} · {formatINR(Number(it.unit_price ?? 0))}</p>
+                      <p className="font-medium text-foreground truncate">{name}</p>
+                      <p className="text-xs text-muted-foreground">Qty {String(it.quantity)}{weight} · {formatINR(Number(it.unit_price ?? 0))}</p>
                     </div>
                     <p className="text-sm font-semibold">{formatINR(Number(it.line_total ?? 0))}</p>
                   </li>
