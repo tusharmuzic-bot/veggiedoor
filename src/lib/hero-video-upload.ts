@@ -54,19 +54,22 @@ function slugify(name: string) {
  * storage-js SDK's `upload()` uses fetch which cannot expose progress, so
  * we hit the same REST endpoint directly.
  */
-function xhrUpload(
+async function xhrUpload(
   bucket: string,
   path: string,
   body: Blob,
   contentType: string,
   onProgress?: (loaded: number, total: number) => void,
 ): Promise<XMLHttpRequest> {
-  return new Promise(async (resolve, reject) => {
-    // Pull URL + a fresh access token from the shared client.
-    const url = `${(supabase as unknown as { supabaseUrl: string }).supabaseUrl}/storage/v1/object/${bucket}/${encodeURI(path)}`;
-    const { data: sess } = await supabase.auth.getSession();
-    const token = sess.session?.access_token ?? (supabase as unknown as { supabaseKey: string }).supabaseKey;
-    const apikey = (supabase as unknown as { supabaseKey: string }).supabaseKey;
+  // Resolve the session BEFORE creating the promise. An async promise
+  // executor swallows rejections thrown before the first await of the XHR
+  // listeners, which left failed uploads hanging forever.
+  const url = `${(supabase as unknown as { supabaseUrl: string }).supabaseUrl}/storage/v1/object/${bucket}/${encodeURI(path)}`;
+  const { data: sess } = await supabase.auth.getSession();
+  const apikey = (supabase as unknown as { supabaseKey: string }).supabaseKey;
+  const token = sess.session?.access_token ?? apikey;
+
+  return new Promise<XMLHttpRequest>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", url, true);
     xhr.setRequestHeader("apikey", apikey);
