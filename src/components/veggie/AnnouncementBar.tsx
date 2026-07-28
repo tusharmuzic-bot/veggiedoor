@@ -35,7 +35,14 @@ function saveDismissed(s: Set<string>) {
 
 export function AnnouncementBar() {
   const [rows, setRows] = useState<Row[]>([]);
-  const [dismissed, setDismissed] = useState<Set<string>>(loadDismissed);
+  // Seeded after mount only — reading sessionStorage during the first render
+  // diverges from the server-rendered HTML and breaks hydration.
+  const [dismissed, setDismissed] = useState<Set<string>>(() => new Set());
+
+  useEffect(() => {
+    const stored = loadDismissed();
+    if (stored.size > 0) setDismissed(stored);
+  }, []);
 
   useEffect(() => {
     let alive = true;
