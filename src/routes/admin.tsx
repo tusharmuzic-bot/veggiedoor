@@ -15,6 +15,7 @@ import { fetchUserRolesStrict, hasAdminAccess, canAccess, type AdminSection, typ
 import { MediaJobsPanel } from "@/components/admin/MediaJobsPanel";
 import { NotificationBell } from "@/components/admin/NotificationBell";
 import { AdminNotificationProvider } from "@/components/admin/AdminNotificationProvider";
+import { AdminRouteBoundary } from "@/components/admin/AdminRouteBoundary";
 import { Logo } from "@/components/veggie/Logo";
 
 // Server-side gate: reads the httpOnly `vd_admin_at` cookie and returns
@@ -248,7 +249,9 @@ function AdminLayout() {
           </div>
         </header>
         <main className="px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-          <Outlet />
+          <AdminRouteBoundary routeKey={path}>
+            <Outlet />
+          </AdminRouteBoundary>
         </main>
       </div>
       <MediaJobsPanel />
