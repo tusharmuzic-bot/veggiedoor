@@ -24,6 +24,8 @@ export type DbOrder = {
 export type DbOrderItem = {
   id: string;
   product_id: string | null;
+  product_slug?: string | null;
+  product_name?: string | null;
   quantity: number | null;
   weight_grams: number | null;
   unit_price: number | null;
@@ -118,7 +120,10 @@ export async function downloadDbInvoice(
   doc.setTextColor(30);
   doc.setFontSize(10);
   for (const it of items) {
-    const name = productName(it.product_id ?? "") || (it.product_id ?? "Item");
+    const name =
+      it.product_name ||
+      (it.product_slug ? productName(it.product_slug) : "") ||
+      "Item";
     doc.text(String(name).slice(0, 42), margin, y);
     doc.text(String(it.quantity ?? 1), pageW - margin - 180, y, { align: "right" });
     doc.text(it.weight_grams ? `${it.weight_grams} g` : "—", pageW - margin - 110, y, { align: "right" });
