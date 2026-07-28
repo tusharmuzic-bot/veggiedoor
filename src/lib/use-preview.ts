@@ -20,7 +20,9 @@ export function isPreviewActive(): boolean {
 
 export function usePreviewMode() {
   const loc = useLocation();
-  const [on, setOn] = useState<boolean>(() => isPreviewActive());
+  // Never read sessionStorage during the initial render: the server cannot
+  // see it, so seeding state from storage causes a hydration mismatch.
+  const [on, setOn] = useState<boolean>(false);
   useEffect(() => {
     const active = isPreviewActive();
     if (active) setPreviewCookie(true);

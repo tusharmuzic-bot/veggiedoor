@@ -50,7 +50,7 @@ async function runCheck(bucket: string): Promise<Check> {
   c.listOk = true;
 
   // Recurse one level if root is a folder.
-  let sample = list?.find((x) => x.name && !x.name.endsWith("/") && x.metadata);
+  const sample = list?.find((x) => x.name && !x.name.endsWith("/") && x.metadata);
   if (!sample && list?.[0]) {
     const first = list[0];
     const { data: sub } = await supabase.storage.from(bucket).list(first.name, { limit: 1 });

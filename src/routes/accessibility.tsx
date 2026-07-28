@@ -12,7 +12,12 @@ export const Route = createFileRoute("/accessibility")({
       { property: "og:description", content: loaderData?.seo_description ?? loaderData?.summary ?? "" },
     ],
   }),
-  component: () => <LegalPageView page={Route.useLoaderData()} />,
+  component: LegalRouteComponent,
   errorComponent: ({ error }) => <div className="p-8 text-sm text-destructive">Failed to load page: {error.message}</div>,
   notFoundComponent: () => <LegalPageView page={null} />,
 });
+
+function LegalRouteComponent() {
+  const page = Route.useLoaderData();
+  return <LegalPageView page={page} />;
+}
