@@ -25,6 +25,7 @@ function AccountPage() {
   const wishCount = useWishlist((s) => s.slugs.length);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [orders, setOrders] = useState<OrderRow[]>([]);
+  const [totalOrders, setTotalOrders] = useState(0);
   const [rewards, setRewards] = useState(0);
 
   useEffect(() => {
@@ -42,6 +43,11 @@ function AccountPage() {
       .order("created_at", { ascending: false })
       .limit(6)
       .then(({ data }) => alive && setOrders((data ?? []) as OrderRow[]));
+    supabase
+      .from("orders")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", user.id)
+      .then(({ count }) => alive && setTotalOrders(count ?? 0));
     supabase
       .from("reward_ledger")
       .select("points")
@@ -81,7 +87,7 @@ function AccountPage() {
           <Link to="/account/profile" className="rounded-full border border-border/60 bg-card px-3 py-1.5 text-xs font-semibold hover:bg-muted">Edit</Link>
         </GlassPanel>
 
-        <StatCard icon={Package} label="Total orders" value={orders.length.toString()} to="/account/orders" />
+        <StatCard icon={Package} label="Total orders" value={totalOrders.toString()} to="/account/orders" />
         <StatCard icon={Gift} label="Reward points" value={`${rewards} · ${formatINR(rewards)}`} to="/account/rewards" />
       </div>
 

@@ -6,7 +6,7 @@ import {
   Package, LayoutGrid, ClipboardList, LayoutDashboard, Users, Ticket, Mail,
   Image as ImageIcon, Settings, Activity, Menu, X, LogOut, Home,
   FileText, ChefHat, UserCog, Search, Eye, Upload, Stethoscope, Video, Layers,
-  ChevronLeft, ChevronRight, Bell, Radio, ShieldCheck, Rows3, AlertTriangle, RefreshCw, Loader2, Mail as MailIcon, Lock,
+  ChevronLeft, ChevronRight, Bell, Radio, ShieldCheck, Rows3, AlertTriangle, RefreshCw, Loader2, Mail as MailIcon, Lock, Heart,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createContext, useContext } from "react";
@@ -88,6 +88,7 @@ const NAV: readonly NavItem[] = [
   { to: "/admin/orders", label: "Orders", icon: ClipboardList, section: "orders" },
   { to: "/admin/alerts", label: "Alerts Inbox", icon: Bell, section: "orders" },
   { to: "/admin/customers", label: "Customers", icon: Users, section: "customers" },
+  { to: "/admin/wishlist", label: "Wishlist", icon: Heart, section: "wishlist" },
   { to: "/admin/coupons", label: "Coupons", icon: Ticket, section: "coupons" },
   { to: "/admin/blog", label: "Blog", icon: FileText, section: "blog" },
   { to: "/admin/recipes", label: "Recipes", icon: ChefHat, section: "recipes" },

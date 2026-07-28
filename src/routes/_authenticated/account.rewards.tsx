@@ -14,28 +14,41 @@ export const Route = createFileRoute("/_authenticated/account/rewards")({
 
 type Ledger = { id: string; points: number; reason: string; created_at: string };
 type Coupon = { id: string; code: string; description: string | null; discount_type: string | null; discount_value: number | null; expires_at: string | null; is_active: boolean | null };
+type Referral = { id: string; code: string; status: string; credit_amount: number; invitee_email: string | null; created_at: string };
 
 function RewardsPage() {
   const { user } = useAuth();
   const [ledger, setLedger] = useState<Ledger[]>([]);
   const [coupons, setCoupons] = useState<Coupon[]>([]);
+  const [referrals, setReferrals] = useState<Referral[]>([]);
   const [copied, setCopied] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!user) return;
     (async () => {
-      const [{ data: l }, { data: c }] = await Promise.all([
+      const [{ data: l }, { data: c }, { data: r }] = await Promise.all([
         supabase.from("reward_ledger").select("id, points, reason, created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(200),
         supabase.from("coupons").select("*").eq("is_active", true).order("expires_at", { ascending: true }),
+        supabase.from("referrals").select("id, code, status, credit_amount, invitee_email, created_at").eq("referrer_id", user.id).order("created_at", { ascending: false }),
       ]);
       setLedger((l ?? []) as Ledger[]);
       setCoupons((c ?? []) as unknown as Coupon[]);
+      setReferrals((r ?? []) as Referral[]);
       setLoading(false);
     })();
   }, [user]);
 
-  const balance = useMemo(() => ledger.reduce((n, x) => n + Number(x.points || 0), 0), [ledger]);
+  const pointsBalance = useMemo(() => ledger.reduce((n, x) => n + Number(x.points || 0), 0), [ledger]);
+  const creditedReferralAmount = useMemo(
+    () => referrals.filter((r) => r.status === "credited").reduce((n, r) => n + Number(r.credit_amount || 0), 0),
+    [referrals],
+  );
+  const pendingReferralAmount = useMemo(
+    () => referrals.filter((r) => r.status !== "credited").reduce((n, r) => n + Number(r.credit_amount || 0), 0),
+    [referrals],
+  );
+  const totalBalance = pointsBalance + creditedReferralAmount;
 
   async function copy(code: string) {
     await navigator.clipboard.writeText(code);
@@ -46,17 +59,27 @@ function RewardsPage() {
 
   return (
     <AccountShell title="Coupons & rewards" description="Your reward balance, activity, and coupons ready to use.">
-      <div className="grid gap-4 sm:grid-cols-2 mb-6">
+      <div className="grid gap-4 sm:grid-cols-3 mb-6">
         <GlassPanel>
-          <p className="text-xs font-bold uppercase tracking-widest text-primary">Reward balance</p>
-          <p className="mt-2 font-serif text-4xl">{balance.toLocaleString("en-IN")} <span className="text-base text-muted-foreground">points</span></p>
-          <p className="mt-1 text-xs text-muted-foreground">≈ {formatINR(balance)} in savings at checkout (1 point = ₹1)</p>
+          <p className="text-xs font-bold uppercase tracking-widest text-primary">Total balance</p>
+          <p className="mt-2 font-serif text-4xl">{formatINR(totalBalance)}</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {pointsBalance.toLocaleString("en-IN")} points + {formatINR(creditedReferralAmount)} referral credit
+          </p>
+        </GlassPanel>
+        <GlassPanel>
+          <p className="text-xs font-bold uppercase tracking-widest text-primary">Referral credits</p>
+          <p className="mt-2 font-serif text-4xl">{formatINR(creditedReferralAmount)}</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {referrals.filter((r) => r.status === "credited").length} credited
+            {pendingReferralAmount > 0 ? ` · ${formatINR(pendingReferralAmount)} pending` : ""}
+          </p>
         </GlassPanel>
         <GlassPanel>
           <p className="text-xs font-bold uppercase tracking-widest text-primary">Ways to earn</p>
           <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
             <li>• Earn 2 points per ₹100 spent</li>
-            <li>• 500 points for every friend who signs up via your invite</li>
+            <li>• ₹100 credit for every friend who orders via your invite</li>
             <li>• Bonus points on featured products</li>
           </ul>
         </GlassPanel>
@@ -92,7 +115,7 @@ function RewardsPage() {
 
       <GlassPanel>
         <SectionHeading title="Recent activity" />
-        {ledger.length === 0 ? (
+        {ledger.length === 0 && referrals.length === 0 ? (
           <p className="text-sm text-muted-foreground flex items-center gap-2"><Sparkles className="size-4" /> Start ordering to earn your first points.</p>
         ) : (
           <ul className="divide-y divide-border/60 text-sm">
@@ -103,6 +126,21 @@ function RewardsPage() {
                   <p className="text-xs text-muted-foreground">{new Date(l.created_at).toLocaleString("en-IN")}</p>
                 </div>
                 <p className={`font-semibold ${l.points >= 0 ? "text-primary" : "text-destructive"}`}>{l.points >= 0 ? "+" : ""}{l.points}</p>
+              </li>
+            ))}
+            {referrals.map((r) => (
+              <li key={`ref-${r.id}`} className="flex items-center justify-between py-2.5">
+                <div>
+                  <p className="font-medium text-foreground">Referral · <span className="font-mono">{r.code}</span></p>
+                  <p className="text-xs text-muted-foreground">
+                    {new Date(r.created_at).toLocaleString("en-IN")}
+                    {r.invitee_email ? ` · ${r.invitee_email}` : ""}
+                    {r.status !== "credited" ? ` · ${r.status}` : ""}
+                  </p>
+                </div>
+                <p className={`font-semibold ${r.status === "credited" ? "text-primary" : "text-muted-foreground"}`}>
+                  {r.status === "credited" ? "+" : ""}{formatINR(Number(r.credit_amount || 0))}
+                </p>
               </li>
             ))}
           </ul>
