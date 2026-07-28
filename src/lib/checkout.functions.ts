@@ -65,7 +65,7 @@ export const computeOrderTotals = createServerFn({ method: "POST" })
     const slugs = Array.from(new Set(data.items.map((i) => i.slug)));
     const { data: rows, error } = await supabase
       .from("products")
-      .select("slug, price_per_unit, discount_price, base_weight_grams, is_active")
+      .select("slug, price_per_unit, discount_price, base_weight_grams, is_active, pricing_mode, price_per_kg, price_per_gram, price_per_unit_each, weight_variants")
       .in("slug", slugs);
     if (error) throw new Error(error.message);
     const bySlug = new Map((rows ?? []).map((r) => [r.slug, r]));
@@ -75,9 +75,7 @@ export const computeOrderTotals = createServerFn({ method: "POST" })
     for (const i of data.items) {
       const p = bySlug.get(i.slug);
       if (!p || p.is_active === false) throw new Error(`Product "${i.slug}" is not available`);
-      const base = Number(p.discount_price ?? p.price_per_unit ?? 0);
-      const bwg = Math.max(Number(p.base_weight_grams ?? 1000), 1);
-      const unitPrice = Math.round(base * (i.weightGrams / bwg) * 100) / 100;
+      const unitPrice = priceForGramsServer(p, i.weightGrams);
       const lineTotal = Math.round(unitPrice * i.qty * 100) / 100;
       subtotal += lineTotal;
       itemBreakdown.push({ slug: i.slug, unitPrice, lineTotal, weightGrams: i.weightGrams, qty: i.qty });
@@ -91,3 +89,42 @@ export const computeOrderTotals = createServerFn({ method: "POST" })
       couponRejected: !!data.couponCode && !normalized,
     };
   });
+
+// Mirror of the client's `priceForGrams` in src/lib/veggie-data.ts so the
+// server-authoritative total always matches the on-screen basket total.
+// If the two ever diverge, checkout blocks the customer on every attempt.
+function priceForGramsServer(p: Record<string, unknown>, grams: number): number {
+  const g = Math.max(1, Math.round(grams));
+  const mode = (p.pricing_mode as string | null) ?? "variants";
+  const pricePerKg = numOrNull(p.price_per_kg);
+  const pricePerGram = numOrNull(p.price_per_gram);
+  const pricePerUnitEach = numOrNull(p.price_per_unit_each);
+  const rawVariants = Array.isArray(p.weight_variants) ? (p.weight_variants as unknown[]) : [];
+  const variants: Array<{ grams: number; price: number }> = [];
+  for (const v of rawVariants) {
+    const o = v as Record<string, unknown>;
+    const vg = Number(o.grams);
+    const vp = Number(o.price);
+    if (Number.isFinite(vg) && Number.isFinite(vp)) variants.push({ grams: vg, price: vp });
+  }
+
+  if (mode === "per_kg" && pricePerKg != null) return Math.round((pricePerKg * g) / 1000);
+  if (mode === "per_gram" && pricePerGram != null) return Math.round(pricePerGram * g);
+  if (mode === "per_unit" && pricePerUnitEach != null) return Math.round(pricePerUnitEach);
+  if (mode === "variants" && variants.length > 0) {
+    const exact = variants.find((v) => v.grams === g);
+    if (exact) return Math.round(exact.price);
+    const sorted = [...variants].sort((a, b) => a.grams - b.grams);
+    const anchor = sorted.find((v) => v.grams >= g) ?? sorted[sorted.length - 1];
+    return Math.round((anchor.price / anchor.grams) * g);
+  }
+  // Legacy fallback — matches client which uses price_per_unit (ignores discount_price).
+  const base = Number(p.price_per_unit ?? 0);
+  const bwg = Math.max(Number(p.base_weight_grams ?? 1000), 1);
+  return Math.round((base * g) / bwg);
+}
+
+function numOrNull(v: unknown): number | null {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
