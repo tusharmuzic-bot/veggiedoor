@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Loader2, Play, ShieldCheck, ShieldAlert, MapPin, KeyRound } from "lucide-react";
+import { Loader2, Play, ShieldCheck, ShieldAlert, MapPin, KeyRound, KeyRound as KeyIcon } from "lucide-react";
 import { loadGoogleMaps, isGoogleMapsConfigured, getGoogleMapsError, resetGoogleMapsLoader } from "@/lib/google-maps";
 import { useServerFn } from "@tanstack/react-start";
 import { geocodeAddress } from "@/lib/geocode.functions";
@@ -31,6 +31,7 @@ const INITIAL: Step[] = [
 export function MapsDiagnostics() {
   const [steps, setSteps] = useState<Step[]>(INITIAL);
   const [running, setRunning] = useState(false);
+  const [fatal, setFatal] = useState<string | null>(null);
   const mapDivRef = useRef<HTMLDivElement | null>(null);
   const geocode = useServerFn(geocodeAddress);
   // `useServerFn` returns a new function reference on every render. Keep it
@@ -45,13 +46,17 @@ export function MapsDiagnostics() {
 
   const run = useCallback(async () => {
     setSteps(INITIAL);
+    setFatal(null);
     setRunning(true);
     resetGoogleMapsLoader();
 
     // 1. Key present?
     set("key", "running");
     if (!isGoogleMapsConfigured()) {
-      set("key", "fail", "VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_BROWSER_KEY is not set. Reconnect the Google Maps Platform connector.");
+      const detail = "Google Maps browser key is not configured for this environment. Reconnect the Google Maps Platform integration, then reload this page.";
+      set("key", "fail", detail);
+      setFatal("missing-key");
+      console.warn("[maps-diagnostics] browser key missing");
       setRunning(false);
       return;
     }
@@ -122,12 +127,29 @@ export function MapsDiagnostics() {
 
     // 6. Server-side geocode
     set("geocode", "running");
+    const t0 = performance.now();
+    console.info("[maps-diagnostics] geocode: calling server fn");
     try {
       const hit = await geocodeRef.current({ data: { query: "Connaught Place, New Delhi" } });
-      if (!hit) set("geocode", "fail", "Gateway responded but returned no result. Check GOOGLE_MAPS_API_KEY server restrictions.");
-      else set("geocode", "ok", `Resolved → ${hit.formatted}`);
+      const ms = Math.round(performance.now() - t0);
+      if (!hit) {
+        console.warn("[maps-diagnostics] geocode returned null", { ms });
+        set("geocode", "fail", "Server responded but returned no result. The server-side Google Maps key may be missing, restricted, or the gateway connection is inactive.");
+      } else {
+        console.info("[maps-diagnostics] geocode ok", { ms, formatted: hit.formatted });
+        set("geocode", "ok", `Resolved → ${hit.formatted} (${ms}ms)`);
+      }
     } catch (err) {
-      set("geocode", "fail", err instanceof Error ? err.message : String(err));
+      const ms = Math.round(performance.now() - t0);
+      const msg = err instanceof Error ? err.message : String(err);
+      console.error("[maps-diagnostics] geocode threw", { ms, error: msg });
+      set(
+        "geocode",
+        "fail",
+        msg.includes("Unauthorized") || msg.includes("401")
+          ? "Server rejected the request as unauthorized. Sign out and back in to refresh your admin session."
+          : msg,
+      );
     }
 
     setRunning(false);
@@ -142,6 +164,38 @@ export function MapsDiagnostics() {
     : steps.some((s) => s.status === "fail")
       ? "fail"
       : "running";
+
+  if (fatal === "missing-key") {
+    return (
+      <section
+        data-testid="maps-diagnostics"
+        className="rounded-3xl border border-amber-500/30 bg-amber-500/5 p-5"
+      >
+        <div className="flex items-start gap-3">
+          <KeyIcon className="mt-0.5 size-5 text-amber-600" />
+          <div className="min-w-0 flex-1">
+            <h2 className="font-serif text-2xl">Google Maps isn&apos;t configured</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              The browser API key for Google Maps Platform hasn&apos;t been supplied to this
+              environment, so autocomplete, map previews, and geocoding are all inactive.
+              This won&apos;t affect the rest of the admin panel.
+            </p>
+            <ol className="mt-3 list-inside list-decimal space-y-1 text-xs text-muted-foreground">
+              <li>Open Lovable Cloud → Integrations and connect Google Maps Platform.</li>
+              <li>Wait for the deploy to finish, then reload this page.</li>
+              <li>Re-run these checks — the six steps should turn green.</li>
+            </ol>
+            <button
+              onClick={run}
+              className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90"
+            >
+              <Play className="size-4" /> Re-check
+            </button>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section data-testid="maps-diagnostics" className="rounded-3xl border border-border/60 bg-card p-5">

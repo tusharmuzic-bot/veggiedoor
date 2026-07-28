@@ -55,20 +55,32 @@ function normalise(r: GeocodeResult): GeocodeHit {
 async function callGateway(qs: string): Promise<GeocodeHit | null> {
   const lovableKey = process.env.LOVABLE_API_KEY;
   const mapsKey = process.env.GOOGLE_MAPS_API_KEY;
-  if (!lovableKey || !mapsKey) return null;
+  if (!lovableKey || !mapsKey) {
+    console.warn("[geocode] gateway env missing", {
+      hasLovableKey: !!lovableKey,
+      hasMapsKey: !!mapsKey,
+    });
+    return null;
+  }
+  const t0 = Date.now();
   const res = await fetch(`${GATEWAY_URL}/maps/api/geocode/json?${qs}`, {
     headers: {
       Authorization: `Bearer ${lovableKey}`,
       "X-Connection-Api-Key": mapsKey,
     },
   });
+  const ms = Date.now() - t0;
   if (!res.ok) {
     const body = await res.text();
-    console.error(`[geocode] gateway ${res.status}: ${body}`);
+    console.error("[geocode] gateway http error", { status: res.status, ms, body: body.slice(0, 500) });
     return null;
   }
   const body = (await res.json()) as GeocodeResponse;
-  if (body.status !== "OK" || body.results.length === 0) return null;
+  if (body.status !== "OK" || body.results.length === 0) {
+    console.warn("[geocode] gateway non-ok status", { status: body.status, ms, resultCount: body.results.length });
+    return null;
+  }
+  console.info("[geocode] gateway ok", { ms, resultCount: body.results.length });
   return normalise(body.results[0]);
 }
 
