@@ -94,17 +94,26 @@ export function ProfileIdentityForm({ compact = false }: { compact?: boolean }) 
     if (!file || !user) return;
     setUploading(true);
     try {
-      const path = `${user.id}/${Date.now()}-${file.name}`;
+      // Storage RLS only allows customers to write under avatars/<uid>/…
+      const path = `avatars/${user.id}/${Date.now()}-${file.name.replace(/[^\w.-]+/g, "-")}`;
       const { error: upErr } = await supabase.storage
         .from("cms-media")
         .upload(path, file, { upsert: true });
       if (upErr) throw upErr;
       const { data } = supabase.storage.from("cms-media").getPublicUrl(path);
-      setAvatarUrl(data.publicUrl);
-      await supabase
+      // Bucket is private: render through a signed URL, persist the canonical
+      // public URL so it keeps working if the bucket is made public later.
+      try {
+        const { resolveSignedUrl } = await import("@/lib/storage-url");
+        setAvatarUrl(await resolveSignedUrl("cms-media", path));
+      } catch {
+        setAvatarUrl(data.publicUrl);
+      }
+      const { error: profErr } = await supabase
         .from("profiles")
         .update({ avatar_url: data.publicUrl } as never)
         .eq("id", user.id);
+      if (profErr) throw profErr;
       await supabase.from("security_events").insert({
         user_id: user.id,
         kind: "profile_avatar_updated",
@@ -194,6 +203,17 @@ export function ProfileIdentityForm({ compact = false }: { compact?: boolean }) 
                 src={avatarUrl}
                 alt={displayName ? `${displayName} profile photo` : "Profile photo"}
                 className="size-28 object-cover"
+                onError={async () => {
+                  // Private-bucket public URL 400s — fall back to a signed URL.
+                  const { parseStorageUrl, resolveSignedUrl } = await import("@/lib/storage-url");
+                  const parsed = avatarUrl ? parseStorageUrl(avatarUrl) : null;
+                  if (!parsed) return;
+                  try {
+                    setAvatarUrl(await resolveSignedUrl(parsed.bucket, parsed.path));
+                  } catch {
+                    setAvatarUrl(null);
+                  }
+                }}
               />
             ) : (
               <span className="text-3xl font-bold">
