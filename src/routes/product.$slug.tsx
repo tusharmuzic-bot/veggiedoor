@@ -369,6 +369,7 @@ const SUGGESTIONS = [
 
 function AiNutritionChat({ productName, grams, context }: { productName: string; grams: number; context: string }) {
   const call = useServerFn(nutritionChat);
+  const { user } = useAuth();
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -452,16 +453,26 @@ function AiNutritionChat({ productName, grams, context }: { productName: string;
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="e.g. Is this good for weight loss?"
+          placeholder={user ? "e.g. Is this good for weight loss?" : "Sign in to ask the assistant"}
+          disabled={!user}
           className="flex-1 bg-transparent px-4 py-2 text-sm outline-none placeholder:text-muted-foreground"
         />
-        <button
-          type="submit"
-          disabled={loading || !input.trim()}
-          className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
-        >
-          <Send className="size-4" /> Ask
-        </button>
+        {user ? (
+          <button
+            type="submit"
+            disabled={loading || !input.trim()}
+            className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+          >
+            <Send className="size-4" /> Ask
+          </button>
+        ) : (
+          <Link
+            to="/auth"
+            className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
+          >
+            <Send className="size-4" /> Sign in
+          </Link>
+        )}
       </form>
     </section>
   );
