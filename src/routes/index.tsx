@@ -317,6 +317,7 @@ function Home() {
                 width={1600}
                 height={1200}
                 fetchPriority="high"
+                loading="eager"
                 decoding="async"
                 className="h-full w-full object-cover"
               />
