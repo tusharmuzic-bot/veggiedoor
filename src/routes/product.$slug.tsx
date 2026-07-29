@@ -14,6 +14,7 @@ import {
 import { QuantitySelector } from "@/components/veggie/QuantitySelector";
 import { nutritionChat } from "@/lib/ai-chat.functions";
 import { useCart, useWishlist } from "@/lib/store";
+import { useAuth } from "@/hooks/use-auth";
 import { flyToCart } from "@/lib/fly-to-cart";
 
 export const Route = createFileRoute("/product/$slug")({
