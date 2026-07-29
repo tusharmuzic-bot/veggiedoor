@@ -239,7 +239,6 @@ function InboxPage() {
       })
       .subscribe();
     return () => { void supabase.removeChannel(ch); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user.id]);
 
   // Load failed provider deliveries for the currently loaded items.

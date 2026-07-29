@@ -30,7 +30,6 @@ function record(name: string, value: number, detail?: unknown) {
   bag.entries.push(entry);
   // Keep the buffer bounded so long sessions don't leak memory.
   if (bag.entries.length > 200) bag.entries.splice(0, bag.entries.length - 200);
-  // eslint-disable-next-line no-console
   console.info(`[perf] ${name}`, `${entry.value}ms`, detail ?? "");
 }
 
