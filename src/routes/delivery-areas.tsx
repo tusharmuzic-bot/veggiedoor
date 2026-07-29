@@ -1,3 +1,4 @@
+import { seoHead } from "@/lib/seo-head";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { MapPin, Clock, Truck, Search, CheckCircle2, XCircle, X } from "lucide-react";
 import { useMemo, useState } from "react";

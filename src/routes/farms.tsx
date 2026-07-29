@@ -1,3 +1,4 @@
+import { seoHead } from "@/lib/seo-head";
 import { createFileRoute } from "@tanstack/react-router";
 import { MapPin, Leaf } from "lucide-react";
 import { PageShell } from "@/components/veggie/PageShell";

@@ -1,3 +1,4 @@
+import { seoHead } from "@/lib/seo-head";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Mail, MessageSquare, Package, RefreshCcw, CreditCard, Truck, Leaf, ChevronDown } from "lucide-react";
 import { useState } from "react";
