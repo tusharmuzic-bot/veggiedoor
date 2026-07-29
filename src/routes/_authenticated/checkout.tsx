@@ -505,12 +505,26 @@ function readCachedSaved(): SavedAddress[] {
                     slotId={slotId} setSlotId={setSlotId}
                   />
                 )}
-                {step === 2 && <PaymentStep payment={payment} setPayment={setPayment} />}
+                {step === 2 && (
+                  <PaymentStep
+                    payment={payment}
+                    setPayment={(p) => {
+                      setPayment(p);
+                      if (p === "cod") setSavedMethodId("");
+                    }}
+                    savedMethods={savedMethods}
+                    savedMethodId={savedMethodId}
+                    onPickSaved={(id) => {
+                      setPayment("razorpay");
+                      setSavedMethodId(id);
+                    }}
+                  />
+                )}
                 {step === 3 && (
                   <>
                     <ReviewStep
                       address={address} mode={mode} dateISO={dateISO} slotLabel={selectedSlot?.label ?? null}
-                      payment={payment} items={items}
+                      paymentLabel={paymentLabel} items={items}
                     />
                     <div className="mt-6 rounded-2xl border border-border/70 bg-muted/40 p-4 text-xs text-muted-foreground">
                       <p className="font-semibold text-foreground">Final price is verified on our servers.</p>
@@ -980,17 +994,52 @@ function ModeCard({ active, onClick, icon, title, sub, badge }: { active: boolea
   );
 }
 
-function PaymentStep({ payment, setPayment }: { payment: "razorpay" | "cod"; setPayment: (p: "razorpay" | "cod") => void }) {
+function PaymentStep({
+  payment, setPayment, savedMethods, savedMethodId, onPickSaved,
+}: {
+  payment: "razorpay" | "cod";
+  setPayment: (p: "razorpay" | "cod") => void;
+  savedMethods: SavedPaymentMethod[];
+  savedMethodId: string | null;
+  onPickSaved: (id: string) => void;
+}) {
   return (
     <div>
       <div className="flex items-center gap-3">
         <span className="grid size-10 place-items-center rounded-2xl bg-primary/10 text-primary"><CreditCard className="size-5" /></span>
         <h2 className="font-serif text-2xl font-normal text-foreground tracking-tight">How would you like to pay?</h2>
       </div>
+      {savedMethods.length > 0 && (
+        <div className="mt-6">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-muted-foreground">Saved payment methods</p>
+          <div className="mt-3 grid gap-2">
+            {savedMethods.map((m) => {
+              const active = payment === "razorpay" && savedMethodId === m.id;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => onPickSaved(m.id)}
+                  aria-pressed={active}
+                  className={`flex items-center justify-between rounded-2xl border px-4 py-3 text-left text-sm transition-all ${
+                    active ? "border-primary bg-primary/5 shadow-[var(--shadow-soft)]" : "border-border bg-card hover:border-primary/40"
+                  }`}
+                >
+                  <span className="font-semibold text-foreground">{describeMethod(m)}</span>
+                  <span className="text-xs text-muted-foreground">{m.is_default ? "Default" : m.holder_name || m.kind}</span>
+                </button>
+              );
+            })}
+          </div>
+          <Link to="/account/payment-methods" className="mt-2 inline-block text-xs font-semibold text-primary hover:underline">
+            Manage payment methods
+          </Link>
+        </div>
+      )}
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
         <ModeCard
-          active={payment === "razorpay"}
-          onClick={() => setPayment("razorpay")}
+          active={payment === "razorpay" && !savedMethodId}
+          onClick={() => { setPayment("razorpay"); onPickSaved(""); }}
           icon={<Sparkles className="size-5" />}
           title="Razorpay"
           sub="UPI · Cards · Netbanking · Wallets"
@@ -1012,10 +1061,10 @@ function PaymentStep({ payment, setPayment }: { payment: "razorpay" | "cod"; set
 }
 
 function ReviewStep({
-  address, mode, dateISO, slotLabel, payment, items,
+  address, mode, dateISO, slotLabel, paymentLabel, items,
 }: {
   address: Address; mode: DeliveryMode; dateISO: string; slotLabel: string | null;
-  payment: "razorpay" | "cod"; items: { slug: string; weightGrams: number; qty: number }[];
+  paymentLabel: string; items: { slug: string; weightGrams: number; qty: number }[];
 }) {
   return (
     <div className="space-y-6">
@@ -1035,7 +1084,7 @@ function ReviewStep({
         </p>
       }/>
       <ReviewRow label="Payment" body={
-        <p className="text-sm text-foreground">{payment === "razorpay" ? "Razorpay (UPI / Cards / Netbanking)" : "Cash on delivery"}</p>
+        <p className="text-sm text-foreground">{paymentLabel}</p>
       }/>
       <ReviewRow label={`${items.length} item${items.length === 1 ? "" : "s"}`} body={
         <ul className="text-sm text-muted-foreground space-y-1">
