@@ -22,6 +22,7 @@ import { SiteSeoHandler } from "@/components/veggie/SiteSeoHandler";
 import { PreviewGate } from "@/components/veggie/PreviewGate";
 import { AnnouncementBar } from "@/components/veggie/AnnouncementBar";
 import { PrefsSyncStatus } from "@/components/veggie/PrefsSyncStatus";
+import { QaDebugPanel } from "@/components/veggie/QaDebugPanel";
 import { PreviewBanner } from "@/components/admin/PreviewBanner";
 import { getPublicCatalog } from "@/lib/catalog.functions";
 import { hydrateCatalog } from "@/lib/veggie-data";
@@ -284,6 +285,7 @@ function RootComponent() {
         </>
       )}
       <Toaster position="bottom-right" theme="system" richColors closeButton />
+      <QaDebugPanel />
     </QueryClientProvider>
   );
 }

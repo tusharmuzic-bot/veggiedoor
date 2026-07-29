@@ -38,6 +38,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as VideosSlugRouteImport } from './routes/videos.$slug'
 import { Route as TrackIdRouteImport } from './routes/track.$id'
+import { Route as QaSessionRouteImport } from './routes/qa.session'
 import { Route as ProductSlugRouteImport } from './routes/product.$slug'
 import { Route as CategorySlugRouteImport } from './routes/category.$slug'
 import { Route as ApiAdminSessionRouteImport } from './routes/api/admin-session'
@@ -234,6 +235,11 @@ const TrackIdRoute = TrackIdRouteImport.update({
   id: '/$id',
   path: '/$id',
   getParentRoute: () => TrackRoute,
+} as any)
+const QaSessionRoute = QaSessionRouteImport.update({
+  id: '/qa/session',
+  path: '/qa/session',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ProductSlugRoute = ProductSlugRouteImport.update({
   id: '/product/$slug',
@@ -569,6 +575,7 @@ export interface FileRoutesByFullPath {
   '/api/admin-session': typeof ApiAdminSessionRoute
   '/category/$slug': typeof CategorySlugRoute
   '/product/$slug': typeof ProductSlugRoute
+  '/qa/session': typeof QaSessionRoute
   '/track/$id': typeof TrackIdRoute
   '/videos/$slug': typeof VideosSlugRoute
   '/admin/': typeof AdminIndexRoute
@@ -650,6 +657,7 @@ export interface FileRoutesByTo {
   '/api/admin-session': typeof ApiAdminSessionRoute
   '/category/$slug': typeof CategorySlugRoute
   '/product/$slug': typeof ProductSlugRoute
+  '/qa/session': typeof QaSessionRoute
   '/track/$id': typeof TrackIdRoute
   '/videos/$slug': typeof VideosSlugRoute
   '/admin': typeof AdminIndexRoute
@@ -734,6 +742,7 @@ export interface FileRoutesById {
   '/api/admin-session': typeof ApiAdminSessionRoute
   '/category/$slug': typeof CategorySlugRoute
   '/product/$slug': typeof ProductSlugRoute
+  '/qa/session': typeof QaSessionRoute
   '/track/$id': typeof TrackIdRoute
   '/videos/$slug': typeof VideosSlugRoute
   '/admin/': typeof AdminIndexRoute
@@ -818,6 +827,7 @@ export interface FileRouteTypes {
     | '/api/admin-session'
     | '/category/$slug'
     | '/product/$slug'
+    | '/qa/session'
     | '/track/$id'
     | '/videos/$slug'
     | '/admin/'
@@ -899,6 +909,7 @@ export interface FileRouteTypes {
     | '/api/admin-session'
     | '/category/$slug'
     | '/product/$slug'
+    | '/qa/session'
     | '/track/$id'
     | '/videos/$slug'
     | '/admin'
@@ -982,6 +993,7 @@ export interface FileRouteTypes {
     | '/api/admin-session'
     | '/category/$slug'
     | '/product/$slug'
+    | '/qa/session'
     | '/track/$id'
     | '/videos/$slug'
     | '/admin/'
@@ -1040,6 +1052,7 @@ export interface RootRouteChildren {
   ApiAdminSessionRoute: typeof ApiAdminSessionRoute
   CategorySlugRoute: typeof CategorySlugRoute
   ProductSlugRoute: typeof ProductSlugRoute
+  QaSessionRoute: typeof QaSessionRoute
   ApiPublicSitemapPingRoute: typeof ApiPublicSitemapPingRoute
   ApiPublicHooksDispatchWebhooksRoute: typeof ApiPublicHooksDispatchWebhooksRoute
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
@@ -1250,6 +1263,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/track/$id'
       preLoaderRoute: typeof TrackIdRouteImport
       parentRoute: typeof TrackRoute
+    }
+    '/qa/session': {
+      id: '/qa/session'
+      path: '/qa/session'
+      fullPath: '/qa/session'
+      preLoaderRoute: typeof QaSessionRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/product/$slug': {
       id: '/product/$slug'
@@ -1811,6 +1831,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdminSessionRoute: ApiAdminSessionRoute,
   CategorySlugRoute: CategorySlugRoute,
   ProductSlugRoute: ProductSlugRoute,
+  QaSessionRoute: QaSessionRoute,
   ApiPublicSitemapPingRoute: ApiPublicSitemapPingRoute,
   ApiPublicHooksDispatchWebhooksRoute: ApiPublicHooksDispatchWebhooksRoute,
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
