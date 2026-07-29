@@ -4,6 +4,7 @@ import { Loader2, Copy, Check, Share2, UserPlus, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { ErrorState } from "@/components/veggie/AsyncState";
 import { AccountShell, GlassPanel, SectionHeading } from "@/components/veggie/AccountShell";
 
 export const Route = createFileRoute("/_authenticated/account/invite")({
@@ -17,12 +18,15 @@ function InvitePage() {
   const { user } = useAuth();
   const [rows, setRows] = useState<Referral[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [copied, setCopied] = useState(false);
 
   const load = useCallback(async () => {
     if (!user) { setLoading(false); return; }
-    const { data } = await supabase.from("referrals").select("*").eq("referrer_id", user.id).order("created_at", { ascending: false });
+    setLoadError(null);
+    const { data, error } = await supabase.from("referrals").select("*").eq("referrer_id", user.id).order("created_at", { ascending: false });
+    if (error) setLoadError(error.message);
     setRows((data ?? []) as Referral[]);
     setLoading(false);
   }, [user]);
@@ -79,6 +83,8 @@ function InvitePage() {
       <SectionHeading title="Your invites" />
       {loading ? (
         <Loader2 className="mx-auto my-6 size-5 animate-spin text-primary" />
+      ) : loadError ? (
+        <ErrorState message={loadError} onRetry={() => { setLoading(true); void load(); }} />
       ) : rows.length === 0 ? (
         <GlassPanel className="text-sm text-muted-foreground text-center">No invites yet — generate your first above.</GlassPanel>
       ) : (

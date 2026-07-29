@@ -4,6 +4,7 @@ import { Loader2, CreditCard, Plus, Star, Trash2, Pencil, X } from "lucide-react
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { ErrorState } from "@/components/veggie/AsyncState";
 import { AccountShell, GlassPanel, SectionHeading } from "@/components/veggie/AccountShell";
 
 export const Route = createFileRoute("/_authenticated/account/payment-methods")({
@@ -17,6 +18,7 @@ function PaymentMethodsPage() {
   const { user } = useAuth();
   const [rows, setRows] = useState<PM[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [kind, setKind] = useState<"card" | "upi" | "wallet" | "cod">("upi");
   const [form, setForm] = useState({ brand: "", last4: "", upi_vpa: "", holder_name: "", expires_month: "", expires_year: "", wallet_provider: "" });
   const [saving, setSaving] = useState(false);
@@ -24,7 +26,9 @@ function PaymentMethodsPage() {
 
   const load = useCallback(async () => {
     if (!user) { setLoading(false); return; }
-    const { data } = await supabase.from("payment_methods").select("*").eq("user_id", user.id).order("is_default", { ascending: false }).order("created_at", { ascending: false });
+    setLoadError(null);
+    const { data, error } = await supabase.from("payment_methods").select("*").eq("user_id", user.id).order("is_default", { ascending: false }).order("created_at", { ascending: false });
+    if (error) setLoadError(error.message);
     setRows((data ?? []) as PM[]);
     setLoading(false);
   }, [user]);
@@ -133,6 +137,8 @@ function PaymentMethodsPage() {
       <SectionHeading title="Saved methods" />
       {loading ? (
         <div className="grid place-items-center py-12"><Loader2 className="size-6 animate-spin text-primary" /></div>
+      ) : loadError ? (
+        <ErrorState message={loadError} onRetry={() => { setLoading(true); void load(); }} />
       ) : rows.length === 0 ? (
         <GlassPanel className="text-center text-sm text-muted-foreground">No saved methods yet.</GlassPanel>
       ) : (

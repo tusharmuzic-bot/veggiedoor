@@ -4,6 +4,7 @@ import { Loader2, Sparkles, Pin, Archive, Trash2, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { ErrorState } from "@/components/veggie/AsyncState";
 import { AccountShell, GlassPanel, SectionHeading } from "@/components/veggie/AccountShell";
 
 export const Route = createFileRoute("/_authenticated/account/ai")({
@@ -17,10 +18,13 @@ function AiConversationsPage() {
   const { user } = useAuth();
   const [rows, setRows] = useState<Conv[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!user) { setLoading(false); return; }
-    const { data } = await supabase.from("ai_conversations").select("id, title, pinned, archived, last_message_at").eq("user_id", user.id).order("pinned", { ascending: false }).order("last_message_at", { ascending: false });
+    setLoadError(null);
+    const { data, error } = await supabase.from("ai_conversations").select("id, title, pinned, archived, last_message_at").eq("user_id", user.id).order("pinned", { ascending: false }).order("last_message_at", { ascending: false });
+    if (error) setLoadError(error.message);
     setRows((data ?? []) as Conv[]);
     setLoading(false);
   }, [user]);
@@ -53,6 +57,8 @@ function AiConversationsPage() {
       </div>
       {loading ? (
         <div className="grid place-items-center py-16"><Loader2 className="size-6 animate-spin text-primary" /></div>
+      ) : loadError ? (
+        <ErrorState message={loadError} onRetry={() => { setLoading(true); void load(); }} />
       ) : (
         <>
           <SectionHeading title="Active" />
