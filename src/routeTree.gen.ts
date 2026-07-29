@@ -56,6 +56,7 @@ import { Route as AdminMessagesRouteImport } from './routes/admin.messages'
 import { Route as AdminMediaRouteImport } from './routes/admin.media'
 import { Route as AdminImportRouteImport } from './routes/admin.import'
 import { Route as AdminHomepageRouteImport } from './routes/admin.homepage'
+import { Route as AdminErrorsRouteImport } from './routes/admin.errors'
 import { Route as AdminDiagnosticsRouteImport } from './routes/admin.diagnostics'
 import { Route as AdminCustomersRouteImport } from './routes/admin.customers'
 import { Route as AdminCouponsRouteImport } from './routes/admin.coupons'
@@ -324,6 +325,11 @@ const AdminHomepageRoute = AdminHomepageRouteImport.update({
   path: '/homepage',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminErrorsRoute = AdminErrorsRouteImport.update({
+  id: '/errors',
+  path: '/errors',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminDiagnosticsRoute = AdminDiagnosticsRouteImport.update({
   id: '/diagnostics',
   path: '/diagnostics',
@@ -544,6 +550,7 @@ export interface FileRoutesByFullPath {
   '/admin/coupons': typeof AdminCouponsRoute
   '/admin/customers': typeof AdminCustomersRoute
   '/admin/diagnostics': typeof AdminDiagnosticsRoute
+  '/admin/errors': typeof AdminErrorsRoute
   '/admin/homepage': typeof AdminHomepageRoute
   '/admin/import': typeof AdminImportRoute
   '/admin/media': typeof AdminMediaRoute
@@ -624,6 +631,7 @@ export interface FileRoutesByTo {
   '/admin/coupons': typeof AdminCouponsRoute
   '/admin/customers': typeof AdminCustomersRoute
   '/admin/diagnostics': typeof AdminDiagnosticsRoute
+  '/admin/errors': typeof AdminErrorsRoute
   '/admin/homepage': typeof AdminHomepageRoute
   '/admin/import': typeof AdminImportRoute
   '/admin/media': typeof AdminMediaRoute
@@ -707,6 +715,7 @@ export interface FileRoutesById {
   '/admin/coupons': typeof AdminCouponsRoute
   '/admin/customers': typeof AdminCustomersRoute
   '/admin/diagnostics': typeof AdminDiagnosticsRoute
+  '/admin/errors': typeof AdminErrorsRoute
   '/admin/homepage': typeof AdminHomepageRoute
   '/admin/import': typeof AdminImportRoute
   '/admin/media': typeof AdminMediaRoute
@@ -790,6 +799,7 @@ export interface FileRouteTypes {
     | '/admin/coupons'
     | '/admin/customers'
     | '/admin/diagnostics'
+    | '/admin/errors'
     | '/admin/homepage'
     | '/admin/import'
     | '/admin/media'
@@ -870,6 +880,7 @@ export interface FileRouteTypes {
     | '/admin/coupons'
     | '/admin/customers'
     | '/admin/diagnostics'
+    | '/admin/errors'
     | '/admin/homepage'
     | '/admin/import'
     | '/admin/media'
@@ -952,6 +963,7 @@ export interface FileRouteTypes {
     | '/admin/coupons'
     | '/admin/customers'
     | '/admin/diagnostics'
+    | '/admin/errors'
     | '/admin/homepage'
     | '/admin/import'
     | '/admin/media'
@@ -1365,6 +1377,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminHomepageRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/errors': {
+      id: '/admin/errors'
+      path: '/errors'
+      fullPath: '/admin/errors'
+      preLoaderRoute: typeof AdminErrorsRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/diagnostics': {
       id: '/admin/diagnostics'
       path: '/diagnostics'
@@ -1692,6 +1711,7 @@ interface AdminRouteChildren {
   AdminCouponsRoute: typeof AdminCouponsRoute
   AdminCustomersRoute: typeof AdminCustomersRoute
   AdminDiagnosticsRoute: typeof AdminDiagnosticsRoute
+  AdminErrorsRoute: typeof AdminErrorsRoute
   AdminHomepageRoute: typeof AdminHomepageRoute
   AdminImportRoute: typeof AdminImportRoute
   AdminMediaRoute: typeof AdminMediaRoute
@@ -1719,6 +1739,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminCouponsRoute: AdminCouponsRoute,
   AdminCustomersRoute: AdminCustomersRoute,
   AdminDiagnosticsRoute: AdminDiagnosticsRoute,
+  AdminErrorsRoute: AdminErrorsRoute,
   AdminHomepageRoute: AdminHomepageRoute,
   AdminImportRoute: AdminImportRoute,
   AdminMediaRoute: AdminMediaRoute,

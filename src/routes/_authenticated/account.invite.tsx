@@ -21,7 +21,7 @@ function InvitePage() {
   const [copied, setCopied] = useState(false);
 
   const load = useCallback(async () => {
-    if (!user) return;
+    if (!user) { setLoading(false); return; }
     const { data } = await supabase.from("referrals").select("*").eq("referrer_id", user.id).order("created_at", { ascending: false });
     setRows((data ?? []) as Referral[]);
     setLoading(false);

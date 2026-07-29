@@ -27,7 +27,7 @@ function SupportPage() {
   const [nt, setNt] = useState({ subject: "", category: "general", body: "", priority: "normal" });
 
   const load = useCallback(async () => {
-    if (!user) return;
+    if (!user) { setLoading(false); return; }
     const { data } = await supabase.from("support_tickets").select("*").eq("user_id", user.id).order("last_message_at", { ascending: false });
     setRows((data ?? []) as Ticket[]);
     setLoading(false);

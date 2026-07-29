@@ -33,7 +33,7 @@ function ShoppingSettingsPage() {
   const [categories, setCategories] = useState<Array<{ id: string; name: string; slug: string }>>([]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user) { setLoading(false); return; }
     (async () => {
       const [{ data: prefRow }, { data: addr }, { data: pm }, { data: cats }] = await Promise.all([
         supabase.from("user_preferences").select("*").eq("user_id", user.id).maybeSingle(),

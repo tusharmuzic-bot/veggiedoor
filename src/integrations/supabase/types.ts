@@ -565,6 +565,60 @@ export type Database = {
         }
         Relationships: []
       }
+      error_events: {
+        Row: {
+          context: Json
+          created_at: string
+          fingerprint: string
+          id: string
+          mechanism: string | null
+          message: string
+          release: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          route: string | null
+          source: string
+          stack: string | null
+          status: string
+          user_agent: string | null
+          user_id: string | null
+        }
+        Insert: {
+          context?: Json
+          created_at?: string
+          fingerprint: string
+          id?: string
+          mechanism?: string | null
+          message: string
+          release?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          route?: string | null
+          source: string
+          stack?: string | null
+          status?: string
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          context?: Json
+          created_at?: string
+          fingerprint?: string
+          id?: string
+          mechanism?: string | null
+          message?: string
+          release?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          route?: string | null
+          source?: string
+          stack?: string | null
+          status?: string
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       faqs: {
         Row: {
           answer: string

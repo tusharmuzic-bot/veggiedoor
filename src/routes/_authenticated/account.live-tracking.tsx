@@ -40,7 +40,7 @@ function LiveTrackingPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user) { setLoading(false); return; }
     let mounted = true;
 
     async function load() {

@@ -19,7 +19,7 @@ function AiConversationsPage() {
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
-    if (!user) return;
+    if (!user) { setLoading(false); return; }
     const { data } = await supabase.from("ai_conversations").select("id, title, pinned, archived, last_message_at").eq("user_id", user.id).order("pinned", { ascending: false }).order("last_message_at", { ascending: false });
     setRows((data ?? []) as Conv[]);
     setLoading(false);

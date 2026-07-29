@@ -23,7 +23,7 @@ function PaymentMethodsPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    if (!user) return;
+    if (!user) { setLoading(false); return; }
     const { data } = await supabase.from("payment_methods").select("*").eq("user_id", user.id).order("is_default", { ascending: false }).order("created_at", { ascending: false });
     setRows((data ?? []) as PM[]);
     setLoading(false);

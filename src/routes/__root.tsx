@@ -13,6 +13,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { captureClientError, installClientErrorReporting } from "../lib/client-error-reporting";
 import { initPerfMonitoring } from "../lib/perf";
 import { Toaster } from "sonner";
 import { MobileBottomNav } from "@/components/veggie/MobileBottomNav";
@@ -68,6 +69,10 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   const router = useRouter();
   useEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
+    void captureClientError(error, {
+      mechanism: "react_error_boundary",
+      context: { boundary: "tanstack_root_error_component" },
+    });
   }, [error]);
 
   return (
@@ -189,6 +194,9 @@ function RootComponent() {
   useEffect(() => {
     initPerfMonitoring();
   }, []);
+
+  // Global runtime error reporting (window errors + unhandled rejections).
+  useEffect(() => installClientErrorReporting(), []);
 
   // Single global auth listener. Filter to identity transitions only —
   // TOKEN_REFRESHED/INITIAL_SESSION fire constantly and would thrash the

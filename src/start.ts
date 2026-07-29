@@ -20,12 +20,23 @@ const errorMiddleware = createMiddleware().server(async ({ next }) => {
       throw error;
     }
     console.error(error);
+    void reportServerErrorSafely(error, "server_function");
     return new Response(renderErrorPage(), {
       status: 500,
       headers: { "content-type": "text/html; charset=utf-8" },
     });
   }
 });
+
+// Fire-and-forget so reporting never delays or breaks the response.
+async function reportServerErrorSafely(error: unknown, boundary: string) {
+  try {
+    const { reportServerError } = await import("./lib/error-reporting.server");
+    await reportServerError(error, { context: { boundary } });
+  } catch {
+    /* reporting is best-effort */
+  }
+}
 
 export const startInstance = createStart(() => ({
   functionMiddleware: [attachSupabaseAuth],

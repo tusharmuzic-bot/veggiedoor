@@ -39,7 +39,7 @@ function OrdersPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user) { setLoading(false); return; }
     (async () => {
       const { data } = await supabase
         .from("orders")
