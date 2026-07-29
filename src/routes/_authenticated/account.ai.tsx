@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Loader2, Sparkles, Pin, Archive, Trash2, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -18,13 +18,13 @@ function AiConversationsPage() {
   const [rows, setRows] = useState<Conv[]>([]);
   const [loading, setLoading] = useState(true);
 
-  async function load() {
+  const load = useCallback(async () => {
     if (!user) return;
     const { data } = await supabase.from("ai_conversations").select("id, title, pinned, archived, last_message_at").eq("user_id", user.id).order("pinned", { ascending: false }).order("last_message_at", { ascending: false });
     setRows((data ?? []) as Conv[]);
     setLoading(false);
-  }
-  useEffect(() => { load(); }, [user]);
+  }, [user]);
+  useEffect(() => { void load(); }, [load]);
 
   async function togglePin(id: string, pinned: boolean) { await supabase.from("ai_conversations").update({ pinned: !pinned } as never).eq("id", id); load(); }
   async function archive(id: string, archived: boolean) { await supabase.from("ai_conversations").update({ archived: !archived } as never).eq("id", id); load(); }

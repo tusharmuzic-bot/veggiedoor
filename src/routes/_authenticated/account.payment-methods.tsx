@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Loader2, CreditCard, Plus, Star, Trash2, Pencil, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -22,13 +22,13 @@ function PaymentMethodsPage() {
   const [saving, setSaving] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
 
-  async function load() {
+  const load = useCallback(async () => {
     if (!user) return;
     const { data } = await supabase.from("payment_methods").select("*").eq("user_id", user.id).order("is_default", { ascending: false }).order("created_at", { ascending: false });
     setRows((data ?? []) as PM[]);
     setLoading(false);
-  }
-  useEffect(() => { load(); }, [user]);
+  }, [user]);
+  useEffect(() => { void load(); }, [load]);
 
   async function save() {
     if (!user) return;

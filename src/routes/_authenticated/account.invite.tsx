@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Loader2, Copy, Check, Share2, UserPlus, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -20,13 +20,13 @@ function InvitePage() {
   const [email, setEmail] = useState("");
   const [copied, setCopied] = useState(false);
 
-  async function load() {
+  const load = useCallback(async () => {
     if (!user) return;
     const { data } = await supabase.from("referrals").select("*").eq("referrer_id", user.id).order("created_at", { ascending: false });
     setRows((data ?? []) as Referral[]);
     setLoading(false);
-  }
-  useEffect(() => { load(); }, [user]);
+  }, [user]);
+  useEffect(() => { void load(); }, [load]);
 
   const primaryCode = rows[0]?.code ?? `VD${(user?.id ?? "").slice(0, 6).toUpperCase()}`;
   const link = typeof window !== "undefined" ? `${window.location.origin}/auth?ref=${primaryCode}` : `/auth?ref=${primaryCode}`;
