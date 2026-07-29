@@ -430,7 +430,9 @@ function AddressDialog({
                 type="button"
                 onClick={() => onChange({ ...value, label: l })}
                 className={`rounded-2xl border px-4 py-3 text-sm font-semibold transition-colors ${
-                  value.label === l ? "border-primary bg-primary/10 text-primary" : "border-border bg-background text-foreground hover:bg-muted"
+                  (value.label ?? "").toLowerCase() === l.toLowerCase()
+                    ? "border-primary bg-primary/10 text-primary"
+                    : "border-border bg-background text-foreground hover:bg-muted"
                 }`}
               >
                 {l}
