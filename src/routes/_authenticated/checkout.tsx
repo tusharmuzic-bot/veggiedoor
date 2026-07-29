@@ -88,6 +88,7 @@ function CheckoutPage() {
   const [dateISO, setDateISO] = useState<string>(nextDays(1)[0].iso);
   const [slotId, setSlotId] = useState<string | null>(null);
   const [payment, setPayment] = useState<"razorpay" | "cod">("razorpay");
+  const [savedMethodId, setSavedMethodId] = useState<string | null>(null);
   const [placing, setPlacing] = useState(false);
   const [placedOrder, setPlacedOrder] = useState<Order | null>(null);
   // When the server-authoritative recompute disagrees with the on-screen
