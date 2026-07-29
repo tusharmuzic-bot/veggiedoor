@@ -4,6 +4,7 @@ import { Loader2, Gift, Sparkles, Copy, Check } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { ErrorState } from "@/components/veggie/AsyncState";
 import { AccountShell, GlassPanel, SectionHeading } from "@/components/veggie/AccountShell";
 import { formatINR } from "@/lib/veggie-data";
 
@@ -23,21 +24,26 @@ function RewardsPage() {
   const [referrals, setReferrals] = useState<Referral[]>([]);
   const [copied, setCopied] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     if (!user) { setLoading(false); return; }
+    setLoadError(null);
     (async () => {
-      const [{ data: l }, { data: c }, { data: r }] = await Promise.all([
+      const [{ data: l, error: le }, { data: c, error: ce }, { data: r, error: re }] = await Promise.all([
         supabase.from("reward_ledger").select("id, points, reason, created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(200),
         supabase.from("coupons").select("*").eq("is_active", true).order("expires_at", { ascending: true }),
         supabase.from("referrals").select("id, code, status, credit_amount, invitee_email, created_at").eq("referrer_id", user.id).order("created_at", { ascending: false }),
       ]);
+      const firstError = le ?? ce ?? re;
+      if (firstError) setLoadError(firstError.message);
       setLedger((l ?? []) as Ledger[]);
       setCoupons((c ?? []) as unknown as Coupon[]);
       setReferrals((r ?? []) as Referral[]);
       setLoading(false);
     })();
-  }, [user]);
+  }, [user, reloadKey]);
 
   const pointsBalance = useMemo(() => ledger.reduce((n, x) => n + Number(x.points || 0), 0), [ledger]);
   const creditedReferralAmount = useMemo(
@@ -89,6 +95,8 @@ function RewardsPage() {
         <SectionHeading title="Available coupons" />
         {loading ? (
           <Loader2 className="mx-auto my-6 size-5 animate-spin text-primary" />
+        ) : loadError ? (
+          <ErrorState message={loadError} onRetry={() => { setLoading(true); setReloadKey((n) => n + 1); }} />
         ) : coupons.length === 0 ? (
           <p className="text-sm text-muted-foreground">No coupons at the moment. Check back soon.</p>
         ) : (
