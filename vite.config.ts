@@ -21,6 +21,13 @@ export default defineConfig({
     server: { entry: "server" },
   },
   vite: {
+    build: {
+      // Emit source maps so client + SSR stack traces from error reporting
+      // resolve back to original TypeScript. `hidden` keeps the
+      // //# sourceMappingURL comment out of shipped bundles so the maps are
+      // not advertised to end users, while CI still archives the .map files.
+      sourcemap: "hidden",
+    },
     resolve: {
       alias: {
         // React Email's htmlparser2 needs entities v4.5.0 — force it over any nested newer copy.

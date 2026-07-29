@@ -4,6 +4,7 @@ import { Loader2, Package, ArrowRight, Search, FileDown, XCircle } from "lucide-
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { ErrorState } from "@/components/veggie/AsyncState";
 import { AccountShell, GlassPanel } from "@/components/veggie/AccountShell";
 import { formatINR, getProduct } from "@/lib/veggie-data";
 import { downloadDbInvoice, type DbOrder, type DbOrderItem } from "@/lib/receipt-db";
@@ -34,23 +35,27 @@ function OrdersPage() {
   const { user } = useAuth();
   const [rows, setRows] = useState<OrderRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [tab, setTab] = useState("all");
   const [query, setQuery] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user) { setLoading(false); return; }
+    setLoadError(null);
     (async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("orders")
         .select("id, order_number, invoice_number, status, payment_status, total, created_at")
         .eq("user_id", user.id)
         .order("created_at", { ascending: false })
         .limit(200);
+      if (error) setLoadError(error.message);
       setRows((data ?? []) as OrderRow[]);
       setLoading(false);
     })();
-  }, [user]);
+  }, [user, reloadKey]);
 
   async function downloadInvoice(id: string) {
     setBusyId(id);
@@ -105,6 +110,8 @@ function OrdersPage() {
 
       {loading ? (
         <div className="grid place-items-center py-20"><Loader2 className="size-6 animate-spin text-primary" /></div>
+      ) : loadError ? (
+        <ErrorState message={loadError} onRetry={() => { setLoading(true); setReloadKey((n) => n + 1); }} />
       ) : filtered.length === 0 ? (
         <GlassPanel className="text-center">
           <Package className="mx-auto size-10 text-muted-foreground/60" />

@@ -4,6 +4,7 @@ import { Loader2, LifeBuoy, Plus, Send } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { ErrorState } from "@/components/veggie/AsyncState";
 import { AccountShell, GlassPanel, SectionHeading } from "@/components/veggie/AccountShell";
 
 export const Route = createFileRoute("/_authenticated/account/support")({
@@ -20,6 +21,7 @@ function SupportPage() {
   const { user } = useAuth();
   const [rows, setRows] = useState<Ticket[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Msg[]>([]);
   const [reply, setReply] = useState("");
@@ -27,8 +29,10 @@ function SupportPage() {
   const [nt, setNt] = useState({ subject: "", category: "general", body: "", priority: "normal" });
 
   const load = useCallback(async () => {
-    if (!user) return;
-    const { data } = await supabase.from("support_tickets").select("*").eq("user_id", user.id).order("last_message_at", { ascending: false });
+    if (!user) { setLoading(false); return; }
+    setLoadError(null);
+    const { data, error } = await supabase.from("support_tickets").select("*").eq("user_id", user.id).order("last_message_at", { ascending: false });
+    if (error) setLoadError(error.message);
     setRows((data ?? []) as Ticket[]);
     setLoading(false);
   }, [user]);
@@ -99,6 +103,8 @@ function SupportPage() {
 
       {loading ? (
         <div className="grid place-items-center py-16"><Loader2 className="size-6 animate-spin text-primary" /></div>
+      ) : loadError ? (
+        <ErrorState message={loadError} onRetry={() => { setLoading(true); void load(); }} />
       ) : rows.length === 0 && !creating ? (
         <GlassPanel className="text-center">
           <LifeBuoy className="mx-auto size-10 text-primary" />

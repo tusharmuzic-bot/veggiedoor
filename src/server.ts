@@ -28,11 +28,23 @@ async function normalizeCatastrophicSsrResponse(response: Response): Promise<Res
   const body = await response.clone().text();
   if (!isH3SwallowedErrorBody(body)) return response;
 
-  console.error(consumeLastCapturedError() ?? new Error(`h3 swallowed SSR error: ${body}`));
+  const captured = consumeLastCapturedError() ?? new Error(`h3 swallowed SSR error: ${body}`);
+  console.error(captured);
+  void reportSsrError(captured, "h3_swallowed");
   return new Response(renderErrorPage(), {
     status: 500,
     headers: { "content-type": "text/html; charset=utf-8" },
   });
+}
+
+// Best-effort persistence of SSR failures into public.error_events.
+async function reportSsrError(error: unknown, boundary: string, route?: string) {
+  try {
+    const { reportServerError } = await import("./lib/error-reporting.server");
+    await reportServerError(error, { route, context: { boundary } });
+  } catch {
+    /* reporting is best-effort */
+  }
 }
 
 function isH3SwallowedErrorBody(body: string): boolean {
@@ -52,6 +64,7 @@ export default {
       return await normalizeCatastrophicSsrResponse(response);
     } catch (error) {
       console.error(error);
+      void reportSsrError(error, "ssr_fetch", new URL(request.url).pathname);
       return new Response(renderErrorPage(), {
         status: 500,
         headers: { "content-type": "text/html; charset=utf-8" },

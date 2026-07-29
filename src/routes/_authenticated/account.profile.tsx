@@ -28,7 +28,7 @@ function ProfilePage() {
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user) { setLoading(false); return; }
     (async () => {
       const { data } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
       const p = (data ?? {}) as Record<string, unknown>;
