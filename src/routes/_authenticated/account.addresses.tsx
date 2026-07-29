@@ -54,6 +54,28 @@ const EMPTY: FormState = {
 
 const ADDRESSES_CACHE_KEY = "veggiedoor:addresses-cache";
 
+/**
+ * The DB enforces `label IN ('home','work','other')` (addresses_label_check),
+ * while the picker shows "Home" / "Work" / "Other". Normalise on write and
+ * prettify on read so saves don't 400.
+ */
+function toDbLabel(label: string): string {
+  const l = label.trim().toLowerCase();
+  return l === "home" || l === "work" ? l : "other";
+}
+
+function prettyLabel(label: string): string {
+  const l = (label ?? "").trim();
+  return l ? l.charAt(0).toUpperCase() + l.slice(1).toLowerCase() : "Other";
+}
+
+/** Only queue offline — real server errors (validation, RLS) must surface. */
+function isOfflineError(e: unknown): boolean {
+  if (typeof navigator !== "undefined" && !navigator.onLine) return true;
+  const msg = e instanceof Error ? e.message : String(e);
+  return /failed to fetch|network|load failed|timeout/i.test(msg);
+}
+
 function readCachedAddresses(): Address[] {
   if (typeof window === "undefined") return [];
   try {
@@ -87,6 +109,7 @@ function AddressesPage() {
         await supabase.from("addresses").update({ is_default: false }).eq("user_id", user.id);
       }
       const body = { ...form, user_id: user.id };
+      body.label = toDbLabel(form.label);
       if (form.id) {
         const { error } = await supabase.from("addresses").update(body).eq("id", form.id);
         if (error) throw error;
@@ -143,6 +166,7 @@ function AddressesPage() {
         await supabase.from("addresses").update({ is_default: false }).eq("user_id", user.id);
       }
       const payload = { ...form, user_id: user.id };
+      payload.label = toDbLabel(form.label);
       if (form.id) {
         const { error } = await supabase.from("addresses").update(payload).eq("id", form.id);
         if (error) throw error;
@@ -158,10 +182,14 @@ function AddressesPage() {
       toast.success(result === "queued" ? "Address queued — will save when back online" : "Address saved");
     },
     onError: async (e: Error, form) => {
-      // Network flake — queue for retry rather than losing user input.
-      await enqueueMutation("address:save", form);
-      setEditing(null);
-      toast.success("Address queued — will save when back online");
+      if (isOfflineError(e)) {
+        // Network flake — queue for retry rather than losing user input.
+        await enqueueMutation("address:save", form);
+        setEditing(null);
+        toast.success("Address queued — will save when back online");
+        return;
+      }
+      toast.error(e.message || "Could not save address");
     },
   });
 
@@ -178,9 +206,13 @@ function AddressesPage() {
       qc.invalidateQueries({ queryKey: ["addresses", user.id] });
       toast.success("Address removed");
     },
-    onError: async (_e, id) => {
-      await enqueueMutation("address:delete", { id });
-      toast.success("Removal queued — will apply when back online");
+    onError: async (e: Error, id) => {
+      if (isOfflineError(e)) {
+        await enqueueMutation("address:delete", { id });
+        toast.success("Removal queued — will apply when back online");
+        return;
+      }
+      toast.error(e.message || "Could not remove address");
     },
   });
 
@@ -195,9 +227,13 @@ function AddressesPage() {
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["addresses", user.id] }),
-    onError: async (_e, id) => {
-      await enqueueMutation("address:default", { id });
-      toast.success("Will set as default when back online");
+    onError: async (e: Error, id) => {
+      if (isOfflineError(e)) {
+        await enqueueMutation("address:default", { id });
+        toast.success("Will set as default when back online");
+        return;
+      }
+      toast.error(e.message || "Could not set default address");
     },
   });
 
@@ -244,10 +280,10 @@ function AddressesPage() {
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-2">
                     <span className="grid size-9 place-items-center rounded-full bg-primary/10 text-primary">
-                      {a.label === "Work" ? <Briefcase className="size-4" /> : <Home className="size-4" />}
+                      {a.label?.toLowerCase() === "work" ? <Briefcase className="size-4" /> : <Home className="size-4" />}
                     </span>
                     <div>
-                      <p className="text-sm font-semibold text-foreground">{a.label}</p>
+                      <p className="text-sm font-semibold text-foreground">{prettyLabel(a.label)}</p>
                       <p className="text-xs text-muted-foreground">{a.recipient_name}</p>
                     </div>
                   </div>
@@ -394,7 +430,9 @@ function AddressDialog({
                 type="button"
                 onClick={() => onChange({ ...value, label: l })}
                 className={`rounded-2xl border px-4 py-3 text-sm font-semibold transition-colors ${
-                  value.label === l ? "border-primary bg-primary/10 text-primary" : "border-border bg-background text-foreground hover:bg-muted"
+                  (value.label ?? "").toLowerCase() === l.toLowerCase()
+                    ? "border-primary bg-primary/10 text-primary"
+                    : "border-border bg-background text-foreground hover:bg-muted"
                 }`}
               >
                 {l}

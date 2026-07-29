@@ -78,7 +78,11 @@ function SecurityPage() {
     if (!user) return;
     setBusy("export");
     try {
-      await supabase.from("data_export_requests").insert({ user_id: user.id, status: "requested" } as never);
+      // status must match data_export_requests_status_check: pending|ready|failed
+      const { error: reqErr } = await supabase
+        .from("data_export_requests")
+        .insert({ user_id: user.id, status: "pending" } as never);
+      if (reqErr) throw reqErr;
       const [profile, orders, addresses, rewards, prefs] = await Promise.all([
         supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
         supabase.from("orders").select("*").eq("user_id", user.id),
@@ -102,7 +106,8 @@ function SecurityPage() {
     const reason = prompt("This will schedule account deletion in 30 days. You can cancel by contacting support.\n\nReason (optional):");
     if (reason === null) return;
     setBusy("delete");
-    const { error } = await supabase.from("account_deletion_requests").insert({ user_id: user.id, reason, status: "requested" } as never);
+    // status must match account_deletion_requests_status_check: pending|cancelled|completed
+    const { error } = await supabase.from("account_deletion_requests").insert({ user_id: user.id, reason, status: "pending" } as never);
     setBusy(null);
     if (error) return toast.error("Could not submit", { description: error.message });
     await logSec("deletion_requested");
