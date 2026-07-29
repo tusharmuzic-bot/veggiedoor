@@ -68,7 +68,7 @@ import { Route as AdminBlogRouteImport } from './routes/admin.blog'
 import { Route as AdminAlertsRouteImport } from './routes/admin.alerts'
 import { Route as AdminActivityRouteImport } from './routes/admin.activity'
 import { Route as AuthenticatedCheckoutRouteImport } from './routes/_authenticated/checkout'
-import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
+import { Route as AuthenticatedAccountIndexRouteImport } from './routes/_authenticated/account.index'
 import { Route as ApiPublicSitemapPingRouteImport } from './routes/api/public/sitemap-ping'
 import { Route as AdminOrdersIdRouteImport } from './routes/admin.orders.$id'
 import { Route as AuthenticatedAccountWishlistRouteImport } from './routes/_authenticated/account.wishlist'
@@ -387,11 +387,12 @@ const AuthenticatedCheckoutRoute = AuthenticatedCheckoutRouteImport.update({
   path: '/checkout',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedAccountRoute = AuthenticatedAccountRouteImport.update({
-  id: '/account',
-  path: '/account',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
+const AuthenticatedAccountIndexRoute =
+  AuthenticatedAccountIndexRouteImport.update({
+    id: '/account/',
+    path: '/account/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const ApiPublicSitemapPingRoute = ApiPublicSitemapPingRouteImport.update({
   id: '/api/public/sitemap-ping',
   path: '/api/public/sitemap-ping',
@@ -404,104 +405,104 @@ const AdminOrdersIdRoute = AdminOrdersIdRouteImport.update({
 } as any)
 const AuthenticatedAccountWishlistRoute =
   AuthenticatedAccountWishlistRouteImport.update({
-    id: '/wishlist',
-    path: '/wishlist',
-    getParentRoute: () => AuthenticatedAccountRoute,
+    id: '/account/wishlist',
+    path: '/account/wishlist',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedAccountTrackRoute =
   AuthenticatedAccountTrackRouteImport.update({
-    id: '/track',
-    path: '/track',
-    getParentRoute: () => AuthenticatedAccountRoute,
+    id: '/account/track',
+    path: '/account/track',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedAccountSupportRoute =
   AuthenticatedAccountSupportRouteImport.update({
-    id: '/support',
-    path: '/support',
-    getParentRoute: () => AuthenticatedAccountRoute,
+    id: '/account/support',
+    path: '/account/support',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedAccountShoppingRoute =
   AuthenticatedAccountShoppingRouteImport.update({
-    id: '/shopping',
-    path: '/shopping',
-    getParentRoute: () => AuthenticatedAccountRoute,
+    id: '/account/shopping',
+    path: '/account/shopping',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedAccountSettingsRoute =
   AuthenticatedAccountSettingsRouteImport.update({
-    id: '/settings',
-    path: '/settings',
-    getParentRoute: () => AuthenticatedAccountRoute,
+    id: '/account/settings',
+    path: '/account/settings',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedAccountSecurityRoute =
   AuthenticatedAccountSecurityRouteImport.update({
-    id: '/security',
-    path: '/security',
-    getParentRoute: () => AuthenticatedAccountRoute,
+    id: '/account/security',
+    path: '/account/security',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedAccountRewardsRoute =
   AuthenticatedAccountRewardsRouteImport.update({
-    id: '/rewards',
-    path: '/rewards',
-    getParentRoute: () => AuthenticatedAccountRoute,
+    id: '/account/rewards',
+    path: '/account/rewards',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedAccountProfileRoute =
   AuthenticatedAccountProfileRouteImport.update({
-    id: '/profile',
-    path: '/profile',
-    getParentRoute: () => AuthenticatedAccountRoute,
+    id: '/account/profile',
+    path: '/account/profile',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedAccountPaymentMethodsRoute =
   AuthenticatedAccountPaymentMethodsRouteImport.update({
-    id: '/payment-methods',
-    path: '/payment-methods',
-    getParentRoute: () => AuthenticatedAccountRoute,
+    id: '/account/payment-methods',
+    path: '/account/payment-methods',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedAccountOrdersRoute =
   AuthenticatedAccountOrdersRouteImport.update({
-    id: '/orders',
-    path: '/orders',
-    getParentRoute: () => AuthenticatedAccountRoute,
+    id: '/account/orders',
+    path: '/account/orders',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedAccountNotificationsRoute =
   AuthenticatedAccountNotificationsRouteImport.update({
-    id: '/notifications',
-    path: '/notifications',
-    getParentRoute: () => AuthenticatedAccountRoute,
+    id: '/account/notifications',
+    path: '/account/notifications',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedAccountLiveTrackingRoute =
   AuthenticatedAccountLiveTrackingRouteImport.update({
-    id: '/live-tracking',
-    path: '/live-tracking',
-    getParentRoute: () => AuthenticatedAccountRoute,
+    id: '/account/live-tracking',
+    path: '/account/live-tracking',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedAccountInviteRoute =
   AuthenticatedAccountInviteRouteImport.update({
-    id: '/invite',
-    path: '/invite',
-    getParentRoute: () => AuthenticatedAccountRoute,
+    id: '/account/invite',
+    path: '/account/invite',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedAccountInboxRoute =
   AuthenticatedAccountInboxRouteImport.update({
-    id: '/inbox',
-    path: '/inbox',
-    getParentRoute: () => AuthenticatedAccountRoute,
+    id: '/account/inbox',
+    path: '/account/inbox',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedAccountAuditRoute =
   AuthenticatedAccountAuditRouteImport.update({
-    id: '/audit',
-    path: '/audit',
-    getParentRoute: () => AuthenticatedAccountRoute,
+    id: '/account/audit',
+    path: '/account/audit',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedAccountAiRoute = AuthenticatedAccountAiRouteImport.update({
-  id: '/ai',
-  path: '/ai',
-  getParentRoute: () => AuthenticatedAccountRoute,
+  id: '/account/ai',
+  path: '/account/ai',
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedAccountAddressesRoute =
   AuthenticatedAccountAddressesRouteImport.update({
-    id: '/addresses',
-    path: '/addresses',
-    getParentRoute: () => AuthenticatedAccountRoute,
+    id: '/account/addresses',
+    path: '/account/addresses',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const LovableEmailAuthWebhookRoute = LovableEmailAuthWebhookRouteImport.update({
   id: '/lovable/email/auth/webhook',
@@ -552,7 +553,6 @@ export interface FileRoutesByFullPath {
   '/track': typeof TrackRouteWithChildren
   '/videos': typeof VideosRouteWithChildren
   '/wishlist': typeof WishlistRoute
-  '/account': typeof AuthenticatedAccountRouteWithChildren
   '/checkout': typeof AuthenticatedCheckoutRoute
   '/admin/activity': typeof AdminActivityRoute
   '/admin/alerts': typeof AdminAlertsRoute
@@ -605,6 +605,7 @@ export interface FileRoutesByFullPath {
   '/account/wishlist': typeof AuthenticatedAccountWishlistRoute
   '/admin/orders/$id': typeof AdminOrdersIdRoute
   '/api/public/sitemap-ping': typeof ApiPublicSitemapPingRoute
+  '/account/': typeof AuthenticatedAccountIndexRoute
   '/account/orders/$id': typeof AuthenticatedAccountOrdersIdRoute
   '/api/public/hooks/dispatch-webhooks': typeof ApiPublicHooksDispatchWebhooksRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
@@ -635,7 +636,6 @@ export interface FileRoutesByTo {
   '/track': typeof TrackRouteWithChildren
   '/videos': typeof VideosRouteWithChildren
   '/wishlist': typeof WishlistRoute
-  '/account': typeof AuthenticatedAccountRouteWithChildren
   '/checkout': typeof AuthenticatedCheckoutRoute
   '/admin/activity': typeof AdminActivityRoute
   '/admin/alerts': typeof AdminAlertsRoute
@@ -688,6 +688,7 @@ export interface FileRoutesByTo {
   '/account/wishlist': typeof AuthenticatedAccountWishlistRoute
   '/admin/orders/$id': typeof AdminOrdersIdRoute
   '/api/public/sitemap-ping': typeof ApiPublicSitemapPingRoute
+  '/account': typeof AuthenticatedAccountIndexRoute
   '/account/orders/$id': typeof AuthenticatedAccountOrdersIdRoute
   '/api/public/hooks/dispatch-webhooks': typeof ApiPublicHooksDispatchWebhooksRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
@@ -721,7 +722,6 @@ export interface FileRoutesById {
   '/track': typeof TrackRouteWithChildren
   '/videos': typeof VideosRouteWithChildren
   '/wishlist': typeof WishlistRoute
-  '/_authenticated/account': typeof AuthenticatedAccountRouteWithChildren
   '/_authenticated/checkout': typeof AuthenticatedCheckoutRoute
   '/admin/activity': typeof AdminActivityRoute
   '/admin/alerts': typeof AdminAlertsRoute
@@ -774,6 +774,7 @@ export interface FileRoutesById {
   '/_authenticated/account/wishlist': typeof AuthenticatedAccountWishlistRoute
   '/admin/orders/$id': typeof AdminOrdersIdRoute
   '/api/public/sitemap-ping': typeof ApiPublicSitemapPingRoute
+  '/_authenticated/account/': typeof AuthenticatedAccountIndexRoute
   '/_authenticated/account/orders/$id': typeof AuthenticatedAccountOrdersIdRoute
   '/api/public/hooks/dispatch-webhooks': typeof ApiPublicHooksDispatchWebhooksRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
@@ -807,7 +808,6 @@ export interface FileRouteTypes {
     | '/track'
     | '/videos'
     | '/wishlist'
-    | '/account'
     | '/checkout'
     | '/admin/activity'
     | '/admin/alerts'
@@ -860,6 +860,7 @@ export interface FileRouteTypes {
     | '/account/wishlist'
     | '/admin/orders/$id'
     | '/api/public/sitemap-ping'
+    | '/account/'
     | '/account/orders/$id'
     | '/api/public/hooks/dispatch-webhooks'
     | '/lovable/email/auth/preview'
@@ -890,7 +891,6 @@ export interface FileRouteTypes {
     | '/track'
     | '/videos'
     | '/wishlist'
-    | '/account'
     | '/checkout'
     | '/admin/activity'
     | '/admin/alerts'
@@ -943,6 +943,7 @@ export interface FileRouteTypes {
     | '/account/wishlist'
     | '/admin/orders/$id'
     | '/api/public/sitemap-ping'
+    | '/account'
     | '/account/orders/$id'
     | '/api/public/hooks/dispatch-webhooks'
     | '/lovable/email/auth/preview'
@@ -975,7 +976,6 @@ export interface FileRouteTypes {
     | '/track'
     | '/videos'
     | '/wishlist'
-    | '/_authenticated/account'
     | '/_authenticated/checkout'
     | '/admin/activity'
     | '/admin/alerts'
@@ -1028,6 +1028,7 @@ export interface FileRouteTypes {
     | '/_authenticated/account/wishlist'
     | '/admin/orders/$id'
     | '/api/public/sitemap-ping'
+    | '/_authenticated/account/'
     | '/_authenticated/account/orders/$id'
     | '/api/public/hooks/dispatch-webhooks'
     | '/lovable/email/auth/preview'
@@ -1487,11 +1488,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCheckoutRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/account': {
-      id: '/_authenticated/account'
+    '/_authenticated/account/': {
+      id: '/_authenticated/account/'
       path: '/account'
-      fullPath: '/account'
-      preLoaderRoute: typeof AuthenticatedAccountRouteImport
+      fullPath: '/account/'
+      preLoaderRoute: typeof AuthenticatedAccountIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/api/public/sitemap-ping': {
@@ -1510,122 +1511,122 @@ declare module '@tanstack/react-router' {
     }
     '/_authenticated/account/wishlist': {
       id: '/_authenticated/account/wishlist'
-      path: '/wishlist'
+      path: '/account/wishlist'
       fullPath: '/account/wishlist'
       preLoaderRoute: typeof AuthenticatedAccountWishlistRouteImport
-      parentRoute: typeof AuthenticatedAccountRoute
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/account/track': {
       id: '/_authenticated/account/track'
-      path: '/track'
+      path: '/account/track'
       fullPath: '/account/track'
       preLoaderRoute: typeof AuthenticatedAccountTrackRouteImport
-      parentRoute: typeof AuthenticatedAccountRoute
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/account/support': {
       id: '/_authenticated/account/support'
-      path: '/support'
+      path: '/account/support'
       fullPath: '/account/support'
       preLoaderRoute: typeof AuthenticatedAccountSupportRouteImport
-      parentRoute: typeof AuthenticatedAccountRoute
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/account/shopping': {
       id: '/_authenticated/account/shopping'
-      path: '/shopping'
+      path: '/account/shopping'
       fullPath: '/account/shopping'
       preLoaderRoute: typeof AuthenticatedAccountShoppingRouteImport
-      parentRoute: typeof AuthenticatedAccountRoute
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/account/settings': {
       id: '/_authenticated/account/settings'
-      path: '/settings'
+      path: '/account/settings'
       fullPath: '/account/settings'
       preLoaderRoute: typeof AuthenticatedAccountSettingsRouteImport
-      parentRoute: typeof AuthenticatedAccountRoute
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/account/security': {
       id: '/_authenticated/account/security'
-      path: '/security'
+      path: '/account/security'
       fullPath: '/account/security'
       preLoaderRoute: typeof AuthenticatedAccountSecurityRouteImport
-      parentRoute: typeof AuthenticatedAccountRoute
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/account/rewards': {
       id: '/_authenticated/account/rewards'
-      path: '/rewards'
+      path: '/account/rewards'
       fullPath: '/account/rewards'
       preLoaderRoute: typeof AuthenticatedAccountRewardsRouteImport
-      parentRoute: typeof AuthenticatedAccountRoute
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/account/profile': {
       id: '/_authenticated/account/profile'
-      path: '/profile'
+      path: '/account/profile'
       fullPath: '/account/profile'
       preLoaderRoute: typeof AuthenticatedAccountProfileRouteImport
-      parentRoute: typeof AuthenticatedAccountRoute
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/account/payment-methods': {
       id: '/_authenticated/account/payment-methods'
-      path: '/payment-methods'
+      path: '/account/payment-methods'
       fullPath: '/account/payment-methods'
       preLoaderRoute: typeof AuthenticatedAccountPaymentMethodsRouteImport
-      parentRoute: typeof AuthenticatedAccountRoute
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/account/orders': {
       id: '/_authenticated/account/orders'
-      path: '/orders'
+      path: '/account/orders'
       fullPath: '/account/orders'
       preLoaderRoute: typeof AuthenticatedAccountOrdersRouteImport
-      parentRoute: typeof AuthenticatedAccountRoute
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/account/notifications': {
       id: '/_authenticated/account/notifications'
-      path: '/notifications'
+      path: '/account/notifications'
       fullPath: '/account/notifications'
       preLoaderRoute: typeof AuthenticatedAccountNotificationsRouteImport
-      parentRoute: typeof AuthenticatedAccountRoute
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/account/live-tracking': {
       id: '/_authenticated/account/live-tracking'
-      path: '/live-tracking'
+      path: '/account/live-tracking'
       fullPath: '/account/live-tracking'
       preLoaderRoute: typeof AuthenticatedAccountLiveTrackingRouteImport
-      parentRoute: typeof AuthenticatedAccountRoute
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/account/invite': {
       id: '/_authenticated/account/invite'
-      path: '/invite'
+      path: '/account/invite'
       fullPath: '/account/invite'
       preLoaderRoute: typeof AuthenticatedAccountInviteRouteImport
-      parentRoute: typeof AuthenticatedAccountRoute
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/account/inbox': {
       id: '/_authenticated/account/inbox'
-      path: '/inbox'
+      path: '/account/inbox'
       fullPath: '/account/inbox'
       preLoaderRoute: typeof AuthenticatedAccountInboxRouteImport
-      parentRoute: typeof AuthenticatedAccountRoute
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/account/audit': {
       id: '/_authenticated/account/audit'
-      path: '/audit'
+      path: '/account/audit'
       fullPath: '/account/audit'
       preLoaderRoute: typeof AuthenticatedAccountAuditRouteImport
-      parentRoute: typeof AuthenticatedAccountRoute
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/account/ai': {
       id: '/_authenticated/account/ai'
-      path: '/ai'
+      path: '/account/ai'
       fullPath: '/account/ai'
       preLoaderRoute: typeof AuthenticatedAccountAiRouteImport
-      parentRoute: typeof AuthenticatedAccountRoute
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/account/addresses': {
       id: '/_authenticated/account/addresses'
-      path: '/addresses'
+      path: '/account/addresses'
       fullPath: '/account/addresses'
       preLoaderRoute: typeof AuthenticatedAccountAddressesRouteImport
-      parentRoute: typeof AuthenticatedAccountRoute
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/lovable/email/auth/webhook': {
       id: '/lovable/email/auth/webhook'
@@ -1672,7 +1673,8 @@ const AuthenticatedAccountOrdersRouteWithChildren =
     AuthenticatedAccountOrdersRouteChildren,
   )
 
-interface AuthenticatedAccountRouteChildren {
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedCheckoutRoute: typeof AuthenticatedCheckoutRoute
   AuthenticatedAccountAddressesRoute: typeof AuthenticatedAccountAddressesRoute
   AuthenticatedAccountAiRoute: typeof AuthenticatedAccountAiRoute
   AuthenticatedAccountAuditRoute: typeof AuthenticatedAccountAuditRoute
@@ -1690,9 +1692,11 @@ interface AuthenticatedAccountRouteChildren {
   AuthenticatedAccountSupportRoute: typeof AuthenticatedAccountSupportRoute
   AuthenticatedAccountTrackRoute: typeof AuthenticatedAccountTrackRoute
   AuthenticatedAccountWishlistRoute: typeof AuthenticatedAccountWishlistRoute
+  AuthenticatedAccountIndexRoute: typeof AuthenticatedAccountIndexRoute
 }
 
-const AuthenticatedAccountRouteChildren: AuthenticatedAccountRouteChildren = {
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedCheckoutRoute: AuthenticatedCheckoutRoute,
   AuthenticatedAccountAddressesRoute: AuthenticatedAccountAddressesRoute,
   AuthenticatedAccountAiRoute: AuthenticatedAccountAiRoute,
   AuthenticatedAccountAuditRoute: AuthenticatedAccountAuditRoute,
@@ -1712,19 +1716,7 @@ const AuthenticatedAccountRouteChildren: AuthenticatedAccountRouteChildren = {
   AuthenticatedAccountSupportRoute: AuthenticatedAccountSupportRoute,
   AuthenticatedAccountTrackRoute: AuthenticatedAccountTrackRoute,
   AuthenticatedAccountWishlistRoute: AuthenticatedAccountWishlistRoute,
-}
-
-const AuthenticatedAccountRouteWithChildren =
-  AuthenticatedAccountRoute._addFileChildren(AuthenticatedAccountRouteChildren)
-
-interface AuthenticatedRouteRouteChildren {
-  AuthenticatedAccountRoute: typeof AuthenticatedAccountRouteWithChildren
-  AuthenticatedCheckoutRoute: typeof AuthenticatedCheckoutRoute
-}
-
-const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
-  AuthenticatedAccountRoute: AuthenticatedAccountRouteWithChildren,
-  AuthenticatedCheckoutRoute: AuthenticatedCheckoutRoute,
+  AuthenticatedAccountIndexRoute: AuthenticatedAccountIndexRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
@@ -1861,3 +1853,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
