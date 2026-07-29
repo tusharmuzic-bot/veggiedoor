@@ -8,7 +8,7 @@ import { useWishlist } from "@/lib/store";
 import { formatINR } from "@/lib/veggie-data";
 import { AccountShell, GlassPanel, SectionHeading } from "@/components/veggie/AccountShell";
 
-export const Route = createFileRoute("/_authenticated/account")({
+export const Route = createFileRoute("/_authenticated/account/")({
   component: AccountPage,
   head: () => ({ meta: [{ title: "Your account · VeggieDoor" }, { name: "robots", content: "noindex" }] }),
 });
