@@ -62,6 +62,29 @@ type SavedAddress = {
 };
 
 function toCheckoutAddress(a: SavedAddress): Address {
+  return toCheckoutAddressImpl(a);
+}
+
+type SavedPaymentMethod = {
+  id: string;
+  kind: string;
+  brand: string | null;
+  last4: string | null;
+  upi_vpa: string | null;
+  wallet_provider: string | null;
+  holder_name: string | null;
+  is_default: boolean;
+};
+
+/** Human label for a saved instrument, used in the picker, review step and the order record. */
+function describeMethod(m: SavedPaymentMethod): string {
+  if (m.kind === "upi") return `UPI · ${m.upi_vpa ?? "saved VPA"}`;
+  if (m.kind === "wallet") return `Wallet · ${m.wallet_provider ?? "saved wallet"}`;
+  const brand = m.brand ?? "Card";
+  return `${brand}${m.last4 ? ` ···· ${m.last4}` : ""}`;
+}
+
+function toCheckoutAddressImpl(a: SavedAddress): Address {
   return {
     name: a.recipient_name,
     phone: a.phone,
