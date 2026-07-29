@@ -1,3 +1,4 @@
+import { breadcrumbLd } from "@/lib/seo-head";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useRef, useState, useEffect } from "react";

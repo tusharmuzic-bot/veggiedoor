@@ -1,3 +1,4 @@
+import { breadcrumbLd } from "@/lib/seo-head";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { ArrowLeft, SlidersHorizontal, Salad, Carrot, Sprout, Grape, Apple, Flower2, Wheat, Leaf } from "lucide-react";
 import { useMemo, useState } from "react";

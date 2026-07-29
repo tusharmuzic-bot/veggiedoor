@@ -1,3 +1,4 @@
+import { absUrl } from "@/lib/seo-head";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Clock, Leaf, Search, ShieldCheck, Sparkles, Star, Truck, Salad, Carrot, Sprout, Grape, Apple, Flower2, Wheat } from "lucide-react";
 import { motion } from "framer-motion";
