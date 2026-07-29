@@ -56,6 +56,20 @@ export async function captureClientError(
   sent++;
 
   try {
+    // Upload the rolling replay buffer first so the error row can point at it.
+    let replayId: string | undefined;
+    let vitals: Record<string, number> = {};
+    try {
+      const [{ flushReplayForError }, { currentVitalsSnapshot }] = await Promise.all([
+        import("./session-replay"),
+        import("./web-vitals-client"),
+      ]);
+      vitals = currentVitalsSnapshot();
+      replayId = await flushReplayForError();
+    } catch {
+      // Replay/vitals are optional context, never a reason to drop the report.
+    }
+
     await reportClientError({
       data: {
         message,
@@ -65,7 +79,8 @@ export async function captureClientError(
         release: RELEASE,
         userAgent: navigator.userAgent,
         userId: await currentUserId(),
-        context: options.context,
+        replayId,
+        context: { ...(options.context ?? {}), vitals },
       },
     });
   } catch {
