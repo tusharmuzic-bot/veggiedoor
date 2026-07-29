@@ -3,8 +3,23 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  ArrowLeft, ArrowRight, Check, MapPin, Zap, CalendarClock, Home, Briefcase, PlusCircle, AlertTriangle,
-  CreditCard, ShieldCheck, Truck, Sparkles, Package, Loader2, Download,
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  MapPin,
+  Zap,
+  CalendarClock,
+  Home,
+  Briefcase,
+  PlusCircle,
+  AlertTriangle,
+  CreditCard,
+  ShieldCheck,
+  Truck,
+  Sparkles,
+  Package,
+  Loader2,
+  Download,
 } from "lucide-react";
 import { toast } from "sonner";
 import { playSfx } from "@/lib/sfx";
@@ -23,19 +38,25 @@ import { computeOrderTotals } from "@/lib/checkout.functions";
 import type { ServerTotals } from "@/lib/checkout.functions";
 import { logPricingMismatch } from "@/lib/pricing-telemetry.functions";
 import {
-  getProduct, priceFor, formatWeight, formatINR,
-  FREE_DELIVERY_THRESHOLD, DELIVERY_FEE,
+  getProduct,
+  priceFor,
+  formatWeight,
+  formatINR,
+  FREE_DELIVERY_THRESHOLD,
+  DELIVERY_FEE,
 } from "@/lib/veggie-data";
-import {
-  SLOTS, nextDays, isSlotAvailable, seatsAvailable, slotCutoff,
-} from "@/lib/scheduling";
+import { SLOTS, nextDays, isSlotAvailable, seatsAvailable, slotCutoff } from "@/lib/scheduling";
 
 export const Route = createFileRoute("/_authenticated/checkout")({
   component: CheckoutPage,
   head: () => ({
     meta: [
       { title: "Checkout · VeggieDoor" },
-      { name: "description", content: "Complete your VeggieDoor order with instant or scheduled delivery, and secure Razorpay payment." },
+      {
+        name: "description",
+        content:
+          "Complete your VeggieDoor order with instant or scheduled delivery, and secure Razorpay payment.",
+      },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -44,7 +65,16 @@ export const Route = createFileRoute("/_authenticated/checkout")({
 type Step = 0 | 1 | 2 | 3 | 4;
 const STEP_LABELS = ["Address", "Delivery", "Payment", "Review", "Confirmation"];
 
-type Address = { name: string; phone: string; line1: string; line2: string; city: string; pincode: string; latitude?: number; longitude?: number };
+type Address = {
+  name: string;
+  phone: string;
+  line1: string;
+  line2: string;
+  city: string;
+  pincode: string;
+  latitude?: number;
+  longitude?: number;
+};
 
 type SavedAddress = {
   id: string;
@@ -105,7 +135,14 @@ function CheckoutPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [step, setStep] = useState<Step>(0);
-  const [address, setAddress] = useState<Address>({ name: "", phone: "", line1: "", line2: "", city: "Jammu", pincode: "" });
+  const [address, setAddress] = useState<Address>({
+    name: "",
+    phone: "",
+    line1: "",
+    line2: "",
+    city: "Jammu",
+    pincode: "",
+  });
   const [selectedAddressId, setSelectedAddressId] = useState<string | "new" | null>(null);
   const [mode, setMode] = useState<DeliveryMode>("instant");
   const [dateISO, setDateISO] = useState<string>(nextDays(1)[0].iso);
@@ -117,38 +154,40 @@ function CheckoutPage() {
   // When the server-authoritative recompute disagrees with the on-screen
   // basket (price change or coupon rejected), we surface it inline so the
   // customer can see the corrected breakdown BEFORE the order is placed.
-  const [adjustment, setAdjustment] = useState<
-    | { kind: "price_changed" | "coupon_rejected"; previousTotal: number; previousCoupon: string | null; server: ServerTotals }
-    | null
-  >(null);
+  const [adjustment, setAdjustment] = useState<{
+    kind: "price_changed" | "coupon_rejected";
+    previousTotal: number;
+    previousCoupon: string | null;
+    server: ServerTotals;
+  } | null>(null);
   const [ackedAdjustmentTotal, setAckedAdjustmentTotal] = useState<number | null>(null);
 
-const SAVED_ADDR_CACHE_KEY = "veggiedoor:addresses-cache";
+  const SAVED_ADDR_CACHE_KEY = "veggiedoor:addresses-cache";
 
-function readCachedSaved(): SavedAddress[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = window.localStorage.getItem(SAVED_ADDR_CACHE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed)
-      ? (parsed as Array<Record<string, unknown>>).map((a) => ({
-          id: String(a.id ?? ""),
-          label: String(a.label ?? "Home"),
-          recipient_name: String(a.recipient_name ?? ""),
-          phone: String(a.phone ?? ""),
-          line1: String(a.line1 ?? ""),
-          line2: (a.line2 as string | null) ?? null,
-          landmark: (a.landmark as string | null) ?? null,
-          city: String(a.city ?? ""),
-          pincode: String(a.pincode ?? ""),
-          is_default: Boolean(a.is_default),
-        }))
-      : [];
-  } catch {
-    return [];
+  function readCachedSaved(): SavedAddress[] {
+    if (typeof window === "undefined") return [];
+    try {
+      const raw = window.localStorage.getItem(SAVED_ADDR_CACHE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed)
+        ? (parsed as Array<Record<string, unknown>>).map((a) => ({
+            id: String(a.id ?? ""),
+            label: String(a.label ?? "Home"),
+            recipient_name: String(a.recipient_name ?? ""),
+            phone: String(a.phone ?? ""),
+            line1: String(a.line1 ?? ""),
+            line2: (a.line2 as string | null) ?? null,
+            landmark: (a.landmark as string | null) ?? null,
+            city: String(a.city ?? ""),
+            pincode: String(a.pincode ?? ""),
+            is_default: Boolean(a.is_default),
+          }))
+        : [];
+    } catch {
+      return [];
+    }
   }
-}
 
   const { data: savedAddresses = [] } = useQuery({
     queryKey: ["checkout-addresses", user?.id],
@@ -159,7 +198,9 @@ function readCachedSaved(): SavedAddress[] {
     queryFn: async (): Promise<SavedAddress[]> => {
       const { data, error } = await supabase
         .from("addresses")
-        .select("id,label,recipient_name,phone,line1,line2,landmark,city,pincode,is_default,latitude,longitude")
+        .select(
+          "id,label,recipient_name,phone,line1,line2,landmark,city,pincode,is_default,latitude,longitude",
+        )
         .order("is_default", { ascending: false })
         .order("created_at", { ascending: false });
       if (error) throw error;
@@ -219,10 +260,11 @@ function readCachedSaved(): SavedAddress[] {
   }
 
   const subtotal = useMemo(
-    () => items.reduce((s, i) => {
-      const p = getProduct(i.slug);
-      return p ? s + priceFor(p, i.weightGrams) * i.qty : s;
-    }, 0),
+    () =>
+      items.reduce((s, i) => {
+        const p = getProduct(i.slug);
+        return p ? s + priceFor(p, i.weightGrams) * i.qty : s;
+      }, 0),
     [items],
   );
   const couponCode = useCoupon((s) => s.code);
@@ -241,7 +283,10 @@ function readCachedSaved(): SavedAddress[] {
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Checkout</p>
           <h1 className="mt-2 font-serif text-4xl">Your basket is empty</h1>
           <p className="mt-3 text-muted-foreground">Add some fresh picks before you check out.</p>
-          <Link to="/" className="mt-6 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground">
+          <Link
+            to="/"
+            className="mt-6 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground"
+          >
             Start shopping <ArrowRight className="size-4" />
           </Link>
         </main>
@@ -291,7 +336,12 @@ function readCachedSaved(): SavedAddress[] {
     }
     const preAckedTotal = ackedAdjustmentTotal;
     if (authoritative.couponRejected) {
-      setAdjustment({ kind: "coupon_rejected", previousTotal: total, previousCoupon: couponCode, server: authoritative });
+      setAdjustment({
+        kind: "coupon_rejected",
+        previousTotal: total,
+        previousCoupon: couponCode,
+        server: authoritative,
+      });
       setAckedAdjustmentTotal(null);
       clearCoupon();
       setPlacing(false);
@@ -302,7 +352,10 @@ function readCachedSaved(): SavedAddress[] {
           serverTotal: authoritative.total,
           couponCode,
           items: authoritative.itemBreakdown.map((i) => ({
-            slug: i.slug, qty: i.qty, weightGrams: i.weightGrams, pricingMode: i.pricingMode,
+            slug: i.slug,
+            qty: i.qty,
+            weightGrams: i.weightGrams,
+            pricingMode: i.pricingMode,
           })),
           userAgent: typeof navigator !== "undefined" ? navigator.userAgent : null,
         },
@@ -310,7 +363,12 @@ function readCachedSaved(): SavedAddress[] {
       return;
     }
     if (authoritative.total !== total && authoritative.total !== preAckedTotal) {
-      setAdjustment({ kind: "price_changed", previousTotal: total, previousCoupon: couponCode, server: authoritative });
+      setAdjustment({
+        kind: "price_changed",
+        previousTotal: total,
+        previousCoupon: couponCode,
+        server: authoritative,
+      });
       setAckedAdjustmentTotal(null);
       setPlacing(false);
       void logPricingMismatch({
@@ -320,7 +378,10 @@ function readCachedSaved(): SavedAddress[] {
           serverTotal: authoritative.total,
           couponCode,
           items: authoritative.itemBreakdown.map((i) => ({
-            slug: i.slug, qty: i.qty, weightGrams: i.weightGrams, pricingMode: i.pricingMode,
+            slug: i.slug,
+            qty: i.qty,
+            weightGrams: i.weightGrams,
+            pricingMode: i.pricingMode,
           })),
           userAgent: typeof navigator !== "undefined" ? navigator.userAgent : null,
         },
@@ -352,9 +413,16 @@ function readCachedSaved(): SavedAddress[] {
           user_id: user.id,
           address_snapshot: address as never,
           delivery_type: mode,
-          scheduled_at: mode === "scheduled" && selectedSlot ? new Date(slotCutoff(dateISO, selectedSlot)).toISOString() : null,
+          scheduled_at:
+            mode === "scheduled" && selectedSlot
+              ? new Date(slotCutoff(dateISO, selectedSlot)).toISOString()
+              : null,
           payment_method:
-            payment === "cod" ? "cod" : selectedMethod ? `razorpay · ${describeMethod(selectedMethod)}` : "razorpay",
+            payment === "cod"
+              ? "cod"
+              : selectedMethod
+                ? `razorpay · ${describeMethod(selectedMethod)}`
+                : "razorpay",
           payment_status: payment === "cod" ? "pending" : "paid",
           status: "confirmed",
           notes: selectedSlot?.label ?? null,
@@ -362,7 +430,8 @@ function readCachedSaved(): SavedAddress[] {
           platform_fee: authoritative.platformFee,
           taxes: authoritative.taxes,
           coupon_code: authoritative.couponCode ?? null,
-          transaction_id: payment === "razorpay" ? `rzp_${Math.random().toString(36).slice(2, 10)}` : null,
+          transaction_id:
+            payment === "razorpay" ? `rzp_${Math.random().toString(36).slice(2, 10)}` : null,
           estimated_delivery_at:
             mode === "instant"
               ? new Date(Date.now() + 35 * 60 * 1000).toISOString()
@@ -410,8 +479,17 @@ function readCachedSaved(): SavedAddress[] {
       delivery:
         mode === "instant"
           ? { mode, etaMinutes: 32, cutoffAt: Date.now() + 5 * 60 * 1000 }
-          : { mode, date: dateISO, slot: selectedSlot?.label, cutoffAt: selectedSlot ? slotCutoff(dateISO, selectedSlot) : undefined },
-      payment: { method: payment, reference: payment === "razorpay" ? `rzp_${Math.random().toString(36).slice(2, 10)}` : undefined },
+          : {
+              mode,
+              date: dateISO,
+              slot: selectedSlot?.label,
+              cutoffAt: selectedSlot ? slotCutoff(dateISO, selectedSlot) : undefined,
+            },
+      payment: {
+        method: payment,
+        reference:
+          payment === "razorpay" ? `rzp_${Math.random().toString(36).slice(2, 10)}` : undefined,
+      },
       totals: {
         subtotal: authoritative.subtotal,
         delivery: authoritative.delivery,
@@ -437,13 +515,20 @@ function readCachedSaved(): SavedAddress[] {
     <div className="min-h-screen bg-background">
       <Header />
       <main className="mx-auto max-w-6xl px-4 sm:px-6 py-8 md:py-12">
-        <Link to="/cart" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+        <Link
+          to="/cart"
+          className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+        >
           <ArrowLeft className="size-4" /> Back to basket
         </Link>
         <header className="mt-4 mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Secure checkout</p>
-            <h1 className="mt-1 font-serif text-4xl md:text-5xl font-normal text-foreground tracking-[-0.02em]">Almost there.</h1>
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">
+              Secure checkout
+            </p>
+            <h1 className="mt-1 font-serif text-4xl md:text-5xl font-normal text-foreground tracking-[-0.02em]">
+              Almost there.
+            </h1>
           </div>
           <Stepper step={step} />
         </header>
@@ -453,7 +538,9 @@ function readCachedSaved(): SavedAddress[] {
             {step > 0 && step < 4 && (
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card px-4 py-3">
                 <div className="flex items-start gap-2 min-w-0">
-                  <MapPin className={`mt-0.5 size-4 shrink-0 ${isPincodeCovered(address.pincode) ? "text-primary" : "text-destructive"}`} />
+                  <MapPin
+                    className={`mt-0.5 size-4 shrink-0 ${isPincodeCovered(address.pincode) ? "text-primary" : "text-destructive"}`}
+                  />
                   <div className="min-w-0 text-sm">
                     <p className="font-semibold text-foreground truncate">
                       {address.name || "Delivery address"} · {address.line1}
@@ -491,7 +578,8 @@ function readCachedSaved(): SavedAddress[] {
                     address={address}
                     setAddress={(a) => {
                       setAddress(a);
-                      if (selectedAddressId && selectedAddressId !== "new") setSelectedAddressId("new");
+                      if (selectedAddressId && selectedAddressId !== "new")
+                        setSelectedAddressId("new");
                     }}
                     savedAddresses={savedAddresses}
                     selectedId={selectedAddressId}
@@ -500,9 +588,13 @@ function readCachedSaved(): SavedAddress[] {
                 )}
                 {step === 1 && (
                   <DeliveryStep
-                    mode={mode} setMode={setMode}
-                    days={days} dateISO={dateISO} setDateISO={setDateISO}
-                    slotId={slotId} setSlotId={setSlotId}
+                    mode={mode}
+                    setMode={setMode}
+                    days={days}
+                    dateISO={dateISO}
+                    setDateISO={setDateISO}
+                    slotId={slotId}
+                    setSlotId={setSlotId}
                   />
                 )}
                 {step === 2 && (
@@ -523,14 +615,22 @@ function readCachedSaved(): SavedAddress[] {
                 {step === 3 && (
                   <>
                     <ReviewStep
-                      address={address} mode={mode} dateISO={dateISO} slotLabel={selectedSlot?.label ?? null}
-                      paymentLabel={paymentLabel} items={items}
+                      address={address}
+                      mode={mode}
+                      dateISO={dateISO}
+                      slotLabel={selectedSlot?.label ?? null}
+                      paymentLabel={paymentLabel}
+                      items={items}
                     />
                     <div className="mt-6 rounded-2xl border border-border/70 bg-muted/40 p-4 text-xs text-muted-foreground">
-                      <p className="font-semibold text-foreground">Final price is verified on our servers.</p>
+                      <p className="font-semibold text-foreground">
+                        Final price is verified on our servers.
+                      </p>
                       <p className="mt-1">
-                        When you place the order we recompute the total using the latest product prices and coupon rules.
-                        If anything has changed — or your coupon is no longer valid — you'll see the corrected breakdown here and can confirm before paying.
+                        When you place the order we recompute the total using the latest product
+                        prices and coupon rules. If anything has changed — or your coupon is no
+                        longer valid — you'll see the corrected breakdown here and can confirm
+                        before paying.
                       </p>
                     </div>
                     {adjustment && (
@@ -546,7 +646,12 @@ function readCachedSaved(): SavedAddress[] {
                     )}
                   </>
                 )}
-                {step === 4 && placedOrder && <Confirmation order={placedOrder} onTrack={() => navigate({ to: "/track/$id", params: { id: placedOrder.id } })} />}
+                {step === 4 && placedOrder && (
+                  <Confirmation
+                    order={placedOrder}
+                    onTrack={() => navigate({ to: "/track/$id", params: { id: placedOrder.id } })}
+                  />
+                )}
               </motion.div>
             </AnimatePresence>
 
@@ -574,11 +679,15 @@ function readCachedSaved(): SavedAddress[] {
                     className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)] disabled:opacity-60"
                   >
                     {placing ? (
-                      <><Loader2 className="size-4 animate-spin" /> Confirming</>
+                      <>
+                        <Loader2 className="size-4 animate-spin" /> Confirming
+                      </>
                     ) : adjustment ? (
                       <>Review updated total</>
                     ) : (
-                      <>Place order · {formatINR(total)} <ArrowRight className="size-4" /></>
+                      <>
+                        Place order · {formatINR(total)} <ArrowRight className="size-4" />
+                      </>
                     )}
                   </button>
                 )}
@@ -586,8 +695,13 @@ function readCachedSaved(): SavedAddress[] {
             )}
           </section>
 
-          <aside className="lg:sticky lg:top-24 h-fit rounded-[2rem] border border-border/70 bg-gradient-to-br from-primary/5 via-background to-accent-warm/5 p-6" style={{ boxShadow: "var(--shadow-card)" }}>
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Order summary</p>
+          <aside
+            className="lg:sticky lg:top-24 h-fit rounded-[2rem] border border-border/70 bg-gradient-to-br from-primary/5 via-background to-accent-warm/5 p-6"
+            style={{ boxShadow: "var(--shadow-card)" }}
+          >
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">
+              Order summary
+            </p>
             <ul className="mt-4 max-h-72 overflow-auto divide-y divide-border/60">
               {items.map((i) => {
                 const p = getProduct(i.slug);
@@ -597,34 +711,58 @@ function readCachedSaved(): SavedAddress[] {
                     <img src={p.image} alt="" className="size-14 rounded-xl object-cover" />
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-semibold text-foreground truncate">{p.name}</p>
-                      <p className="text-xs text-muted-foreground">{formatWeight(i.weightGrams)} · Qty {i.qty}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {formatWeight(i.weightGrams)} · Qty {i.qty}
+                      </p>
                     </div>
-                    <span className="text-sm font-serif text-foreground tabular-nums">{formatINR(priceFor(p, i.weightGrams) * i.qty)}</span>
+                    <span className="text-sm font-serif text-foreground tabular-nums">
+                      {formatINR(priceFor(p, i.weightGrams) * i.qty)}
+                    </span>
                   </li>
                 );
               })}
             </ul>
             <div className="mt-4 space-y-2 text-sm">
-              <div className="flex justify-between text-muted-foreground"><span>Subtotal</span><span>{formatINR(subtotal)}</span></div>
               <div className="flex justify-between text-muted-foreground">
-                <span className="inline-flex items-center gap-1"><Truck className="size-3.5" /> Delivery</span>
+                <span>Subtotal</span>
+                <span>{formatINR(subtotal)}</span>
+              </div>
+              <div className="flex justify-between text-muted-foreground">
+                <span className="inline-flex items-center gap-1">
+                  <Truck className="size-3.5" /> Delivery
+                </span>
                 <span>{delivery === 0 ? "Free" : formatINR(delivery)}</span>
               </div>
-              {delivery > 0 && <p className="text-xs text-primary">Add {formatINR(FREE_DELIVERY_THRESHOLD - subtotal)} more for free delivery</p>}
-              <div className="flex justify-between text-muted-foreground"><span>Platform fee</span><span>{formatINR(platformFee)}</span></div>
-              <div className="flex justify-between text-muted-foreground"><span>Taxes (est.)</span><span>{formatINR(taxes)}</span></div>
+              {delivery > 0 && (
+                <p className="text-xs text-primary">
+                  Add {formatINR(FREE_DELIVERY_THRESHOLD - subtotal)} more for free delivery
+                </p>
+              )}
+              <div className="flex justify-between text-muted-foreground">
+                <span>Platform fee</span>
+                <span>{formatINR(platformFee)}</span>
+              </div>
+              <div className="flex justify-between text-muted-foreground">
+                <span>Taxes (est.)</span>
+                <span>{formatINR(taxes)}</span>
+              </div>
               {discount > 0 && totals.couponCode && (
                 <div className="flex justify-between text-primary">
-                  <span>Coupon {totals.couponCode}{COUPONS[totals.couponCode] ? ` · ${COUPONS[totals.couponCode].label}` : ""}</span>
+                  <span>
+                    Coupon {totals.couponCode}
+                    {COUPONS[totals.couponCode] ? ` · ${COUPONS[totals.couponCode].label}` : ""}
+                  </span>
                   <span>− {formatINR(discount)}</span>
                 </div>
               )}
               <div className="flex justify-between border-t border-border/60 pt-3 text-base font-semibold text-foreground">
-                <span>Total</span><span className="font-serif text-2xl text-primary">{formatINR(total)}</span>
+                <span>Total</span>
+                <span className="font-serif text-2xl text-primary">{formatINR(total)}</span>
               </div>
             </div>
             <p className="mt-4 inline-flex items-center gap-2 text-xs text-muted-foreground">
-              <ShieldCheck className="size-4 text-primary" /> Payments secured by Razorpay. 100% freshness guarantee.
+              <ShieldCheck className="size-4 text-primary" /> Payments secured by Razorpay. 100%
+              freshness guarantee.
             </p>
           </aside>
         </div>
@@ -642,15 +780,25 @@ function Stepper({ step }: { step: Step }) {
         const active = i === step;
         return (
           <li key={label} className="flex items-center gap-2">
-            <span className={`grid size-7 place-items-center rounded-full text-[11px] font-semibold ring-1 transition-colors ${
-              done ? "bg-primary text-primary-foreground ring-primary" :
-              active ? "bg-primary/10 text-primary ring-primary" :
-              "bg-card text-muted-foreground ring-border"
-            }`}>
+            <span
+              className={`grid size-7 place-items-center rounded-full text-[11px] font-semibold ring-1 transition-colors ${
+                done
+                  ? "bg-primary text-primary-foreground ring-primary"
+                  : active
+                    ? "bg-primary/10 text-primary ring-primary"
+                    : "bg-card text-muted-foreground ring-border"
+              }`}
+            >
               {done ? <Check className="size-3.5" /> : i + 1}
             </span>
-            <span className={`${active ? "text-foreground font-semibold" : done ? "text-muted-foreground" : "text-muted-foreground/70"}`}>{label}</span>
-            {i < STEP_LABELS.length - 1 && <span className={`mx-1 h-px w-6 ${done ? "bg-primary" : "bg-border"}`} />}
+            <span
+              className={`${active ? "text-foreground font-semibold" : done ? "text-muted-foreground" : "text-muted-foreground/70"}`}
+            >
+              {label}
+            </span>
+            {i < STEP_LABELS.length - 1 && (
+              <span className={`mx-1 h-px w-6 ${done ? "bg-primary" : "bg-border"}`} />
+            )}
           </li>
         );
       })}
@@ -659,7 +807,11 @@ function Stepper({ step }: { step: Step }) {
 }
 
 function AddressStep({
-  address, setAddress, savedAddresses, selectedId, onPickSaved,
+  address,
+  setAddress,
+  savedAddresses,
+  selectedId,
+  onPickSaved,
 }: {
   address: Address;
   setAddress: (a: Address) => void;
@@ -698,7 +850,9 @@ function AddressStep({
   };
   const F = (k: keyof Address, label: string, placeholder: string, opts: FieldOpts = {}) => (
     <label className={`block ${opts.half ? "sm:col-span-1" : "sm:col-span-2"}`}>
-      <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{label}</span>
+      <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+        {label}
+      </span>
       <input
         ref={opts.ref}
         type={opts.type ?? "text"}
@@ -709,7 +863,11 @@ function AddressStep({
         pattern={opts.pattern}
         aria-invalid={opts.error ? true : undefined}
         aria-describedby={opts.error ? `${label}-err` : undefined}
-        onChange={(e) => (opts.onChange ? opts.onChange(e.target.value) : setAddress({ ...address, [k]: e.target.value }))}
+        onChange={(e) =>
+          opts.onChange
+            ? opts.onChange(e.target.value)
+            : setAddress({ ...address, [k]: e.target.value })
+        }
         placeholder={placeholder}
         className={`mt-1.5 min-h-11 w-full rounded-2xl border bg-background px-4 py-3 text-base outline-none focus:ring-2 sm:text-sm ${
           opts.error
@@ -727,8 +885,12 @@ function AddressStep({
   return (
     <div>
       <div className="flex items-center gap-3">
-        <span className="grid size-10 place-items-center rounded-2xl bg-primary/10 text-primary"><MapPin className="size-5" /></span>
-        <h2 className="font-serif text-2xl font-normal text-foreground tracking-tight">Where should we deliver?</h2>
+        <span className="grid size-10 place-items-center rounded-2xl bg-primary/10 text-primary">
+          <MapPin className="size-5" />
+        </span>
+        <h2 className="font-serif text-2xl font-normal text-foreground tracking-tight">
+          Where should we deliver?
+        </h2>
       </div>
 
       {/* Screen-reader validation summary. Announces changes as the user
@@ -742,7 +904,9 @@ function AddressStep({
       {savedAddresses.length > 0 && (
         <div className="mt-6">
           <label className="block">
-            <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Deliver to a saved address</span>
+            <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+              Deliver to a saved address
+            </span>
             <div className="mt-1.5 relative">
               <select
                 value={selectedId ?? ""}
@@ -751,7 +915,8 @@ function AddressStep({
               >
                 {savedAddresses.map((a) => (
                   <option key={a.id} value={a.id}>
-                    {a.label} · {a.recipient_name} — {a.line1}, {a.city} {a.pincode}{a.is_default ? "  (Default)" : ""}
+                    {a.label} · {a.recipient_name} — {a.line1}, {a.city} {a.pincode}
+                    {a.is_default ? "  (Default)" : ""}
                   </option>
                 ))}
                 <option value="new">+ Use a new address</option>
@@ -769,11 +934,19 @@ function AddressStep({
                   type="button"
                   onClick={() => onPickSaved(a.id)}
                   className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                    active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:border-primary/50"
+                    active
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-card text-foreground hover:border-primary/50"
                   }`}
                 >
                   <Icon className="size-3.5" /> {a.label}
-                  {a.is_default && <span className={`ml-1 rounded-full px-1.5 text-[10px] ${active ? "bg-primary-foreground/20" : "bg-primary/10 text-primary"}`}>Default</span>}
+                  {a.is_default && (
+                    <span
+                      className={`ml-1 rounded-full px-1.5 text-[10px] ${active ? "bg-primary-foreground/20" : "bg-primary/10 text-primary"}`}
+                    >
+                      Default
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -781,7 +954,9 @@ function AddressStep({
               type="button"
               onClick={() => onPickSaved("new")}
               className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                selectedId === "new" ? "border-primary bg-primary text-primary-foreground" : "border-dashed border-border bg-card text-muted-foreground hover:text-foreground"
+                selectedId === "new"
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-dashed border-border bg-card text-muted-foreground hover:text-foreground"
               }`}
             >
               <PlusCircle className="size-3.5" /> New address
@@ -831,11 +1006,24 @@ function AddressStep({
 
       {pincodeValid && !isPincodeCovered(address.pincode) && (
         <div className="mt-4 flex items-start gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
-          <svg className="mt-0.5 size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+          <svg
+            className="mt-0.5 size-4 shrink-0"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+          >
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 8v4M12 16h.01" />
+          </svg>
           <div>
             <p className="font-semibold">We don't deliver to {address.pincode} yet.</p>
             <p className="mt-0.5 text-xs opacity-80">
-              Try a nearby Jammu pincode, or <Link to="/delivery-areas" className="underline underline-offset-2">browse our coverage</Link>.
+              Try a nearby Jammu pincode, or{" "}
+              <Link to="/delivery-areas" className="underline underline-offset-2">
+                browse our coverage
+              </Link>
+              .
             </p>
           </div>
         </div>
@@ -843,7 +1031,8 @@ function AddressStep({
       {pincodeValid && isPincodeCovered(address.pincode) && (
         <div className="mt-4 flex items-center gap-2 rounded-2xl border border-primary/30 bg-primary/5 p-3 text-xs font-semibold text-primary">
           <Check className="size-4" />
-          Delivering to {findArea(address.pincode)?.name ?? address.pincode} · {findArea(address.pincode)?.window ?? "same-day"}
+          Delivering to {findArea(address.pincode)?.name ?? address.pincode} ·{" "}
+          {findArea(address.pincode)?.window ?? "same-day"}
         </div>
       )}
 
@@ -887,24 +1076,43 @@ function AddressStep({
           error: address.line1.length > 0 && !line1Valid ? "Add flat / street" : undefined,
         })}
         {F("line2", "Landmark (optional)", "Near…", { autoComplete: "address-line2" })}
-        {F("city", "City", "Jammu", { half: true, autoComplete: "address-level2", ref: cityRef, error: address.city.length > 0 && !cityValid ? "Enter city" : undefined })}
+        {F("city", "City", "Jammu", {
+          half: true,
+          autoComplete: "address-level2",
+          ref: cityRef,
+          error: address.city.length > 0 && !cityValid ? "Enter city" : undefined,
+        })}
       </div>
     </div>
   );
 }
 
 function DeliveryStep({
-  mode, setMode, days, dateISO, setDateISO, slotId, setSlotId,
+  mode,
+  setMode,
+  days,
+  dateISO,
+  setDateISO,
+  slotId,
+  setSlotId,
 }: {
-  mode: DeliveryMode; setMode: (m: DeliveryMode) => void;
-  days: ReturnType<typeof nextDays>; dateISO: string; setDateISO: (s: string) => void;
-  slotId: string | null; setSlotId: (s: string | null) => void;
+  mode: DeliveryMode;
+  setMode: (m: DeliveryMode) => void;
+  days: ReturnType<typeof nextDays>;
+  dateISO: string;
+  setDateISO: (s: string) => void;
+  slotId: string | null;
+  setSlotId: (s: string | null) => void;
 }) {
   return (
     <div>
       <div className="flex items-center gap-3">
-        <span className="grid size-10 place-items-center rounded-2xl bg-primary/10 text-primary"><CalendarClock className="size-5" /></span>
-        <h2 className="font-serif text-2xl font-normal text-foreground tracking-tight">Pick your delivery</h2>
+        <span className="grid size-10 place-items-center rounded-2xl bg-primary/10 text-primary">
+          <CalendarClock className="size-5" />
+        </span>
+        <h2 className="font-serif text-2xl font-normal text-foreground tracking-tight">
+          Pick your delivery
+        </h2>
       </div>
 
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
@@ -928,22 +1136,33 @@ function DeliveryStep({
       {mode === "scheduled" && (
         <div className="mt-6 space-y-5">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-2">Choose a date</p>
+            <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-2">
+              Choose a date
+            </p>
             <div className="grid grid-cols-5 gap-2">
               {days.map((d) => (
                 <button
                   key={d.iso}
-                  onClick={() => { setDateISO(d.iso); setSlotId(null); }}
+                  onClick={() => {
+                    setDateISO(d.iso);
+                    setSlotId(null);
+                  }}
                   className={`rounded-2xl border p-3 text-center transition-all ${dateISO === d.iso ? "border-primary bg-primary text-primary-foreground shadow-[var(--shadow-soft)]" : "border-border bg-card text-foreground hover:border-primary/40"}`}
                 >
-                  <div className={`text-[10px] font-semibold uppercase tracking-wider ${dateISO === d.iso ? "text-primary-foreground/80" : "text-muted-foreground"}`}>{d.weekday}</div>
+                  <div
+                    className={`text-[10px] font-semibold uppercase tracking-wider ${dateISO === d.iso ? "text-primary-foreground/80" : "text-muted-foreground"}`}
+                  >
+                    {d.weekday}
+                  </div>
                   <div className="font-serif text-lg mt-0.5">{d.label}</div>
                 </button>
               ))}
             </div>
           </div>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-2">Available slots</p>
+            <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-2">
+              Available slots
+            </p>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {SLOTS.map((s) => {
                 const seats = seatsAvailable(dateISO, s);
@@ -955,20 +1174,34 @@ function DeliveryStep({
                     onClick={() => avail && setSlotId(s.id)}
                     disabled={!avail}
                     className={`rounded-2xl border p-3 text-left transition-all ${
-                      !avail ? "border-border bg-muted/50 text-muted-foreground/60 line-through cursor-not-allowed" :
-                      sel ? "border-primary bg-primary text-primary-foreground shadow-[var(--shadow-soft)]" :
-                      "border-border bg-card text-foreground hover:border-primary/40"
+                      !avail
+                        ? "border-border bg-muted/50 text-muted-foreground/60 line-through cursor-not-allowed"
+                        : sel
+                          ? "border-primary bg-primary text-primary-foreground shadow-[var(--shadow-soft)]"
+                          : "border-border bg-card text-foreground hover:border-primary/40"
                     }`}
                   >
-                    <div className={`text-sm font-semibold ${sel ? "text-primary-foreground" : ""}`}>{s.label}</div>
-                    <div className={`text-[11px] mt-1 ${sel ? "text-primary-foreground/80" : seats < 5 ? "text-amber-600" : "text-muted-foreground"}`}>
-                      {!avail ? "Unavailable" : seats < 5 ? `Only ${seats} left` : `${seats} seats left`}
+                    <div
+                      className={`text-sm font-semibold ${sel ? "text-primary-foreground" : ""}`}
+                    >
+                      {s.label}
+                    </div>
+                    <div
+                      className={`text-[11px] mt-1 ${sel ? "text-primary-foreground/80" : seats < 5 ? "text-amber-600" : "text-muted-foreground"}`}
+                    >
+                      {!avail
+                        ? "Unavailable"
+                        : seats < 5
+                          ? `Only ${seats} left`
+                          : `${seats} seats left`}
                     </div>
                   </button>
                 );
               })}
             </div>
-            <p className="mt-3 text-xs text-muted-foreground">Edit or cancel until 30 minutes before your slot.</p>
+            <p className="mt-3 text-xs text-muted-foreground">
+              Edit or cancel until 30 minutes before your slot.
+            </p>
           </div>
         </div>
       )}
@@ -976,26 +1209,52 @@ function DeliveryStep({
   );
 }
 
-function ModeCard({ active, onClick, icon, title, sub, badge }: { active: boolean; onClick: () => void; icon: React.ReactNode; title: string; sub: string; badge?: string }) {
+function ModeCard({
+  active,
+  onClick,
+  icon,
+  title,
+  sub,
+  badge,
+}: {
+  active: boolean;
+  onClick: () => void;
+  icon: React.ReactNode;
+  title: string;
+  sub: string;
+  badge?: string;
+}) {
   return (
     <button
       onClick={onClick}
       className={`rounded-2xl border p-5 text-left transition-all ${active ? "border-primary bg-primary/5 shadow-[var(--shadow-soft)]" : "border-border bg-card hover:border-primary/40"}`}
     >
       <div className="flex items-center gap-3">
-        <span className={`grid size-10 place-items-center rounded-xl ${active ? "bg-primary text-primary-foreground" : "bg-primary/10 text-primary"}`}>{icon}</span>
+        <span
+          className={`grid size-10 place-items-center rounded-xl ${active ? "bg-primary text-primary-foreground" : "bg-primary/10 text-primary"}`}
+        >
+          {icon}
+        </span>
         <div className="flex-1">
           <p className="font-semibold text-foreground">{title}</p>
           <p className="text-xs text-muted-foreground">{sub}</p>
         </div>
-        {badge && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary">{badge}</span>}
+        {badge && (
+          <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary">
+            {badge}
+          </span>
+        )}
       </div>
     </button>
   );
 }
 
 function PaymentStep({
-  payment, setPayment, savedMethods, savedMethodId, onPickSaved,
+  payment,
+  setPayment,
+  savedMethods,
+  savedMethodId,
+  onPickSaved,
 }: {
   payment: "razorpay" | "cod";
   setPayment: (p: "razorpay" | "cod") => void;
@@ -1006,12 +1265,18 @@ function PaymentStep({
   return (
     <div>
       <div className="flex items-center gap-3">
-        <span className="grid size-10 place-items-center rounded-2xl bg-primary/10 text-primary"><CreditCard className="size-5" /></span>
-        <h2 className="font-serif text-2xl font-normal text-foreground tracking-tight">How would you like to pay?</h2>
+        <span className="grid size-10 place-items-center rounded-2xl bg-primary/10 text-primary">
+          <CreditCard className="size-5" />
+        </span>
+        <h2 className="font-serif text-2xl font-normal text-foreground tracking-tight">
+          How would you like to pay?
+        </h2>
       </div>
       {savedMethods.length > 0 && (
         <div className="mt-6">
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-muted-foreground">Saved payment methods</p>
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-muted-foreground">
+            Saved payment methods
+          </p>
           <div className="mt-3 grid gap-2">
             {savedMethods.map((m) => {
               const active = payment === "razorpay" && savedMethodId === m.id;
@@ -1022,16 +1287,23 @@ function PaymentStep({
                   onClick={() => onPickSaved(m.id)}
                   aria-pressed={active}
                   className={`flex items-center justify-between rounded-2xl border px-4 py-3 text-left text-sm transition-all ${
-                    active ? "border-primary bg-primary/5 shadow-[var(--shadow-soft)]" : "border-border bg-card hover:border-primary/40"
+                    active
+                      ? "border-primary bg-primary/5 shadow-[var(--shadow-soft)]"
+                      : "border-border bg-card hover:border-primary/40"
                   }`}
                 >
                   <span className="font-semibold text-foreground">{describeMethod(m)}</span>
-                  <span className="text-xs text-muted-foreground">{m.is_default ? "Default" : m.holder_name || m.kind}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {m.is_default ? "Default" : m.holder_name || m.kind}
+                  </span>
                 </button>
               );
             })}
           </div>
-          <Link to="/account/payment-methods" className="mt-2 inline-block text-xs font-semibold text-primary hover:underline">
+          <Link
+            to="/account/payment-methods"
+            className="mt-2 inline-block text-xs font-semibold text-primary hover:underline"
+          >
             Manage payment methods
           </Link>
         </div>
@@ -1039,7 +1311,10 @@ function PaymentStep({
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
         <ModeCard
           active={payment === "razorpay" && !savedMethodId}
-          onClick={() => { setPayment("razorpay"); onPickSaved(""); }}
+          onClick={() => {
+            setPayment("razorpay");
+            onPickSaved("");
+          }}
           icon={<Sparkles className="size-5" />}
           title="Razorpay"
           sub="UPI · Cards · Netbanking · Wallets"
@@ -1054,47 +1329,79 @@ function PaymentStep({
         />
       </div>
       <p className="mt-4 inline-flex items-center gap-2 text-xs text-muted-foreground">
-        <ShieldCheck className="size-4 text-primary" /> 256-bit encrypted. We never store card details.
+        <ShieldCheck className="size-4 text-primary" /> 256-bit encrypted. We never store card
+        details.
       </p>
     </div>
   );
 }
 
 function ReviewStep({
-  address, mode, dateISO, slotLabel, paymentLabel, items,
+  address,
+  mode,
+  dateISO,
+  slotLabel,
+  paymentLabel,
+  items,
 }: {
-  address: Address; mode: DeliveryMode; dateISO: string; slotLabel: string | null;
-  paymentLabel: string; items: { slug: string; weightGrams: number; qty: number }[];
+  address: Address;
+  mode: DeliveryMode;
+  dateISO: string;
+  slotLabel: string | null;
+  paymentLabel: string;
+  items: { slug: string; weightGrams: number; qty: number }[];
 }) {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3">
-        <span className="grid size-10 place-items-center rounded-2xl bg-primary/10 text-primary"><ShieldCheck className="size-5" /></span>
-        <h2 className="font-serif text-2xl font-normal text-foreground tracking-tight">Review & confirm</h2>
+        <span className="grid size-10 place-items-center rounded-2xl bg-primary/10 text-primary">
+          <ShieldCheck className="size-5" />
+        </span>
+        <h2 className="font-serif text-2xl font-normal text-foreground tracking-tight">
+          Review & confirm
+        </h2>
       </div>
-      <ReviewRow label="Delivering to" body={
-        <>
-          <p className="text-sm font-semibold text-foreground">{address.name} · {address.phone}</p>
-          <p className="text-sm text-muted-foreground">{address.line1}{address.line2 ? `, ${address.line2}` : ""}, {address.city} — {address.pincode}</p>
-        </>
-      }/>
-      <ReviewRow label="Delivery" body={
-        <p className="text-sm text-foreground">
-          {mode === "instant" ? "Instant · arriving in ~30 – 45 min" : `Scheduled · ${dateISO} · ${slotLabel ?? "—"}`}
-        </p>
-      }/>
-      <ReviewRow label="Payment" body={
-        <p className="text-sm text-foreground">{paymentLabel}</p>
-      }/>
-      <ReviewRow label={`${items.length} item${items.length === 1 ? "" : "s"}`} body={
-        <ul className="text-sm text-muted-foreground space-y-1">
-          {items.map((i) => {
-            const p = getProduct(i.slug);
-            if (!p) return null;
-            return <li key={`${i.slug}-${i.weightGrams}`}>· {p.name} — {formatWeight(i.weightGrams)} × {i.qty}</li>;
-          })}
-        </ul>
-      }/>
+      <ReviewRow
+        label="Delivering to"
+        body={
+          <>
+            <p className="text-sm font-semibold text-foreground">
+              {address.name} · {address.phone}
+            </p>
+            <p className="text-sm text-muted-foreground">
+              {address.line1}
+              {address.line2 ? `, ${address.line2}` : ""}, {address.city} — {address.pincode}
+            </p>
+          </>
+        }
+      />
+      <ReviewRow
+        label="Delivery"
+        body={
+          <p className="text-sm text-foreground">
+            {mode === "instant"
+              ? "Instant · arriving in ~30 – 45 min"
+              : `Scheduled · ${dateISO} · ${slotLabel ?? "—"}`}
+          </p>
+        }
+      />
+      <ReviewRow label="Payment" body={<p className="text-sm text-foreground">{paymentLabel}</p>} />
+      <ReviewRow
+        label={`${items.length} item${items.length === 1 ? "" : "s"}`}
+        body={
+          <ul className="text-sm text-muted-foreground space-y-1">
+            {items.map((i) => {
+              const p = getProduct(i.slug);
+              if (!p) return null;
+              return (
+                <li key={`${i.slug}-${i.weightGrams}`}>
+                  · {p.name} — {formatWeight(i.weightGrams)} × {i.qty}
+                </li>
+              );
+            })}
+          </ul>
+        }
+      />
     </div>
   );
 }
@@ -1102,7 +1409,9 @@ function ReviewStep({
 function ReviewRow({ label, body }: { label: string; body: React.ReactNode }) {
   return (
     <div className="rounded-2xl border border-border/60 bg-background/60 p-4">
-      <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{label}</p>
+      <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+        {label}
+      </p>
       <div className="mt-1.5">{body}</div>
     </div>
   );
@@ -1153,7 +1462,9 @@ function ServerAdjustmentNotice({
             <dt className="text-muted-foreground">Subtotal</dt>
             <dd className="tabular-nums text-foreground">{formatINR(s.subtotal)}</dd>
             <dt className="text-muted-foreground">Delivery</dt>
-            <dd className="tabular-nums text-foreground">{s.delivery === 0 ? "Free" : formatINR(s.delivery)}</dd>
+            <dd className="tabular-nums text-foreground">
+              {s.delivery === 0 ? "Free" : formatINR(s.delivery)}
+            </dd>
             <dt className="text-muted-foreground">Platform fee</dt>
             <dd className="tabular-nums text-foreground">{formatINR(s.platformFee)}</dd>
             <dt className="text-muted-foreground">Taxes</dt>
@@ -1164,11 +1475,17 @@ function ServerAdjustmentNotice({
                 <dd className="tabular-nums text-primary">− {formatINR(s.discount)}</dd>
               </>
             )}
-            <dt className="border-t border-border/60 pt-2 text-sm font-semibold text-foreground">Updated total</dt>
+            <dt className="border-t border-border/60 pt-2 text-sm font-semibold text-foreground">
+              Updated total
+            </dt>
             <dd className="border-t border-border/60 pt-2 text-sm font-semibold tabular-nums text-foreground">
               {formatINR(s.total)}
-              <span className={`ml-2 text-xs font-medium ${delta > 0 ? "text-destructive" : delta < 0 ? "text-primary" : "text-muted-foreground"}`}>
-                {delta === 0 ? "no change" : `${delta > 0 ? "+" : "−"}${formatINR(Math.abs(delta))} vs ${formatINR(adjustment.previousTotal)}`}
+              <span
+                className={`ml-2 text-xs font-medium ${delta > 0 ? "text-destructive" : delta < 0 ? "text-primary" : "text-muted-foreground"}`}
+              >
+                {delta === 0
+                  ? "no change"
+                  : `${delta > 0 ? "+" : "−"}${formatINR(Math.abs(delta))} vs ${formatINR(adjustment.previousTotal)}`}
               </span>
             </dd>
           </dl>
@@ -1207,9 +1524,13 @@ function ConfirmationInner({ order, onTrack }: { order: Order; onTrack: () => vo
         <Check className="size-10" />
       </motion.div>
       <h2 className="mt-6 font-serif text-4xl font-normal tracking-[-0.02em]">Order confirmed</h2>
-      <p className="mt-2 text-muted-foreground">Thanks {order.address.name.split(" ")[0] || "friend"}, your basket is on its way.</p>
+      <p className="mt-2 text-muted-foreground">
+        Thanks {order.address.name.split(" ")[0] || "friend"}, your basket is on its way.
+      </p>
       <div className="mx-auto mt-6 inline-flex flex-col rounded-2xl border border-border/70 bg-background/80 px-6 py-4">
-        <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Order ID</p>
+        <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+          Order ID
+        </p>
         <p className="font-serif text-2xl text-primary">{order.id}</p>
         <p className="mt-2 text-xs text-muted-foreground">
           {order.delivery.mode === "instant"
@@ -1218,7 +1539,10 @@ function ConfirmationInner({ order, onTrack }: { order: Order; onTrack: () => vo
         </p>
       </div>
       <div className="mt-6 flex items-center justify-center gap-3">
-        <button onClick={onTrack} className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)]">
+        <button
+          onClick={onTrack}
+          className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)]"
+        >
           Track live <ArrowRight className="size-4" />
         </button>
         <button
@@ -1234,7 +1558,11 @@ function ConfirmationInner({ order, onTrack }: { order: Order; onTrack: () => vo
         >
           <Download className="size-4" /> Receipt
         </button>
-        <Link to="/" onClick={() => toast.success("Happy shopping!")} className="rounded-full border border-border px-5 py-3 text-sm font-semibold text-muted-foreground hover:text-foreground">
+        <Link
+          to="/"
+          onClick={() => toast.success("Happy shopping!")}
+          className="rounded-full border border-border px-5 py-3 text-sm font-semibold text-muted-foreground hover:text-foreground"
+        >
           Continue shopping
         </Link>
       </div>
