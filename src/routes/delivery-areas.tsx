@@ -5,14 +5,13 @@ import { PageShell } from "@/components/veggie/PageShell";
 import { AREAS } from "@/lib/delivery-areas";
 
 export const Route = createFileRoute("/delivery-areas")({
-  head: () => ({
-    meta: [
-      { title: "Delivery Areas — VeggieDoor" },
-      { name: "description", content: "Same-day farm-fresh delivery across Jammu — Gandhi Nagar, Trikuta Nagar, Channi Himmat, Bahu Fort, Talab Tillo and more. Check your pincode." },
-      { property: "og:title", content: "Delivery Areas — VeggieDoor" },
-      { property: "og:description", content: "Same-day farm-fresh delivery across Jammu — check your pincode and see our coverage map." },
-    ],
-  }),
+  head: () =>
+    seoHead({
+      path: "/delivery-areas",
+      title: "Delivery Areas — VeggieDoor",
+      description:
+        "Same-day farm-fresh delivery across Jammu — Gandhi Nagar, Trikuta Nagar, Channi Himmat, Bahu Fort, Talab Tillo and more. Check your pincode.",
+    }),
   component: DeliveryAreasPage,
 });
 

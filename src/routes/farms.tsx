@@ -3,14 +3,13 @@ import { MapPin, Leaf } from "lucide-react";
 import { PageShell } from "@/components/veggie/PageShell";
 
 export const Route = createFileRoute("/farms")({
-  head: () => ({
-    meta: [
-      { title: "Our Farms — VeggieDoor" },
-      { name: "description", content: "Meet the growers behind VeggieDoor — regional farms across the Jammu region supplying fresh, seasonal produce every morning." },
-      { property: "og:title", content: "Our Farms — VeggieDoor" },
-      { property: "og:description", content: "Meet the growers behind VeggieDoor across the Jammu region." },
-    ],
-  }),
+  head: () =>
+    seoHead({
+      path: "/farms",
+      title: "Our Farms — VeggieDoor",
+      description:
+        "Meet the growers behind VeggieDoor — regional farms across the Jammu region supplying fresh, seasonal produce every morning.",
+    }),
   component: FarmsPage,
 });
 

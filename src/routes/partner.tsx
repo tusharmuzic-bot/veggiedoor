@@ -2,14 +2,13 @@ import { createFileRoute } from "@tanstack/react-router";
 import { PageShell, Prose } from "@/components/veggie/PageShell";
 
 export const Route = createFileRoute("/partner")({
-  head: () => ({
-    meta: [
-      { title: "Partner With Us — VeggieDoor" },
-      { name: "description", content: "Sell your produce, distribute your brand, or list your kitchen essentials on VeggieDoor." },
-      { property: "og:title", content: "Partner With Us — VeggieDoor" },
-      { property: "og:description", content: "Grow with VeggieDoor — supplier, brand and distribution partnerships." },
-    ],
-  }),
+  head: () =>
+    seoHead({
+      path: "/partner",
+      title: "Partner With Us — VeggieDoor",
+      description:
+        "Sell your produce, distribute your brand, or list your kitchen essentials on VeggieDoor — supplier, brand and distribution partnerships.",
+    }),
   component: () => (
     <PageShell eyebrow="Grow with us" title="Partner with VeggieDoor" description="Growers, kitchens and consumer brands — three ways to work with us.">
       <Prose>

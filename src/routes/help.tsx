@@ -4,14 +4,13 @@ import { useState } from "react";
 import { PageShell } from "@/components/veggie/PageShell";
 
 export const Route = createFileRoute("/help")({
-  head: () => ({
-    meta: [
-      { title: "Help Center — VeggieDoor" },
-      { name: "description", content: "Answers about orders, delivery, refunds and freshness — plus direct contact for the VeggieDoor support team." },
-      { property: "og:title", content: "Help Center — VeggieDoor" },
-      { property: "og:description", content: "Answers about orders, delivery, refunds and freshness — plus direct contact for the VeggieDoor support team." },
-    ],
-  }),
+  head: () =>
+    seoHead({
+      path: "/help",
+      title: "Help Center — VeggieDoor",
+      description:
+        "Answers about orders, delivery, refunds and freshness — plus direct contact for the VeggieDoor support team.",
+    }),
   component: HelpPage,
 });
 
