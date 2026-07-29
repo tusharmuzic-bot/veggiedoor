@@ -1,3 +1,4 @@
+import { seoHead, breadcrumbLd } from "@/lib/seo-head";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Leaf, Truck, Users, Sparkles } from "lucide-react";
 import { PageShell } from "@/components/veggie/PageShell";

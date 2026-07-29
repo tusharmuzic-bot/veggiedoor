@@ -1,3 +1,4 @@
+import { seoHead, breadcrumbLd } from "@/lib/seo-head";
 import { createFileRoute, useSearch } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { Search, SlidersHorizontal, Sparkles, X } from "lucide-react";
