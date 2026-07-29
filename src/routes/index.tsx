@@ -235,7 +235,9 @@ function Home() {
           </div>
         )}
         <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-2">
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
+          {/* LCP candidate: rendered opaque on first paint (no opacity gating) so
+              the headline paints from SSR HTML before hydration. */}
+          <motion.div initial={false} animate={{ y: 0 }} transition={{ duration: 0.6 }}>
             <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card/70 px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur">
               <span className="grid size-4 place-items-center rounded-full bg-primary/15 text-primary">
                 <Leaf className="size-2.5" />
@@ -304,7 +306,9 @@ function Home() {
             </dl>
           </motion.div>
 
-          <motion.div className="relative" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.8, delay: 0.1 }}>
+          {/* LCP image wrapper: no opacity/scale entrance so the preloaded hero
+              paints immediately instead of waiting on hydration. */}
+          <motion.div className="relative" initial={false} animate={{ scale: 1 }} transition={{ duration: 0.8, delay: 0.1 }}>
             <div className="absolute -inset-8 -z-10 rounded-[3rem] bg-gradient-to-br from-primary/10 via-accent-warm/10 to-transparent blur-3xl" />
             <div className="overflow-hidden rounded-[2.5rem] ring-1 ring-border/70 shadow-[var(--shadow-card)]">
               <img
@@ -313,6 +317,7 @@ function Home() {
                 width={1600}
                 height={1200}
                 fetchPriority="high"
+                loading="eager"
                 decoding="async"
                 className="h-full w-full object-cover"
               />
