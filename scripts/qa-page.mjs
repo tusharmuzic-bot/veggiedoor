@@ -12,7 +12,8 @@ if (!route) {
 }
 
 const env = { ...process.env, QA_ROUTES: route };
-const run = (cmd, args) => spawnSync(cmd, args, { stdio: "inherit", env, shell: process.platform === "win32" });
+const run = (cmd, args) =>
+  spawnSync(cmd, args, { stdio: "inherit", env, shell: process.platform === "win32" });
 
 const matrix = run("npx", ["playwright", "test", "tests/e2e/account_matrix.spec.ts"]);
 run("node", ["scripts/qa-report.mjs"]);

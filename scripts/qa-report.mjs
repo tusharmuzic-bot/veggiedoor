@@ -30,9 +30,14 @@ const flakyPages = results.filter((r) => (r.flaky ?? []).length > 0);
 function pageDetail(r) {
   const lines = [`### ${r.label} (\`${r.route}\`)`, ""];
   if (r.screenshot) lines.push(`Screenshot: \`${r.screenshot}\``, "");
-  if (typeof r.durationMs === "number") lines.push(`Duration: ${(r.durationMs / 1000).toFixed(1)}s`, "");
+  if (typeof r.durationMs === "number")
+    lines.push(`Duration: ${(r.durationMs / 1000).toFixed(1)}s`, "");
   if (r.flaky?.length)
-    lines.push("Flaky steps:", ...r.flaky.map((f) => `- **${f.step}** (${f.attempts} attempts) — ${f.reason}`), "");
+    lines.push(
+      "Flaky steps:",
+      ...r.flaky.map((f) => `- **${f.step}** (${f.attempts} attempts) — ${f.reason}`),
+      "",
+    );
   if (r.notes?.length) lines.push("Notes:", ...r.notes.map((n) => `- ${n}`), "");
   if (r.apiErrors?.length) lines.push("API errors:", ...r.apiErrors.map((e) => `- \`${e}\``), "");
   if (r.consoleErrors?.length)
@@ -61,7 +66,9 @@ const lines = [
 
 for (const r of results) {
   const flaky = r.flaky?.length ? r.flaky.map((f) => f.step).join(", ") : "—";
-  lines.push(`| ${r.label} | \`${r.route}\` | ${COLUMNS.map((c) => icon(r.checks[c])).join(" | ")} | ${flaky} |`);
+  lines.push(
+    `| ${r.label} | \`${r.route}\` | ${COLUMNS.map((c) => icon(r.checks[c])).join(" | ")} | ${flaky} |`,
+  );
 }
 
 lines.push("", "## Details", "");

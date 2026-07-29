@@ -93,7 +93,11 @@ const ALL_ROUTES: Array<{
 const ROUTES = ROUTE_FILTER.length
   ? ALL_ROUTES.filter((r) =>
       ROUTE_FILTER.some(
-        (f) => r.route === f || r.route.endsWith(f) || r.route.includes(f) || r.label.toLowerCase() === f.toLowerCase(),
+        (f) =>
+          r.route === f ||
+          r.route.endsWith(f) ||
+          r.route.includes(f) ||
+          r.label.toLowerCase() === f.toLowerCase(),
       ),
     )
   : ALL_ROUTES;
@@ -121,7 +125,11 @@ async function retry<T>(
     try {
       const value = await fn(attempt);
       if (attempt > 1) {
-        sink.push({ step, attempts: attempt, reason: `Recovered on attempt ${attempt}. First failure: ${lastReason}` });
+        sink.push({
+          step,
+          attempts: attempt,
+          reason: `Recovered on attempt ${attempt}. First failure: ${lastReason}`,
+        });
       }
       return { value, ok: true };
     } catch (err) {
@@ -147,7 +155,10 @@ function instrument(page: Page) {
   page.on("pageerror", (err) => consoleErrors.push(err.message));
   page.on("response", (res) => {
     const url = res.url();
-    if (res.status() >= 400 && (url.includes("/rest/v1/") || url.includes("/_serverFn/") || url.includes("/api/"))) {
+    if (
+      res.status() >= 400 &&
+      (url.includes("/rest/v1/") || url.includes("/_serverFn/") || url.includes("/api/"))
+    ) {
       apiErrors.push(`${res.status()} ${res.request().method()} ${url}`);
     }
   });
@@ -181,7 +192,10 @@ async function settle(page: Page) {
 }
 
 test.describe("Account Center QA matrix", () => {
-  test.skip(!HAS_SESSION, "No QA session available (set QA_EMAIL/QA_PASSWORD or inject a session).");
+  test.skip(
+    !HAS_SESSION,
+    "No QA session available (set QA_EMAIL/QA_PASSWORD or inject a session).",
+  );
   test.describe.configure({ mode: "serial" });
   test.setTimeout(240_000);
 
@@ -224,7 +238,11 @@ test.describe("Account Center QA matrix", () => {
             .isVisible()
             .catch(() => false);
           if (spinnerStuck) throw new Error("Terminal loading spinner still visible after load.");
-          const hasMain = await page.locator("main, h1").first().isVisible().catch(() => false);
+          const hasMain = await page
+            .locator("main, h1")
+            .first()
+            .isVisible()
+            .catch(() => false);
           if (!hasMain) throw new Error("No <main> or <h1> rendered.");
           return { bouncedToAuth };
         },
@@ -254,8 +272,13 @@ test.describe("Account Center QA matrix", () => {
             async () => {
               await page.reload();
               await settle(page);
-              const persisted = await page.locator(entry.edit!.verify).first().inputValue().catch(() => "");
-              if (persisted !== value) throw new Error(`Expected "${value}" after reload, got "${persisted}".`);
+              const persisted = await page
+                .locator(entry.edit!.verify)
+                .first()
+                .inputValue()
+                .catch(() => "");
+              if (persisted !== value)
+                throw new Error(`Expected "${value}" after reload, got "${persisted}".`);
               return persisted;
             },
             { onRetry: () => page.waitForTimeout(1_500) },
@@ -282,13 +305,15 @@ test.describe("Account Center QA matrix", () => {
     }
 
     // logout -> login, then confirm the saved value came back from the server.
-    await page.evaluate(async () => {
-      const mod = await import("/src/integrations/supabase/client.ts");
-      await mod.supabase.auth.signOut();
-    }).catch(async () => {
-      await page.goto("/qa/session");
-      await page.getByRole("button", { name: /sign out/i }).click();
-    });
+    await page
+      .evaluate(async () => {
+        const mod = await import("/src/integrations/supabase/client.ts");
+        await mod.supabase.auth.signOut();
+      })
+      .catch(async () => {
+        await page.goto("/qa/session");
+        await page.getByRole("button", { name: /sign out/i }).click();
+      });
     await page.context().clearCookies();
     await page.goto("/account");
     await settle(page);
@@ -309,7 +334,9 @@ test.describe("Account Center QA matrix", () => {
             .inputValue()
             .catch(() => "");
           if (after !== savedValue) {
-            throw new Error(`After logout/login the server returned "${after}" (expected "${savedValue}").`);
+            throw new Error(
+              `After logout/login the server returned "${after}" (expected "${savedValue}").`,
+            );
           }
           return after;
         },
@@ -320,7 +347,8 @@ test.describe("Account Center QA matrix", () => {
     }
     results.forEach((r) => {
       if (!r.checks.sync) r.checks.sync = gated ? "pass" : "fail";
-      if (!gated && !r.checks.sync) r.notes.push("Signed-out visit to /account was not gated by /auth.");
+      if (!gated && !r.checks.sync)
+        r.notes.push("Signed-out visit to /account was not gated by /auth.");
     });
 
     fs.mkdirSync(OUT_DIR, { recursive: true });

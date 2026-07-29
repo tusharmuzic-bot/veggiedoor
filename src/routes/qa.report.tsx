@@ -15,7 +15,8 @@ export const Route = createFileRoute("/qa/report")({
       { property: "og:title", content: "QA run report · VeggieDoor" },
       {
         property: "og:description",
-        content: "Per-page pass/fail, flaky steps and screenshots from the latest account-centre QA run.",
+        content:
+          "Per-page pass/fail, flaky steps and screenshots from the latest account-centre QA run.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -63,7 +64,9 @@ function Icon({ value }: { value?: Check }) {
     skip: { label: "Skip", className: "bg-muted text-muted-foreground" },
   };
   const m = map[value ?? "skip"] ?? map.skip;
-  return <span className={`rounded px-2 py-0.5 text-[11px] font-medium ${m.className}`}>{m.label}</span>;
+  return (
+    <span className={`rounded px-2 py-0.5 text-[11px] font-medium ${m.className}`}>{m.label}</span>
+  );
 }
 
 function QaReportPage() {
@@ -75,7 +78,8 @@ function QaReportPage() {
   useEffect(() => {
     fetch("/qa-report/qa-report.json", { cache: "no-store" })
       .then((res) => {
-        if (!res.ok) throw new Error(`No published report (${res.status}). Run \`npm run qa\` first.`);
+        if (!res.ok)
+          throw new Error(`No published report (${res.status}). Run \`npm run qa\` first.`);
         return res.json() as Promise<QaReport>;
       })
       .then(setReport)
@@ -120,7 +124,9 @@ function QaReportPage() {
           </dl>
           <p className="mt-3 text-xs text-muted-foreground">
             {new Date(report.generatedAt).toLocaleString()} · {report.baseUrl}
-            {report.partial ? ` · partial run (${report.routeFilter.join(", ")})` : " · full matrix"}
+            {report.partial
+              ? ` · partial run (${report.routeFilter.join(", ")})`
+              : " · full matrix"}
           </p>
 
           <div className="mt-6 flex gap-2">
@@ -152,7 +158,10 @@ function QaReportPage() {
                   </span>
                   <span className="flex flex-wrap gap-1">
                     {COLUMNS.map((c) => (
-                      <span key={c} className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                      <span
+                        key={c}
+                        className="flex items-center gap-1 text-[11px] text-muted-foreground"
+                      >
                         {c}
                         <Icon value={p.checks[c]} />
                       </span>
@@ -209,7 +218,9 @@ function QaReportPage() {
                 )}
               </article>
             ))}
-            {pages.length === 0 && <p className="text-sm text-muted-foreground">No pages match this filter.</p>}
+            {pages.length === 0 && (
+              <p className="text-sm text-muted-foreground">No pages match this filter.</p>
+            )}
           </div>
         </>
       )}
