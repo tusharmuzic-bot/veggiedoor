@@ -420,7 +420,7 @@ function Home() {
                     {c.image && (
                       <img
                         src={c.image}
-                        alt=""
+                        alt={`${c.name} category — fresh ${c.name.toLowerCase()} from VeggieDoor`}
                         width={800}
                         height={1000}
                         loading="lazy"
