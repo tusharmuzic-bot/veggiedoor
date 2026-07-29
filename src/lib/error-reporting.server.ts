@@ -33,9 +33,13 @@ export function fingerprintError(message: string, stack?: string): string {
   // Strip volatile bits (hashes, line/col, query strings) so the same bug
   // groups across deploys.
   const normalisedFrame = frame
-    .replace(/https?:\/\/[^\s)]+/g, (u) => u.replace(/[?#].*$/, "").replace(/-[a-zA-Z0-9_]{6,}\./, "."))
+    .replace(/https?:\/\/[^\s)]+/g, (u) =>
+      u.replace(/[?#].*$/, "").replace(/-[a-zA-Z0-9_]{6,}\./, "."),
+    )
     .replace(/:\d+:\d+/g, "");
-  const normalisedMessage = message.replace(/\b[0-9a-f]{8}-[0-9a-f-]{27}\b/gi, "<uuid>").replace(/\d+/g, "<n>");
+  const normalisedMessage = message
+    .replace(/\b[0-9a-f]{8}-[0-9a-f-]{27}\b/gi, "<uuid>")
+    .replace(/\d+/g, "<n>");
   const input = `${normalisedMessage}|${normalisedFrame}`;
   let hash = 5381;
   for (let i = 0; i < input.length; i++) hash = ((hash << 5) + hash + input.charCodeAt(i)) | 0;

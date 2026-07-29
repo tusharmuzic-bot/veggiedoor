@@ -9,7 +9,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { AsyncSection, EmptyState, LoadingRows } from "@/components/veggie/AsyncState";
 import { cn } from "@/lib/utils";
 
-type Row = { metric: string; value: number; rating: string; route: string | null; created_at: string };
+type Row = {
+  metric: string;
+  value: number;
+  rating: string;
+  route: string | null;
+  created_at: string;
+};
 
 const METRICS = ["LCP", "INP", "CLS", "FCP", "TTFB"] as const;
 const UNIT: Record<string, string> = { LCP: "ms", INP: "ms", FCP: "ms", TTFB: "ms", CLS: "" };
@@ -49,8 +55,12 @@ export function WebVitalsPanel() {
     const dayAgo = Date.now() - 864e5;
     return METRICS.map((metric) => {
       const all = rows.filter((r) => r.metric === metric);
-      const recent = all.filter((r) => new Date(r.created_at).getTime() >= dayAgo).map((r) => Number(r.value));
-      const baseline = all.filter((r) => new Date(r.created_at).getTime() < dayAgo).map((r) => Number(r.value));
+      const recent = all
+        .filter((r) => new Date(r.created_at).getTime() >= dayAgo)
+        .map((r) => Number(r.value));
+      const baseline = all
+        .filter((r) => new Date(r.created_at).getTime() < dayAgo)
+        .map((r) => Number(r.value));
       const current = p75(recent) ?? p75(all.map((r) => Number(r.value)));
       const before = p75(baseline);
       // >20% worse than the previous six days counts as a regression.
@@ -102,7 +112,11 @@ export function WebVitalsPanel() {
                 <p
                   className={cn(
                     "mt-1 text-lg font-semibold",
-                    s.current === null ? "text-muted-foreground" : good ? "text-primary" : "text-destructive",
+                    s.current === null
+                      ? "text-muted-foreground"
+                      : good
+                        ? "text-primary"
+                        : "text-destructive",
                   )}
                 >
                   {s.current === null ? "—" : fmt(s.metric, s.current)}

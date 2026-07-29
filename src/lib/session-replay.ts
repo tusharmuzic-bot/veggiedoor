@@ -27,8 +27,7 @@ export function getReplaySessionId(): string {
   if (typeof window === "undefined") return "ssr";
   const KEY = "vd.replay.session";
   sessionId =
-    window.sessionStorage?.getItem(KEY) ??
-    (globalThis.crypto?.randomUUID?.() ?? String(Date.now()));
+    window.sessionStorage?.getItem(KEY) ?? globalThis.crypto?.randomUUID?.() ?? String(Date.now());
   try {
     window.sessionStorage?.setItem(KEY, sessionId);
   } catch {

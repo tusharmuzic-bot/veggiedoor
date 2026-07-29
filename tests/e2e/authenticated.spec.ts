@@ -1,4 +1,10 @@
-import { test, expect, type ConsoleMessage, type Page, type BrowserContext } from "@playwright/test";
+import {
+  test,
+  expect,
+  type ConsoleMessage,
+  type Page,
+  type BrowserContext,
+} from "@playwright/test";
 
 // Authenticated smoke suite: exercises routing and hydration under a real
 // session, plus the two failure modes signed-out tests can never reach —
@@ -38,7 +44,10 @@ async function signIn(context: BrowserContext, page: Page) {
   if (COOKIES_JSON) {
     const cookies = JSON.parse(COOKIES_JSON) as Array<Record<string, unknown>>;
     await context.addCookies(
-      cookies.map((c) => ({ ...c, url: process.env.E2E_BASE_URL ?? "http://localhost:8080" })) as never,
+      cookies.map((c) => ({
+        ...c,
+        url: process.env.E2E_BASE_URL ?? "http://localhost:8080",
+      })) as never,
     );
   }
   await page.goto("/");
@@ -76,7 +85,10 @@ test.describe("authenticated smoke", () => {
   ];
 
   for (const route of AUTHED_ROUTES) {
-    test(`signed-in: ${route.path} renders without redirecting to /auth`, async ({ context, page }) => {
+    test(`signed-in: ${route.path} renders without redirecting to /auth`, async ({
+      context,
+      page,
+    }) => {
       const log = collectConsole(page);
       await signIn(context, page);
 
@@ -110,11 +122,16 @@ test.describe("authenticated smoke", () => {
     const bounced = page.url().includes("/auth");
     if (!bounced) {
       await expect(page.locator("body")).not.toBeEmpty();
-      await expect(page.getByText(/sign in|log in|session/i).first()).toBeVisible({ timeout: 10_000 });
+      await expect(page.getByText(/sign in|log in|session/i).first()).toBeVisible({
+        timeout: 10_000,
+      });
     }
   });
 
-  test("checkout is reachable with a session and shows the address step", async ({ context, page }) => {
+  test("checkout is reachable with a session and shows the address step", async ({
+    context,
+    page,
+  }) => {
     const log = collectConsole(page);
     await signIn(context, page);
 
