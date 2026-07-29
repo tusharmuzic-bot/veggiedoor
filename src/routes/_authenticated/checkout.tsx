@@ -145,6 +145,36 @@ function readCachedSaved(): SavedAddress[] {
   });
 
   // Auto-apply the default (or first) saved address once loaded.
+  const { data: savedMethods = [] } = useQuery({
+    queryKey: ["checkout-payment-methods", user?.id],
+    enabled: !!user,
+    queryFn: async (): Promise<SavedPaymentMethod[]> => {
+      const { data, error } = await supabase
+        .from("payment_methods")
+        .select("id,kind,brand,last4,upi_vpa,wallet_provider,holder_name,is_default")
+        .order("is_default", { ascending: false })
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as SavedPaymentMethod[];
+    },
+  });
+
+  // Preselect the customer's default saved instrument (COD stays opt-in).
+  useEffect(() => {
+    if (savedMethodId !== null || payment === "cod") return;
+    if (savedMethods.length === 0) return;
+    const pick = savedMethods.find((m) => m.is_default) ?? savedMethods[0];
+    setSavedMethodId(pick.id);
+  }, [savedMethods, savedMethodId, payment]);
+
+  const selectedMethod = savedMethods.find((m) => m.id === savedMethodId) ?? null;
+  const paymentLabel =
+    payment === "cod"
+      ? "Cash on delivery"
+      : selectedMethod
+        ? describeMethod(selectedMethod)
+        : "Razorpay (UPI / Cards / Netbanking)";
+
   useEffect(() => {
     if (selectedAddressId !== null) return;
     if (savedAddresses.length === 0) return;
