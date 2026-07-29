@@ -1,16 +1,16 @@
+import { seoHead } from "@/lib/seo-head";
 import { createFileRoute } from "@tanstack/react-router";
 import { Recycle, Sprout, Truck, Droplets } from "lucide-react";
 import { PageShell, Prose } from "@/components/veggie/PageShell";
 
 export const Route = createFileRoute("/sustainability")({
-  head: () => ({
-    meta: [
-      { title: "Sustainability — VeggieDoor" },
-      { name: "description", content: "How VeggieDoor cuts food miles, packaging waste and water use across our Jammu-region supply chain." },
-      { property: "og:title", content: "Sustainability — VeggieDoor" },
-      { property: "og:description", content: "Our commitments on food miles, packaging waste and water use." },
-    ],
-  }),
+  head: () =>
+    seoHead({
+      path: "/sustainability",
+      title: "Sustainability — VeggieDoor",
+      description:
+        "How VeggieDoor cuts food miles, packaging waste and water use across our Jammu-region supply chain.",
+    }),
   component: SustainabilityPage,
 });
 

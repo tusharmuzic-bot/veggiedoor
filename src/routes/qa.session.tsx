@@ -15,6 +15,7 @@ export const Route = createFileRoute("/qa/session")({
           "Internal QA utility to inject an authenticated VeggieDoor session into the preview for signed-in end-to-end testing.",
       },
       { name: "robots", content: "noindex, nofollow" },
+      { name: "robots", content: "noindex, nofollow" },
       { property: "og:title", content: "QA session injector · VeggieDoor" },
       {
         property: "og:description",

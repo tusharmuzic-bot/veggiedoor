@@ -1,17 +1,22 @@
+import { seoHead, breadcrumbLd } from "@/lib/seo-head";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Leaf, Truck, Users, Sparkles } from "lucide-react";
 import { PageShell } from "@/components/veggie/PageShell";
 
 export const Route = createFileRoute("/about")({
   head: () => ({
-    meta: [
-      { title: "About — VeggieDoor" },
-      { name: "description", content: "VeggieDoor is a Jammu-born, farm-to-home delivery service pairing regional growers with a modern, AI-guided kitchen." },
-      { property: "og:title", content: "About — VeggieDoor" },
-      { property: "og:description", content: "A Jammu-born, farm-to-home delivery service pairing regional growers with a modern, AI-guided kitchen." },
-      { property: "og:url", content: "https://www.veggiedoor.com/about" },
+    ...seoHead({
+      path: "/about",
+      title: "About — VeggieDoor",
+      description:
+        "VeggieDoor is a Jammu-born, farm-to-home delivery service pairing regional growers with a modern, AI-guided kitchen.",
+    }),
+    scripts: [
+      breadcrumbLd([
+        { name: "Home", path: "/" },
+        { name: "About", path: "/about" },
+      ]),
     ],
-    links: [{ rel: "canonical", href: "https://www.veggiedoor.com/about" }],
   }),
   component: AboutPage,
 });

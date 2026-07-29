@@ -31,19 +31,16 @@ export const Route = createFileRoute("/sitemap.xml")({
           },
         }) : null;
 
-        // Pull published blog posts and recipes + any per-page SEO overrides.
-        const [blogRes, recipeRes, videoRes, seoRes] = supa
+        // Pull published videos + any per-page SEO overrides. Blog posts and
+        // recipes are CMS-only today (no public routes), so they are not listed.
+        const [videoRes, seoRes] = supa
           ? await Promise.all([
-              supa.from("blog_posts").select("slug, updated_at, published_at").eq("is_published", true),
-              supa.from("recipes").select("slug, updated_at").eq("is_published", true),
               supa.from("videos" as never).select("slug, updated_at, published_at").eq("is_published", true),
               supa.rpc("get_public_page_seo").then((res) => ({
                 data: (res.data ?? []).map((r: { path: string; robots: string | null }) => ({ path: r.path, robots: r.robots })),
               })),
             ])
           : [{ data: [] as { slug: string; updated_at: string | null; published_at: string | null }[] },
-             { data: [] as { slug: string; updated_at: string | null }[] },
-             { data: [] as { slug: string; updated_at: string | null; published_at: string | null }[] },
              { data: [] as { path: string; robots: string | null }[] }];
 
         // Any page marked noindex in the SEO editor is excluded from the sitemap.
@@ -58,6 +55,12 @@ export const Route = createFileRoute("/sitemap.xml")({
           { path: "/about", changefreq: "monthly" as const, priority: "0.5" },
           { path: "/contact", changefreq: "monthly" as const, priority: "0.5" },
           { path: "/careers", changefreq: "monthly" as const, priority: "0.5" },
+          { path: "/farms", changefreq: "monthly" as const, priority: "0.5" },
+          { path: "/sustainability", changefreq: "monthly" as const, priority: "0.5" },
+          { path: "/partner", changefreq: "monthly" as const, priority: "0.4" },
+          { path: "/press", changefreq: "monthly" as const, priority: "0.3" },
+          { path: "/shipping", changefreq: "yearly" as const, priority: "0.3" },
+          { path: "/refund", changefreq: "yearly" as const, priority: "0.3" },
           { path: "/faq", changefreq: "monthly" as const, priority: "0.4" },
           { path: "/help", changefreq: "monthly" as const, priority: "0.4" },
           { path: "/delivery-areas", changefreq: "monthly" as const, priority: "0.4" },
@@ -74,18 +77,6 @@ export const Route = createFileRoute("/sitemap.xml")({
             path: `/product/${p.slug}`,
             changefreq: "weekly" as const,
             priority: "0.7",
-          })),
-          ...(blogRes.data ?? []).map(b => ({
-            path: `/blog/${b.slug}`,
-            changefreq: "monthly" as const,
-            priority: "0.6",
-            lastmod: (b.updated_at ?? b.published_at) ?? undefined,
-          })),
-          ...(recipeRes.data ?? []).map(r => ({
-            path: `/recipes/${r.slug}`,
-            changefreq: "monthly" as const,
-            priority: "0.6",
-            lastmod: r.updated_at ?? undefined,
           })),
           ...(((videoRes?.data ?? []) as { slug: string; updated_at: string | null; published_at: string | null }[]).map(v => ({
             path: `/videos/${v.slug}`,

@@ -1,3 +1,4 @@
+import { seoHead, breadcrumbLd } from "@/lib/seo-head";
 import { createFileRoute, useSearch } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { Search, SlidersHorizontal, Sparkles, X } from "lucide-react";
@@ -17,17 +18,27 @@ export const Route = createFileRoute("/shop")({
   }),
   component: ShopPage,
   head: () => ({
-    meta: [
-      { title: "Shop fresh vegetables & fruits · VeggieDoor" },
+    ...seoHead({
+      path: "/shop",
+      title: "Shop fresh vegetables & fruits · VeggieDoor",
+      description:
+        "Browse VeggieDoor's full catalogue of farm-fresh vegetables, fruits and herbs. Filter by category, sort by price or rating, and add to your basket.",
+    }),
+    scripts: [
+      breadcrumbLd([
+        { name: "Home", path: "/" },
+        { name: "Shop", path: "/shop" },
+      ]),
       {
-        name: "description",
-        content:
-          "Browse VeggieDoor's full catalogue of farm-fresh vegetables, fruits and herbs. Filter by category, sort by price or rating, and add to your basket.",
-      },
-      { property: "og:title", content: "Shop fresh vegetables & fruits · VeggieDoor" },
-      {
-        property: "og:description",
-        content: "Browse VeggieDoor's full catalogue with same-day delivery across Jammu.",
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "CollectionPage",
+          name: "Shop fresh vegetables & fruits",
+          url: "https://www.veggiedoor.com/shop",
+          description:
+            "VeggieDoor's full catalogue of farm-fresh vegetables, fruits, herbs and kitchen essentials.",
+        }),
       },
     ],
   }),

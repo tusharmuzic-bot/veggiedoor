@@ -1,3 +1,4 @@
+import { absUrl } from "@/lib/seo-head";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Clock, Leaf, Search, ShieldCheck, Sparkles, Star, Truck, Salad, Carrot, Sprout, Grape, Apple, Flower2, Wheat } from "lucide-react";
 import { motion } from "framer-motion";
@@ -80,6 +81,8 @@ export const Route = createFileRoute("/")({
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "VeggieDoor Fresh Grocery Delivery" },
       { name: "twitter:description", content: "Order fresh vegetables, fruits, herbs, and kitchen essentials with same-day delivery and live tracking." },
+      { property: "og:image", content: absUrl(heroImage) },
+      { name: "twitter:image", content: absUrl(heroImage) },
     ],
     links: [
       { rel: "canonical", href: "https://www.veggiedoor.com/" },
@@ -96,6 +99,20 @@ export const Route = createFileRoute("/")({
             name: f.q,
             acceptedAnswer: { "@type": "Answer", text: f.a },
           })),
+        }),
+      },
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "WebSite",
+          name: "VeggieDoor",
+          url: "https://www.veggiedoor.com",
+          potentialAction: {
+            "@type": "SearchAction",
+            target: "https://www.veggiedoor.com/shop?q={search_term_string}",
+            "query-input": "required name=search_term_string",
+          },
         }),
       },
     ],
@@ -403,7 +420,7 @@ function Home() {
                     {c.image && (
                       <img
                         src={c.image}
-                        alt=""
+                        alt={`${c.name} category — fresh ${c.name.toLowerCase()} from VeggieDoor`}
                         width={800}
                         height={1000}
                         loading="lazy"

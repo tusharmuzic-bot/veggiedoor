@@ -1,15 +1,14 @@
+import { seoHead } from "@/lib/seo-head";
 import { createFileRoute } from "@tanstack/react-router";
 import { PageShell, Prose } from "@/components/veggie/PageShell";
 
 export const Route = createFileRoute("/press")({
-  head: () => ({
-    meta: [
-      { title: "Press & Media — VeggieDoor" },
-      { name: "description", content: "Press kit, brand assets and media enquiries for VeggieDoor." },
-      { property: "og:title", content: "Press & Media — VeggieDoor" },
-      { property: "og:description", content: "Press kit and media enquiries for VeggieDoor." },
-    ],
-  }),
+  head: () =>
+    seoHead({
+      path: "/press",
+      title: "Press & Media — VeggieDoor",
+      description: "Press kit, brand assets and media enquiries for VeggieDoor.",
+    }),
   component: () => (
     <PageShell eyebrow="Press" title="Press & Media" description="Assets, quotes and a real person on the other end of the email.">
       <Prose>
