@@ -42,6 +42,8 @@ type Group = {
   count: number;
   users: number;
   firstSeen: string;
+  severity: string;
+  replayId: string | null;
 };
 
 const STATUSES = ["open", "triaged", "resolved", "ignored"] as const;
