@@ -353,7 +353,8 @@ function readCachedSaved(): SavedAddress[] {
           address_snapshot: address as never,
           delivery_type: mode,
           scheduled_at: mode === "scheduled" && selectedSlot ? new Date(slotCutoff(dateISO, selectedSlot)).toISOString() : null,
-          payment_method: payment,
+          payment_method:
+            payment === "cod" ? "cod" : selectedMethod ? `razorpay · ${describeMethod(selectedMethod)}` : "razorpay",
           payment_status: payment === "cod" ? "pending" : "paid",
           status: "confirmed",
           notes: selectedSlot?.label ?? null,
