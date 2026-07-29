@@ -9,6 +9,7 @@ const reportSchema = z.object({
   release: z.string().max(120).optional(),
   userAgent: z.string().max(500).optional(),
   userId: z.string().uuid().optional(),
+  replayId: z.string().uuid().optional(),
   context: z.record(z.unknown()).optional(),
 });
 

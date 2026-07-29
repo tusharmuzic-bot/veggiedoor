@@ -567,6 +567,7 @@ export type Database = {
       }
       error_events: {
         Row: {
+          alerted_at: string | null
           context: Json
           created_at: string
           fingerprint: string
@@ -574,9 +575,11 @@ export type Database = {
           mechanism: string | null
           message: string
           release: string | null
+          replay_id: string | null
           resolved_at: string | null
           resolved_by: string | null
           route: string | null
+          severity: string
           source: string
           stack: string | null
           status: string
@@ -584,6 +587,7 @@ export type Database = {
           user_id: string | null
         }
         Insert: {
+          alerted_at?: string | null
           context?: Json
           created_at?: string
           fingerprint: string
@@ -591,9 +595,11 @@ export type Database = {
           mechanism?: string | null
           message: string
           release?: string | null
+          replay_id?: string | null
           resolved_at?: string | null
           resolved_by?: string | null
           route?: string | null
+          severity?: string
           source: string
           stack?: string | null
           status?: string
@@ -601,6 +607,7 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
+          alerted_at?: string | null
           context?: Json
           created_at?: string
           fingerprint?: string
@@ -608,9 +615,11 @@ export type Database = {
           mechanism?: string | null
           message?: string
           release?: string | null
+          replay_id?: string | null
           resolved_at?: string | null
           resolved_by?: string | null
           route?: string | null
+          severity?: string
           source?: string
           stack?: string | null
           status?: string
@@ -2366,6 +2375,48 @@ export type Database = {
         }
         Relationships: []
       }
+      session_replays: {
+        Row: {
+          created_at: string
+          duration_ms: number | null
+          event_count: number
+          events: Json
+          fingerprint: string | null
+          id: string
+          release: string | null
+          route: string | null
+          session_id: string
+          user_agent: string | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          duration_ms?: number | null
+          event_count?: number
+          events?: Json
+          fingerprint?: string | null
+          id?: string
+          release?: string | null
+          route?: string | null
+          session_id: string
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          duration_ms?: number | null
+          event_count?: number
+          events?: Json
+          fingerprint?: string | null
+          id?: string
+          release?: string | null
+          route?: string | null
+          session_id?: string
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       site_content: {
         Row: {
           created_at: string
@@ -2766,6 +2817,51 @@ export type Database = {
           upload_date?: string | null
           video_id?: string
           video_url?: string | null
+        }
+        Relationships: []
+      }
+      web_vitals: {
+        Row: {
+          context: Json
+          created_at: string
+          id: string
+          metric: string
+          navigation_type: string | null
+          rating: string
+          release: string | null
+          route: string | null
+          session_id: string | null
+          user_agent: string | null
+          user_id: string | null
+          value: number
+        }
+        Insert: {
+          context?: Json
+          created_at?: string
+          id?: string
+          metric: string
+          navigation_type?: string | null
+          rating?: string
+          release?: string | null
+          route?: string | null
+          session_id?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+          value: number
+        }
+        Update: {
+          context?: Json
+          created_at?: string
+          id?: string
+          metric?: string
+          navigation_type?: string | null
+          rating?: string
+          release?: string | null
+          route?: string | null
+          session_id?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+          value?: number
         }
         Relationships: []
       }

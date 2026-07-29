@@ -135,7 +135,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700;800;900&display=swap" },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700;800;900&display=swap",
+      },
     ],
     scripts: [
       {
@@ -145,7 +148,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "@type": "Organization",
           name: "VeggieDoor",
           url: "https://www.veggiedoor.com",
-          description: "Premium farm-to-home vegetables, fruits and herbs with same-day delivery and an AI nutrition assistant.",
+          description:
+            "Premium farm-to-home vegetables, fruits and herbs with same-day delivery and an AI nutrition assistant.",
         }),
       },
       {
@@ -198,6 +202,31 @@ function RootComponent() {
   // Global runtime error reporting (window errors + unhandled rejections).
   useEffect(() => installClientErrorReporting(), []);
 
+  // Performance telemetry (LCP/CLS/INP) + rolling crash replay buffer. Both
+  // are lazy: nothing loads until the browser is idle after hydration.
+  useEffect(() => {
+    let disposeVitals: (() => void) | undefined;
+    let disposeReplay: (() => void) | undefined;
+    const start = () => {
+      void import("../lib/web-vitals-client").then((m) => {
+        disposeVitals = m.installWebVitals();
+      });
+      void import("../lib/session-replay").then((m) => {
+        disposeReplay = m.installSessionReplay();
+      });
+    };
+    const idle = window.requestIdleCallback?.(start, { timeout: 3000 });
+    if (idle === undefined) {
+      const t = window.setTimeout(start, 1500);
+      return () => window.clearTimeout(t);
+    }
+    return () => {
+      window.cancelIdleCallback?.(idle);
+      disposeVitals?.();
+      disposeReplay?.();
+    };
+  }, []);
+
   // Single global auth listener. Filter to identity transitions only —
   // TOKEN_REFRESHED/INITIAL_SESSION fire constantly and would thrash the
   // router. Skip invalidating queries on SIGNED_OUT so we don't refetch
@@ -229,7 +258,9 @@ function RootComponent() {
   useEffect(() => initPrefsSync(), []);
 
   // Load admin-controlled haptic policy (intensity + per-scope toggles).
-  useEffect(() => { void loadHapticSettings(); }, []);
+  useEffect(() => {
+    void loadHapticSettings();
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -259,7 +290,9 @@ function RootComponent() {
 
 // Lazy import to avoid pulling the hook chain into SSR-critical path.
 import { PreferencesApplier } from "@/hooks/use-preferences";
-function PreferencesApplierMount() { return <PreferencesApplier />; }
+function PreferencesApplierMount() {
+  return <PreferencesApplier />;
+}
 
 // Hydrate the shared catalog cache (PRODUCTS / CATEGORIES / BESTSELLERS / …)
 // before any child route renders. Runs both during SSR and on the client;

@@ -11,6 +11,7 @@ export type ErrorReport = {
   release?: string;
   userAgent?: string;
   userId?: string;
+  replayId?: string;
   context?: Record<string, unknown>;
 };
 
@@ -32,9 +33,13 @@ export function fingerprintError(message: string, stack?: string): string {
   // Strip volatile bits (hashes, line/col, query strings) so the same bug
   // groups across deploys.
   const normalisedFrame = frame
-    .replace(/https?:\/\/[^\s)]+/g, (u) => u.replace(/[?#].*$/, "").replace(/-[a-zA-Z0-9_]{6,}\./, "."))
+    .replace(/https?:\/\/[^\s)]+/g, (u) =>
+      u.replace(/[?#].*$/, "").replace(/-[a-zA-Z0-9_]{6,}\./, "."),
+    )
     .replace(/:\d+:\d+/g, "");
-  const normalisedMessage = message.replace(/\b[0-9a-f]{8}-[0-9a-f-]{27}\b/gi, "<uuid>").replace(/\d+/g, "<n>");
+  const normalisedMessage = message
+    .replace(/\b[0-9a-f]{8}-[0-9a-f-]{27}\b/gi, "<uuid>")
+    .replace(/\d+/g, "<n>");
   const input = `${normalisedMessage}|${normalisedFrame}`;
   let hash = 5381;
   for (let i = 0; i < input.length; i++) hash = ((hash << 5) + hash + input.charCodeAt(i)) | 0;
@@ -48,6 +53,27 @@ export async function recordErrorEvent(report: ErrorReport): Promise<{ fingerpri
 
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { classifySeverity, maybeAlert } = await import("./error-alerts.server");
+    const severity = classifySeverity(report.mechanism, message);
+
+    // A group is "new" when nothing with this fingerprint exists yet — decided
+    // before the insert so the current event doesn't count as history.
+    const { count: existing } = await supabaseAdmin
+      .from("error_events")
+      .select("id", { count: "exact", head: true })
+      .eq("fingerprint", fingerprint);
+
+    const alerted = await maybeAlert(supabaseAdmin, {
+      fingerprint,
+      severity,
+      message,
+      stack,
+      route: report.route,
+      release: report.release,
+      source: report.source,
+      mechanism: report.mechanism,
+    });
+
     const { error } = await supabaseAdmin.from("error_events").insert({
       source: report.source,
       mechanism: report.mechanism ?? null,
@@ -58,7 +84,10 @@ export async function recordErrorEvent(report: ErrorReport): Promise<{ fingerpri
       user_agent: truncate(report.userAgent, 500) ?? null,
       user_id: report.userId ?? null,
       fingerprint,
-      context: (report.context ?? {}) as never,
+      severity,
+      replay_id: report.replayId ?? null,
+      alerted_at: alerted ? new Date().toISOString() : null,
+      context: { ...(report.context ?? {}), is_new_group: (existing ?? 0) === 0 } as never,
     });
     if (error) console.error("[error-reporting] insert failed", error.message);
   } catch (e) {
