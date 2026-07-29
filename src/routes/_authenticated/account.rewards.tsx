@@ -146,6 +146,53 @@ function RewardsPage() {
         )}
       </GlassPanel>
 
+      <GlassPanel className="mb-6">
+        <SectionHeading
+          title="Coupon redemption history"
+          action={
+            redemptions.length > 0 ? (
+              <span className="text-xs font-semibold text-primary">{formatINR(totalSaved)} saved</span>
+            ) : undefined
+          }
+        />
+        {loading ? (
+          <Loader2 className="mx-auto my-6 size-5 animate-spin text-primary" />
+        ) : redemptions.length === 0 ? (
+          <p className="text-sm text-muted-foreground flex items-center gap-2">
+            <TicketCheck className="size-4" /> No coupons redeemed yet. Apply one at checkout to see it here.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm" data-testid="redemption-history">
+              <thead>
+                <tr className="text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <th scope="col" className="py-2 pr-3 font-semibold">Date</th>
+                  <th scope="col" className="py-2 pr-3 font-semibold">Coupon code</th>
+                  <th scope="col" className="py-2 pr-3 font-semibold">Status</th>
+                  <th scope="col" className="py-2 text-right font-semibold">Saved</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/60">
+                {redemptions.map((r) => (
+                  <tr key={r.id}>
+                    <td className="py-2.5 pr-3 text-muted-foreground whitespace-nowrap">
+                      {new Date(r.redeemed_at).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
+                    </td>
+                    <td className="py-2.5 pr-3 font-mono font-semibold text-foreground">{r.coupons?.code ?? "—"}</td>
+                    <td className="py-2.5 pr-3">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
+                        <Check className="size-3" /> Redeemed
+                      </span>
+                    </td>
+                    <td className="py-2.5 text-right font-semibold text-foreground">{formatINR(Number(r.discount_amount || 0))}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </GlassPanel>
+
       <GlassPanel>
         <SectionHeading title="Recent activity" />
         {ledger.length === 0 && referrals.length === 0 ? (
