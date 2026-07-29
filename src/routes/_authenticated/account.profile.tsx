@@ -1,10 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
-import { Loader2, Save, Upload } from "lucide-react";
-import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/use-auth";
 import { AccountShell, GlassPanel, SectionHeading } from "@/components/veggie/AccountShell";
+import { ProfileIdentityForm } from "@/components/veggie/ProfileIdentityForm";
 
 export const Route = createFileRoute("/_authenticated/account/profile")({
   component: ProfilePage,
