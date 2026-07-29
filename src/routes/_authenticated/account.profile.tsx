@@ -4,7 +4,9 @@ import { ProfileIdentityForm } from "@/components/veggie/ProfileIdentityForm";
 
 export const Route = createFileRoute("/_authenticated/account/profile")({
   component: ProfilePage,
-  head: () => ({ meta: [{ title: "My profile · VeggieDoor" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({
+    meta: [{ title: "My profile · VeggieDoor" }, { name: "robots", content: "noindex" }],
+  }),
 });
 
 function ProfilePage() {

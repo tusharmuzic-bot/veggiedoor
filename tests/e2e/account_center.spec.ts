@@ -1,4 +1,10 @@
-import { test, expect, type ConsoleMessage, type Page, type BrowserContext } from "@playwright/test";
+import {
+  test,
+  expect,
+  type ConsoleMessage,
+  type Page,
+  type BrowserContext,
+} from "@playwright/test";
 
 /**
  * Signed-in Account Center suite.
@@ -136,7 +142,10 @@ test.describe("account center (signed in)", () => {
     }
   });
 
-  test("identity fields are editable from Account settings and validate", async ({ context, page }) => {
+  test("identity fields are editable from Account settings and validate", async ({
+    context,
+    page,
+  }) => {
     await signIn(context, page);
     await openAccountRoute(page, "/account/settings");
 

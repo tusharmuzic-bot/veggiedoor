@@ -27,7 +27,9 @@ function Field({
 }) {
   return (
     <label className={`flex flex-col gap-1.5 ${full ? "sm:col-span-2" : ""}`}>
-      <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{label}</span>
+      <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        {label}
+      </span>
       {children}
       {error ? <span className="text-xs font-medium text-destructive">{error}</span> : null}
     </label>
@@ -73,7 +75,9 @@ export function ProfileIdentityForm({ compact = false }: { compact?: boolean }) 
   const [preferredLanguage, setPreferredLanguage] = useState("");
   const [defaultAddressId, setDefaultAddressId] = useState("");
   const [bio, setBio] = useState("");
-  const [addresses, setAddresses] = useState<Array<{ id: string; label: string | null; line1: string | null }>>([]);
+  const [addresses, setAddresses] = useState<
+    Array<{ id: string; label: string | null; line1: string | null }>
+  >([]);
   const [errors, setErrors] = useState<Errors>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -104,7 +108,10 @@ export function ProfileIdentityForm({ compact = false }: { compact?: boolean }) 
           .select("id, label, line1")
           .eq("user_id", user.id)
           .order("created_at", { ascending: false });
-        if (!cancelled) setAddresses((addr ?? []) as Array<{ id: string; label: string | null; line1: string | null }>);
+        if (!cancelled)
+          setAddresses(
+            (addr ?? []) as Array<{ id: string; label: string | null; line1: string | null }>,
+          );
       }
       if (!cancelled) setLoading(false);
     })();
@@ -119,11 +126,16 @@ export function ProfileIdentityForm({ compact = false }: { compact?: boolean }) 
     setUploading(true);
     try {
       const path = `${user.id}/${Date.now()}-${file.name}`;
-      const { error: upErr } = await supabase.storage.from("cms-media").upload(path, file, { upsert: true });
+      const { error: upErr } = await supabase.storage
+        .from("cms-media")
+        .upload(path, file, { upsert: true });
       if (upErr) throw upErr;
       const { data } = supabase.storage.from("cms-media").getPublicUrl(path);
       setAvatarUrl(data.publicUrl);
-      await supabase.from("profiles").update({ avatar_url: data.publicUrl } as never).eq("id", user.id);
+      await supabase
+        .from("profiles")
+        .update({ avatar_url: data.publicUrl } as never)
+        .eq("id", user.id);
       await supabase.from("security_events").insert({
         user_id: user.id,
         kind: "profile_avatar_updated",
@@ -167,11 +179,16 @@ export function ProfileIdentityForm({ compact = false }: { compact?: boolean }) 
         } as never)
         .eq("id", user.id);
       if (error) throw error;
-      await supabase.auth.updateUser({ data: { display_name: displayName.trim(), avatar_url: avatarUrl } });
+      await supabase.auth.updateUser({
+        data: { display_name: displayName.trim(), avatar_url: avatarUrl },
+      });
       const b = (before ?? {}) as { display_name?: string | null; phone?: string | null };
       const changed: Record<string, { before: string | null; after: string | null }> = {};
       if ((b.display_name ?? null) !== (displayName.trim() || null))
-        changed.display_name = { before: b.display_name ?? null, after: displayName.trim() || null };
+        changed.display_name = {
+          before: b.display_name ?? null,
+          after: displayName.trim() || null,
+        };
       if ((b.phone ?? null) !== (phone.trim() || null))
         changed.phone = { before: b.phone ?? null, after: phone.trim() || null };
       if (Object.keys(changed).length) {
@@ -210,16 +227,28 @@ export function ProfileIdentityForm({ compact = false }: { compact?: boolean }) 
                 className="size-28 object-cover"
               />
             ) : (
-              <span className="text-3xl font-bold">{(displayName || user?.email || "V").charAt(0).toUpperCase()}</span>
+              <span className="text-3xl font-bold">
+                {(displayName || user?.email || "V").charAt(0).toUpperCase()}
+              </span>
             )}
           </div>
-          <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onPickAvatar} />
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={onPickAvatar}
+          />
           <button
             onClick={() => fileRef.current?.click()}
             disabled={uploading}
             className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-card px-3 py-1.5 text-xs font-semibold hover:bg-muted disabled:opacity-60"
           >
-            {uploading ? <Loader2 className="size-3.5 animate-spin" /> : <Upload className="size-3.5" />}
+            {uploading ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <Upload className="size-3.5" />
+            )}
             {uploading ? "Uploading…" : "Change photo"}
           </button>
         </div>
@@ -234,7 +263,13 @@ export function ProfileIdentityForm({ compact = false }: { compact?: boolean }) 
             />
           </Field>
           <Field label="Email">
-            <input aria-label="Email" value={user?.email ?? ""} readOnly disabled className={`${inputClass} opacity-70`} />
+            <input
+              aria-label="Email"
+              value={user?.email ?? ""}
+              readOnly
+              disabled
+              className={`${inputClass} opacity-70`}
+            />
           </Field>
           <Field label="Phone" error={errors.phone}>
             <input
@@ -247,10 +282,21 @@ export function ProfileIdentityForm({ compact = false }: { compact?: boolean }) 
             />
           </Field>
           <Field label="Date of birth" error={errors.dob}>
-            <input aria-label="Date of birth" type="date" value={dob} onChange={(e) => setDob(e.target.value)} className={inputClass} />
+            <input
+              aria-label="Date of birth"
+              type="date"
+              value={dob}
+              onChange={(e) => setDob(e.target.value)}
+              className={inputClass}
+            />
           </Field>
           <Field label="Gender">
-            <select aria-label="Gender" value={gender} onChange={(e) => setGender(e.target.value)} className={inputClass}>
+            <select
+              aria-label="Gender"
+              value={gender}
+              onChange={(e) => setGender(e.target.value)}
+              className={inputClass}
+            >
               <option value="">Prefer not to say</option>
               <option value="female">Female</option>
               <option value="male">Male</option>

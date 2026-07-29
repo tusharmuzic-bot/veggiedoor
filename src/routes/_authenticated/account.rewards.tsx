@@ -10,12 +10,29 @@ import { formatINR } from "@/lib/veggie-data";
 
 export const Route = createFileRoute("/_authenticated/account/rewards")({
   component: RewardsPage,
-  head: () => ({ meta: [{ title: "Coupons & rewards · VeggieDoor" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({
+    meta: [{ title: "Coupons & rewards · VeggieDoor" }, { name: "robots", content: "noindex" }],
+  }),
 });
 
 type Ledger = { id: string; points: number; reason: string; created_at: string };
-type Coupon = { id: string; code: string; description: string | null; discount_type: string | null; discount_value: number | null; expires_at: string | null; is_active: boolean | null };
-type Referral = { id: string; code: string; status: string; credit_amount: number; invitee_email: string | null; created_at: string };
+type Coupon = {
+  id: string;
+  code: string;
+  description: string | null;
+  discount_type: string | null;
+  discount_value: number | null;
+  expires_at: string | null;
+  is_active: boolean | null;
+};
+type Referral = {
+  id: string;
+  code: string;
+  status: string;
+  credit_amount: number;
+  invitee_email: string | null;
+  created_at: string;
+};
 type Redemption = {
   id: string;
   discount_amount: number;
@@ -37,13 +54,34 @@ function RewardsPage() {
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
-    if (!user) { setLoading(false); return; }
+    if (!user) {
+      setLoading(false);
+      return;
+    }
     setLoadError(null);
     (async () => {
-      const [{ data: l, error: le }, { data: c, error: ce }, { data: r, error: re }, { data: rd, error: rde }] = await Promise.all([
-        supabase.from("reward_ledger").select("id, points, reason, created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(200),
-        supabase.from("coupons").select("*").eq("is_active", true).order("expires_at", { ascending: true }),
-        supabase.from("referrals").select("id, code, status, credit_amount, invitee_email, created_at").eq("referrer_id", user.id).order("created_at", { ascending: false }),
+      const [
+        { data: l, error: le },
+        { data: c, error: ce },
+        { data: r, error: re },
+        { data: rd, error: rde },
+      ] = await Promise.all([
+        supabase
+          .from("reward_ledger")
+          .select("id, points, reason, created_at")
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: false })
+          .limit(200),
+        supabase
+          .from("coupons")
+          .select("*")
+          .eq("is_active", true)
+          .order("expires_at", { ascending: true }),
+        supabase
+          .from("referrals")
+          .select("id, code, status, credit_amount, invitee_email, created_at")
+          .eq("referrer_id", user.id)
+          .order("created_at", { ascending: false }),
         supabase
           .from("coupon_redemptions")
           .select("id, discount_amount, redeemed_at, order_id, coupon_id, coupons(code)")
@@ -61,13 +99,22 @@ function RewardsPage() {
     })();
   }, [user, reloadKey]);
 
-  const pointsBalance = useMemo(() => ledger.reduce((n, x) => n + Number(x.points || 0), 0), [ledger]);
+  const pointsBalance = useMemo(
+    () => ledger.reduce((n, x) => n + Number(x.points || 0), 0),
+    [ledger],
+  );
   const creditedReferralAmount = useMemo(
-    () => referrals.filter((r) => r.status === "credited").reduce((n, r) => n + Number(r.credit_amount || 0), 0),
+    () =>
+      referrals
+        .filter((r) => r.status === "credited")
+        .reduce((n, r) => n + Number(r.credit_amount || 0), 0),
     [referrals],
   );
   const pendingReferralAmount = useMemo(
-    () => referrals.filter((r) => r.status !== "credited").reduce((n, r) => n + Number(r.credit_amount || 0), 0),
+    () =>
+      referrals
+        .filter((r) => r.status !== "credited")
+        .reduce((n, r) => n + Number(r.credit_amount || 0), 0),
     [referrals],
   );
   const totalBalance = pointsBalance + creditedReferralAmount;
@@ -88,17 +135,23 @@ function RewardsPage() {
   }
 
   return (
-    <AccountShell title="Coupons & rewards" description="Your reward balance, activity, and coupons ready to use.">
+    <AccountShell
+      title="Coupons & rewards"
+      description="Your reward balance, activity, and coupons ready to use."
+    >
       <div className="grid gap-4 sm:grid-cols-3 mb-6">
         <GlassPanel>
           <p className="text-xs font-bold uppercase tracking-widest text-primary">Total balance</p>
           <p className="mt-2 font-serif text-4xl">{formatINR(totalBalance)}</p>
           <p className="mt-1 text-xs text-muted-foreground">
-            {pointsBalance.toLocaleString("en-IN")} points + {formatINR(creditedReferralAmount)} referral credit
+            {pointsBalance.toLocaleString("en-IN")} points + {formatINR(creditedReferralAmount)}{" "}
+            referral credit
           </p>
         </GlassPanel>
         <GlassPanel>
-          <p className="text-xs font-bold uppercase tracking-widest text-primary">Referral credits</p>
+          <p className="text-xs font-bold uppercase tracking-widest text-primary">
+            Referral credits
+          </p>
           <p className="mt-2 font-serif text-4xl">{formatINR(creditedReferralAmount)}</p>
           <p className="mt-1 text-xs text-muted-foreground">
             {referrals.filter((r) => r.status === "credited").length} credited
@@ -120,24 +173,49 @@ function RewardsPage() {
         {loading ? (
           <Loader2 className="mx-auto my-6 size-5 animate-spin text-primary" />
         ) : loadError ? (
-          <ErrorState message={loadError} onRetry={() => { setLoading(true); setReloadKey((n) => n + 1); }} />
+          <ErrorState
+            message={loadError}
+            onRetry={() => {
+              setLoading(true);
+              setReloadKey((n) => n + 1);
+            }}
+          />
         ) : coupons.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No coupons at the moment. Check back soon.</p>
+          <p className="text-sm text-muted-foreground">
+            No coupons at the moment. Check back soon.
+          </p>
         ) : (
           <ul className="grid gap-2 sm:grid-cols-2">
             {coupons.map((c) => (
-              <li key={c.id} className="flex items-center gap-3 rounded-2xl border border-dashed border-primary/40 bg-primary/[0.03] p-3">
+              <li
+                key={c.id}
+                className="flex items-center gap-3 rounded-2xl border border-dashed border-primary/40 bg-primary/[0.03] p-3"
+              >
                 <Gift className="size-5 text-primary" />
                 <div className="min-w-0 flex-1">
                   <p className="font-mono text-sm font-bold text-foreground">{c.code}</p>
                   <p className="text-xs text-muted-foreground truncate">
-                    {c.description ?? (c.discount_type === "percent" ? `${c.discount_value}% off` : c.discount_value ? `${formatINR(Number(c.discount_value))} off` : "Discount")}
-                    {c.expires_at ? ` · Expires ${new Date(c.expires_at).toLocaleDateString("en-IN")}` : ""}
+                    {c.description ??
+                      (c.discount_type === "percent"
+                        ? `${c.discount_value}% off`
+                        : c.discount_value
+                          ? `${formatINR(Number(c.discount_value))} off`
+                          : "Discount")}
+                    {c.expires_at
+                      ? ` · Expires ${new Date(c.expires_at).toLocaleDateString("en-IN")}`
+                      : ""}
                     {redeemedCodes.has(c.code.toUpperCase()) ? " · Used before" : ""}
                   </p>
                 </div>
-                <button onClick={() => copy(c.code)} className="inline-flex items-center gap-1 rounded-full bg-primary text-primary-foreground px-3 py-1.5 text-xs font-semibold">
-                  {copied === c.code ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+                <button
+                  onClick={() => copy(c.code)}
+                  className="inline-flex items-center gap-1 rounded-full bg-primary text-primary-foreground px-3 py-1.5 text-xs font-semibold"
+                >
+                  {copied === c.code ? (
+                    <Check className="size-3.5" />
+                  ) : (
+                    <Copy className="size-3.5" />
+                  )}
                   {copied === c.code ? "Copied" : "Copy"}
                 </button>
               </li>
@@ -151,7 +229,9 @@ function RewardsPage() {
           title="Coupon redemption history"
           action={
             redemptions.length > 0 ? (
-              <span className="text-xs font-semibold text-primary">{formatINR(totalSaved)} saved</span>
+              <span className="text-xs font-semibold text-primary">
+                {formatINR(totalSaved)} saved
+              </span>
             ) : undefined
           }
         />
@@ -159,32 +239,49 @@ function RewardsPage() {
           <Loader2 className="mx-auto my-6 size-5 animate-spin text-primary" />
         ) : redemptions.length === 0 ? (
           <p className="text-sm text-muted-foreground flex items-center gap-2">
-            <TicketCheck className="size-4" /> No coupons redeemed yet. Apply one at checkout to see it here.
+            <TicketCheck className="size-4" /> No coupons redeemed yet. Apply one at checkout to see
+            it here.
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm" data-testid="redemption-history">
               <thead>
                 <tr className="text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  <th scope="col" className="py-2 pr-3 font-semibold">Date</th>
-                  <th scope="col" className="py-2 pr-3 font-semibold">Coupon code</th>
-                  <th scope="col" className="py-2 pr-3 font-semibold">Status</th>
-                  <th scope="col" className="py-2 text-right font-semibold">Saved</th>
+                  <th scope="col" className="py-2 pr-3 font-semibold">
+                    Date
+                  </th>
+                  <th scope="col" className="py-2 pr-3 font-semibold">
+                    Coupon code
+                  </th>
+                  <th scope="col" className="py-2 pr-3 font-semibold">
+                    Status
+                  </th>
+                  <th scope="col" className="py-2 text-right font-semibold">
+                    Saved
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/60">
                 {redemptions.map((r) => (
                   <tr key={r.id}>
                     <td className="py-2.5 pr-3 text-muted-foreground whitespace-nowrap">
-                      {new Date(r.redeemed_at).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
+                      {new Date(r.redeemed_at).toLocaleDateString("en-IN", {
+                        day: "2-digit",
+                        month: "short",
+                        year: "numeric",
+                      })}
                     </td>
-                    <td className="py-2.5 pr-3 font-mono font-semibold text-foreground">{r.coupons?.code ?? "—"}</td>
+                    <td className="py-2.5 pr-3 font-mono font-semibold text-foreground">
+                      {r.coupons?.code ?? "—"}
+                    </td>
                     <td className="py-2.5 pr-3">
                       <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
                         <Check className="size-3" /> Redeemed
                       </span>
                     </td>
-                    <td className="py-2.5 text-right font-semibold text-foreground">{formatINR(Number(r.discount_amount || 0))}</td>
+                    <td className="py-2.5 text-right font-semibold text-foreground">
+                      {formatINR(Number(r.discount_amount || 0))}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -196,30 +293,46 @@ function RewardsPage() {
       <GlassPanel>
         <SectionHeading title="Recent activity" />
         {ledger.length === 0 && referrals.length === 0 ? (
-          <p className="text-sm text-muted-foreground flex items-center gap-2"><Sparkles className="size-4" /> Start ordering to earn your first points.</p>
+          <p className="text-sm text-muted-foreground flex items-center gap-2">
+            <Sparkles className="size-4" /> Start ordering to earn your first points.
+          </p>
         ) : (
           <ul className="divide-y divide-border/60 text-sm">
             {ledger.map((l) => (
               <li key={l.id} className="flex items-center justify-between py-2.5">
                 <div>
-                  <p className="font-medium text-foreground capitalize">{l.reason.replace(/_/g, " ")}</p>
-                  <p className="text-xs text-muted-foreground">{new Date(l.created_at).toLocaleString("en-IN")}</p>
+                  <p className="font-medium text-foreground capitalize">
+                    {l.reason.replace(/_/g, " ")}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {new Date(l.created_at).toLocaleString("en-IN")}
+                  </p>
                 </div>
-                <p className={`font-semibold ${l.points >= 0 ? "text-primary" : "text-destructive"}`}>{l.points >= 0 ? "+" : ""}{l.points}</p>
+                <p
+                  className={`font-semibold ${l.points >= 0 ? "text-primary" : "text-destructive"}`}
+                >
+                  {l.points >= 0 ? "+" : ""}
+                  {l.points}
+                </p>
               </li>
             ))}
             {referrals.map((r) => (
               <li key={`ref-${r.id}`} className="flex items-center justify-between py-2.5">
                 <div>
-                  <p className="font-medium text-foreground">Referral · <span className="font-mono">{r.code}</span></p>
+                  <p className="font-medium text-foreground">
+                    Referral · <span className="font-mono">{r.code}</span>
+                  </p>
                   <p className="text-xs text-muted-foreground">
                     {new Date(r.created_at).toLocaleString("en-IN")}
                     {r.invitee_email ? ` · ${r.invitee_email}` : ""}
                     {r.status !== "credited" ? ` · ${r.status}` : ""}
                   </p>
                 </div>
-                <p className={`font-semibold ${r.status === "credited" ? "text-primary" : "text-muted-foreground"}`}>
-                  {r.status === "credited" ? "+" : ""}{formatINR(Number(r.credit_amount || 0))}
+                <p
+                  className={`font-semibold ${r.status === "credited" ? "text-primary" : "text-muted-foreground"}`}
+                >
+                  {r.status === "credited" ? "+" : ""}
+                  {formatINR(Number(r.credit_amount || 0))}
                 </p>
               </li>
             ))}
