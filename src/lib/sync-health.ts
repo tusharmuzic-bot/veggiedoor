@@ -72,7 +72,6 @@ function trackEmitForLoop() {
     loopDetections += 1;
     lastLoopAt = now;
     const rate = emitTimestamps.length;
-    // eslint-disable-next-line no-console
     console.error(
       `[sync-health] Snapshot churn detected: ${rate} emits in ${LOOP_WINDOW_MS}ms (possible React #185 loop).`,
     );

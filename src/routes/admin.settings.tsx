@@ -848,7 +848,6 @@ function HeroVideoUpload({ slot, onDone }: { slot: "desktop" | "mobile"; onDone:
 }
 
 // Silence unused-import lint noise if Rocket import gets tree-shaken out
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const _rocket = Rocket;
 
 function SaveErrorPanel({

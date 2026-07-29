@@ -45,7 +45,6 @@ export function trackPwa(event: PwaEvent, data?: Record<string, unknown>) {
   const row: LogRow = { ts: Date.now(), event, data };
   push(row);
   // Console breadcrumb aids remote debugging on mobile Safari.
-  // eslint-disable-next-line no-console
   console.info("[pwa]", event, data ?? {});
   try {
     const w = window as unknown as { gtag?: GtagFn };
