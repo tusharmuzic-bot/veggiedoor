@@ -198,6 +198,31 @@ function RootComponent() {
   // Global runtime error reporting (window errors + unhandled rejections).
   useEffect(() => installClientErrorReporting(), []);
 
+  // Performance telemetry (LCP/CLS/INP) + rolling crash replay buffer. Both
+  // are lazy: nothing loads until the browser is idle after hydration.
+  useEffect(() => {
+    let disposeVitals: (() => void) | undefined;
+    let disposeReplay: (() => void) | undefined;
+    const start = () => {
+      void import("../lib/web-vitals-client").then((m) => {
+        disposeVitals = m.installWebVitals();
+      });
+      void import("../lib/session-replay").then((m) => {
+        disposeReplay = m.installSessionReplay();
+      });
+    };
+    const idle = window.requestIdleCallback?.(start, { timeout: 3000 });
+    if (idle === undefined) {
+      const t = window.setTimeout(start, 1500);
+      return () => window.clearTimeout(t);
+    }
+    return () => {
+      window.cancelIdleCallback?.(idle);
+      disposeVitals?.();
+      disposeReplay?.();
+    };
+  }, []);
+
   // Single global auth listener. Filter to identity transitions only —
   // TOKEN_REFRESHED/INITIAL_SESSION fire constantly and would thrash the
   // router. Skip invalidating queries on SIGNED_OUT so we don't refetch
