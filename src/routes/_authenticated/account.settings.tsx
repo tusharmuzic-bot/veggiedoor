@@ -1,7 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { Sun, Moon, Monitor } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Sun, Moon, Monitor, ArrowRight } from "lucide-react";
 import { useUserPreferences } from "@/hooks/use-preferences";
 import { AccountShell, GlassPanel, SectionHeading } from "@/components/veggie/AccountShell";
+import { ProfileIdentityForm } from "@/components/veggie/ProfileIdentityForm";
 
 export const Route = createFileRoute("/_authenticated/account/settings")({
   component: SettingsPage,
@@ -14,7 +15,19 @@ function SettingsPage() {
   const sizes = [{ v: "sm" as const, l: "Small" }, { v: "md" as const, l: "Default" }, { v: "lg" as const, l: "Large" }, { v: "xl" as const, l: "Extra large" }];
 
   return (
-    <AccountShell title="Account settings" description="Personalize how VeggieDoor looks and feels.">
+    <AccountShell title="Account settings" description="Your identity, contact details, and how VeggieDoor looks and feels.">
+      <GlassPanel className="mb-6">
+        <SectionHeading
+          title="Identity & contact"
+          action={
+            <Link to="/account/profile" className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline">
+              Open full profile <ArrowRight className="size-3.5" />
+            </Link>
+          }
+        />
+        <ProfileIdentityForm compact />
+      </GlassPanel>
+
       <GlassPanel className="mb-6">
         <SectionHeading title="Appearance" />
         <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Theme</p>
