@@ -19,7 +19,10 @@
     "lint": "eslint .",
     "lint:admin-isolation": "node scripts/check-admin-imports.mjs",
     "format": "prettier --write .",
-    "db:test": "bash scripts/db-test.sh"
+    "db:test": "bash scripts/db-test.sh",
+    "qa:page": "playwright test tests/e2e/account_matrix.spec.ts",
+    "qa:matrix:route": "playwright test tests/e2e/account_matrix.spec.ts",
+    "qa:one": "node scripts/qa-page.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

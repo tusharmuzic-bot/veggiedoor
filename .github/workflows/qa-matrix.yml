@@ -1,0 +1,84 @@
+name: QA matrix
+
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      routes:
+        description: "Comma-separated account routes to test (blank = full matrix)"
+        required: false
+        default: ""
+
+concurrency:
+  group: qa-matrix-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  qa:
+    name: Account Center QA matrix
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      VITE_SUPABASE_PROJECT_ID: ${{ secrets.VITE_SUPABASE_PROJECT_ID }}
+      E2E_BASE_URL: http://localhost:8080
+      # QA session injection: either a full session JSON or test credentials.
+      LOVABLE_BROWSER_SUPABASE_STORAGE_KEY: ${{ secrets.QA_SUPABASE_STORAGE_KEY }}
+      LOVABLE_BROWSER_SUPABASE_SESSION_JSON: ${{ secrets.QA_SUPABASE_SESSION_JSON }}
+      LOVABLE_BROWSER_SUPABASE_COOKIES_JSON: ${{ secrets.QA_SUPABASE_COOKIES_JSON }}
+      QA_EMAIL: ${{ secrets.QA_EMAIL }}
+      QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+      QA_ROUTES: ${{ github.event.inputs.routes }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Install Playwright Chromium
+        run: bunx playwright install --with-deps chromium
+
+      - name: Start dev server
+        run: bun run dev &
+
+      - name: Wait for dev server
+        run: |
+          for i in $(seq 1 60); do
+            curl -sf -o /dev/null http://localhost:8080/ && exit 0
+            sleep 2
+          done
+          echo "dev server never became ready" && exit 1
+
+      - name: Run QA matrix
+        id: matrix
+        continue-on-error: true
+        run: bunx playwright test tests/e2e/account_matrix.spec.ts
+
+      - name: Generate QA report
+        run: npm run qa:report
+
+      - name: Upload QA report and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-report
+          path: |
+            tests/e2e/qa-report/report.md
+            tests/e2e/qa-report/qa-report.json
+            tests/e2e/qa-report/per-page/**
+            tests/e2e/qa-report/screenshots/**
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Summarise in job output
+        if: always()
+        run: cat tests/e2e/qa-report/report.md >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Fail if the matrix failed
+        if: steps.matrix.outcome == 'failure'
+        run: echo "QA matrix reported failures — see the qa-report artifact." && exit 1
