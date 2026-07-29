@@ -80,6 +80,8 @@ export const Route = createFileRoute("/")({
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "VeggieDoor Fresh Grocery Delivery" },
       { name: "twitter:description", content: "Order fresh vegetables, fruits, herbs, and kitchen essentials with same-day delivery and live tracking." },
+      { property: "og:image", content: absUrl(heroImage) },
+      { name: "twitter:image", content: absUrl(heroImage) },
     ],
     links: [
       { rel: "canonical", href: "https://www.veggiedoor.com/" },
@@ -96,6 +98,20 @@ export const Route = createFileRoute("/")({
             name: f.q,
             acceptedAnswer: { "@type": "Answer", text: f.a },
           })),
+        }),
+      },
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "WebSite",
+          name: "VeggieDoor",
+          url: "https://www.veggiedoor.com",
+          potentialAction: {
+            "@type": "SearchAction",
+            target: "https://www.veggiedoor.com/shop?q={search_term_string}",
+            "query-input": "required name=search_term_string",
+          },
         }),
       },
     ],

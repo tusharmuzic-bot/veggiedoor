@@ -29,10 +29,33 @@ export const Route = createFileRoute("/category/$slug")({
           { property: "og:title", content: `${loaderData.category.name} — VeggieDoor` },
           { property: "og:description", content: `${loaderData.category.short} Browse ${loaderData.items.length} farm-fresh picks in the ${loaderData.category.name} collection with same-day delivery from VeggieDoor.` },
           { property: "og:url", content: `https://www.veggiedoor.com/category/${loaderData.category.slug}` },
+          { property: "og:type", content: "website" },
+          { name: "twitter:card", content: "summary_large_image" },
+          { name: "twitter:title", content: `${loaderData.category.name} — VeggieDoor` },
+          { name: "twitter:description", content: `${loaderData.category.short} Browse ${loaderData.items.length} farm-fresh picks with same-day delivery from VeggieDoor.` },
         ]
       : [],
     links: loaderData
       ? [{ rel: "canonical", href: `https://www.veggiedoor.com/category/${loaderData.category.slug}` }]
+      : [],
+    scripts: loaderData
+      ? [
+          breadcrumbLd([
+            { name: "Home", path: "/" },
+            { name: "Shop", path: "/shop" },
+            { name: loaderData.category.name, path: `/category/${loaderData.category.slug}` },
+          ]),
+          {
+            type: "application/ld+json",
+            children: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "CollectionPage",
+              name: loaderData.category.name,
+              url: `https://www.veggiedoor.com/category/${loaderData.category.slug}`,
+              description: loaderData.category.short,
+            }),
+          },
+        ]
       : [],
   }),
   component: CategoryPage,

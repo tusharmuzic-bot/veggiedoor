@@ -34,6 +34,10 @@ export const Route = createFileRoute("/product/$slug")({
           { property: "og:url", content: `https://www.veggiedoor.com/product/${loaderData.product.slug}` },
           { property: "og:type", content: "product" },
           { property: "og:image", content: `https://www.veggiedoor.com${loaderData.product.image}` },
+          { name: "twitter:card", content: "summary_large_image" },
+          { name: "twitter:title", content: `${loaderData.product.name} — VeggieDoor` },
+          { name: "twitter:description", content: `${loaderData.product.tagline}. ${loaderData.product.description}`.slice(0, 200) },
+          { name: "twitter:image", content: `https://www.veggiedoor.com${loaderData.product.image}` },
         ]
       : [],
     links: loaderData
@@ -41,6 +45,11 @@ export const Route = createFileRoute("/product/$slug")({
       : [],
     scripts: loaderData
       ? [
+          breadcrumbLd([
+            { name: "Home", path: "/" },
+            { name: "Shop", path: "/shop" },
+            { name: loaderData.product.name, path: `/product/${loaderData.product.slug}` },
+          ]),
           {
             type: "application/ld+json",
             children: JSON.stringify({
