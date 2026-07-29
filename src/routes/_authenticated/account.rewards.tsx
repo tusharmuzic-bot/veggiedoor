@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { Loader2, Gift, Sparkles, Copy, Check } from "lucide-react";
+import { Loader2, Gift, Sparkles, Copy, Check, TicketCheck } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
@@ -16,12 +16,21 @@ export const Route = createFileRoute("/_authenticated/account/rewards")({
 type Ledger = { id: string; points: number; reason: string; created_at: string };
 type Coupon = { id: string; code: string; description: string | null; discount_type: string | null; discount_value: number | null; expires_at: string | null; is_active: boolean | null };
 type Referral = { id: string; code: string; status: string; credit_amount: number; invitee_email: string | null; created_at: string };
+type Redemption = {
+  id: string;
+  discount_amount: number;
+  redeemed_at: string;
+  order_id: string | null;
+  coupon_id: string;
+  coupons: { code: string | null } | null;
+};
 
 function RewardsPage() {
   const { user } = useAuth();
   const [ledger, setLedger] = useState<Ledger[]>([]);
   const [coupons, setCoupons] = useState<Coupon[]>([]);
   const [referrals, setReferrals] = useState<Referral[]>([]);
+  const [redemptions, setRedemptions] = useState<Redemption[]>([]);
   const [copied, setCopied] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -31,16 +40,23 @@ function RewardsPage() {
     if (!user) { setLoading(false); return; }
     setLoadError(null);
     (async () => {
-      const [{ data: l, error: le }, { data: c, error: ce }, { data: r, error: re }] = await Promise.all([
+      const [{ data: l, error: le }, { data: c, error: ce }, { data: r, error: re }, { data: rd, error: rde }] = await Promise.all([
         supabase.from("reward_ledger").select("id, points, reason, created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(200),
         supabase.from("coupons").select("*").eq("is_active", true).order("expires_at", { ascending: true }),
         supabase.from("referrals").select("id, code, status, credit_amount, invitee_email, created_at").eq("referrer_id", user.id).order("created_at", { ascending: false }),
+        supabase
+          .from("coupon_redemptions")
+          .select("id, discount_amount, redeemed_at, order_id, coupon_id, coupons(code)")
+          .eq("user_id", user.id)
+          .order("redeemed_at", { ascending: false })
+          .limit(100),
       ]);
-      const firstError = le ?? ce ?? re;
+      const firstError = le ?? ce ?? re ?? rde;
       if (firstError) setLoadError(firstError.message);
       setLedger((l ?? []) as Ledger[]);
       setCoupons((c ?? []) as unknown as Coupon[]);
       setReferrals((r ?? []) as Referral[]);
+      setRedemptions((rd ?? []) as unknown as Redemption[]);
       setLoading(false);
     })();
   }, [user, reloadKey]);
@@ -55,6 +71,14 @@ function RewardsPage() {
     [referrals],
   );
   const totalBalance = pointsBalance + creditedReferralAmount;
+  const totalSaved = useMemo(
+    () => redemptions.reduce((n, r) => n + Number(r.discount_amount || 0), 0),
+    [redemptions],
+  );
+  const redeemedCodes = useMemo(
+    () => new Set(redemptions.map((r) => (r.coupons?.code ?? "").toUpperCase()).filter(Boolean)),
+    [redemptions],
+  );
 
   async function copy(code: string) {
     await navigator.clipboard.writeText(code);
@@ -109,6 +133,7 @@ function RewardsPage() {
                   <p className="text-xs text-muted-foreground truncate">
                     {c.description ?? (c.discount_type === "percent" ? `${c.discount_value}% off` : c.discount_value ? `${formatINR(Number(c.discount_value))} off` : "Discount")}
                     {c.expires_at ? ` · Expires ${new Date(c.expires_at).toLocaleDateString("en-IN")}` : ""}
+                    {redeemedCodes.has(c.code.toUpperCase()) ? " · Used before" : ""}
                   </p>
                 </div>
                 <button onClick={() => copy(c.code)} className="inline-flex items-center gap-1 rounded-full bg-primary text-primary-foreground px-3 py-1.5 text-xs font-semibold">
