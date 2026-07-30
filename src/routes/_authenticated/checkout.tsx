@@ -1544,19 +1544,66 @@ function ServerAdjustmentNotice({
 }
 
 function ConfirmationInner({ order, onTrack }: { order: Order; onTrack: () => void }) {
+  const isCod = order.payment.method === "cod";
+  const [settled, setSettled] = useState<{ payment_status: string | null; status: string } | null>(null);
+  const [checking, setChecking] = useState(!isCod);
+
+  // The success headline must reflect the persisted, server-verified row —
+  // never the in-memory checkout state.
+  useEffect(() => {
+    if (isCod) return;
+    let alive = true;
+    let attempts = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    const poll = async () => {
+      attempts += 1;
+      const { data } = await supabase
+        .from("orders")
+        .select("status, payment_status")
+        .eq("id", order.id)
+        .maybeSingle();
+      if (!alive) return;
+      if (data) setSettled({ payment_status: data.payment_status as string | null, status: String(data.status) });
+      const done = data?.payment_status === "paid" || data?.payment_status === "failed";
+      if (done || attempts >= 8) {
+        setChecking(false);
+        return;
+      }
+      timer = setTimeout(poll, 2000);
+    };
+    void poll();
+    return () => { alive = false; clearTimeout(timer); };
+  }, [isCod, order.id]);
+
+  const paid = settled?.payment_status === "paid";
+  const failed = settled?.payment_status === "failed";
+  const headline = isCod
+    ? "Order confirmed"
+    : paid
+      ? "Payment confirmed"
+      : failed
+        ? "Payment could not be confirmed"
+        : checking
+          ? "Confirming your payment…"
+          : "Awaiting payment confirmation";
+
   return (
     <div className="text-center py-6">
       <motion.div
         initial={{ scale: 0.6, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ type: "spring", stiffness: 200, damping: 14 }}
-        className="mx-auto grid size-20 place-items-center rounded-full bg-primary text-primary-foreground shadow-[var(--shadow-soft)]"
+        className={`mx-auto grid size-20 place-items-center rounded-full shadow-[var(--shadow-soft)] ${failed ? "bg-destructive text-destructive-foreground" : isCod || paid ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}
       >
-        <Check className="size-10" />
+        {isCod || paid ? <Check className="size-10" /> : failed ? <AlertTriangle className="size-10" /> : <Loader2 className="size-10 animate-spin" />}
       </motion.div>
-      <h2 className="mt-6 font-serif text-4xl font-normal tracking-[-0.02em]">Order confirmed</h2>
+      <h2 aria-live="polite" className="mt-6 font-serif text-4xl font-normal tracking-[-0.02em]">{headline}</h2>
       <p className="mt-2 text-muted-foreground">
-        Thanks {order.address.name.split(" ")[0] || "friend"}, your basket is on its way.
+        {failed
+          ? "Your bank declined the payment. Nothing has been charged — you can retry from Your Orders."
+          : isCod || paid
+            ? `Thanks ${order.address.name.split(" ")[0] || "friend"}, your basket is on its way.`
+            : "We're verifying the payment with your bank. This usually takes a few seconds."}
       </p>
       <div className="mx-auto mt-6 inline-flex flex-col rounded-2xl border border-border/70 bg-background/80 px-6 py-4">
         <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
