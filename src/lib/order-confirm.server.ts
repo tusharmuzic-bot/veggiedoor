@@ -1,0 +1,81 @@
+import { createHmac, timingSafeEqual } from "crypto";
+
+export type PaymentMethod = "cod" | "razorpay";
+
+export type CreateRazorpayInput = { amountPaise: number; receipt: string };
+export type ConfirmOrderInput = {
+  orderId: string;
+  method: PaymentMethod;
+  razorpayOrderId?: string | null;
+  razorpayPaymentId?: string | null;
+  razorpaySignature?: string | null;
+};
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function validateCreateRazorpay(input: unknown): CreateRazorpayInput {
+  const raw = (input ?? {}) as Record<string, unknown>;
+  const amountPaise = Math.round(Number(raw.amountPaise));
+  if (!Number.isSafeInteger(amountPaise) || amountPaise < 100) throw new Error("Invalid payment amount");
+  const receipt = typeof raw.receipt === "string" ? raw.receipt.trim().slice(0, 40) : "";
+  if (!receipt) throw new Error("A receipt reference is required");
+  return { amountPaise, receipt };
+}
+
+export function validateConfirmOrder(input: unknown): ConfirmOrderInput {
+  const raw = (input ?? {}) as Record<string, unknown>;
+  const orderId = typeof raw.orderId === "string" ? raw.orderId : "";
+  if (!UUID_RE.test(orderId)) throw new Error("A valid orderId is required");
+  const method = raw.method === "cod" ? "cod" : raw.method === "razorpay" ? "razorpay" : null;
+  if (!method) throw new Error("Invalid payment method");
+  const text = (value: unknown) => typeof value === "string" && value.trim() ? value.trim().slice(0, 160) : null;
+  return {
+    orderId,
+    method,
+    razorpayOrderId: text(raw.razorpayOrderId),
+    razorpayPaymentId: text(raw.razorpayPaymentId),
+    razorpaySignature: text(raw.razorpaySignature),
+  };
+}
+
+function razorpayCredentials() {
+  const keyId = process.env.RAZORPAY_KEY_ID;
+  const keySecret = process.env.RAZORPAY_KEY_SECRET;
+  if (!keyId || !keySecret) throw new Error("Razorpay is not configured");
+  return { keyId, keySecret };
+}
+
+export async function createRazorpayPaymentOrder(input: CreateRazorpayInput) {
+  const { keyId, keySecret } = razorpayCredentials();
+  const response = await fetch("https://api.razorpay.com/v1/orders", {
+    method: "POST",
+    headers: {
+      Authorization: `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString("base64")}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ amount: input.amountPaise, currency: "INR", receipt: input.receipt }),
+  });
+  if (!response.ok) throw new Error("Could not start Razorpay payment");
+  const order = await response.json() as { id?: string; amount?: number; currency?: string };
+  if (!order.id || order.amount !== input.amountPaise || order.currency !== "INR") {
+    throw new Error("Razorpay returned an invalid order");
+  }
+  return { orderId: order.id, amount: order.amount, currency: order.currency, keyId };
+}
+
+export function verifyRazorpaySignature(orderId: string, paymentId: string, signature: string): boolean {
+  const { keySecret } = razorpayCredentials();
+  const expected = createHmac("sha256", keySecret).update(`${orderId}|${paymentId}`).digest("hex");
+  const actualBuffer = Buffer.from(signature, "utf8");
+  const expectedBuffer = Buffer.from(expected, "utf8");
+  return actualBuffer.length === expectedBuffer.length && timingSafeEqual(actualBuffer, expectedBuffer);
+}
+
+export async function fetchRazorpayPayment(paymentId: string) {
+  const { keyId, keySecret } = razorpayCredentials();
+  const response = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}`, {
+    headers: { Authorization: `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString("base64")}` },
+  });
+  if (!response.ok) throw new Error("Could not verify Razorpay payment");
+  return response.json() as Promise<{ id: string; order_id: string; amount: number; currency: string; status: string }>;
+}
