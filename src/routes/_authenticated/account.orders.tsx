@@ -8,6 +8,7 @@ import { ErrorState } from "@/components/veggie/AsyncState";
 import { AccountShell, GlassPanel } from "@/components/veggie/AccountShell";
 import { formatINR, getProduct } from "@/lib/veggie-data";
 import { downloadDbInvoice, type DbOrder, type DbOrderItem } from "@/lib/receipt-db";
+import { canCancelOrder, paymentLabel } from "@/lib/razorpay-settlement";
 
 export const Route = createFileRoute("/_authenticated/account/orders")({
   component: OrdersPage,
@@ -131,6 +132,7 @@ function OrdersPage() {
                     <p className="text-xs text-muted-foreground">{o.invoice_number ?? "Invoice pending"}</p>
                   </div>
                   <StatusBadge status={o.status} />
+                  <PaymentBadge order={o} />
                   <p className="text-base font-semibold text-foreground">{formatINR(Number(o.total || 0))}</p>
                   <div className="flex flex-wrap gap-2">
                     <Link to="/track/$id" params={{ id: o.id }} className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-card px-3 py-1.5 text-xs font-semibold hover:bg-muted">Track</Link>
@@ -141,7 +143,7 @@ function OrdersPage() {
                     >
                       {busyId === o.id ? <Loader2 className="size-3 animate-spin" /> : <FileDown className="size-3" />} Invoice
                     </button>
-                    {(o.status === "pending" || o.status === "confirmed") && o.payment_status !== "paid" && (
+                    {canCancelOrder(o) && (
                       <button
                         onClick={() => cancelOrder(o.id)}
                         disabled={busyId === o.id}
@@ -159,6 +161,15 @@ function OrdersPage() {
         </ul>
       )}
     </AccountShell>
+  );
+}
+
+function PaymentBadge({ order }: { order: OrderRow }) {
+  const paid = order.payment_status === "paid";
+  return (
+    <span className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${paid ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>
+      {paymentLabel(order)}
+    </span>
   );
 }
 
