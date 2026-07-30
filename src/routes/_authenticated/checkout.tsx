@@ -36,7 +36,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCoupon, computeTotals, COUPONS } from "@/lib/cart-extras";
 import { computeOrderTotals } from "@/lib/checkout.functions";
 import type { ServerTotals } from "@/lib/checkout.functions";
-import { confirmOrderPayment } from "@/lib/order-confirm.functions";
+import { confirmOrderPayment, createRazorpayOrder } from "@/lib/order-confirm.functions";
+import { openRazorpayCheckout } from "@/lib/razorpay-client";
 import { logPricingMismatch } from "@/lib/pricing-telemetry.functions";
 import {
   getProduct,
@@ -392,12 +393,7 @@ function CheckoutPage() {
     // We're proceeding — clear any stale adjustment banner.
     setAdjustment(null);
 
-    // Simulated Razorpay handshake — replace with server-created order + signature verify.
-    await new Promise((r) => setTimeout(r, 600));
-
-    // One reference for both the DB row and the local order record.
-    const paymentReference =
-      payment === "razorpay" ? `rzp_${Math.random().toString(36).slice(2, 10)}` : null;
+    let paymentReference: string | null = null;
 
     // Persist to Lovable Cloud so the order shows up in the admin CMS and
     // customer inbox. Falls back to a client-only order if the DB write fails.
@@ -473,18 +469,34 @@ function CheckoutPage() {
       const { error: itemsErr } = await supabase.from("order_items").insert(rows as never);
       if (itemsErr) throw itemsErr;
 
-      // Trusted settlement: only the server may mark an order paid/confirmed.
-      try {
-        const settled = await confirmOrderPayment({
-          data: { orderId: orderRow.id, method: payment, paymentReference },
+      let razorpayVerification: {
+        razorpayOrderId?: string;
+        razorpayPaymentId?: string;
+        razorpaySignature?: string;
+      } = {};
+      if (payment === "razorpay") {
+        const razorpayOrder = await createRazorpayOrder({ data: { orderId: orderRow.id } });
+        const result = await openRazorpayCheckout({
+          key: razorpayOrder.keyId,
+          amount: razorpayOrder.amount,
+          currency: razorpayOrder.currency,
+          order_id: razorpayOrder.orderId,
+          name: "VeggieDoor",
+          description: "Fresh produce order",
+          prefill: { name: address.name, contact: address.phone },
         });
-        confirmedStatus = settled.status === "confirmed" ? "confirmed" : "pending";
-      } catch (e) {
-        confirmedStatus = "pending";
-        toast.error("Payment recorded, but confirmation is still processing.", {
-          description: e instanceof Error ? e.message : undefined,
-        });
+        paymentReference = result.razorpay_payment_id;
+        razorpayVerification = {
+          razorpayOrderId: result.razorpay_order_id,
+          razorpayPaymentId: result.razorpay_payment_id,
+          razorpaySignature: result.razorpay_signature,
+        };
       }
+
+      const settled = await confirmOrderPayment({
+        data: { orderId: orderRow.id, method: payment, ...razorpayVerification },
+      });
+      confirmedStatus = settled.status === "confirmed" ? "confirmed" : "pending";
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not save order — please retry.");
       setPlacing(false);

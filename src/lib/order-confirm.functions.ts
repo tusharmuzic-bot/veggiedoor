@@ -1,30 +1,6 @@
-// Server-side settlement of a freshly placed order.
-//
-// A BEFORE INSERT trigger on public.orders forces every customer insert to
-// land as status='pending' / payment_status='pending' / transaction_id=NULL,
-// so the client can never declare its own order paid. This server function is
-// the trusted counterpart: it re-checks ownership, "verifies" the payment
-// (stand-in for a real Razorpay signature check), and then promotes the row
-// with the service-role client.
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-
-type Input = { orderId: string; method: "cod" | "razorpay"; paymentReference?: string | null };
-
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-function validate(input: unknown): Input {
-  const raw = (input ?? {}) as Record<string, unknown>;
-  const orderId = typeof raw.orderId === "string" ? raw.orderId : "";
-  if (!UUID_RE.test(orderId)) throw new Error("A valid orderId is required");
-  const method = raw.method === "cod" ? "cod" : raw.method === "razorpay" ? "razorpay" : null;
-  if (!method) throw new Error("method must be 'cod' or 'razorpay'");
-  const paymentReference =
-    typeof raw.paymentReference === "string" && raw.paymentReference.trim()
-      ? raw.paymentReference.trim().slice(0, 120)
-      : null;
-  return { orderId, method, paymentReference };
-}
+import { createRazorpayPaymentOrder, fetchRazorpayPayment, validateConfirmOrder, validateCreateRazorpay, verifyRazorpaySignature } from "@/lib/order-confirm.server";
 
 export type ConfirmedOrder = {
   id: string;
@@ -33,22 +9,51 @@ export type ConfirmedOrder = {
   transaction_id: string | null;
 };
 
+export const createRazorpayOrder = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(validateCreateRazorpay)
+  .handler(async ({ data, context }) => {
+    const { data: order, error } = await context.supabase
+      .from("orders")
+      .select("id, user_id, total, payment_status")
+      .eq("id", data.orderId)
+      .eq("user_id", context.userId)
+      .single();
+    if (error || !order) throw new Error("Order not found");
+    if (order.payment_status === "paid") throw new Error("Order is already paid");
+    const amountPaise = Math.round(Number(order.total) * 100);
+    if (!Number.isSafeInteger(amountPaise) || amountPaise < 100) throw new Error("Invalid order total");
+    return createRazorpayPaymentOrder(amountPaise, order.id);
+  });
+
 export const confirmOrderPayment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(validate)
+  .inputValidator(validateConfirmOrder)
   .handler(async ({ data, context }): Promise<ConfirmedOrder> => {
-    // Ownership check runs as the signed-in user, so RLS applies.
     const { data: owned, error: ownErr } = await context.supabase
       .from("orders")
-      .select("id, user_id, status, payment_status")
+      .select("id, user_id, status, payment_status, total")
       .eq("id", data.orderId)
       .eq("user_id", context.userId)
       .maybeSingle();
     if (ownErr) throw new Error(ownErr.message);
     if (!owned) throw new Error("Order not found");
 
-    if (data.method === "razorpay" && !data.paymentReference) {
-      throw new Error("Missing payment reference");
+    if (data.method === "razorpay") {
+      if (!data.razorpayOrderId || !data.razorpayPaymentId || !data.razorpaySignature) {
+        throw new Error("Missing Razorpay verification details");
+      }
+      if (!verifyRazorpaySignature(data.razorpayOrderId, data.razorpayPaymentId, data.razorpaySignature)) {
+        throw new Error("Invalid Razorpay payment signature");
+      }
+      const payment = await fetchRazorpayPayment(data.razorpayPaymentId);
+      const expectedAmount = Math.round(Number(owned.total) * 100);
+      if (payment.order_id !== data.razorpayOrderId || payment.amount !== expectedAmount || payment.currency !== "INR") {
+        throw new Error("Razorpay payment does not match this order");
+      }
+      if (payment.status !== "captured" && payment.status !== "authorized") {
+        throw new Error("Razorpay payment is not complete");
+      }
     }
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -58,7 +63,7 @@ export const confirmOrderPayment = createServerFn({ method: "POST" })
         : {
             status: "confirmed",
             payment_status: "paid",
-            transaction_id: data.paymentReference,
+            transaction_id: data.razorpayPaymentId,
           };
 
     const { data: row, error } = await supabaseAdmin
