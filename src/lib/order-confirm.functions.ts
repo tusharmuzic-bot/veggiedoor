@@ -1,6 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { captureRazorpayPayment, createRazorpayPaymentOrder, fetchRazorpayOrder, fetchRazorpayPayment, validateConfirmOrder, validateCreateRazorpay, verifyRazorpaySignature } from "@/lib/order-confirm.server";
+import { reconcileOrderPayment, type ReconcileResult } from "@/lib/payment-reconcile.server";
+import { recordPaymentEvent } from "@/lib/payment-audit.server";
+import { validateCreateRazorpay as _v } from "@/lib/order-confirm.server";
 
 export type ConfirmedOrder = {
   id: string;
@@ -90,4 +93,19 @@ export const confirmOrderPayment = createServerFn({ method: "POST" })
       .single();
     if (error) throw new Error(error.message);
     return row as ConfirmedOrder;
+  });
+
+export const recheckOrderPayment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(validateCreateRazorpay)
+  .handler(async ({ data, context }): Promise<ReconcileResult> => {
+    const { data: owned, error } = await context.supabase
+      .from("orders")
+      .select("id")
+      .eq("id", data.orderId)
+      .eq("user_id", context.userId)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!owned) throw new Error("Order not found");
+    return reconcileOrderPayment(data.orderId);
   });
