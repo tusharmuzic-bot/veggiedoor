@@ -36,6 +36,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCoupon, computeTotals, COUPONS } from "@/lib/cart-extras";
 import { computeOrderTotals } from "@/lib/checkout.functions";
 import type { ServerTotals } from "@/lib/checkout.functions";
+import { confirmOrderPayment } from "@/lib/order-confirm.functions";
 import { logPricingMismatch } from "@/lib/pricing-telemetry.functions";
 import {
   getProduct,
