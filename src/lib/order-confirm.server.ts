@@ -77,3 +77,26 @@ export async function fetchRazorpayPayment(paymentId: string) {
   if (!response.ok) throw new Error("Could not verify Razorpay payment");
   return response.json() as Promise<{ id: string; order_id: string; amount: number; currency: string; status: string }>;
 }
+
+export async function captureRazorpayPayment(paymentId: string, amount: number) {
+  const { keyId, keySecret } = razorpayCredentials();
+  const response = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}/capture`, {
+    method: "POST",
+    headers: {
+      Authorization: `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString("base64")}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ amount, currency: "INR" }),
+  });
+  if (!response.ok) throw new Error("Could not capture Razorpay payment");
+  return response.json() as Promise<{ id: string; order_id: string; amount: number; currency: string; status: string }>;
+}
+
+export async function fetchRazorpayOrder(orderId: string) {
+  const { keyId, keySecret } = razorpayCredentials();
+  const response = await fetch(`https://api.razorpay.com/v1/orders/${encodeURIComponent(orderId)}`, {
+    headers: { Authorization: `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString("base64")}` },
+  });
+  if (!response.ok) throw new Error("Could not verify Razorpay order");
+  return response.json() as Promise<{ id: string; receipt: string; amount: number; amount_paid: number; currency: string }>;
+}
