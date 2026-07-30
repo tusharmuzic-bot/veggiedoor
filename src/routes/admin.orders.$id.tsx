@@ -376,6 +376,11 @@ function AdminOrderDetail() {
               </ol>
             )}
           </section>
+
+          <section className="rounded-3xl border border-border/60 bg-card p-6">
+            <h2 className="mb-3 font-semibold">Payment history</h2>
+            <PaymentTimeline orderId={order.id} />
+          </section>
         </div>
 
         <aside className="space-y-4">
