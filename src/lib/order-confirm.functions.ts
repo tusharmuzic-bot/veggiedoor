@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { createRazorpayPaymentOrder, fetchRazorpayPayment, validateConfirmOrder, validateCreateRazorpay, verifyRazorpaySignature } from "@/lib/order-confirm.server";
+import { createRazorpayPaymentOrder, fetchRazorpayOrder, fetchRazorpayPayment, validateConfirmOrder, validateCreateRazorpay, verifyRazorpaySignature } from "@/lib/order-confirm.server";
 
 export type ConfirmedOrder = {
   id: string;
@@ -47,12 +47,22 @@ export const confirmOrderPayment = createServerFn({ method: "POST" })
         throw new Error("Invalid Razorpay payment signature");
       }
       const payment = await fetchRazorpayPayment(data.razorpayPaymentId);
+      const razorpayOrder = await fetchRazorpayOrder(data.razorpayOrderId);
       const expectedAmount = Math.round(Number(owned.total) * 100);
-      if (payment.order_id !== data.razorpayOrderId || payment.amount !== expectedAmount || payment.currency !== "INR") {
+      if (
+        payment.order_id !== data.razorpayOrderId ||
+        razorpayOrder.id !== data.razorpayOrderId ||
+        razorpayOrder.receipt !== owned.id ||
+        payment.amount !== expectedAmount ||
+        razorpayOrder.amount !== expectedAmount ||
+        razorpayOrder.amount_paid !== expectedAmount ||
+        payment.currency !== "INR" ||
+        razorpayOrder.currency !== "INR"
+      ) {
         throw new Error("Razorpay payment does not match this order");
       }
-      if (payment.status !== "captured" && payment.status !== "authorized") {
-        throw new Error("Razorpay payment is not complete");
+      if (payment.status !== "captured") {
+        throw new Error("Razorpay payment has not been captured");
       }
     }
 
