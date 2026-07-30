@@ -5,6 +5,7 @@ import { Loader2, ClipboardList, Search, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { formatINR } from "@/lib/veggie-data";
+import { paymentLabel } from "@/lib/razorpay-settlement";
 
 export const Route = createFileRoute("/admin/orders")({
   component: AdminOrders,
@@ -126,7 +127,7 @@ function AdminOrders() {
                   <td className="px-4 py-3 tabular-nums text-foreground">{formatINR(Number(o.total))}</td>
                   <td className="px-4 py-3">
                     <span className={`rounded-full px-2 py-0.5 text-xs font-semibold capitalize ${o.payment_status === "paid" ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>
-                      {o.payment_status}
+                      {paymentLabel(o)}
                     </span>
                   </td>
                   <td className="px-4 py-3">
