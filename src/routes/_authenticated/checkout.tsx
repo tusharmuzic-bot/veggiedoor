@@ -507,8 +507,7 @@ function CheckoutPage() {
             },
       payment: {
         method: payment,
-        reference:
-          payment === "razorpay" ? `rzp_${Math.random().toString(36).slice(2, 10)}` : undefined,
+        reference: paymentReference ?? undefined,
       },
       totals: {
         subtotal: authoritative.subtotal,
@@ -519,7 +518,7 @@ function CheckoutPage() {
         couponCode: authoritative.couponCode,
         total: authoritative.total,
       },
-      status: "confirmed",
+      status: confirmedStatus,
     };
     place(order);
     clearCart();
