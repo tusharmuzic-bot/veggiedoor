@@ -9,6 +9,8 @@ import { toast } from "sonner";
 import { ArrowLeft, Loader2, Printer, MapPin, Phone, User, Package, ShieldCheck, Camera, CheckCircle2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatINR } from "@/lib/veggie-data";
+import { PaymentTimeline } from "@/components/veggie/PaymentTimeline";
+import { paymentLabel } from "@/lib/razorpay-settlement";
 
 export const Route = createFileRoute("/admin/orders/$id")({
   component: AdminOrderDetail,
@@ -316,8 +318,8 @@ function AdminOrderDetail() {
           >
             {STATUSES.map((s) => <option key={s} value={s}>{s.replace(/_/g, " ")}</option>)}
           </select>
-          <span className={`rounded-full px-3 py-1 text-xs font-semibold capitalize ${order.payment_status === "paid" ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>
-            Payment: {order.payment_status}
+          <span className={`rounded-full px-3 py-1 text-xs font-semibold ${order.payment_status === "paid" ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>
+            {paymentLabel({ status: order.status, payment_status: order.payment_status })}
           </span>
           <span className="rounded-full bg-muted px-3 py-1 text-xs font-semibold capitalize text-muted-foreground">
             {order.delivery_type}
@@ -373,6 +375,11 @@ function AdminOrderDetail() {
                 ))}
               </ol>
             )}
+          </section>
+
+          <section className="rounded-3xl border border-border/60 bg-card p-6">
+            <h2 className="mb-3 font-semibold">Payment history</h2>
+            <PaymentTimeline orderId={order.id} />
           </section>
         </div>
 

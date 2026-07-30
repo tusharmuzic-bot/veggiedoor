@@ -1769,6 +1769,56 @@ export type Database = {
         }
         Relationships: []
       }
+      payment_events: {
+        Row: {
+          amount: number | null
+          created_at: string
+          event: string
+          id: string
+          metadata: Json
+          order_id: string
+          order_status: string | null
+          payment_status: string | null
+          reason: string | null
+          source: string
+          transaction_id: string | null
+        }
+        Insert: {
+          amount?: number | null
+          created_at?: string
+          event: string
+          id?: string
+          metadata?: Json
+          order_id: string
+          order_status?: string | null
+          payment_status?: string | null
+          reason?: string | null
+          source?: string
+          transaction_id?: string | null
+        }
+        Update: {
+          amount?: number | null
+          created_at?: string
+          event?: string
+          id?: string
+          metadata?: Json
+          order_id?: string
+          order_status?: string | null
+          payment_status?: string | null
+          reason?: string | null
+          source?: string
+          transaction_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payment_methods: {
         Row: {
           brand: string | null
@@ -1819,6 +1869,44 @@ export type Database = {
           wallet_provider?: string | null
         }
         Relationships: []
+      }
+      payment_metrics: {
+        Row: {
+          count: number
+          created_at: string
+          id: string
+          last_at: string
+          metric: string
+          order_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          count?: number
+          created_at?: string
+          id?: string
+          last_at?: string
+          metric: string
+          order_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          count?: number
+          created_at?: string
+          id?: string
+          last_at?: string
+          metric?: string
+          order_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_metrics_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       pricing_mismatch_events: {
         Row: {
@@ -2913,6 +3001,10 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      increment_payment_metric: {
+        Args: { _delta?: number; _metric: string; _order_id?: string }
+        Returns: undefined
       }
       mark_delivery_status: {
         Args: { _id: string; _status: string }

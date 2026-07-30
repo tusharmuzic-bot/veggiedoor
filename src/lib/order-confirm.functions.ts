@@ -1,6 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { captureRazorpayPayment, createRazorpayPaymentOrder, fetchRazorpayOrder, fetchRazorpayPayment, validateConfirmOrder, validateCreateRazorpay, verifyRazorpaySignature } from "@/lib/order-confirm.server";
+import { reconcileOrderPayment, type ReconcileResult } from "@/lib/payment-reconcile.server";
+import { recordPaymentEvent } from "@/lib/payment-audit.server";
 
 export type ConfirmedOrder = {
   id: string;
@@ -89,5 +91,31 @@ export const confirmOrderPayment = createServerFn({ method: "POST" })
       .select("id, status, payment_status, transaction_id")
       .single();
     if (error) throw new Error(error.message);
-    return row as ConfirmedOrder;
+    const confirmed = row as ConfirmedOrder;
+    await recordPaymentEvent({
+      orderId: data.orderId,
+      event: data.method === "cod" ? "order.confirmed_cod" : "payment.captured",
+      source: "checkout",
+      paymentStatus: confirmed.payment_status,
+      orderStatus: confirmed.status,
+      transactionId: confirmed.transaction_id,
+      amount: Number(owned.total ?? 0),
+      reason: "Verified at checkout",
+    });
+    return confirmed;
+  });
+
+export const recheckOrderPayment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(validateCreateRazorpay)
+  .handler(async ({ data, context }): Promise<ReconcileResult> => {
+    const { data: owned, error } = await context.supabase
+      .from("orders")
+      .select("id")
+      .eq("id", data.orderId)
+      .eq("user_id", context.userId)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!owned) throw new Error("Order not found");
+    return reconcileOrderPayment(data.orderId);
   });
