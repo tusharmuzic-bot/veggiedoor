@@ -9,7 +9,7 @@ import { AccountShell, GlassPanel, SectionHeading } from "@/components/veggie/Ac
 import { formatINR, getProduct } from "@/lib/veggie-data";
 import { downloadDbInvoice, type DbOrder, type DbOrderItem } from "@/lib/receipt-db";
 import { PaymentTimeline } from "@/components/veggie/PaymentTimeline";
-import { PaymentBadge, canCancelOrder, paymentLabel } from "@/lib/razorpay-settlement";
+import { canCancelOrder, paymentLabel } from "@/lib/razorpay-settlement";
 import { recheckOrderPayment } from "@/lib/order-confirm.functions";
 import { toast } from "sonner";
 
@@ -96,7 +96,7 @@ function OrderDetail() {
 
   const status = String(order.status);
   const paymentStatus = (order.payment_status as string | null) ?? null;
-  const canCancel = canCancelOrder(status, paymentStatus);
+  const canCancel = canCancelOrder({ status, payment_status: paymentStatus });
 
   async function recheckPayment() {
     if (!order) return;
@@ -187,10 +187,9 @@ function OrderDetail() {
         <aside className="space-y-4">
           <GlassPanel>
             <SectionHeading title="Summary" />
-            <div className="mb-3 flex items-center gap-2">
-              <PaymentBadge status={paymentStatus} />
-              <span className="text-xs text-muted-foreground">{paymentLabel(paymentStatus)}</span>
-            </div>
+            <p className="mb-3 inline-flex items-center rounded-full bg-muted px-3 py-1 text-xs font-semibold text-foreground">
+              {paymentLabel({ status, payment_status: paymentStatus })}
+            </p>
             <dl className="space-y-1.5 text-sm">
               <div className="flex justify-between"><dt className="text-muted-foreground">Subtotal</dt><dd>{formatINR(subtotal)}</dd></div>
               <div className="flex justify-between"><dt className="text-muted-foreground">Delivery</dt><dd>{formatINR(fee)}</dd></div>
