@@ -11,6 +11,7 @@ import { broadcastRiderProgress, subscribeRiderProgress } from "@/lib/order-real
  * the order advances through statuses.
  */
 const STAGE_PROGRESS: Record<OrderStatus, number> = {
+  pending: 0.0,
   confirmed: 0.0,
   packed: 0.1,
   out_for_delivery: 0.45,

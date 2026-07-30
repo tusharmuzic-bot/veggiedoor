@@ -149,6 +149,7 @@ export function totalOf(product: Product, weightGrams: number, qty: number) {
 export type DeliveryMode = "instant" | "scheduled";
 
 export type OrderStatus =
+  | "pending"
   | "confirmed"
   | "packed"
   | "out_for_delivery"
