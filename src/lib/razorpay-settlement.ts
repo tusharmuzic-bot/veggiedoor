@@ -27,7 +27,7 @@ export function settlementForPayment(
       // Money is held but not settled — never show it as paid.
       return { status: "pending", payment_status: "authorized", transaction_id: paymentId };
     case "failed":
-ően      return { status: "pending", payment_status: "failed", transaction_id: null };
+      return { status: "pending", payment_status: "failed", transaction_id: null };
     case "refunded":
       return { status: "refunded", payment_status: "refunded", transaction_id: paymentId };
     default:
