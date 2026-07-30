@@ -1,12 +1,16 @@
 import { createFileRoute, Link, useParams } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Loader2, ArrowLeft, Radar, LifeBuoy, RefreshCw, FileDown, XCircle } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import { Loader2, ArrowLeft, Radar, LifeBuoy, RefreshCw, FileDown, XCircle, ShieldCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useCart } from "@/lib/store";
 import { AccountShell, GlassPanel, SectionHeading } from "@/components/veggie/AccountShell";
 import { formatINR, getProduct } from "@/lib/veggie-data";
 import { downloadDbInvoice, type DbOrder, type DbOrderItem } from "@/lib/receipt-db";
+import { PaymentTimeline } from "@/components/veggie/PaymentTimeline";
+import { PaymentBadge, canCancelOrder, paymentLabel } from "@/lib/razorpay-settlement";
+import { recheckOrderPayment } from "@/lib/order-confirm.functions";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/account/orders/$id")({
@@ -23,6 +27,9 @@ function OrderDetail() {
   const [events, setEvents] = useState<Array<Record<string, unknown>>>([]);
   const [loading, setLoading] = useState(true);
   const [cancelling, setCancelling] = useState(false);
+  const [rechecking, setRechecking] = useState(false);
+  const [auditKey, setAuditKey] = useState(0);
+  const recheck = useServerFn(recheckOrderPayment);
 
   useEffect(() => {
     if (!user || !id) return;
@@ -88,7 +95,29 @@ function OrderDetail() {
   }
 
   const status = String(order.status);
-  const canCancel = status === "pending" || status === "confirmed";
+  const paymentStatus = (order.payment_status as string | null) ?? null;
+  const canCancel = canCancelOrder(status, paymentStatus);
+
+  async function recheckPayment() {
+    if (!order) return;
+    setRechecking(true);
+    try {
+      const res = await recheck({ data: { orderId: order.id as string } });
+      setAuditKey((k) => k + 1);
+      if (res.changed) {
+        setOrder({ ...order, status: res.status, payment_status: res.payment_status, transaction_id: res.transaction_id });
+        toast.success("Payment status updated", { description: res.reason });
+      } else if (res.ok) {
+        toast.success(res.reason);
+      } else {
+        toast.error(res.reason);
+      }
+    } catch (e) {
+      toast.error("Could not re-check payment", { description: (e as Error).message });
+    } finally {
+      setRechecking(false);
+    }
+  }
 
   return (
     <AccountShell title={`Order ${order.order_number}`} description={`Placed ${new Date(order.created_at as string).toLocaleString("en-IN")}`}>
@@ -137,11 +166,31 @@ function OrderDetail() {
               {events.length === 0 && <li className="text-sm text-muted-foreground">No status events yet.</li>}
             </ol>
           </GlassPanel>
+
+          <GlassPanel>
+            <SectionHeading
+              title="Payment history"
+              action={
+                <button
+                  onClick={recheckPayment}
+                  disabled={rechecking}
+                  className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/15 disabled:opacity-60"
+                >
+                  {rechecking ? <Loader2 className="size-3 animate-spin" /> : <ShieldCheck className="size-3" />} Re-check payment
+                </button>
+              }
+            />
+            <PaymentTimeline orderId={order.id as string} refreshKey={auditKey} />
+          </GlassPanel>
         </div>
 
         <aside className="space-y-4">
           <GlassPanel>
             <SectionHeading title="Summary" />
+            <div className="mb-3 flex items-center gap-2">
+              <PaymentBadge status={paymentStatus} />
+              <span className="text-xs text-muted-foreground">{paymentLabel(paymentStatus)}</span>
+            </div>
             <dl className="space-y-1.5 text-sm">
               <div className="flex justify-between"><dt className="text-muted-foreground">Subtotal</dt><dd>{formatINR(subtotal)}</dd></div>
               <div className="flex justify-between"><dt className="text-muted-foreground">Delivery</dt><dd>{formatINR(fee)}</dd></div>
