@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createHmac, timingSafeEqual } from "crypto";
 import { settlementForPayment } from "@/lib/razorpay-settlement";
+import { PAYMENT_METRICS, incrementPaymentMetric, paymentLog, recordPaymentEvent } from "@/lib/payment-audit.server";
 
 /**
  * Authoritative Razorpay webhook receiver. Razorpay signs the raw request
@@ -48,7 +49,7 @@ async function settle(payment: RazorpayPayment): Promise<{ ok: boolean; reason?:
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data: order, error } = await supabaseAdmin
     .from("orders")
-    .select("id, total, payment_status")
+    .select("id, total, status, payment_status, transaction_id")
     .eq("id", orderId)
     .maybeSingle();
   if (error || !order) return { ok: false, reason: "order not found" };
@@ -56,6 +57,15 @@ async function settle(payment: RazorpayPayment): Promise<{ ok: boolean; reason?:
   // Amount must match the persisted total exactly, in paise.
   const expected = Math.round(Number(order.total) * 100);
   if (payment.currency !== "INR" || payment.amount !== expected) {
+    await incrementPaymentMetric(PAYMENT_METRICS.webhookRejected, order.id);
+    await recordPaymentEvent({
+      orderId: order.id,
+      event: "webhook.amount_mismatch",
+      source: "webhook",
+      transactionId: payment.id,
+      amount: payment.amount / 100,
+      reason: `Provider amount ${payment.amount} does not match order amount ${expected}`,
+    });
     return { ok: false, reason: "amount mismatch" };
   }
 
@@ -70,7 +80,25 @@ async function settle(payment: RazorpayPayment): Promise<{ ok: boolean; reason?:
     .from("orders")
     .update(patch as never)
     .eq("id", order.id);
-  if (upErr) return { ok: false, reason: upErr.message };
+  if (upErr) {
+    await incrementPaymentMetric(PAYMENT_METRICS.webhookRejected, order.id);
+    return { ok: false, reason: upErr.message };
+  }
+  await incrementPaymentMetric(PAYMENT_METRICS.webhookSettled, order.id);
+  await recordPaymentEvent({
+    orderId: order.id,
+    event: `payment.${payment.status}`,
+    source: "webhook",
+    paymentStatus: patch.payment_status,
+    orderStatus: patch.status,
+    transactionId: patch.transaction_id,
+    amount: payment.amount / 100,
+    reason: "Settled from Razorpay webhook",
+    metadata: {
+      previous: { status: order.status, payment_status: order.payment_status },
+      razorpay_order_id: payment.order_id,
+    },
+  });
   return { ok: true };
 }
 
@@ -79,7 +107,10 @@ export const Route = createFileRoute("/api/public/razorpay-webhook")({
     handlers: {
       POST: async ({ request }: { request: Request }) => {
         const raw = await request.text();
+        await incrementPaymentMetric(PAYMENT_METRICS.webhookDelivered, null);
         if (!verify(raw, request.headers.get("x-razorpay-signature"))) {
+          await incrementPaymentMetric(PAYMENT_METRICS.webhookSignatureFailed, null);
+          paymentLog("webhook.signature_failed", { bytes: raw.length });
           return new Response("Invalid signature", { status: 401 });
         }
         let event: { event?: string; payload?: { payment?: { entity?: RazorpayPayment } } };
@@ -89,8 +120,10 @@ export const Route = createFileRoute("/api/public/razorpay-webhook")({
           return new Response("Invalid payload", { status: 400 });
         }
         const entity = event.payload?.payment?.entity;
+        paymentLog("webhook.received", { event: event.event ?? "unknown", payment_id: event.payload?.payment?.entity?.id ?? null });
         if (!entity?.id) return Response.json({ ok: true, ignored: event.event ?? "unknown" });
         const result = await settle(entity);
+        paymentLog("webhook.processed", { event: event.event ?? "unknown", payment_id: entity.id, ok: result.ok, reason: result.reason ?? null });
         // Always 200 on handled-but-rejected events so Razorpay stops retrying
         // a permanently invalid event; 500 only on unexpected failures.
         return Response.json({ ok: result.ok, reason: result.reason ?? null }, { status: result.ok ? 200 : 422 });
