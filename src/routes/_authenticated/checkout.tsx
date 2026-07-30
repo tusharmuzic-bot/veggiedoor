@@ -395,9 +395,14 @@ function CheckoutPage() {
     // Simulated Razorpay handshake — replace with server-created order + signature verify.
     await new Promise((r) => setTimeout(r, 600));
 
+    // One reference for both the DB row and the local order record.
+    const paymentReference =
+      payment === "razorpay" ? `rzp_${Math.random().toString(36).slice(2, 10)}` : null;
+
     // Persist to Lovable Cloud so the order shows up in the admin CMS and
     // customer inbox. Falls back to a client-only order if the DB write fails.
     let dbOrderId: string | null = null;
+    let confirmedStatus: "confirmed" | "pending" = "confirmed";
     try {
       if (!user) throw new Error("Not signed in");
       const slugs = Array.from(new Set(items.map((i) => i.slug)));
@@ -424,15 +429,16 @@ function CheckoutPage() {
               : selectedMethod
                 ? `razorpay · ${describeMethod(selectedMethod)}`
                 : "razorpay",
-          payment_status: payment === "cod" ? "pending" : "paid",
-          status: "confirmed",
+          // The DB trigger forces pending/pending for customer inserts; the
+          // server-side confirmation below promotes the row once verified.
+          payment_status: "pending",
+          status: "pending",
           notes: selectedSlot?.label ?? null,
           discount: authoritative.discount,
           platform_fee: authoritative.platformFee,
           taxes: authoritative.taxes,
           coupon_code: authoritative.couponCode ?? null,
-          transaction_id:
-            payment === "razorpay" ? `rzp_${Math.random().toString(36).slice(2, 10)}` : null,
+          transaction_id: null,
           estimated_delivery_at:
             mode === "instant"
               ? new Date(Date.now() + 35 * 60 * 1000).toISOString()
@@ -466,6 +472,19 @@ function CheckoutPage() {
       if (rows.length === 0) throw new Error("None of the items are available in the catalog");
       const { error: itemsErr } = await supabase.from("order_items").insert(rows as never);
       if (itemsErr) throw itemsErr;
+
+      // Trusted settlement: only the server may mark an order paid/confirmed.
+      try {
+        const settled = await confirmOrderPayment({
+          data: { orderId: orderRow.id, method: payment, paymentReference },
+        });
+        confirmedStatus = settled.status === "confirmed" ? "confirmed" : "pending";
+      } catch (e) {
+        confirmedStatus = "pending";
+        toast.error("Payment recorded, but confirmation is still processing.", {
+          description: e instanceof Error ? e.message : undefined,
+        });
+      }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not save order — please retry.");
       setPlacing(false);
