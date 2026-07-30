@@ -12,7 +12,19 @@ export type ConfirmedOrder = {
 export const createRazorpayOrder = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(validateCreateRazorpay)
-  .handler(async ({ data }) => createRazorpayPaymentOrder(data));
+  .handler(async ({ data, context }) => {
+    const { data: order, error } = await context.supabase
+      .from("orders")
+      .select("id, user_id, total, payment_status")
+      .eq("id", data.orderId)
+      .eq("user_id", context.userId)
+      .single();
+    if (error || !order) throw new Error("Order not found");
+    if (order.payment_status === "paid") throw new Error("Order is already paid");
+    const amountPaise = Math.round(Number(order.total) * 100);
+    if (!Number.isSafeInteger(amountPaise) || amountPaise < 100) throw new Error("Invalid order total");
+    return createRazorpayPaymentOrder(amountPaise, order.id);
+  });
 
 export const confirmOrderPayment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
