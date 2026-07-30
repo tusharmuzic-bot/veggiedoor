@@ -141,7 +141,7 @@ function OrdersPage() {
                     >
                       {busyId === o.id ? <Loader2 className="size-3 animate-spin" /> : <FileDown className="size-3" />} Invoice
                     </button>
-                    {(o.status === "pending" || o.status === "confirmed") && (
+                    {(o.status === "pending" || o.status === "confirmed") && o.payment_status !== "paid" && (
                       <button
                         onClick={() => cancelOrder(o.id)}
                         disabled={busyId === o.id}
