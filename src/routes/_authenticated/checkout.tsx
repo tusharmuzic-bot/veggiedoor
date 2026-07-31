@@ -243,6 +243,25 @@ function CheckoutPage() {
   } | null>(null);
   const [ackedAdjustmentTotal, setAckedAdjustmentTotal] = useState<number | null>(null);
 
+  // Live payment polling: once an order row exists we keep asking the server
+  // (and Razorpay) for the settled state so success/failure shows up without
+  // a page refresh — even if the popup was closed or the webhook was late.
+  const livePollEnabled =
+    !!flow.orderId && (flow.stage === "gateway" || flow.stage === "confirming" || flow.stage === "failed");
+  const live = usePaymentPoll(flow.orderId, livePollEnabled);
+  const livePaid = live.paymentStatus === "paid";
+  useEffect(() => {
+    if (!livePaid || !flow.orderId || flow.stage === "done") return;
+    clearCart();
+    clearCoupon();
+    submitLock.current = false;
+    draftOrder.current = null;
+    setPlacing(false);
+    setFlow((f) => ({ ...f, stage: "done", error: null }));
+    toast.success("Payment confirmed");
+    void navigate({ to: "/order-status/$id", params: { id: flow.orderId } });
+  }, [livePaid, flow.orderId, flow.stage]);
+
   const SAVED_ADDR_CACHE_KEY = "veggiedoor:addresses-cache";
 
   function readCachedSaved(): SavedAddress[] {
