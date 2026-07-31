@@ -479,6 +479,7 @@ function AiNutritionChat({ productName, grams, context }: { productName: string;
         ) : (
           <Link
             to="/auth"
+            search={{ redirect: undefined }}
             className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
           >
             <Send className="size-4" /> Sign in
