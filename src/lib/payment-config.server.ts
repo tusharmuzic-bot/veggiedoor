@@ -46,15 +46,20 @@ async function loadAlertConfig(): Promise<WebhookAlertConfig> {
 }
 
 export async function saveAlertConfig(cfg: WebhookAlertConfig): Promise<WebhookAlertConfig> {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const value = {
     enabled: !!cfg.enabled,
     window_minutes: Math.min(43200, Math.max(5, Math.round(cfg.window_minutes))),
   };
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   await supabaseAdmin
     .from("site_settings")
     .upsert({ key: "webhook_alerts", value: value as never, is_public: false } as never, { onConflict: "key" });
   return value;
+}
+
+/** Current alert configuration — used to capture "before" state for audit entries. */
+export async function loadAlertConfigPublic(): Promise<WebhookAlertConfig> {
+  return loadAlertConfig();
 }
 
 async function pingGateway(): Promise<{ ok: boolean; message: string }> {
@@ -81,7 +86,7 @@ export async function getConfigStatus(): Promise<PaymentConfigStatus> {
     { key: "RAZORPAY_KEY_ID", present: !!keyId, hint: "Public gateway key used to open checkout", required: true },
     { key: "RAZORPAY_KEY_SECRET", present: !!process.env.RAZORPAY_KEY_SECRET, hint: "Signs order creation and capture calls", required: true },
     { key: "RAZORPAY_WEBHOOK_SECRET", present: !!process.env.RAZORPAY_WEBHOOK_SECRET, hint: "Verifies the HMAC on every webhook delivery", required: true },
-    { key: "RECONCILE_CRON_SECRET", present: !!process.env.RECONCILE_CRON_SECRET, hint: "Authorizes the scheduled reconciliation endpoint", required: false },
+    { key: "RECONCILE_CRON_SECRET", present: !!(process.env.RECONCILE_CRON_SECRET || process.env.CRON_SECRET), hint: "Authorizes the scheduled reconciliation endpoint (CRON_SECRET is accepted too)", required: false },
   ];
 
   const [gateway, alerts, latest, recent] = await Promise.all([
@@ -113,7 +118,8 @@ export async function getConfigStatus(): Promise<PaymentConfigStatus> {
   if (keyId?.startsWith("rzp_test")) risks.push("Test-mode keys are active — real payments cannot be collected.");
   if (stale) risks.push(`No webhook delivery received in the last ${alerts.window_minutes} minutes.`);
   if (rows.some((r) => !r.signature_valid)) risks.push("Signature failures recorded — the webhook secret may not match Razorpay.");
-  if (!process.env.RECONCILE_CRON_SECRET) risks.push("RECONCILE_CRON_SECRET is unset, so scheduled reconciliation is disabled.");
+  if (!process.env.RECONCILE_CRON_SECRET && !process.env.CRON_SECRET)
+    risks.push("No scheduler credential is set, so scheduled reconciliation cannot be authorized.");
 
   return {
     secrets,

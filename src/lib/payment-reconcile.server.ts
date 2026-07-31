@@ -1,4 +1,4 @@
-import { fetchRazorpayPayment } from "@/lib/order-confirm.server";
+import { fetchRazorpayOrderPayments, fetchRazorpayPayment } from "@/lib/order-confirm.server";
 import { settlementForPayment } from "@/lib/razorpay-settlement";
 import { PAYMENT_METRICS, incrementPaymentMetric, recordPaymentEvent } from "@/lib/payment-audit.server";
 
@@ -39,13 +39,33 @@ export async function reconcileOrderPayment(orderId: string): Promise<ReconcileR
   if (method.startsWith("cod")) {
     return { ok: true, changed: false, reason: "Cash on delivery order — nothing to reconcile", ...current };
   }
-  if (!current.transaction_id) {
-    return { ok: true, changed: false, reason: "No payment reference recorded yet", ...current };
-  }
-
-  let payment: { id: string; status: string; amount: number; currency: string; order_id?: string | null };
+  type GatewayPayment = { id: string; status: string; amount: number; currency: string; order_id?: string | null };
+  let payment: GatewayPayment;
   try {
-    payment = await fetchRazorpayPayment(current.transaction_id) as typeof payment;
+    if (current.transaction_id) {
+      payment = (await fetchRazorpayPayment(current.transaction_id)) as GatewayPayment;
+    } else {
+      // No payment reference stored yet: fall back to the gateway order we
+      // created for this order and adopt the authoritative payment on it.
+      const { data: intent } = await supabaseAdmin
+        .from("payment_intents")
+        .select("razorpay_order_id")
+        .eq("order_id", orderId)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      const gatewayOrderId = (intent?.razorpay_order_id as string | null) ?? null;
+      if (!gatewayOrderId) {
+        return { ok: true, changed: false, reason: "No payment reference recorded yet", ...current };
+      }
+      const items = (await fetchRazorpayOrderPayments(gatewayOrderId)) as GatewayPayment[];
+      const rank = (s: string) => (s === "captured" ? 3 : s === "authorized" ? 2 : s === "refunded" ? 1 : 0);
+      const best = items.slice().sort((a, b) => rank(b.status) - rank(a.status))[0];
+      if (!best) {
+        return { ok: true, changed: false, reason: "No payment attempted at the provider yet", ...current };
+      }
+      payment = best;
+    }
   } catch (e) {
     await recordPaymentEvent({
       orderId,

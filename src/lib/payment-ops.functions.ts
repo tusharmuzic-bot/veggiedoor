@@ -13,16 +13,34 @@ export const retryWebhookDelivery = createServerFn({ method: "POST" })
   })
   .handler(async ({ data }): Promise<ReplayResult> => {
     const { assertAdminRequest } = await import("@/lib/admin-guard.server");
-    await assertAdminRequest();
+    const actorId = await assertAdminRequest();
     const { replayDelivery } = await import("@/lib/razorpay-webhook.server");
     const result = await replayDelivery(data.id);
+    const { recordAdminAudit } = await import("@/lib/admin-audit.server");
+    await recordAdminAudit({
+      actorId,
+      action: "webhook.replay",
+      entity: "webhook_status",
+      entityId: data.id,
+      route: "/admin/webhooks",
+      metadata: { ok: result.ok, status: result.status, reason: result.reason ?? null },
+    });
     return { ok: result.ok, status: result.status, reason: result.reason ?? null };
   });
 
 export const runPaymentReconciliation = createServerFn({ method: "POST" }).handler(async (): Promise<SweepSummary> => {
   const { assertAdminRequest } = await import("@/lib/admin-guard.server");
-  await assertAdminRequest();
+  const actorId = await assertAdminRequest();
   const { runReconciliationSweep } = await import("@/lib/reconcile-job.server");
   const r = await runReconciliationSweep("admin");
+  const { recordAdminAudit } = await import("@/lib/admin-audit.server");
+  await recordAdminAudit({
+    actorId,
+    action: "payments.reconciliation_run",
+    entity: "webhook_status",
+    entityId: null,
+    route: "/admin/webhooks",
+    metadata: { checked: r.checked, changed: r.changed, failed: r.failed, duration_ms: r.duration_ms },
+  });
   return { ok: r.ok, checked: r.checked, changed: r.changed, failed: r.failed, duration_ms: r.duration_ms };
 });

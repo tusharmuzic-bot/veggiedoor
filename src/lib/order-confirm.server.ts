@@ -114,3 +114,15 @@ export async function fetchRazorpayOrder(orderId: string) {
   if (!response.ok) throw new Error("Could not verify Razorpay order");
   return response.json() as Promise<{ id: string; receipt: string; amount: number; amount_paid: number; currency: string }>;
 }
+/** All payments Razorpay has recorded against a gateway order id. */
+export async function fetchRazorpayOrderPayments(orderId: string) {
+  const { keyId, keySecret } = razorpayCredentials();
+  const response = await fetch(`https://api.razorpay.com/v1/orders/${encodeURIComponent(orderId)}/payments`, {
+    headers: { Authorization: `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString("base64")}` },
+  });
+  if (!response.ok) throw new Error("Could not list Razorpay payments for this order");
+  const body = (await response.json()) as {
+    items?: Array<{ id: string; order_id: string; amount: number; currency: string; status: string; created_at?: number }>;
+  };
+  return body.items ?? [];
+}

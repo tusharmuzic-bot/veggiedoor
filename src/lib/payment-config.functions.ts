@@ -1,7 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { PaymentConfigStatus, SelfTestResult, WebhookAlertConfig } from "@/lib/payment-config.server";
+import type { AdminAuditRow } from "@/lib/admin-audit.server";
 
-export type { PaymentConfigStatus, SelfTestResult, WebhookAlertConfig };
+export type { PaymentConfigStatus, SelfTestResult, WebhookAlertConfig, AdminAuditRow };
 
 export const getPaymentConfigStatus = createServerFn({ method: "GET" }).handler(async (): Promise<PaymentConfigStatus> => {
   const { assertAdminRequest } = await import("@/lib/admin-guard.server");
@@ -12,9 +13,25 @@ export const getPaymentConfigStatus = createServerFn({ method: "GET" }).handler(
 
 export const sendWebhookSelfTest = createServerFn({ method: "POST" }).handler(async (): Promise<SelfTestResult> => {
   const { assertAdminRequest } = await import("@/lib/admin-guard.server");
-  await assertAdminRequest();
+  const actorId = await assertAdminRequest();
   const { sendSignedTestDelivery } = await import("@/lib/payment-config.server");
-  return sendSignedTestDelivery();
+  const result = await sendSignedTestDelivery();
+  const { recordAdminAudit } = await import("@/lib/admin-audit.server");
+  await recordAdminAudit({
+    actorId,
+    action: "webhook.self_test",
+    entity: "payment_config",
+    entityId: result.eventId,
+    route: "/admin/payments-config",
+    metadata: {
+      signature_verified: result.signatureVerified,
+      http_status: result.httpStatus,
+      delivery_status: result.deliveryStatus,
+      reason: result.reason,
+      endpoint: result.endpoint,
+    },
+  });
+  return result;
 });
 
 export const updateWebhookAlertConfig = createServerFn({ method: "POST" })
@@ -26,7 +43,25 @@ export const updateWebhookAlertConfig = createServerFn({ method: "POST" })
   })
   .handler(async ({ data }): Promise<WebhookAlertConfig> => {
     const { assertAdminRequest } = await import("@/lib/admin-guard.server");
-    await assertAdminRequest();
-    const { saveAlertConfig } = await import("@/lib/payment-config.server");
-    return saveAlertConfig(data);
+    const actorId = await assertAdminRequest();
+    const { saveAlertConfig, loadAlertConfigPublic } = await import("@/lib/payment-config.server");
+    const before = await loadAlertConfigPublic();
+    const saved = await saveAlertConfig(data);
+    const { recordAdminAudit } = await import("@/lib/admin-audit.server");
+    await recordAdminAudit({
+      actorId,
+      action: "payment_config.alerts_updated",
+      entity: "payment_config",
+      entityId: "webhook_alerts",
+      route: "/admin/payments-config",
+      metadata: { before, after: saved },
+    });
+    return saved;
   });
+
+export const getPaymentAuditTrail = createServerFn({ method: "GET" }).handler(async (): Promise<AdminAuditRow[]> => {
+  const { assertAdminRequest } = await import("@/lib/admin-guard.server");
+  await assertAdminRequest();
+  const { listPaymentAudit } = await import("@/lib/admin-audit.server");
+  return listPaymentAudit(50);
+});
