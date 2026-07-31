@@ -859,6 +859,10 @@ function CheckoutPage() {
                       </>
                     ) : adjustment ? (
                       <>Review updated total</>
+                    ) : flow.stage === "failed" ? (
+                      <>
+                        Retry payment · {formatINR(total)} <ArrowRight className="size-4" />
+                      </>
                     ) : (
                       <>
                         Place order · {formatINR(total)} <ArrowRight className="size-4" />
