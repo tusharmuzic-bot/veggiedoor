@@ -325,7 +325,10 @@ function CheckoutPage() {
   };
 
   async function submitOrder() {
+    if (submitLock.current) return;
+    submitLock.current = true;
     setPlacing(true);
+    setFlow({ stage: "verifying", error: null, orderId: draftOrder.current?.id ?? null });
 
     // Razorpay checkout and order settlement are authenticated server calls.
     // If the session expired (or the preview is signed out) the popup would
@@ -333,13 +336,13 @@ function CheckoutPage() {
     try {
       const { data: sessionData } = await supabase.auth.getSession();
       if (!sessionData.session) {
-        setPlacing(false);
+        failFlow("Please sign in to complete your payment.");
         toast.error("Please sign in to complete your payment.");
         navigate({ to: "/auth", search: { redirect: "/checkout" } as never });
         return;
       }
     } catch {
-      setPlacing(false);
+      failFlow("Could not verify your sign-in — please sign in again.");
       toast.error("Could not verify your sign-in — please sign in again.");
       navigate({ to: "/auth", search: { redirect: "/checkout" } as never });
       return;
