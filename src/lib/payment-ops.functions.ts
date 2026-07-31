@@ -1,16 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
+import { validateDeliveryId, validateOrderId } from "@/lib/payment-ops-input";
 
 export type ReplayResult = { ok: boolean; status: string; reason: string | null };
 export type SweepSummary = { ok: boolean; checked: number; changed: number; failed: number; duration_ms: number };
 export type { RetryOutcome } from "@/lib/payment-retry.server";
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-function validateOrderId(input: unknown): { orderId: string } {
-  const orderId = typeof (input as { orderId?: unknown })?.orderId === "string" ? (input as { orderId: string }).orderId : "";
-  if (!UUID_RE.test(orderId)) throw new Error("A valid order id is required");
-  return { orderId };
-}
 
 /** Admin: re-open Razorpay checkout for a failed or ₹0 order. */
 export const adminRetryOrderPayment = createServerFn({ method: "POST" })
@@ -51,11 +45,7 @@ export const adminReconcileOrder = createServerFn({ method: "POST" })
   });
 
 export const retryWebhookDelivery = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => {
-    const id = typeof (input as { id?: unknown })?.id === "string" ? (input as { id: string }).id : "";
-    if (!UUID_RE.test(id)) throw new Error("A valid delivery id is required");
-    return { id };
-  })
+  .inputValidator(validateDeliveryId)
   .handler(async ({ data }): Promise<ReplayResult> => {
     const { assertAdminRequest } = await import("@/lib/admin-guard.server");
     const actorId = await assertAdminRequest();
