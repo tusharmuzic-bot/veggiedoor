@@ -6,7 +6,7 @@ import {
   Package, LayoutGrid, ClipboardList, LayoutDashboard, Users, Ticket, Mail,
   Image as ImageIcon, Settings, Activity, Menu, X, LogOut, Home,
   FileText, ChefHat, UserCog, Search, Eye, Upload, Stethoscope, Video, Layers,
-  ChevronLeft, ChevronRight, Bell, Webhook, Radio, ShieldCheck, Rows3, AlertTriangle, RefreshCw, Loader2, Mail as MailIcon, Lock, Heart, Bug,
+  ChevronLeft, ChevronRight, Bell, Webhook, KeyRound, Radio, ShieldCheck, Rows3, AlertTriangle, RefreshCw, Loader2, Mail as MailIcon, Lock, Heart, Bug,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createContext, useContext } from "react";
@@ -105,6 +105,7 @@ const NAV: readonly NavItem[] = [
   { to: "/admin/diagnostics", label: "Diagnostics", icon: Stethoscope, section: "diagnostics" },
   { to: "/admin/sync-health", label: "Sync Health", icon: Radio, section: "sync" },
   { to: "/admin/webhooks", label: "Webhook Status", icon: Webhook, section: "payments" },
+  { to: "/admin/payments-config", label: "Payment Config", icon: KeyRound, section: "payments_config" },
   { to: "/admin/errors", label: "Error Tracking", icon: Bug, section: "errors" },
   { to: "/admin/security-audit", label: "Security Audit", icon: ShieldCheck, section: "security" },
 ];

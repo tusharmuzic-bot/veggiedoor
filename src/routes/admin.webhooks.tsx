@@ -3,8 +3,10 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { adminSupabase } from "@/integrations/supabase/admin-client";
 import { retryWebhookDelivery, runPaymentReconciliation } from "@/lib/payment-ops.functions";
+import { getPaymentConfigStatus, sendWebhookSelfTest } from "@/lib/payment-config.functions";
+import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { AlertTriangle, CheckCircle2, RefreshCw, ShieldAlert, Loader2, Webhook, Timer } from "lucide-react";
+import { AlertTriangle, CheckCircle2, RefreshCw, ShieldAlert, Loader2, Webhook, Timer, Send, BellRing } from "lucide-react";
 
 export const Route = createFileRoute("/admin/webhooks")({
   component: WebhookStatusPage,
@@ -85,6 +87,26 @@ function WebhookStatusPage() {
     refetchInterval: 30000,
   });
 
+  const config = useQuery({
+    queryKey: ["admin", "payment-config"],
+    queryFn: () => getPaymentConfigStatus({ data: undefined }),
+    refetchInterval: 60000,
+  });
+
+  const selfTest = useMutation({
+    mutationFn: () => sendWebhookSelfTest({ data: undefined }),
+    onSuccess: (r) => {
+      if (r.signatureVerified) {
+        toast.success(`Signature verified · HTTP ${r.httpStatus} · ${r.deliveryStatus ?? "processed"}`);
+      } else {
+        toast.error(r.reason ?? `Signature verification failed (HTTP ${r.httpStatus})`);
+      }
+      qc.invalidateQueries({ queryKey: ["admin", "webhook-deliveries"] });
+      qc.invalidateQueries({ queryKey: ["admin", "payment-config"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   const retry = useMutation({
     mutationFn: (id: string) => retryWebhookDelivery({ data: { id } }),
     onSuccess: (r) => {
@@ -124,6 +146,13 @@ function WebhookStatusPage() {
         </div>
         <div className="flex gap-2">
           <button
+            onClick={() => selfTest.mutate()}
+            disabled={selfTest.isPending}
+            className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-sm font-semibold hover:bg-muted disabled:opacity-60"
+          >
+            {selfTest.isPending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />} Send signed test
+          </button>
+          <button
             onClick={() => deliveries.refetch()}
             className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-sm font-semibold hover:bg-muted"
           >
@@ -138,6 +167,23 @@ function WebhookStatusPage() {
           </button>
         </div>
       </div>
+
+      {config.data?.stale && (
+        <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4" role="alert">
+          <p className="flex items-center gap-2 text-sm font-semibold text-amber-700">
+            <BellRing className="size-4" /> No webhook delivery in the last {config.data.alerts.window_minutes} minutes
+          </p>
+          <p className="mt-1 text-sm text-amber-800">
+            Last delivery: {config.data.lastDelivery.at ? when(config.data.lastDelivery.at) : "never"} · Failures: {config.data.counts.failed} ·
+            Signature failures: {config.data.counts.signatureFailures}
+          </p>
+          <div className="mt-2 flex flex-wrap gap-3 text-sm font-semibold">
+            <button onClick={() => setFilter("failed")} className="text-amber-900 underline-offset-4 hover:underline">See failing deliveries</button>
+            <button onClick={() => selfTest.mutate()} className="text-amber-900 underline-offset-4 hover:underline">Send signed test</button>
+            <Link to="/admin/payments-config" className="text-amber-900 underline-offset-4 hover:underline">Payment configuration →</Link>
+          </div>
+        </div>
+      )}
 
       <div className="grid gap-3 sm:grid-cols-4">
         {[

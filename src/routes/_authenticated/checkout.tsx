@@ -319,6 +319,24 @@ function CheckoutPage() {
   async function submitOrder() {
     setPlacing(true);
 
+    // Razorpay checkout and order settlement are authenticated server calls.
+    // If the session expired (or the preview is signed out) the popup would
+    // open and then fail on verification — prompt for sign-in first instead.
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (!sessionData.session) {
+        setPlacing(false);
+        toast.error("Please sign in to complete your payment.");
+        navigate({ to: "/auth", search: { redirect: "/checkout" } as never });
+        return;
+      }
+    } catch {
+      setPlacing(false);
+      toast.error("Could not verify your sign-in — please sign in again.");
+      navigate({ to: "/auth", search: { redirect: "/checkout" } as never });
+      return;
+    }
+
     // Server-authoritative recompute — prices come from the products
     // table and coupon/fee/tax rules run through the shared pricing
     // module. If this disagrees with the on-screen basket we surface
