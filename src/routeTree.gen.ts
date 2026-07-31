@@ -75,6 +75,7 @@ import { Route as ApiPublicSitemapPingRouteImport } from './routes/api/public/si
 import { Route as ApiPublicRazorpayWebhookRouteImport } from './routes/api/public/razorpay-webhook'
 import { Route as ApiPublicPaymentReconcileRouteImport } from './routes/api/public/payment-reconcile'
 import { Route as AdminOrdersIdRouteImport } from './routes/admin.orders.$id'
+import { Route as AuthenticatedOrderStatusIdRouteImport } from './routes/_authenticated/order-status.$id'
 import { Route as AuthenticatedAccountWishlistRouteImport } from './routes/_authenticated/account.wishlist'
 import { Route as AuthenticatedAccountTrackRouteImport } from './routes/_authenticated/account.track'
 import { Route as AuthenticatedAccountSupportRouteImport } from './routes/_authenticated/account.support'
@@ -429,6 +430,12 @@ const AdminOrdersIdRoute = AdminOrdersIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => AdminOrdersRoute,
 } as any)
+const AuthenticatedOrderStatusIdRoute =
+  AuthenticatedOrderStatusIdRouteImport.update({
+    id: '/order-status/$id',
+    path: '/order-status/$id',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAccountWishlistRoute =
   AuthenticatedAccountWishlistRouteImport.update({
     id: '/account/wishlist',
@@ -631,6 +638,7 @@ export interface FileRoutesByFullPath {
   '/account/support': typeof AuthenticatedAccountSupportRoute
   '/account/track': typeof AuthenticatedAccountTrackRoute
   '/account/wishlist': typeof AuthenticatedAccountWishlistRoute
+  '/order-status/$id': typeof AuthenticatedOrderStatusIdRoute
   '/admin/orders/$id': typeof AdminOrdersIdRoute
   '/api/public/payment-reconcile': typeof ApiPublicPaymentReconcileRoute
   '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
@@ -718,6 +726,7 @@ export interface FileRoutesByTo {
   '/account/support': typeof AuthenticatedAccountSupportRoute
   '/account/track': typeof AuthenticatedAccountTrackRoute
   '/account/wishlist': typeof AuthenticatedAccountWishlistRoute
+  '/order-status/$id': typeof AuthenticatedOrderStatusIdRoute
   '/admin/orders/$id': typeof AdminOrdersIdRoute
   '/api/public/payment-reconcile': typeof ApiPublicPaymentReconcileRoute
   '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
@@ -808,6 +817,7 @@ export interface FileRoutesById {
   '/_authenticated/account/support': typeof AuthenticatedAccountSupportRoute
   '/_authenticated/account/track': typeof AuthenticatedAccountTrackRoute
   '/_authenticated/account/wishlist': typeof AuthenticatedAccountWishlistRoute
+  '/_authenticated/order-status/$id': typeof AuthenticatedOrderStatusIdRoute
   '/admin/orders/$id': typeof AdminOrdersIdRoute
   '/api/public/payment-reconcile': typeof ApiPublicPaymentReconcileRoute
   '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
@@ -898,6 +908,7 @@ export interface FileRouteTypes {
     | '/account/support'
     | '/account/track'
     | '/account/wishlist'
+    | '/order-status/$id'
     | '/admin/orders/$id'
     | '/api/public/payment-reconcile'
     | '/api/public/razorpay-webhook'
@@ -985,6 +996,7 @@ export interface FileRouteTypes {
     | '/account/support'
     | '/account/track'
     | '/account/wishlist'
+    | '/order-status/$id'
     | '/admin/orders/$id'
     | '/api/public/payment-reconcile'
     | '/api/public/razorpay-webhook'
@@ -1074,6 +1086,7 @@ export interface FileRouteTypes {
     | '/_authenticated/account/support'
     | '/_authenticated/account/track'
     | '/_authenticated/account/wishlist'
+    | '/_authenticated/order-status/$id'
     | '/admin/orders/$id'
     | '/api/public/payment-reconcile'
     | '/api/public/razorpay-webhook'
@@ -1589,6 +1602,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminOrdersIdRouteImport
       parentRoute: typeof AdminOrdersRoute
     }
+    '/_authenticated/order-status/$id': {
+      id: '/_authenticated/order-status/$id'
+      path: '/order-status/$id'
+      fullPath: '/order-status/$id'
+      preLoaderRoute: typeof AuthenticatedOrderStatusIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/account/wishlist': {
       id: '/_authenticated/account/wishlist'
       path: '/account/wishlist'
@@ -1772,6 +1792,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAccountSupportRoute: typeof AuthenticatedAccountSupportRoute
   AuthenticatedAccountTrackRoute: typeof AuthenticatedAccountTrackRoute
   AuthenticatedAccountWishlistRoute: typeof AuthenticatedAccountWishlistRoute
+  AuthenticatedOrderStatusIdRoute: typeof AuthenticatedOrderStatusIdRoute
   AuthenticatedAccountIndexRoute: typeof AuthenticatedAccountIndexRoute
 }
 
@@ -1796,6 +1817,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAccountSupportRoute: AuthenticatedAccountSupportRoute,
   AuthenticatedAccountTrackRoute: AuthenticatedAccountTrackRoute,
   AuthenticatedAccountWishlistRoute: AuthenticatedAccountWishlistRoute,
+  AuthenticatedOrderStatusIdRoute: AuthenticatedOrderStatusIdRoute,
   AuthenticatedAccountIndexRoute: AuthenticatedAccountIndexRoute,
 }
 
@@ -1939,13 +1961,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
