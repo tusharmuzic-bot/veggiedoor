@@ -184,5 +184,15 @@ export function usePaymentPoll(
     };
   }, [orderId, enabled]);
 
-  return { ...state, refresh: () => check(true), settled: !!state.paymentStatus && SETTLED.has(state.paymentStatus) };
+  const settled = !!state.paymentStatus && SETTLED.has(state.paymentStatus);
+  return {
+    ...state,
+    settled,
+    stopped: stopped || settled,
+    nextCheckInMs: settled || stopped ? null : delayRef.current,
+    refresh: () => {
+      delayRef.current = baseIntervalMs;
+      return check(true);
+    },
+  };
 }
