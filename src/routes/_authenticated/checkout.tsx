@@ -433,7 +433,7 @@ function CheckoutPage() {
       });
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not verify your order — please retry.");
-      setPlacing(false);
+      failFlow(e instanceof Error ? e.message : "Could not verify your order — please retry.");
       return;
     }
     const preAckedTotal = ackedAdjustmentTotal;
@@ -446,7 +446,7 @@ function CheckoutPage() {
       });
       setAckedAdjustmentTotal(null);
       clearCoupon();
-      setPlacing(false);
+      failFlow("Your coupon is no longer valid — review the updated total.");
       void logPricingMismatch({
         data: {
           kind: "coupon_rejected",
@@ -472,7 +472,7 @@ function CheckoutPage() {
         server: authoritative,
       });
       setAckedAdjustmentTotal(null);
-      setPlacing(false);
+      failFlow("Prices changed — review the updated total before paying.");
       void logPricingMismatch({
         data: {
           kind: "price_changed",
