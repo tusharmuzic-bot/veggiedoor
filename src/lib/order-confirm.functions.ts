@@ -36,7 +36,7 @@ export const confirmOrderPayment = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<ConfirmedOrder> => {
     const { data: owned, error: ownErr } = await context.supabase
       .from("orders")
-      .select("id, user_id, status, payment_status, payment_method, total")
+      .select("id, user_id, status, payment_status, payment_method, total, transaction_id")
       .eq("id", data.orderId)
       .eq("user_id", context.userId)
       .maybeSingle();
