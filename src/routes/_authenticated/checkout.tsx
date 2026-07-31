@@ -129,6 +129,72 @@ function toCheckoutAddressImpl(a: SavedAddress): Address {
   };
 }
 
+// ---- Place-order progress -------------------------------------------------
+type FlowStage = "idle" | "verifying" | "saving" | "gateway" | "confirming" | "done" | "failed";
+type FlowState = { stage: FlowStage; error: string | null; orderId: string | null };
+
+const FLOW_STEPS: Array<{ key: Exclude<FlowStage, "idle" | "done" | "failed">; label: string }> = [
+  { key: "verifying", label: "Verifying your basket & prices" },
+  { key: "saving", label: "Saving your order" },
+  { key: "gateway", label: "Opening Razorpay checkout" },
+  { key: "confirming", label: "Confirming payment" },
+];
+
+function FlowProgress({ flow, method }: { flow: FlowState; method: "razorpay" | "cod" }) {
+  if (flow.stage === "idle") return null;
+  const steps = method === "cod" ? FLOW_STEPS.filter((s) => s.key !== "gateway") : FLOW_STEPS;
+  const activeIndex = steps.findIndex((s) => s.key === flow.stage);
+  return (
+    <div
+      aria-live="polite"
+      className="mb-4 rounded-2xl border border-border/70 bg-card/80 p-4"
+    >
+      <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Order status</p>
+      <ol className="mt-3 space-y-2">
+        {steps.map((s, i) => {
+          const done = flow.stage === "done" || (activeIndex >= 0 && i < activeIndex);
+          const active = s.key === flow.stage;
+          const failed = flow.stage === "failed" && i === steps.length - 1 && !done;
+          return (
+            <li key={s.key} className="flex items-center gap-3 text-sm">
+              <span
+                className={`inline-flex size-5 shrink-0 items-center justify-center rounded-full border text-[10px] font-bold ${
+                  done
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : active
+                      ? "border-primary text-primary"
+                      : "border-border text-muted-foreground"
+                }`}
+              >
+                {done ? "✓" : i + 1}
+              </span>
+              <span className={done || active ? "text-foreground" : "text-muted-foreground"}>
+                {s.label}
+                {active && flow.stage !== "failed" ? " …" : ""}
+              </span>
+              {failed ? <span className="sr-only">failed</span> : null}
+            </li>
+          );
+        })}
+      </ol>
+      {flow.orderId && (
+        <p className="mt-3 text-xs text-muted-foreground">
+          Order saved · reference <span className="font-mono">{flow.orderId.slice(0, 8)}</span> — retrying will reuse
+          this order, not create a new one.
+        </p>
+      )}
+      {flow.error && (
+        <p role="alert" className="mt-3 rounded-xl bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive">
+          {flow.error}
+        </p>
+      )}
+      {flow.stage === "done" && (
+        <p className="mt-3 text-xs font-semibold text-primary">Payment confirmed.</p>
+      )}
+    </div>
+  );
+}
+
 function CheckoutPage() {
   const items = useCart((s) => s.items);
   const clearCart = useCart((s) => s.clear);
