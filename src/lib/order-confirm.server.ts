@@ -53,7 +53,21 @@ export async function createRazorpayPaymentOrder(amountPaise: number, receipt: s
     },
     body: JSON.stringify({ amount: amountPaise, currency: "INR", receipt }),
   });
-  if (!response.ok) throw new Error("Could not start Razorpay payment");
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    let description = "";
+    try {
+      description = (JSON.parse(detail) as { error?: { description?: string } }).error?.description ?? "";
+    } catch {
+      description = "";
+    }
+    console.error("[razorpay] create order failed", { status: response.status, description });
+    throw new Error(
+      response.status === 401
+        ? "Payment gateway rejected the store credentials. Please contact support."
+        : `Could not start Razorpay payment${description ? `: ${description}` : ""}`,
+    );
+  }
   const order = await response.json() as { id?: string; amount?: number; currency?: string };
   if (!order.id || order.amount !== amountPaise || order.currency !== "INR") {
     throw new Error("Razorpay returned an invalid order");
