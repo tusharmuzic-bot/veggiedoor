@@ -71,6 +71,7 @@ import { Route as AuthenticatedCheckoutRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedAccountIndexRouteImport } from './routes/_authenticated/account.index'
 import { Route as ApiPublicSitemapPingRouteImport } from './routes/api/public/sitemap-ping'
 import { Route as ApiPublicRazorpayWebhookRouteImport } from './routes/api/public/razorpay-webhook'
+import { Route as ApiPublicPaymentReconcileRouteImport } from './routes/api/public/payment-reconcile'
 import { Route as AdminOrdersIdRouteImport } from './routes/admin.orders.$id'
 import { Route as AuthenticatedAccountWishlistRouteImport } from './routes/_authenticated/account.wishlist'
 import { Route as AuthenticatedAccountTrackRouteImport } from './routes/_authenticated/account.track'
@@ -405,6 +406,12 @@ const ApiPublicRazorpayWebhookRoute =
     path: '/api/public/razorpay-webhook',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicPaymentReconcileRoute =
+  ApiPublicPaymentReconcileRouteImport.update({
+    id: '/api/public/payment-reconcile',
+    path: '/api/public/payment-reconcile',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AdminOrdersIdRoute = AdminOrdersIdRouteImport.update({
   id: '/$id',
   path: '/$id',
@@ -611,6 +618,7 @@ export interface FileRoutesByFullPath {
   '/account/track': typeof AuthenticatedAccountTrackRoute
   '/account/wishlist': typeof AuthenticatedAccountWishlistRoute
   '/admin/orders/$id': typeof AdminOrdersIdRoute
+  '/api/public/payment-reconcile': typeof ApiPublicPaymentReconcileRoute
   '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
   '/api/public/sitemap-ping': typeof ApiPublicSitemapPingRoute
   '/account/': typeof AuthenticatedAccountIndexRoute
@@ -695,6 +703,7 @@ export interface FileRoutesByTo {
   '/account/track': typeof AuthenticatedAccountTrackRoute
   '/account/wishlist': typeof AuthenticatedAccountWishlistRoute
   '/admin/orders/$id': typeof AdminOrdersIdRoute
+  '/api/public/payment-reconcile': typeof ApiPublicPaymentReconcileRoute
   '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
   '/api/public/sitemap-ping': typeof ApiPublicSitemapPingRoute
   '/account': typeof AuthenticatedAccountIndexRoute
@@ -782,6 +791,7 @@ export interface FileRoutesById {
   '/_authenticated/account/track': typeof AuthenticatedAccountTrackRoute
   '/_authenticated/account/wishlist': typeof AuthenticatedAccountWishlistRoute
   '/admin/orders/$id': typeof AdminOrdersIdRoute
+  '/api/public/payment-reconcile': typeof ApiPublicPaymentReconcileRoute
   '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
   '/api/public/sitemap-ping': typeof ApiPublicSitemapPingRoute
   '/_authenticated/account/': typeof AuthenticatedAccountIndexRoute
@@ -869,6 +879,7 @@ export interface FileRouteTypes {
     | '/account/track'
     | '/account/wishlist'
     | '/admin/orders/$id'
+    | '/api/public/payment-reconcile'
     | '/api/public/razorpay-webhook'
     | '/api/public/sitemap-ping'
     | '/account/'
@@ -953,6 +964,7 @@ export interface FileRouteTypes {
     | '/account/track'
     | '/account/wishlist'
     | '/admin/orders/$id'
+    | '/api/public/payment-reconcile'
     | '/api/public/razorpay-webhook'
     | '/api/public/sitemap-ping'
     | '/account'
@@ -1039,6 +1051,7 @@ export interface FileRouteTypes {
     | '/_authenticated/account/track'
     | '/_authenticated/account/wishlist'
     | '/admin/orders/$id'
+    | '/api/public/payment-reconcile'
     | '/api/public/razorpay-webhook'
     | '/api/public/sitemap-ping'
     | '/_authenticated/account/'
@@ -1080,6 +1093,7 @@ export interface RootRouteChildren {
   ProductSlugRoute: typeof ProductSlugRoute
   QaReportRoute: typeof QaReportRoute
   QaSessionRoute: typeof QaSessionRoute
+  ApiPublicPaymentReconcileRoute: typeof ApiPublicPaymentReconcileRoute
   ApiPublicRazorpayWebhookRoute: typeof ApiPublicRazorpayWebhookRoute
   ApiPublicSitemapPingRoute: typeof ApiPublicSitemapPingRoute
   ApiPublicHooksDispatchWebhooksRoute: typeof ApiPublicHooksDispatchWebhooksRoute
@@ -1523,6 +1537,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicRazorpayWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/payment-reconcile': {
+      id: '/api/public/payment-reconcile'
+      path: '/api/public/payment-reconcile'
+      fullPath: '/api/public/payment-reconcile'
+      preLoaderRoute: typeof ApiPublicPaymentReconcileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/orders/$id': {
       id: '/admin/orders/$id'
       path: '/$id'
@@ -1866,6 +1887,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProductSlugRoute: ProductSlugRoute,
   QaReportRoute: QaReportRoute,
   QaSessionRoute: QaSessionRoute,
+  ApiPublicPaymentReconcileRoute: ApiPublicPaymentReconcileRoute,
   ApiPublicRazorpayWebhookRoute: ApiPublicRazorpayWebhookRoute,
   ApiPublicSitemapPingRoute: ApiPublicSitemapPingRoute,
   ApiPublicHooksDispatchWebhooksRoute: ApiPublicHooksDispatchWebhooksRoute,
