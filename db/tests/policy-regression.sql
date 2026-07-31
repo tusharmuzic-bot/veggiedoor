@@ -89,5 +89,30 @@ BEGIN
     RAISE EXCEPTION 'REGRESSION: has_role must be SECURITY DEFINER with search_path=public';
   END IF;
 
+  ---------------------------------------------------------------------------
+  -- Customer inserts must start pending, while trusted settlement updates
+  -- must be able to promote a verified Razorpay order to paid/confirmed.
+  ---------------------------------------------------------------------------
+  SELECT count(*) INTO n
+  FROM pg_trigger t
+  JOIN pg_class c ON c.oid = t.tgrelid
+  JOIN pg_namespace ns ON ns.oid = c.relnamespace
+  WHERE ns.nspname = 'public'
+    AND c.relname = 'orders'
+    AND t.tgname = 'trg_enforce_order_payment_insert'
+    AND NOT t.tgisinternal;
+  IF n <> 1 THEN
+    RAISE EXCEPTION 'REGRESSION: customer order inserts are no longer forced to pending settlement';
+  END IF;
+
+  SELECT pg_get_functiondef(p.oid) INTO txt
+  FROM pg_proc p
+  JOIN pg_namespace ns ON ns.oid = p.pronamespace
+  WHERE ns.nspname = 'public' AND p.proname = 'enforce_order_customer_update'
+  LIMIT 1;
+  IF txt IS NULL OR txt NOT LIKE '%IF auth.uid() IS NULL THEN%RETURN NEW;%' THEN
+    RAISE EXCEPTION 'REGRESSION: trusted payment settlement updates are blocked by the customer order guard';
+  END IF;
+
   RAISE NOTICE 'OK: policy regression suite passed';
 END $$;

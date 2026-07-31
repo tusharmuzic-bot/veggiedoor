@@ -496,6 +496,14 @@ function CheckoutPage() {
       const settled = await confirmOrderPayment({
         data: { orderId: orderRow.id, method: payment, ...razorpayVerification },
       });
+      if (
+        payment === "razorpay" &&
+        (settled.status !== "confirmed" ||
+          settled.payment_status !== "paid" ||
+          settled.transaction_id !== paymentReference)
+      ) {
+        throw new Error("Payment was received but has not been confirmed on the order yet");
+      }
       confirmedStatus = settled.status === "confirmed" ? "confirmed" : "pending";
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not save order — please retry.");
