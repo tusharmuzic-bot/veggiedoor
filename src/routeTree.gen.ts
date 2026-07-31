@@ -44,6 +44,7 @@ import { Route as ProductSlugRouteImport } from './routes/product.$slug'
 import { Route as CategorySlugRouteImport } from './routes/category.$slug'
 import { Route as ApiAdminSessionRouteImport } from './routes/api/admin-session'
 import { Route as AdminWishlistRouteImport } from './routes/admin.wishlist'
+import { Route as AdminWebhooksRouteImport } from './routes/admin.webhooks'
 import { Route as AdminVideosRouteImport } from './routes/admin.videos'
 import { Route as AdminSyncHealthRouteImport } from './routes/admin.sync-health'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
@@ -71,6 +72,7 @@ import { Route as AuthenticatedCheckoutRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedAccountIndexRouteImport } from './routes/_authenticated/account.index'
 import { Route as ApiPublicSitemapPingRouteImport } from './routes/api/public/sitemap-ping'
 import { Route as ApiPublicRazorpayWebhookRouteImport } from './routes/api/public/razorpay-webhook'
+import { Route as ApiPublicPaymentReconcileRouteImport } from './routes/api/public/payment-reconcile'
 import { Route as AdminOrdersIdRouteImport } from './routes/admin.orders.$id'
 import { Route as AuthenticatedAccountWishlistRouteImport } from './routes/_authenticated/account.wishlist'
 import { Route as AuthenticatedAccountTrackRouteImport } from './routes/_authenticated/account.track'
@@ -268,6 +270,11 @@ const AdminWishlistRoute = AdminWishlistRouteImport.update({
   path: '/wishlist',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminWebhooksRoute = AdminWebhooksRouteImport.update({
+  id: '/webhooks',
+  path: '/webhooks',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminVideosRoute = AdminVideosRouteImport.update({
   id: '/videos',
   path: '/videos',
@@ -403,6 +410,12 @@ const ApiPublicRazorpayWebhookRoute =
   ApiPublicRazorpayWebhookRouteImport.update({
     id: '/api/public/razorpay-webhook',
     path: '/api/public/razorpay-webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicPaymentReconcileRoute =
+  ApiPublicPaymentReconcileRouteImport.update({
+    id: '/api/public/payment-reconcile',
+    path: '/api/public/payment-reconcile',
     getParentRoute: () => rootRouteImport,
   } as any)
 const AdminOrdersIdRoute = AdminOrdersIdRouteImport.update({
@@ -584,6 +597,7 @@ export interface FileRoutesByFullPath {
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/sync-health': typeof AdminSyncHealthRoute
   '/admin/videos': typeof AdminVideosRoute
+  '/admin/webhooks': typeof AdminWebhooksRoute
   '/admin/wishlist': typeof AdminWishlistRoute
   '/api/admin-session': typeof ApiAdminSessionRoute
   '/category/$slug': typeof CategorySlugRoute
@@ -611,6 +625,7 @@ export interface FileRoutesByFullPath {
   '/account/track': typeof AuthenticatedAccountTrackRoute
   '/account/wishlist': typeof AuthenticatedAccountWishlistRoute
   '/admin/orders/$id': typeof AdminOrdersIdRoute
+  '/api/public/payment-reconcile': typeof ApiPublicPaymentReconcileRoute
   '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
   '/api/public/sitemap-ping': typeof ApiPublicSitemapPingRoute
   '/account/': typeof AuthenticatedAccountIndexRoute
@@ -668,6 +683,7 @@ export interface FileRoutesByTo {
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/sync-health': typeof AdminSyncHealthRoute
   '/admin/videos': typeof AdminVideosRoute
+  '/admin/webhooks': typeof AdminWebhooksRoute
   '/admin/wishlist': typeof AdminWishlistRoute
   '/api/admin-session': typeof ApiAdminSessionRoute
   '/category/$slug': typeof CategorySlugRoute
@@ -695,6 +711,7 @@ export interface FileRoutesByTo {
   '/account/track': typeof AuthenticatedAccountTrackRoute
   '/account/wishlist': typeof AuthenticatedAccountWishlistRoute
   '/admin/orders/$id': typeof AdminOrdersIdRoute
+  '/api/public/payment-reconcile': typeof ApiPublicPaymentReconcileRoute
   '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
   '/api/public/sitemap-ping': typeof ApiPublicSitemapPingRoute
   '/account': typeof AuthenticatedAccountIndexRoute
@@ -755,6 +772,7 @@ export interface FileRoutesById {
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/sync-health': typeof AdminSyncHealthRoute
   '/admin/videos': typeof AdminVideosRoute
+  '/admin/webhooks': typeof AdminWebhooksRoute
   '/admin/wishlist': typeof AdminWishlistRoute
   '/api/admin-session': typeof ApiAdminSessionRoute
   '/category/$slug': typeof CategorySlugRoute
@@ -782,6 +800,7 @@ export interface FileRoutesById {
   '/_authenticated/account/track': typeof AuthenticatedAccountTrackRoute
   '/_authenticated/account/wishlist': typeof AuthenticatedAccountWishlistRoute
   '/admin/orders/$id': typeof AdminOrdersIdRoute
+  '/api/public/payment-reconcile': typeof ApiPublicPaymentReconcileRoute
   '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
   '/api/public/sitemap-ping': typeof ApiPublicSitemapPingRoute
   '/_authenticated/account/': typeof AuthenticatedAccountIndexRoute
@@ -842,6 +861,7 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/admin/sync-health'
     | '/admin/videos'
+    | '/admin/webhooks'
     | '/admin/wishlist'
     | '/api/admin-session'
     | '/category/$slug'
@@ -869,6 +889,7 @@ export interface FileRouteTypes {
     | '/account/track'
     | '/account/wishlist'
     | '/admin/orders/$id'
+    | '/api/public/payment-reconcile'
     | '/api/public/razorpay-webhook'
     | '/api/public/sitemap-ping'
     | '/account/'
@@ -926,6 +947,7 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/admin/sync-health'
     | '/admin/videos'
+    | '/admin/webhooks'
     | '/admin/wishlist'
     | '/api/admin-session'
     | '/category/$slug'
@@ -953,6 +975,7 @@ export interface FileRouteTypes {
     | '/account/track'
     | '/account/wishlist'
     | '/admin/orders/$id'
+    | '/api/public/payment-reconcile'
     | '/api/public/razorpay-webhook'
     | '/api/public/sitemap-ping'
     | '/account'
@@ -1012,6 +1035,7 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/admin/sync-health'
     | '/admin/videos'
+    | '/admin/webhooks'
     | '/admin/wishlist'
     | '/api/admin-session'
     | '/category/$slug'
@@ -1039,6 +1063,7 @@ export interface FileRouteTypes {
     | '/_authenticated/account/track'
     | '/_authenticated/account/wishlist'
     | '/admin/orders/$id'
+    | '/api/public/payment-reconcile'
     | '/api/public/razorpay-webhook'
     | '/api/public/sitemap-ping'
     | '/_authenticated/account/'
@@ -1080,6 +1105,7 @@ export interface RootRouteChildren {
   ProductSlugRoute: typeof ProductSlugRoute
   QaReportRoute: typeof QaReportRoute
   QaSessionRoute: typeof QaSessionRoute
+  ApiPublicPaymentReconcileRoute: typeof ApiPublicPaymentReconcileRoute
   ApiPublicRazorpayWebhookRoute: typeof ApiPublicRazorpayWebhookRoute
   ApiPublicSitemapPingRoute: typeof ApiPublicSitemapPingRoute
   ApiPublicHooksDispatchWebhooksRoute: typeof ApiPublicHooksDispatchWebhooksRoute
@@ -1334,6 +1360,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminWishlistRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/webhooks': {
+      id: '/admin/webhooks'
+      path: '/webhooks'
+      fullPath: '/admin/webhooks'
+      preLoaderRoute: typeof AdminWebhooksRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/videos': {
       id: '/admin/videos'
       path: '/videos'
@@ -1521,6 +1554,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/razorpay-webhook'
       fullPath: '/api/public/razorpay-webhook'
       preLoaderRoute: typeof ApiPublicRazorpayWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/payment-reconcile': {
+      id: '/api/public/payment-reconcile'
+      path: '/api/public/payment-reconcile'
+      fullPath: '/api/public/payment-reconcile'
+      preLoaderRoute: typeof ApiPublicPaymentReconcileRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/orders/$id': {
@@ -1779,6 +1819,7 @@ interface AdminRouteChildren {
   AdminSettingsRoute: typeof AdminSettingsRoute
   AdminSyncHealthRoute: typeof AdminSyncHealthRoute
   AdminVideosRoute: typeof AdminVideosRoute
+  AdminWebhooksRoute: typeof AdminWebhooksRoute
   AdminWishlistRoute: typeof AdminWishlistRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
@@ -1807,6 +1848,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminSettingsRoute: AdminSettingsRoute,
   AdminSyncHealthRoute: AdminSyncHealthRoute,
   AdminVideosRoute: AdminVideosRoute,
+  AdminWebhooksRoute: AdminWebhooksRoute,
   AdminWishlistRoute: AdminWishlistRoute,
   AdminIndexRoute: AdminIndexRoute,
 }
@@ -1866,6 +1908,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProductSlugRoute: ProductSlugRoute,
   QaReportRoute: QaReportRoute,
   QaSessionRoute: QaSessionRoute,
+  ApiPublicPaymentReconcileRoute: ApiPublicPaymentReconcileRoute,
   ApiPublicRazorpayWebhookRoute: ApiPublicRazorpayWebhookRoute,
   ApiPublicSitemapPingRoute: ApiPublicSitemapPingRoute,
   ApiPublicHooksDispatchWebhooksRoute: ApiPublicHooksDispatchWebhooksRoute,

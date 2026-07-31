@@ -1,0 +1,1 @@
+DELETE FROM public.webhook_deliveries WHERE event_id IN ('evt_qa_1','evt_qa_bad');

@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { captureRazorpayPayment, createRazorpayPaymentOrder, fetchRazorpayOrder, fetchRazorpayPayment, validateConfirmOrder, validateCreateRazorpay, verifyRazorpaySignature } from "@/lib/order-confirm.server";
+import { captureRazorpayPayment, fetchRazorpayOrder, fetchRazorpayPayment, validateConfirmOrder, validateCreateRazorpay, verifyRazorpaySignature } from "@/lib/order-confirm.server";
+import { claimCapture, getOrCreateRazorpayOrder } from "@/lib/payment-idempotency.server";
 import { reconcileOrderPayment, type ReconcileResult } from "@/lib/payment-reconcile.server";
 import { recordPaymentEvent } from "@/lib/payment-audit.server";
 
@@ -25,7 +26,8 @@ export const createRazorpayOrder = createServerFn({ method: "POST" })
     if (order.payment_status === "paid") throw new Error("Order is already paid");
     const amountPaise = Math.round(Number(order.total) * 100);
     if (!Number.isSafeInteger(amountPaise) || amountPaise < 100) throw new Error("Invalid order total");
-    return createRazorpayPaymentOrder(amountPaise, order.id);
+    // Idempotent: retries for the same order+amount reuse the gateway order.
+    return getOrCreateRazorpayOrder(order.id, amountPaise);
   });
 
 export const confirmOrderPayment = createServerFn({ method: "POST" })
@@ -34,7 +36,7 @@ export const confirmOrderPayment = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<ConfirmedOrder> => {
     const { data: owned, error: ownErr } = await context.supabase
       .from("orders")
-      .select("id, user_id, status, payment_status, payment_method, total")
+      .select("id, user_id, status, payment_status, payment_method, total, transaction_id")
       .eq("id", data.orderId)
       .eq("user_id", context.userId)
       .maybeSingle();
@@ -47,13 +49,36 @@ export const confirmOrderPayment = createServerFn({ method: "POST" })
       if (!data.razorpayOrderId || !data.razorpayPaymentId || !data.razorpaySignature) {
         throw new Error("Missing Razorpay verification details");
       }
+      // Replay of an already-settled verification: return the stored state.
+      if (owned.payment_status === "paid" && owned.transaction_id === data.razorpayPaymentId) {
+        return {
+          id: owned.id as string,
+          status: owned.status as string,
+          payment_status: owned.payment_status as string,
+          transaction_id: owned.transaction_id as string,
+        };
+      }
       if (!verifyRazorpaySignature(data.razorpayOrderId, data.razorpayPaymentId, data.razorpaySignature)) {
         throw new Error("Invalid Razorpay payment signature");
       }
       const expectedAmount = Math.round(Number(owned.total) * 100);
       let payment = await fetchRazorpayPayment(data.razorpayPaymentId);
-      if (payment.status === "authorized") {
+      const claim = await claimCapture({
+        orderId: owned.id as string,
+        paymentId: data.razorpayPaymentId,
+        razorpayOrderId: data.razorpayOrderId,
+        amountPaise: expectedAmount,
+        status: payment.status,
+        source: "checkout",
+      });
+      if (claim.duplicate && claim.conflictOrderId && claim.conflictOrderId !== owned.id) {
+        throw new Error("This payment belongs to a different order");
+      }
+      if (payment.status === "authorized" && !claim.duplicate) {
         payment = await captureRazorpayPayment(data.razorpayPaymentId, expectedAmount);
+      } else if (payment.status === "authorized") {
+        // Another request is capturing/has captured — re-read the truth.
+        payment = await fetchRazorpayPayment(data.razorpayPaymentId);
       }
       const razorpayOrder = await fetchRazorpayOrder(data.razorpayOrderId);
       if (
