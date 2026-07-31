@@ -24,9 +24,19 @@ const SETTLED = new Set(["paid", "failed", "refunded"]);
 export function usePaymentPoll(
   orderId: string | null,
   enabled: boolean,
-  opts?: { intervalMs?: number; gatewayEvery?: number; stopWhenSettled?: boolean },
+  opts?: {
+    intervalMs?: number;
+    maxIntervalMs?: number;
+    backoffFactor?: number;
+    maxDurationMs?: number;
+    gatewayEvery?: number;
+    stopWhenSettled?: boolean;
+  },
 ) {
-  const intervalMs = opts?.intervalMs ?? 4000;
+  const baseIntervalMs = opts?.intervalMs ?? 2500;
+  const maxIntervalMs = opts?.maxIntervalMs ?? 30000;
+  const backoffFactor = opts?.backoffFactor ?? 1.6;
+  const maxDurationMs = opts?.maxDurationMs ?? 10 * 60 * 1000;
   const gatewayEvery = opts?.gatewayEvery ?? 3;
   const stopWhenSettled = opts?.stopWhenSettled ?? true;
   const recheck = useServerFn(recheckOrderPayment);
@@ -40,6 +50,10 @@ export function usePaymentPoll(
   });
   const tick = useRef(0);
   const busy = useRef(false);
+  const settledRef = useRef(false);
+  const delayRef = useRef(baseIntervalMs);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [stopped, setStopped] = useState(false);
 
   const check = useCallback(
     async (forceGateway = false) => {
@@ -75,6 +89,7 @@ export function usePaymentPoll(
           polling: false,
           error: null,
         });
+        if (row && SETTLED.has(row.payment_status)) settledRef.current = true;
       } catch (e) {
         setState((s) => ({ ...s, polling: false, checkedAt: Date.now(), error: (e as Error).message }));
       } finally {
@@ -85,18 +100,64 @@ export function usePaymentPoll(
     [orderId, gatewayEvery, recheck],
   );
 
+  // Self-scheduling loop: each poll waits longer than the last (exponential
+  // backoff, capped), pauses while the tab is hidden, and stops entirely once
+  // the payment reaches a final state or the overall budget runs out.
   useEffect(() => {
     if (!orderId || !enabled) return;
-    if (stopWhenSettled && state.paymentStatus && SETTLED.has(state.paymentStatus)) return;
-    void check();
-    const t = setInterval(() => void check(), intervalMs);
-    const onFocus = () => void check(true);
-    window.addEventListener("focus", onFocus);
-    return () => {
-      clearInterval(t);
-      window.removeEventListener("focus", onFocus);
+    settledRef.current = false;
+    delayRef.current = baseIntervalMs;
+    setStopped(false);
+    const startedAt = Date.now();
+    let cancelled = false;
+
+    const clear = () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = null;
     };
-  }, [orderId, enabled, intervalMs, check, stopWhenSettled, state.paymentStatus]);
+
+    const schedule = () => {
+      clear();
+      if (cancelled) return;
+      if (stopWhenSettled && settledRef.current) {
+        setStopped(true);
+        return;
+      }
+      if (Date.now() - startedAt > maxDurationMs) {
+        setStopped(true);
+        return;
+      }
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+        // Paused — the visibility listener resumes the loop.
+        return;
+      }
+      timerRef.current = setTimeout(async () => {
+        await check();
+        delayRef.current = Math.min(Math.round(delayRef.current * backoffFactor), maxIntervalMs);
+        schedule();
+      }, delayRef.current);
+    };
+
+    void check().then(() => schedule());
+
+    const resume = () => {
+      if (cancelled || settledRef.current) return;
+      delayRef.current = baseIntervalMs; // fresh attention → poll promptly again
+      void check(true).then(() => schedule());
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") resume();
+      else clear();
+    };
+    window.addEventListener("focus", resume);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      cancelled = true;
+      clear();
+      window.removeEventListener("focus", resume);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [orderId, enabled, baseIntervalMs, maxIntervalMs, backoffFactor, maxDurationMs, check, stopWhenSettled]);
 
   useEffect(() => {
     if (!orderId || !enabled) return;
@@ -107,6 +168,7 @@ export function usePaymentPoll(
         { event: "UPDATE", schema: "public", table: "orders", filter: `id=eq.${orderId}` },
         (payload) => {
           const row = payload.new as { status?: string; payment_status?: string; transaction_id?: string | null };
+          if (row.payment_status && SETTLED.has(row.payment_status)) settledRef.current = true;
           setState((s) => ({
             ...s,
             status: row.status ?? s.status,
