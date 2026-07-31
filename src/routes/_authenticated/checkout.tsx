@@ -501,6 +501,15 @@ function CheckoutPage() {
     let confirmedStatus: "confirmed" | "pending" = "confirmed";
     try {
       if (!user) throw new Error("Not signed in");
+      setFlow((f) => ({ ...f, stage: "saving", error: null }));
+      // Idempotency: a retry for the identical basket + total reuses the order
+      // row we already saved, so a failed attempt never leaves duplicates.
+      const signature = JSON.stringify({
+        total: authoritative.total,
+        payment,
+        items: items.map((i) => [i.slug, i.weightGrams, i.qty]),
+      });
+      const reusable = draftOrder.current && draftOrder.current.signature === signature ? draftOrder.current.id : null;
       const slugs = Array.from(new Set(items.map((i) => i.slug)));
       const { data: prodRows, error: prodErr } = await supabase
         .from("products")
@@ -509,7 +518,11 @@ function CheckoutPage() {
       if (prodErr) throw prodErr;
       const bySlug = new Map((prodRows ?? []).map((p) => [p.slug, p]));
 
-      const { data: orderRow, error: orderErr } = await supabase
+      let orderRow: { id: string };
+      if (reusable) {
+        orderRow = { id: reusable };
+      } else {
+      const { data: inserted, error: orderErr } = await supabase
         .from("orders")
         .insert({
           user_id: user.id,
@@ -545,8 +558,13 @@ function CheckoutPage() {
         .select("id")
         .single();
       if (orderErr) throw orderErr;
+      orderRow = inserted as { id: string };
+      }
       dbOrderId = orderRow.id;
+      draftOrder.current = { id: orderRow.id, signature };
+      setFlow((f) => ({ ...f, orderId: orderRow.id }));
 
+      if (!reusable) {
       const rows = items
         .map((i) => {
           const p = bySlug.get(i.slug);
@@ -568,6 +586,7 @@ function CheckoutPage() {
       if (rows.length === 0) throw new Error("None of the items are available in the catalog");
       const { error: itemsErr } = await supabase.from("order_items").insert(rows as never);
       if (itemsErr) throw itemsErr;
+      }
 
       let razorpayVerification: {
         razorpayOrderId?: string;
@@ -575,6 +594,7 @@ function CheckoutPage() {
         razorpaySignature?: string;
       } = {};
       if (payment === "razorpay") {
+        setFlow((f) => ({ ...f, stage: "gateway", error: null }));
         const razorpayOrder = await createRazorpayOrder({ data: { orderId: orderRow.id } });
         const result = await openRazorpayCheckout({
           key: razorpayOrder.keyId,
@@ -593,6 +613,7 @@ function CheckoutPage() {
         };
       }
 
+      setFlow((f) => ({ ...f, stage: "confirming", error: null }));
       const settled = await confirmOrderPayment({
         data: { orderId: orderRow.id, method: payment, ...razorpayVerification },
       });
