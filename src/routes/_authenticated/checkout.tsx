@@ -30,6 +30,7 @@ import { AddressAutocomplete, type AddressPick } from "@/components/veggie/Addre
 import { AddressMapPicker } from "@/components/veggie/AddressMapPicker";
 import { isPincodeCovered, findArea } from "@/lib/delivery-areas";
 import { useCart, useOrders, newOrderId, type Order, type DeliveryMode } from "@/lib/store";
+import { usePaymentPoll } from "@/hooks/use-payment-poll";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
@@ -140,7 +141,15 @@ const FLOW_STEPS: Array<{ key: Exclude<FlowStage, "idle" | "done" | "failed">; l
   { key: "confirming", label: "Confirming payment" },
 ];
 
-function FlowProgress({ flow, method }: { flow: FlowState; method: "razorpay" | "cod" }) {
+function FlowProgress({
+  flow,
+  method,
+  live,
+}: {
+  flow: FlowState;
+  method: "razorpay" | "cod";
+  live?: { paymentStatus: string | null; checkedAt: number | null; polling: boolean; refresh: () => void };
+}) {
   if (flow.stage === "idle") return null;
   const steps = method === "cod" ? FLOW_STEPS.filter((s) => s.key !== "gateway") : FLOW_STEPS;
   const activeIndex = steps.findIndex((s) => s.key === flow.stage);
@@ -190,6 +199,21 @@ function FlowProgress({ flow, method }: { flow: FlowState; method: "razorpay" | 
       )}
       {flow.stage === "done" && (
         <p className="mt-3 text-xs font-semibold text-primary">Payment confirmed.</p>
+      )}
+      {live && flow.orderId && flow.stage !== "done" && (
+        <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+          <span>
+            Live payment check: <span className="font-semibold text-foreground">{live.paymentStatus ?? "checking…"}</span>
+            {live.checkedAt ? ` · updated ${new Date(live.checkedAt).toLocaleTimeString("en-IN")}` : ""}
+          </span>
+          <button
+            type="button"
+            onClick={() => live.refresh()}
+            className="rounded-full border border-border px-3 py-1 font-semibold hover:bg-muted"
+          >
+            {live.polling ? "Checking…" : "Check now"}
+          </button>
+        </div>
       )}
     </div>
   );
@@ -242,6 +266,25 @@ function CheckoutPage() {
     server: ServerTotals;
   } | null>(null);
   const [ackedAdjustmentTotal, setAckedAdjustmentTotal] = useState<number | null>(null);
+
+  // Live payment polling: once an order row exists we keep asking the server
+  // (and Razorpay) for the settled state so success/failure shows up without
+  // a page refresh — even if the popup was closed or the webhook was late.
+  const livePollEnabled =
+    !!flow.orderId && (flow.stage === "gateway" || flow.stage === "confirming" || flow.stage === "failed");
+  const live = usePaymentPoll(flow.orderId, livePollEnabled);
+  const livePaid = live.paymentStatus === "paid";
+  useEffect(() => {
+    if (!livePaid || !flow.orderId || flow.stage === "done") return;
+    clearCart();
+    clearCoupon();
+    submitLock.current = false;
+    draftOrder.current = null;
+    setPlacing(false);
+    setFlow((f) => ({ ...f, stage: "done", error: null }));
+    toast.success("Payment confirmed");
+    void navigate({ to: "/order-status/$id", params: { id: flow.orderId } });
+  }, [livePaid, flow.orderId, flow.stage]);
 
   const SAVED_ADDR_CACHE_KEY = "veggiedoor:addresses-cache";
 
@@ -832,7 +875,7 @@ function CheckoutPage() {
 
             {step < 4 && (
               <>
-              {step === 3 && <div className="mt-6"><FlowProgress flow={flow} method={payment} /></div>}
+              {step === 3 && <div className="mt-6"><FlowProgress flow={flow} method={payment} live={livePollEnabled ? live : undefined} /></div>}
               <div className="mt-6 flex items-center justify-between gap-3">
                 <button
                   onClick={() => setStep((s) => Math.max(0, s - 1) as Step)}
