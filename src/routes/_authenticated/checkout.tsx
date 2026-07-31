@@ -677,7 +677,10 @@ function CheckoutPage() {
     clearCart();
     clearCoupon();
     setPlacedOrder(order);
+    setFlow({ stage: "done", error: null, orderId: dbOrderId });
+    draftOrder.current = null;
     setPlacing(false);
+    submitLock.current = false;
     setStep(4);
     playSfx("checkout");
     vibrate("celebrate", "order");
