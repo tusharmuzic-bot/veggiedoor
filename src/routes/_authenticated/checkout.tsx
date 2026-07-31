@@ -636,7 +636,11 @@ function CheckoutPage() {
             ? (e as { message: string }).message
             : "";
       toast.error(detail ? `Could not save order — ${detail}` : "Could not save order — please retry.");
-      setPlacing(false);
+      failFlow(
+        dbOrderId
+          ? `Your order is saved, but payment did not complete${detail ? `: ${detail}` : "."} You can retry payment safely.`
+          : detail || "Could not save order — please retry.",
+      );
       return;
     }
 
