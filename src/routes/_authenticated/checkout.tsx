@@ -141,7 +141,15 @@ const FLOW_STEPS: Array<{ key: Exclude<FlowStage, "idle" | "done" | "failed">; l
   { key: "confirming", label: "Confirming payment" },
 ];
 
-function FlowProgress({ flow, method }: { flow: FlowState; method: "razorpay" | "cod" }) {
+function FlowProgress({
+  flow,
+  method,
+  live,
+}: {
+  flow: FlowState;
+  method: "razorpay" | "cod";
+  live?: { paymentStatus: string | null; checkedAt: number | null; polling: boolean; refresh: () => void };
+}) {
   if (flow.stage === "idle") return null;
   const steps = method === "cod" ? FLOW_STEPS.filter((s) => s.key !== "gateway") : FLOW_STEPS;
   const activeIndex = steps.findIndex((s) => s.key === flow.stage);
@@ -191,6 +199,21 @@ function FlowProgress({ flow, method }: { flow: FlowState; method: "razorpay" | 
       )}
       {flow.stage === "done" && (
         <p className="mt-3 text-xs font-semibold text-primary">Payment confirmed.</p>
+      )}
+      {live && flow.orderId && flow.stage !== "done" && (
+        <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+          <span>
+            Live payment check: <span className="font-semibold text-foreground">{live.paymentStatus ?? "checking…"}</span>
+            {live.checkedAt ? ` · updated ${new Date(live.checkedAt).toLocaleTimeString("en-IN")}` : ""}
+          </span>
+          <button
+            type="button"
+            onClick={() => live.refresh()}
+            className="rounded-full border border-border px-3 py-1 font-semibold hover:bg-muted"
+          >
+            {live.polling ? "Checking…" : "Check now"}
+          </button>
+        </div>
       )}
     </div>
   );
