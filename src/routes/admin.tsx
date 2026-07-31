@@ -104,6 +104,7 @@ const NAV: readonly NavItem[] = [
   { to: "/admin/activity", label: "Activity Log", icon: Activity, section: "activity" },
   { to: "/admin/diagnostics", label: "Diagnostics", icon: Stethoscope, section: "diagnostics" },
   { to: "/admin/sync-health", label: "Sync Health", icon: Radio, section: "sync" },
+  { to: "/admin/webhooks", label: "Webhook Status", icon: Webhook, section: "payments" },
   { to: "/admin/errors", label: "Error Tracking", icon: Bug, section: "errors" },
   { to: "/admin/security-audit", label: "Security Audit", icon: ShieldCheck, section: "security" },
 ];
