@@ -183,7 +183,7 @@ function OrderStatusPage() {
           {live.checkedAt
             ? `Last checked ${new Date(live.checkedAt).toLocaleTimeString("en-IN")}`
             : "Checking…"}
-          {live.settled ? " · final state reached" : " · auto-refreshing"}
+          {live.settled ? " · final state reached, polling stopped" : live.stopped ? " · auto-refresh paused — use Check now" : " · auto-refreshing"}
         </p>
 
         <div className="mt-6 flex flex-wrap gap-3">
