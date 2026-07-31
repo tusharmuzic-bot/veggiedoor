@@ -1769,6 +1769,47 @@ export type Database = {
         }
         Relationships: []
       }
+      payment_captures: {
+        Row: {
+          amount_paise: number
+          created_at: string
+          id: string
+          order_id: string
+          razorpay_order_id: string | null
+          razorpay_payment_id: string
+          source: string
+          status: string
+        }
+        Insert: {
+          amount_paise: number
+          created_at?: string
+          id?: string
+          order_id: string
+          razorpay_order_id?: string | null
+          razorpay_payment_id: string
+          source?: string
+          status: string
+        }
+        Update: {
+          amount_paise?: number
+          created_at?: string
+          id?: string
+          order_id?: string
+          razorpay_order_id?: string | null
+          razorpay_payment_id?: string
+          source?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_captures_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payment_events: {
         Row: {
           amount: number | null
@@ -1812,6 +1853,47 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "payment_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_intents: {
+        Row: {
+          amount_paise: number
+          created_at: string
+          currency: string
+          id: string
+          idempotency_key: string
+          order_id: string
+          razorpay_order_id: string
+          updated_at: string
+        }
+        Insert: {
+          amount_paise: number
+          created_at?: string
+          currency?: string
+          id?: string
+          idempotency_key: string
+          order_id: string
+          razorpay_order_id: string
+          updated_at?: string
+        }
+        Update: {
+          amount_paise?: number
+          created_at?: string
+          currency?: string
+          id?: string
+          idempotency_key?: string
+          order_id?: string
+          razorpay_order_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_intents_order_id_fkey"
             columns: ["order_id"]
             isOneToOne: false
             referencedRelation: "orders"
@@ -2326,6 +2408,39 @@ export type Database = {
           tags?: string[] | null
           title?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      reconciliation_runs: {
+        Row: {
+          changed: number
+          checked: number
+          created_at: string
+          detail: Json
+          duration_ms: number | null
+          failed: number
+          id: string
+          source: string
+        }
+        Insert: {
+          changed?: number
+          checked?: number
+          created_at?: string
+          detail?: Json
+          duration_ms?: number | null
+          failed?: number
+          id?: string
+          source?: string
+        }
+        Update: {
+          changed?: number
+          checked?: number
+          created_at?: string
+          detail?: Json
+          duration_ms?: number | null
+          failed?: number
+          id?: string
+          source?: string
         }
         Relationships: []
       }
@@ -2952,6 +3067,78 @@ export type Database = {
           value?: number
         }
         Relationships: []
+      }
+      webhook_deliveries: {
+        Row: {
+          attempts: number
+          created_at: string
+          duplicate_of: string | null
+          event_id: string | null
+          event_type: string | null
+          id: string
+          order_id: string | null
+          payload: Json
+          payment_id: string | null
+          processed_at: string | null
+          provider: string
+          reason: string | null
+          received_at: string
+          signature_valid: boolean
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          attempts?: number
+          created_at?: string
+          duplicate_of?: string | null
+          event_id?: string | null
+          event_type?: string | null
+          id?: string
+          order_id?: string | null
+          payload?: Json
+          payment_id?: string | null
+          processed_at?: string | null
+          provider?: string
+          reason?: string | null
+          received_at?: string
+          signature_valid?: boolean
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          duplicate_of?: string | null
+          event_id?: string | null
+          event_type?: string | null
+          id?: string
+          order_id?: string | null
+          payload?: Json
+          payment_id?: string | null
+          processed_at?: string | null
+          provider?: string
+          reason?: string | null
+          received_at?: string
+          signature_valid?: boolean
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "webhook_deliveries_duplicate_of_fkey"
+            columns: ["duplicate_of"]
+            isOneToOne: false
+            referencedRelation: "webhook_deliveries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "webhook_deliveries_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       wishlist_items: {
         Row: {
