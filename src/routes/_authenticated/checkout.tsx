@@ -152,6 +152,14 @@ function CheckoutPage() {
   const [payment, setPayment] = useState<"razorpay" | "cod">("razorpay");
   const [savedMethodId, setSavedMethodId] = useState<string | null>(null);
   const [placing, setPlacing] = useState(false);
+  // On-screen progress for the place-order flow so it is always visible
+  // whether the order was saved and whether Razorpay was actually opened.
+  const [flow, setFlow] = useState<FlowState>({ stage: "idle", error: null, orderId: null });
+  // Idempotency: one in-flight submit at a time, and a retry after a failure
+  // reuses the order row already saved for the same basket instead of
+  // creating another one.
+  const submitLock = useRef(false);
+  const draftOrder = useRef<{ id: string; signature: string } | null>(null);
   const [placedOrder, setPlacedOrder] = useState<Order | null>(null);
   // When the server-authoritative recompute disagrees with the on-screen
   // basket (price change or coupon rejected), we surface it inline so the
