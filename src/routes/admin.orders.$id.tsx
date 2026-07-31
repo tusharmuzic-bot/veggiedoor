@@ -10,6 +10,7 @@ import { ArrowLeft, Loader2, Printer, MapPin, Phone, User, Package, ShieldCheck,
 import { supabase } from "@/integrations/supabase/client";
 import { formatINR } from "@/lib/veggie-data";
 import { PaymentTimeline } from "@/components/veggie/PaymentTimeline";
+import { PaymentRecoveryPanel } from "@/components/veggie/PaymentRecoveryPanel";
 import { paymentLabel } from "@/lib/razorpay-settlement";
 
 export const Route = createFileRoute("/admin/orders/$id")({
@@ -381,6 +382,13 @@ function AdminOrderDetail() {
             <h2 className="mb-3 font-semibold">Payment history</h2>
             <PaymentTimeline orderId={order.id} />
           </section>
+
+          <PaymentRecoveryPanel
+            orderId={order.id}
+            paymentStatus={order.payment_status}
+            paymentMethod={order.payment_method ?? ""}
+            total={Number(order.total ?? 0)}
+          />
         </div>
 
         <aside className="space-y-4">

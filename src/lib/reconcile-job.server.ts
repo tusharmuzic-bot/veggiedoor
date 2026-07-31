@@ -41,7 +41,20 @@ export async function runReconciliationSweep(source: "cron" | "admin" = "cron"):
   let changed = 0;
   let failed = 0;
   for (const row of rows ?? []) {
-    const result = await reconcileOrderPayment(row.id as string);
+    let result = await reconcileOrderPayment(row.id as string);
+    // Webhook delivery may have been missed entirely and no payment reference
+    // stored — an admin retry link is the other place a payment can live.
+    if (result.payment_status !== "paid") {
+      try {
+        const { syncRetryLinks } = await import("@/lib/payment-retry.server");
+        const synced = await syncRetryLinks(row.id as string);
+        if (synced.paid) {
+          result = { ...result, ok: true, changed: true, payment_status: "paid", status: "confirmed", transaction_id: synced.transaction_id, reason: "Paid via retry link — order updated" };
+        }
+      } catch (e) {
+        paymentLog("reconciliation.retry_link_sync_failed", { order_id: row.id, error: String(e) });
+      }
+    }
     if (result.changed) changed += 1;
     if (!result.ok) failed += 1;
     orders.push({

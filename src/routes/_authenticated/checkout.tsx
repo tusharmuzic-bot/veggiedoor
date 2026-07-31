@@ -129,6 +129,72 @@ function toCheckoutAddressImpl(a: SavedAddress): Address {
   };
 }
 
+// ---- Place-order progress -------------------------------------------------
+type FlowStage = "idle" | "verifying" | "saving" | "gateway" | "confirming" | "done" | "failed";
+type FlowState = { stage: FlowStage; error: string | null; orderId: string | null };
+
+const FLOW_STEPS: Array<{ key: Exclude<FlowStage, "idle" | "done" | "failed">; label: string }> = [
+  { key: "verifying", label: "Verifying your basket & prices" },
+  { key: "saving", label: "Saving your order" },
+  { key: "gateway", label: "Opening Razorpay checkout" },
+  { key: "confirming", label: "Confirming payment" },
+];
+
+function FlowProgress({ flow, method }: { flow: FlowState; method: "razorpay" | "cod" }) {
+  if (flow.stage === "idle") return null;
+  const steps = method === "cod" ? FLOW_STEPS.filter((s) => s.key !== "gateway") : FLOW_STEPS;
+  const activeIndex = steps.findIndex((s) => s.key === flow.stage);
+  return (
+    <div
+      aria-live="polite"
+      className="mb-4 rounded-2xl border border-border/70 bg-card/80 p-4"
+    >
+      <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Order status</p>
+      <ol className="mt-3 space-y-2">
+        {steps.map((s, i) => {
+          const done = flow.stage === "done" || (activeIndex >= 0 && i < activeIndex);
+          const active = s.key === flow.stage;
+          const failed = flow.stage === "failed" && i === steps.length - 1 && !done;
+          return (
+            <li key={s.key} className="flex items-center gap-3 text-sm">
+              <span
+                className={`inline-flex size-5 shrink-0 items-center justify-center rounded-full border text-[10px] font-bold ${
+                  done
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : active
+                      ? "border-primary text-primary"
+                      : "border-border text-muted-foreground"
+                }`}
+              >
+                {done ? "✓" : i + 1}
+              </span>
+              <span className={done || active ? "text-foreground" : "text-muted-foreground"}>
+                {s.label}
+                {active && flow.stage !== "failed" ? " …" : ""}
+              </span>
+              {failed ? <span className="sr-only">failed</span> : null}
+            </li>
+          );
+        })}
+      </ol>
+      {flow.orderId && (
+        <p className="mt-3 text-xs text-muted-foreground">
+          Order saved · reference <span className="font-mono">{flow.orderId.slice(0, 8)}</span> — retrying will reuse
+          this order, not create a new one.
+        </p>
+      )}
+      {flow.error && (
+        <p role="alert" className="mt-3 rounded-xl bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive">
+          {flow.error}
+        </p>
+      )}
+      {flow.stage === "done" && (
+        <p className="mt-3 text-xs font-semibold text-primary">Payment confirmed.</p>
+      )}
+    </div>
+  );
+}
+
 function CheckoutPage() {
   const items = useCart((s) => s.items);
   const clearCart = useCart((s) => s.clear);
@@ -152,6 +218,19 @@ function CheckoutPage() {
   const [payment, setPayment] = useState<"razorpay" | "cod">("razorpay");
   const [savedMethodId, setSavedMethodId] = useState<string | null>(null);
   const [placing, setPlacing] = useState(false);
+  // On-screen progress for the place-order flow so it is always visible
+  // whether the order was saved and whether Razorpay was actually opened.
+  const [flow, setFlow] = useState<FlowState>({ stage: "idle", error: null, orderId: null });
+  // Idempotency: one in-flight submit at a time, and a retry after a failure
+  // reuses the order row already saved for the same basket instead of
+  // creating another one.
+  const submitLock = useRef(false);
+  const draftOrder = useRef<{ id: string; signature: string } | null>(null);
+  const failFlow = (error: string) => {
+    setFlow((f) => ({ ...f, stage: "failed", error }));
+    setPlacing(false);
+    submitLock.current = false;
+  };
   const [placedOrder, setPlacedOrder] = useState<Order | null>(null);
   // When the server-authoritative recompute disagrees with the on-screen
   // basket (price change or coupon rejected), we surface it inline so the
@@ -317,7 +396,10 @@ function CheckoutPage() {
   };
 
   async function submitOrder() {
+    if (submitLock.current) return;
+    submitLock.current = true;
     setPlacing(true);
+    setFlow({ stage: "verifying", error: null, orderId: draftOrder.current?.id ?? null });
 
     // Razorpay checkout and order settlement are authenticated server calls.
     // If the session expired (or the preview is signed out) the popup would
@@ -325,13 +407,13 @@ function CheckoutPage() {
     try {
       const { data: sessionData } = await supabase.auth.getSession();
       if (!sessionData.session) {
-        setPlacing(false);
+        failFlow("Please sign in to complete your payment.");
         toast.error("Please sign in to complete your payment.");
         navigate({ to: "/auth", search: { redirect: "/checkout" } as never });
         return;
       }
     } catch {
-      setPlacing(false);
+      failFlow("Could not verify your sign-in — please sign in again.");
       toast.error("Could not verify your sign-in — please sign in again.");
       navigate({ to: "/auth", search: { redirect: "/checkout" } as never });
       return;
@@ -351,7 +433,7 @@ function CheckoutPage() {
       });
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not verify your order — please retry.");
-      setPlacing(false);
+      failFlow(e instanceof Error ? e.message : "Could not verify your order — please retry.");
       return;
     }
     const preAckedTotal = ackedAdjustmentTotal;
@@ -364,7 +446,7 @@ function CheckoutPage() {
       });
       setAckedAdjustmentTotal(null);
       clearCoupon();
-      setPlacing(false);
+      failFlow("Your coupon is no longer valid — review the updated total.");
       void logPricingMismatch({
         data: {
           kind: "coupon_rejected",
@@ -390,7 +472,7 @@ function CheckoutPage() {
         server: authoritative,
       });
       setAckedAdjustmentTotal(null);
-      setPlacing(false);
+      failFlow("Prices changed — review the updated total before paying.");
       void logPricingMismatch({
         data: {
           kind: "price_changed",
@@ -419,6 +501,15 @@ function CheckoutPage() {
     let confirmedStatus: "confirmed" | "pending" = "confirmed";
     try {
       if (!user) throw new Error("Not signed in");
+      setFlow((f) => ({ ...f, stage: "saving", error: null }));
+      // Idempotency: a retry for the identical basket + total reuses the order
+      // row we already saved, so a failed attempt never leaves duplicates.
+      const signature = JSON.stringify({
+        total: authoritative.total,
+        payment,
+        items: items.map((i) => [i.slug, i.weightGrams, i.qty]),
+      });
+      const reusable = draftOrder.current && draftOrder.current.signature === signature ? draftOrder.current.id : null;
       const slugs = Array.from(new Set(items.map((i) => i.slug)));
       const { data: prodRows, error: prodErr } = await supabase
         .from("products")
@@ -427,7 +518,11 @@ function CheckoutPage() {
       if (prodErr) throw prodErr;
       const bySlug = new Map((prodRows ?? []).map((p) => [p.slug, p]));
 
-      const { data: orderRow, error: orderErr } = await supabase
+      let orderRow: { id: string };
+      if (reusable) {
+        orderRow = { id: reusable };
+      } else {
+      const { data: inserted, error: orderErr } = await supabase
         .from("orders")
         .insert({
           user_id: user.id,
@@ -463,8 +558,13 @@ function CheckoutPage() {
         .select("id")
         .single();
       if (orderErr) throw orderErr;
+      orderRow = inserted as { id: string };
+      }
       dbOrderId = orderRow.id;
+      draftOrder.current = { id: orderRow.id, signature };
+      setFlow((f) => ({ ...f, orderId: orderRow.id }));
 
+      if (!reusable) {
       const rows = items
         .map((i) => {
           const p = bySlug.get(i.slug);
@@ -486,6 +586,7 @@ function CheckoutPage() {
       if (rows.length === 0) throw new Error("None of the items are available in the catalog");
       const { error: itemsErr } = await supabase.from("order_items").insert(rows as never);
       if (itemsErr) throw itemsErr;
+      }
 
       let razorpayVerification: {
         razorpayOrderId?: string;
@@ -493,6 +594,7 @@ function CheckoutPage() {
         razorpaySignature?: string;
       } = {};
       if (payment === "razorpay") {
+        setFlow((f) => ({ ...f, stage: "gateway", error: null }));
         const razorpayOrder = await createRazorpayOrder({ data: { orderId: orderRow.id } });
         const result = await openRazorpayCheckout({
           key: razorpayOrder.keyId,
@@ -511,6 +613,7 @@ function CheckoutPage() {
         };
       }
 
+      setFlow((f) => ({ ...f, stage: "confirming", error: null }));
       const settled = await confirmOrderPayment({
         data: { orderId: orderRow.id, method: payment, ...razorpayVerification },
       });
@@ -533,7 +636,11 @@ function CheckoutPage() {
             ? (e as { message: string }).message
             : "";
       toast.error(detail ? `Could not save order — ${detail}` : "Could not save order — please retry.");
-      setPlacing(false);
+      failFlow(
+        dbOrderId
+          ? `Your order is saved, but payment did not complete${detail ? `: ${detail}` : "."} You can retry payment safely.`
+          : detail || "Could not save order — please retry.",
+      );
       return;
     }
 
@@ -570,7 +677,10 @@ function CheckoutPage() {
     clearCart();
     clearCoupon();
     setPlacedOrder(order);
+    setFlow({ stage: "done", error: null, orderId: dbOrderId });
+    draftOrder.current = null;
     setPlacing(false);
+    submitLock.current = false;
     setStep(4);
     playSfx("checkout");
     vibrate("celebrate", "order");
@@ -721,6 +831,8 @@ function CheckoutPage() {
             </AnimatePresence>
 
             {step < 4 && (
+              <>
+              {step === 3 && <div className="mt-6"><FlowProgress flow={flow} method={payment} /></div>}
               <div className="mt-6 flex items-center justify-between gap-3">
                 <button
                   onClick={() => setStep((s) => Math.max(0, s - 1) as Step)}
@@ -749,6 +861,10 @@ function CheckoutPage() {
                       </>
                     ) : adjustment ? (
                       <>Review updated total</>
+                    ) : flow.stage === "failed" ? (
+                      <>
+                        Retry payment · {formatINR(total)} <ArrowRight className="size-4" />
+                      </>
                     ) : (
                       <>
                         Place order · {formatINR(total)} <ArrowRight className="size-4" />
@@ -757,6 +873,7 @@ function CheckoutPage() {
                   </button>
                 )}
               </div>
+              </>
             )}
           </section>
 
