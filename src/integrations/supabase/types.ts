@@ -1990,6 +1990,53 @@ export type Database = {
           },
         ]
       }
+      payment_retry_links: {
+        Row: {
+          amount_paise: number
+          created_at: string
+          created_by: string | null
+          id: string
+          order_id: string
+          razorpay_link_id: string
+          razorpay_payment_id: string | null
+          short_url: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          amount_paise: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          order_id: string
+          razorpay_link_id: string
+          razorpay_payment_id?: string | null
+          short_url?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          amount_paise?: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          order_id?: string
+          razorpay_link_id?: string
+          razorpay_payment_id?: string | null
+          short_url?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_retry_links_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pricing_mismatch_events: {
         Row: {
           coupon_code: string | null
