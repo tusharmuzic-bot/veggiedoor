@@ -524,7 +524,15 @@ function CheckoutPage() {
       }
       confirmedStatus = settled.status === "confirmed" ? "confirmed" : "pending";
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not save order — please retry.");
+      // Supabase returns plain objects (not Error instances) — surface their
+      // message so failures are diagnosable instead of a generic retry toast.
+      const detail =
+        e instanceof Error
+          ? e.message
+          : typeof e === "object" && e && typeof (e as { message?: unknown }).message === "string"
+            ? (e as { message: string }).message
+            : "";
+      toast.error(detail ? `Could not save order — ${detail}` : "Could not save order — please retry.");
       setPlacing(false);
       return;
     }
