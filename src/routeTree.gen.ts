@@ -44,6 +44,7 @@ import { Route as ProductSlugRouteImport } from './routes/product.$slug'
 import { Route as CategorySlugRouteImport } from './routes/category.$slug'
 import { Route as ApiAdminSessionRouteImport } from './routes/api/admin-session'
 import { Route as AdminWishlistRouteImport } from './routes/admin.wishlist'
+import { Route as AdminWebhooksRouteImport } from './routes/admin.webhooks'
 import { Route as AdminVideosRouteImport } from './routes/admin.videos'
 import { Route as AdminSyncHealthRouteImport } from './routes/admin.sync-health'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
@@ -267,6 +268,11 @@ const ApiAdminSessionRoute = ApiAdminSessionRouteImport.update({
 const AdminWishlistRoute = AdminWishlistRouteImport.update({
   id: '/wishlist',
   path: '/wishlist',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminWebhooksRoute = AdminWebhooksRouteImport.update({
+  id: '/webhooks',
+  path: '/webhooks',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminVideosRoute = AdminVideosRouteImport.update({
@@ -591,6 +597,7 @@ export interface FileRoutesByFullPath {
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/sync-health': typeof AdminSyncHealthRoute
   '/admin/videos': typeof AdminVideosRoute
+  '/admin/webhooks': typeof AdminWebhooksRoute
   '/admin/wishlist': typeof AdminWishlistRoute
   '/api/admin-session': typeof ApiAdminSessionRoute
   '/category/$slug': typeof CategorySlugRoute
@@ -676,6 +683,7 @@ export interface FileRoutesByTo {
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/sync-health': typeof AdminSyncHealthRoute
   '/admin/videos': typeof AdminVideosRoute
+  '/admin/webhooks': typeof AdminWebhooksRoute
   '/admin/wishlist': typeof AdminWishlistRoute
   '/api/admin-session': typeof ApiAdminSessionRoute
   '/category/$slug': typeof CategorySlugRoute
@@ -764,6 +772,7 @@ export interface FileRoutesById {
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/sync-health': typeof AdminSyncHealthRoute
   '/admin/videos': typeof AdminVideosRoute
+  '/admin/webhooks': typeof AdminWebhooksRoute
   '/admin/wishlist': typeof AdminWishlistRoute
   '/api/admin-session': typeof ApiAdminSessionRoute
   '/category/$slug': typeof CategorySlugRoute
@@ -852,6 +861,7 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/admin/sync-health'
     | '/admin/videos'
+    | '/admin/webhooks'
     | '/admin/wishlist'
     | '/api/admin-session'
     | '/category/$slug'
@@ -937,6 +947,7 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/admin/sync-health'
     | '/admin/videos'
+    | '/admin/webhooks'
     | '/admin/wishlist'
     | '/api/admin-session'
     | '/category/$slug'
@@ -1024,6 +1035,7 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/admin/sync-health'
     | '/admin/videos'
+    | '/admin/webhooks'
     | '/admin/wishlist'
     | '/api/admin-session'
     | '/category/$slug'
@@ -1346,6 +1358,13 @@ declare module '@tanstack/react-router' {
       path: '/wishlist'
       fullPath: '/admin/wishlist'
       preLoaderRoute: typeof AdminWishlistRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/webhooks': {
+      id: '/admin/webhooks'
+      path: '/webhooks'
+      fullPath: '/admin/webhooks'
+      preLoaderRoute: typeof AdminWebhooksRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/videos': {
@@ -1800,6 +1819,7 @@ interface AdminRouteChildren {
   AdminSettingsRoute: typeof AdminSettingsRoute
   AdminSyncHealthRoute: typeof AdminSyncHealthRoute
   AdminVideosRoute: typeof AdminVideosRoute
+  AdminWebhooksRoute: typeof AdminWebhooksRoute
   AdminWishlistRoute: typeof AdminWishlistRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
@@ -1828,6 +1848,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminSettingsRoute: AdminSettingsRoute,
   AdminSyncHealthRoute: AdminSyncHealthRoute,
   AdminVideosRoute: AdminVideosRoute,
+  AdminWebhooksRoute: AdminWebhooksRoute,
   AdminWishlistRoute: AdminWishlistRoute,
   AdminIndexRoute: AdminIndexRoute,
 }
