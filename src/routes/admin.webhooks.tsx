@@ -6,7 +6,8 @@ import { retryWebhookDelivery, runPaymentReconciliation } from "@/lib/payment-op
 import { getPaymentConfigStatus, sendWebhookSelfTest } from "@/lib/payment-config.functions";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { AlertTriangle, CheckCircle2, RefreshCw, ShieldAlert, Loader2, Webhook, Timer, Send, BellRing } from "lucide-react";
+import { AlertTriangle, CheckCircle2, RefreshCw, ShieldAlert, Loader2, Webhook, Timer, Send, BellRing, Download } from "lucide-react";
+import { deliveriesToCsv, downloadCsv, type CsvDelivery } from "@/lib/webhook-csv";
 
 export const Route = createFileRoute("/admin/webhooks")({
   component: WebhookStatusPage,
@@ -137,6 +138,19 @@ function WebhookStatusPage() {
     };
   }, [deliveries.data]);
 
+  function exportCsv(scope: "shown" | "failed") {
+    const rows = (deliveries.data ?? []).filter(d =>
+      scope === "shown" ? true : d.status === "rejected" || d.status === "invalid_signature" || !d.signature_valid,
+    );
+    if (rows.length === 0) {
+      toast.error("There is nothing to export yet");
+      return;
+    }
+    const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+    downloadCsv(`webhook-deliveries-${scope}-${stamp}.csv`, deliveriesToCsv(rows as unknown as CsvDelivery[]));
+    toast.success(`Exported ${rows.length} delivery record${rows.length === 1 ? "" : "s"}`);
+  }
+
   return (
     <div className="space-y-6" data-testid="admin-webhooks">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -157,6 +171,19 @@ function WebhookStatusPage() {
             className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-sm font-semibold hover:bg-muted"
           >
             <RefreshCw className="size-4" /> Refresh
+          </button>
+          <button
+            onClick={() => exportCsv("shown")}
+            className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-sm font-semibold hover:bg-muted"
+            data-testid="export-webhook-logs"
+          >
+            <Download className="size-4" /> Export logs
+          </button>
+          <button
+            onClick={() => exportCsv("failed")}
+            className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-sm font-semibold hover:bg-muted"
+          >
+            <Download className="size-4" /> Export failures
           </button>
           <button
             onClick={() => sweep.mutate()}

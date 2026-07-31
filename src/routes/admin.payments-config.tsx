@@ -7,6 +7,7 @@ import {
   getPaymentConfigStatus,
   sendWebhookSelfTest,
   updateWebhookAlertConfig,
+  getPaymentAuditTrail,
   type SelfTestResult,
 } from "@/lib/payment-config.functions";
 
@@ -32,6 +33,12 @@ function PaymentConfigPage() {
     refetchInterval: 60000,
   });
 
+  const audit = useQuery({
+    queryKey: ["admin", "payment-audit"],
+    queryFn: () => getPaymentAuditTrail({ data: undefined }),
+    refetchInterval: 60000,
+  });
+
   useEffect(() => {
     if (status.data) {
       setEnabled(status.data.alerts.enabled);
@@ -47,6 +54,7 @@ function PaymentConfigPage() {
       else toast.error(r.reason ?? "Signature verification failed");
       qc.invalidateQueries({ queryKey: ["admin", "payment-config"] });
       qc.invalidateQueries({ queryKey: ["admin", "webhook-deliveries"] });
+      qc.invalidateQueries({ queryKey: ["admin", "payment-audit"] });
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -56,6 +64,7 @@ function PaymentConfigPage() {
     onSuccess: () => {
       toast.success("Alert settings saved");
       qc.invalidateQueries({ queryKey: ["admin", "payment-config"] });
+      qc.invalidateQueries({ queryKey: ["admin", "payment-audit"] });
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -185,6 +194,35 @@ function PaymentConfigPage() {
           </div>
         </>
       ) : null}
+
+      <section className="rounded-2xl border border-border/60 bg-card p-4">
+        <h2 className="text-lg font-bold">Admin activity audit</h2>
+        <p className="text-sm text-muted-foreground">
+          Every configuration change, signed test and webhook replay, with the admin who performed it.
+        </p>
+        {audit.isLoading ? (
+          <p className="mt-3 text-sm text-muted-foreground">Loading audit trail…</p>
+        ) : audit.error ? (
+          <p className="mt-3 text-sm text-destructive">{(audit.error as Error).message}</p>
+        ) : (audit.data ?? []).length === 0 ? (
+          <p className="mt-3 text-sm text-muted-foreground">No admin payment actions recorded yet.</p>
+        ) : (
+          <ul className="mt-3 divide-y divide-border/60 text-sm">
+            {(audit.data ?? []).map((row) => (
+              <li key={row.id} className="py-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full bg-muted px-2 py-0.5 font-mono text-xs font-semibold">{row.action}</span>
+                  <span className="text-muted-foreground">{when(row.created_at)}</span>
+                  <span className="font-semibold">{row.actor_email ?? row.actor_id ?? "unknown admin"}</span>
+                </div>
+                {row.metadata && (
+                  <p className="mt-1 break-all font-mono text-xs text-muted-foreground">{JSON.stringify(row.metadata)}</p>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }
