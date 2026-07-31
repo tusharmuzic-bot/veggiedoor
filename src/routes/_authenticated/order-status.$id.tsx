@@ -157,7 +157,7 @@ function OrderStatusPage() {
       <GlassPanel>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <SectionHeading title="Live order status" subtitle="This page updates itself — no refresh needed." />
+            <SectionHeading title="Live order status" />
             <p className="mt-2 text-sm text-muted-foreground">
               Total {formatINR(Number(order.total ?? 0))} · payment{" "}
               <span className={paid ? "font-semibold text-primary" : failed ? "font-semibold text-destructive" : "font-semibold text-foreground"}>
@@ -205,7 +205,7 @@ function OrderStatusPage() {
       </GlassPanel>
 
       <GlassPanel className="mt-6">
-        <SectionHeading title="Payment timeline" subtitle="Every gateway event recorded for this order." />
+        <SectionHeading title="Payment timeline" />
         <div className="mt-4">
           <PaymentTimeline orderId={order.id} refreshKey={live.checkedAt ?? 0} />
         </div>

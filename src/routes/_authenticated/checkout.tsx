@@ -30,6 +30,7 @@ import { AddressAutocomplete, type AddressPick } from "@/components/veggie/Addre
 import { AddressMapPicker } from "@/components/veggie/AddressMapPicker";
 import { isPincodeCovered, findArea } from "@/lib/delivery-areas";
 import { useCart, useOrders, newOrderId, type Order, type DeliveryMode } from "@/lib/store";
+import { usePaymentPoll } from "@/hooks/use-payment-poll";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
