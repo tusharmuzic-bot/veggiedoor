@@ -152,6 +152,11 @@ function CheckoutPage() {
   const [payment, setPayment] = useState<"razorpay" | "cod">("razorpay");
   const [savedMethodId, setSavedMethodId] = useState<string | null>(null);
   const [placing, setPlacing] = useState(false);
+  const failFlow = (error: string) => {
+    setFlow((f) => ({ ...f, stage: "failed", error }));
+    setPlacing(false);
+    submitLock.current = false;
+  };
   // On-screen progress for the place-order flow so it is always visible
   // whether the order was saved and whether Razorpay was actually opened.
   const [flow, setFlow] = useState<FlowState>({ stage: "idle", error: null, orderId: null });
