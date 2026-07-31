@@ -831,6 +831,8 @@ function CheckoutPage() {
             </AnimatePresence>
 
             {step < 4 && (
+              <>
+              {step === 3 && <div className="mt-6"><FlowProgress flow={flow} method={payment} /></div>}
               <div className="mt-6 flex items-center justify-between gap-3">
                 <button
                   onClick={() => setStep((s) => Math.max(0, s - 1) as Step)}
@@ -871,6 +873,7 @@ function CheckoutPage() {
                   </button>
                 )}
               </div>
+              </>
             )}
           </section>
 
