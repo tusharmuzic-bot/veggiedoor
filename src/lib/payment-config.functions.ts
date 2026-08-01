@@ -65,3 +65,36 @@ export const getPaymentAuditTrail = createServerFn({ method: "GET" }).handler(as
   const { listPaymentAudit } = await import("@/lib/admin-audit.server");
   return listPaymentAudit(50);
 });
+
+export const saveRazorpayKeys = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => {
+    const raw = (input ?? {}) as Record<string, unknown>;
+    const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+    const keyId = text(raw.key_id);
+    if (keyId && keyId !== "__clear__" && !/^rzp_(test|live)_/.test(keyId)) {
+      throw new Error("Key ID must start with rzp_test_ or rzp_live_");
+    }
+    return { key_id: keyId, key_secret: text(raw.key_secret), webhook_secret: text(raw.webhook_secret) };
+  })
+  .handler(async ({ data }): Promise<PaymentConfigStatus> => {
+    const { assertAdminRequest } = await import("@/lib/admin-guard.server");
+    const actorId = await assertAdminRequest();
+    const { saveRazorpayCredentials } = await import("@/lib/razorpay-credentials.server");
+    await saveRazorpayCredentials(data);
+    const { recordAdminAudit } = await import("@/lib/admin-audit.server");
+    await recordAdminAudit({
+      actorId,
+      action: "payment_config.credentials_updated",
+      entity: "payment_config",
+      entityId: "razorpay_credentials",
+      route: "/admin/payments-config",
+      metadata: {
+        // Never log values — only which fields were changed or cleared.
+        key_id: data.key_id ? (data.key_id === "__clear__" ? "cleared" : "updated") : "unchanged",
+        key_secret: data.key_secret ? (data.key_secret === "__clear__" ? "cleared" : "updated") : "unchanged",
+        webhook_secret: data.webhook_secret ? (data.webhook_secret === "__clear__" ? "cleared" : "updated") : "unchanged",
+      },
+    });
+    const { getConfigStatus } = await import("@/lib/payment-config.server");
+    return getConfigStatus();
+  });
