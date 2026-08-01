@@ -13,8 +13,9 @@ import { handleRazorpayDelivery } from "@/lib/razorpay-webhook.server";
  * Configure in Razorpay → Settings → Webhooks with events:
  *   payment.captured, payment.authorized, payment.failed, refund.processed
  */
-function verify(rawBody: string, signature: string | null): boolean {
-  const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
+async function verify(rawBody: string, signature: string | null): Promise<boolean> {
+  const { getRazorpayWebhookSecret } = await import("@/lib/razorpay-credentials.server");
+  const secret = await getRazorpayWebhookSecret();
   if (!secret || !signature) return false;
   const expected = createHmac("sha256", secret).update(rawBody).digest("hex");
   const a = Buffer.from(signature, "utf8");
@@ -27,7 +28,7 @@ export const Route = createFileRoute("/api/public/razorpay-webhook")({
     handlers: {
       POST: async ({ request }: { request: Request }) => {
         const raw = await request.text();
-        const signatureValid = verify(raw, request.headers.get("x-razorpay-signature"));
+        const signatureValid = await verify(raw, request.headers.get("x-razorpay-signature"));
         const eventId = request.headers.get("x-razorpay-event-id");
         const { httpStatus, body } = await handleRazorpayDelivery({ raw, eventId, signatureValid });
         return Response.json(body, { status: httpStatus });
