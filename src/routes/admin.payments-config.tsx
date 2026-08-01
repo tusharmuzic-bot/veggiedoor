@@ -8,6 +8,7 @@ import {
   sendWebhookSelfTest,
   updateWebhookAlertConfig,
   getPaymentAuditTrail,
+  saveRazorpayKeys,
   type SelfTestResult,
 } from "@/lib/payment-config.functions";
 
@@ -26,6 +27,9 @@ function PaymentConfigPage() {
   const [test, setTest] = useState<SelfTestResult | null>(null);
   const [enabled, setEnabled] = useState(true);
   const [windowMinutes, setWindowMinutes] = useState(1440);
+  const [keyId, setKeyId] = useState("");
+  const [keySecret, setKeySecret] = useState("");
+  const [webhookSecret, setWebhookSecret] = useState("");
 
   const status = useQuery({
     queryKey: ["admin", "payment-config"],
@@ -69,6 +73,20 @@ function PaymentConfigPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const saveKeys = useMutation({
+    mutationFn: () =>
+      saveRazorpayKeys({ data: { key_id: keyId, key_secret: keySecret, webhook_secret: webhookSecret } }),
+    onSuccess: () => {
+      toast.success("Razorpay credentials saved");
+      setKeyId("");
+      setKeySecret("");
+      setWebhookSecret("");
+      qc.invalidateQueries({ queryKey: ["admin", "payment-config"] });
+      qc.invalidateQueries({ queryKey: ["admin", "payment-audit"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   const d = status.data;
 
   return (
@@ -103,9 +121,64 @@ function PaymentConfigPage() {
                   <p className="font-mono text-sm font-semibold">{s.key}</p>
                   <p className="text-xs text-muted-foreground">{s.hint}</p>
                   <p className="mt-1 text-xs font-semibold">{s.present ? "Configured" : s.required ? "Missing (required)" : "Not set (optional)"}</p>
+                  {s.present && s.source && s.source !== "none" && (
+                    <p className="text-xs text-muted-foreground">{s.source === "cms" ? "Set in this panel" : "From environment secret"}</p>
+                  )}
                 </div>
               </div>
             ))}
+          </div>
+
+          <div className="rounded-2xl border border-border/60 bg-card p-5">
+            <h2 className="text-lg font-bold">Razorpay keys</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Enter your gateway credentials here to use them everywhere immediately — they override the environment secrets and are stored
+              privately (never sent to the storefront). Leave a field blank to keep the current value, or type <code>__clear__</code> to remove it.
+            </p>
+            <div className="mt-4 grid gap-4 sm:grid-cols-3">
+              <label className="space-y-1 text-sm font-semibold">
+                Key ID
+                <input
+                  value={keyId}
+                  onChange={(e) => setKeyId(e.target.value)}
+                  placeholder={d.credentials.keyIdMasked ?? "rzp_live_…"}
+                  autoComplete="off"
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2 font-mono text-sm font-normal"
+                />
+                <span className="block text-xs font-normal text-muted-foreground">Current: {d.credentials.keyIdMasked ?? "not set"}</span>
+              </label>
+              <label className="space-y-1 text-sm font-semibold">
+                Key secret
+                <input
+                  type="password"
+                  value={keySecret}
+                  onChange={(e) => setKeySecret(e.target.value)}
+                  placeholder="••••••••"
+                  autoComplete="new-password"
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2 font-mono text-sm font-normal"
+                />
+                <span className="block text-xs font-normal text-muted-foreground">Current: {d.credentials.keySecretMasked ?? "not set"}</span>
+              </label>
+              <label className="space-y-1 text-sm font-semibold">
+                Webhook secret
+                <input
+                  type="password"
+                  value={webhookSecret}
+                  onChange={(e) => setWebhookSecret(e.target.value)}
+                  placeholder="••••••••"
+                  autoComplete="new-password"
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2 font-mono text-sm font-normal"
+                />
+                <span className="block text-xs font-normal text-muted-foreground">Current: {d.credentials.webhookSecretMasked ?? "not set"}</span>
+              </label>
+            </div>
+            <button
+              onClick={() => saveKeys.mutate()}
+              disabled={saveKeys.isPending || (!keyId && !keySecret && !webhookSecret)}
+              className="mt-4 inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-60"
+            >
+              {saveKeys.isPending ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />} Save credentials
+            </button>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-3">
