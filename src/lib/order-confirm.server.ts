@@ -73,7 +73,7 @@ export async function createRazorpayPaymentOrder(amountPaise: number, receipt: s
   return { orderId: order.id, amount: order.amount, currency: order.currency, keyId };
 }
 
-export function verifyRazorpaySignature(orderId: string, paymentId: string, signature: string): boolean {
+export async function verifyRazorpaySignature(orderId: string, paymentId: string, signature: string): Promise<boolean> {
   const { keySecret } = await razorpayCredentials();
   const expected = createHmac("sha256", keySecret).update(`${orderId}|${paymentId}`).digest("hex");
   const actualBuffer = Buffer.from(signature, "utf8");

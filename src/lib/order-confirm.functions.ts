@@ -58,7 +58,7 @@ export const confirmOrderPayment = createServerFn({ method: "POST" })
           transaction_id: owned.transaction_id as string,
         };
       }
-      if (!verifyRazorpaySignature(data.razorpayOrderId, data.razorpayPaymentId, data.razorpaySignature)) {
+      if (!(await verifyRazorpaySignature(data.razorpayOrderId, data.razorpayPaymentId, data.razorpaySignature))) {
         throw new Error("Invalid Razorpay payment signature");
       }
       const expectedAmount = Math.round(Number(owned.total) * 100);
