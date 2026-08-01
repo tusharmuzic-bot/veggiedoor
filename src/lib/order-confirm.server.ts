@@ -74,7 +74,7 @@ export async function createRazorpayPaymentOrder(amountPaise: number, receipt: s
 }
 
 export function verifyRazorpaySignature(orderId: string, paymentId: string, signature: string): boolean {
-  const { keySecret } = razorpayCredentials();
+  const { keySecret } = await razorpayCredentials();
   const expected = createHmac("sha256", keySecret).update(`${orderId}|${paymentId}`).digest("hex");
   const actualBuffer = Buffer.from(signature, "utf8");
   const expectedBuffer = Buffer.from(expected, "utf8");
@@ -82,7 +82,7 @@ export function verifyRazorpaySignature(orderId: string, paymentId: string, sign
 }
 
 export async function fetchRazorpayPayment(paymentId: string) {
-  const { keyId, keySecret } = razorpayCredentials();
+  const { keyId, keySecret } = await razorpayCredentials();
   const response = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}`, {
     headers: { Authorization: `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString("base64")}` },
   });
@@ -91,7 +91,7 @@ export async function fetchRazorpayPayment(paymentId: string) {
 }
 
 export async function captureRazorpayPayment(paymentId: string, amount: number) {
-  const { keyId, keySecret } = razorpayCredentials();
+  const { keyId, keySecret } = await razorpayCredentials();
   const response = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}/capture`, {
     method: "POST",
     headers: {
@@ -105,7 +105,7 @@ export async function captureRazorpayPayment(paymentId: string, amount: number) 
 }
 
 export async function fetchRazorpayOrder(orderId: string) {
-  const { keyId, keySecret } = razorpayCredentials();
+  const { keyId, keySecret } = await razorpayCredentials();
   const response = await fetch(`https://api.razorpay.com/v1/orders/${encodeURIComponent(orderId)}`, {
     headers: { Authorization: `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString("base64")}` },
   });
@@ -114,7 +114,7 @@ export async function fetchRazorpayOrder(orderId: string) {
 }
 /** All payments Razorpay has recorded against a gateway order id. */
 export async function fetchRazorpayOrderPayments(orderId: string) {
-  const { keyId, keySecret } = razorpayCredentials();
+  const { keyId, keySecret } = await razorpayCredentials();
   const response = await fetch(`https://api.razorpay.com/v1/orders/${encodeURIComponent(orderId)}/payments`, {
     headers: { Authorization: `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString("base64")}` },
   });
