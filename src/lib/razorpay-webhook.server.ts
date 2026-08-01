@@ -25,8 +25,8 @@ export type WebhookOutcome = {
 };
 
 async function razorpayOrderReceipt(razorpayOrderId: string): Promise<string | null> {
-  const keyId = process.env.RAZORPAY_KEY_ID;
-  const keySecret = process.env.RAZORPAY_KEY_SECRET;
+  const { getRazorpayCredentials } = await import("@/lib/razorpay-credentials.server");
+  const { keyId, keySecret } = await getRazorpayCredentials();
   if (!keyId || !keySecret) return null;
   const resp = await fetch(`https://api.razorpay.com/v1/orders/${encodeURIComponent(razorpayOrderId)}`, {
     headers: { Authorization: `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString("base64")}` },

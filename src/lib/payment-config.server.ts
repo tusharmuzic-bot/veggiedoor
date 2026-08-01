@@ -7,7 +7,7 @@
 import { createHmac } from "crypto";
 import { getRequestHeader } from "@tanstack/react-start/server";
 
-export type SecretStatus = { key: string; present: boolean; hint: string; required: boolean };
+export type SecretStatus = { key: string; present: boolean; hint: string; required: boolean; source?: "cms" | "env" | "none" };
 
 export type WebhookAlertConfig = { enabled: boolean; window_minutes: number };
 export const WEBHOOK_ALERT_DEFAULTS: WebhookAlertConfig = { enabled: true, window_minutes: 1440 };
@@ -27,6 +27,12 @@ export type PaymentConfigStatus = {
   alerts: WebhookAlertConfig;
   stale: boolean;
   risks: string[];
+  credentials: {
+    keyIdMasked: string | null;
+    keySecretMasked: string | null;
+    webhookSecretMasked: string | null;
+    source: { keyId: "cms" | "env" | "none"; keySecret: "cms" | "env" | "none"; webhookSecret: "cms" | "env" | "none" };
+  };
 };
 
 function mask(value: string | undefined): string | null {
@@ -63,8 +69,8 @@ export async function loadAlertConfigPublic(): Promise<WebhookAlertConfig> {
 }
 
 async function pingGateway(): Promise<{ ok: boolean; message: string }> {
-  const keyId = process.env.RAZORPAY_KEY_ID;
-  const keySecret = process.env.RAZORPAY_KEY_SECRET;
+  const { getRazorpayCredentials } = await import("@/lib/razorpay-credentials.server");
+  const { keyId, keySecret } = await getRazorpayCredentials();
   if (!keyId || !keySecret) return { ok: false, message: "API keys are not configured" };
   try {
     const resp = await fetch("https://api.razorpay.com/v1/payments?count=1", {
@@ -80,12 +86,14 @@ async function pingGateway(): Promise<{ ok: boolean; message: string }> {
 
 export async function getConfigStatus(): Promise<PaymentConfigStatus> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const keyId = process.env.RAZORPAY_KEY_ID;
+  const { getRazorpayCredentials, maskSecret } = await import("@/lib/razorpay-credentials.server");
+  const creds = await getRazorpayCredentials();
+  const keyId = creds.keyId ?? undefined;
 
   const secrets: SecretStatus[] = [
-    { key: "RAZORPAY_KEY_ID", present: !!keyId, hint: "Public gateway key used to open checkout", required: true },
-    { key: "RAZORPAY_KEY_SECRET", present: !!process.env.RAZORPAY_KEY_SECRET, hint: "Signs order creation and capture calls", required: true },
-    { key: "RAZORPAY_WEBHOOK_SECRET", present: !!process.env.RAZORPAY_WEBHOOK_SECRET, hint: "Verifies the HMAC on every webhook delivery", required: true },
+    { key: "RAZORPAY_KEY_ID", present: !!keyId, hint: "Public gateway key used to open checkout", required: true, source: creds.source.keyId },
+    { key: "RAZORPAY_KEY_SECRET", present: !!creds.keySecret, hint: "Signs order creation and capture calls", required: true, source: creds.source.keySecret },
+    { key: "RAZORPAY_WEBHOOK_SECRET", present: !!creds.webhookSecret, hint: "Verifies the HMAC on every webhook delivery", required: true, source: creds.source.webhookSecret },
     { key: "RECONCILE_CRON_SECRET", present: !!(process.env.RECONCILE_CRON_SECRET || process.env.CRON_SECRET), hint: "Authorizes the scheduled reconciliation endpoint (CRON_SECRET is accepted too)", required: false },
   ];
 
@@ -141,6 +149,12 @@ export async function getConfigStatus(): Promise<PaymentConfigStatus> {
     alerts,
     stale,
     risks,
+    credentials: {
+      keyIdMasked: maskSecret(creds.keyId),
+      keySecretMasked: maskSecret(creds.keySecret),
+      webhookSecretMasked: maskSecret(creds.webhookSecret),
+      source: creds.source,
+    },
   };
 }
 
@@ -156,7 +170,8 @@ export type SelfTestResult = {
 
 /** POST a correctly-signed synthetic event at our own webhook endpoint. */
 export async function sendSignedTestDelivery(): Promise<SelfTestResult> {
-  const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
+  const { getRazorpayWebhookSecret } = await import("@/lib/razorpay-credentials.server");
+  const secret = await getRazorpayWebhookSecret();
   const host = getRequestHeader("host") ?? "localhost:8080";
   const proto = host.startsWith("localhost") || host.startsWith("127.0.0.1") ? "http" : "https";
   const endpoint = `${proto}://${host}/api/public/razorpay-webhook`;

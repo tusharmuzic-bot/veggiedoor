@@ -36,7 +36,8 @@ export async function getOrCreateRazorpayOrder(
     .eq("idempotency_key", key)
     .maybeSingle();
 
-  const keyId = process.env.RAZORPAY_KEY_ID ?? "";
+  const { getRazorpayCredentials } = await import("@/lib/razorpay-credentials.server");
+  const keyId = (await getRazorpayCredentials()).keyId ?? "";
   if (existing?.razorpay_order_id && Number(existing.amount_paise) === amountPaise) {
     paymentLog("intent.reused", { order_id: internalOrderId, razorpay_order_id: existing.razorpay_order_id });
     return {

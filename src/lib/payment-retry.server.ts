@@ -43,15 +43,14 @@ type OrderRow = {
   address_snapshot: Record<string, unknown> | null;
 };
 
-function credentials() {
-  const keyId = process.env.RAZORPAY_KEY_ID;
-  const keySecret = process.env.RAZORPAY_KEY_SECRET;
-  if (!keyId || !keySecret) throw new Error("Razorpay is not configured");
+async function credentials() {
+  const { requireRazorpayApiKeys } = await import("@/lib/razorpay-credentials.server");
+  const { keyId, keySecret } = await requireRazorpayApiKeys();
   return { auth: `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString("base64")}` };
 }
 
 async function rzp<T>(path: string, init?: RequestInit): Promise<T> {
-  const { auth } = credentials();
+  const { auth } = await credentials();
   const res = await fetch(`https://api.razorpay.com/v1${path}`, {
     ...init,
     headers: { Authorization: auth, "Content-Type": "application/json", ...(init?.headers ?? {}) },
