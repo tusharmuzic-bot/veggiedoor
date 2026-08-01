@@ -36,15 +36,13 @@ export function validateConfirmOrder(input: unknown): ConfirmOrderInput {
   };
 }
 
-function razorpayCredentials() {
-  const keyId = process.env.RAZORPAY_KEY_ID;
-  const keySecret = process.env.RAZORPAY_KEY_SECRET;
-  if (!keyId || !keySecret) throw new Error("Razorpay is not configured");
-  return { keyId, keySecret };
+async function razorpayCredentials() {
+  const { requireRazorpayApiKeys } = await import("@/lib/razorpay-credentials.server");
+  return requireRazorpayApiKeys();
 }
 
 export async function createRazorpayPaymentOrder(amountPaise: number, receipt: string) {
-  const { keyId, keySecret } = razorpayCredentials();
+  const { keyId, keySecret } = await razorpayCredentials();
   const response = await fetch("https://api.razorpay.com/v1/orders", {
     method: "POST",
     headers: {
