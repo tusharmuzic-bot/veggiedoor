@@ -231,29 +231,9 @@ function Home() {
       <main>
       {/* Hero */}
       <section className="relative overflow-hidden">
-        {(showHeroVideo || heroMedia.hero_poster_url) && (
-          <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden>
-            {showHeroVideo ? (
-              <HeroPlayer
-                src={heroMedia.hero_video_url}
-                mobileSrc={heroMedia.hero_video_url_mobile}
-                hlsUrl={heroMedia.hero_video_hls_url}
-                poster={heroMedia.hero_poster_url}
-                className="h-full w-full object-cover"
-              />
-            ) : heroMedia.hero_poster_url ? (
-              <img src={heroMedia.hero_poster_url} alt="" className="h-full w-full object-cover" />
-            ) : null}
-            <div
-              className="absolute inset-0 bg-gradient-to-b from-background/40 via-background/60 to-background"
-              style={{ opacity: Math.min(1, overlayOpacity + 0.35) }}
-            />
-            <div
-              className="absolute inset-0 bg-gradient-to-tr from-black/30 via-transparent to-primary/10"
-              style={{ opacity: overlayOpacity }}
-            />
-          </div>
-        )}
+        {/* The CMS hero media now renders inside the hero card (right column)
+            instead of behind the copy — no more static photo sitting on top of
+            the uploaded video. */}
         <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-2">
           {/* LCP candidate: rendered opaque on first paint (no opacity gating) so
               the headline paints from SSR HTML before hydration. */}
