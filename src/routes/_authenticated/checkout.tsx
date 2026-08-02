@@ -39,6 +39,7 @@ import { computeOrderTotals } from "@/lib/checkout.functions";
 import type { ServerTotals } from "@/lib/checkout.functions";
 import { confirmOrderPayment, createRazorpayOrder } from "@/lib/order-confirm.functions";
 import { openRazorpayCheckout } from "@/lib/razorpay-client";
+import { classifyPaymentError, type PaymentErrorInfo } from "@/lib/payment-error";
 import { logPricingMismatch } from "@/lib/pricing-telemetry.functions";
 import {
   getProduct,
@@ -145,10 +146,12 @@ function FlowProgress({
   flow,
   method,
   live,
+  errorInfo,
 }: {
   flow: FlowState;
   method: "razorpay" | "cod";
   live?: { paymentStatus: string | null; checkedAt: number | null; polling: boolean; refresh: () => void };
+  errorInfo?: PaymentErrorInfo | null;
 }) {
   if (flow.stage === "idle") return null;
   const steps = method === "cod" ? FLOW_STEPS.filter((s) => s.key !== "gateway") : FLOW_STEPS;
@@ -192,10 +195,20 @@ function FlowProgress({
           this order, not create a new one.
         </p>
       )}
-      {flow.error && (
+      {flow.error && !errorInfo && (
         <p role="alert" className="mt-3 rounded-xl bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive">
           {flow.error}
         </p>
+      )}
+      {errorInfo && (
+        <div role="alert" className="mt-3 space-y-1 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+          <p className="text-sm font-bold">{errorInfo.title}</p>
+          <p className="font-medium">{errorInfo.detail}</p>
+          <p className="text-destructive/80">{errorInfo.action}</p>
+          <p className="font-mono text-[10px] uppercase tracking-wider text-destructive/70">
+            reason code: {errorInfo.code}
+          </p>
+        </div>
       )}
       {flow.stage === "done" && (
         <p className="mt-3 text-xs font-semibold text-primary">Payment confirmed.</p>
