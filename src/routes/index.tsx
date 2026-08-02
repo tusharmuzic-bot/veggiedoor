@@ -311,16 +311,26 @@ function Home() {
           <motion.div className="relative" initial={false} animate={{ scale: 1 }} transition={{ duration: 0.8, delay: 0.1 }}>
             <div className="absolute -inset-8 -z-10 rounded-[3rem] bg-gradient-to-br from-primary/10 via-accent-warm/10 to-transparent blur-3xl" />
             <div className="overflow-hidden rounded-[2.5rem] ring-1 ring-border/70 shadow-[var(--shadow-card)]">
-              <img
-                src={heroImage}
-                alt="Overhead shot of fresh vegetables and fruits"
-                width={1600}
-                height={1200}
-                fetchPriority="high"
-                loading="eager"
-                decoding="async"
-                className="h-full w-full object-cover"
-              />
+              {showHeroVideo ? (
+                <HeroPlayer
+                  src={heroMedia.hero_video_url}
+                  mobileSrc={heroMedia.hero_video_url_mobile}
+                  hlsUrl={heroMedia.hero_video_hls_url}
+                  poster={heroMedia.hero_poster_url}
+                  className="aspect-[4/3] h-full w-full object-cover"
+                />
+              ) : (
+                <img
+                  src={heroMedia.hero_poster_url || heroImage}
+                  alt="Overhead shot of fresh vegetables and fruits"
+                  width={1600}
+                  height={1200}
+                  fetchPriority="high"
+                  loading="eager"
+                  decoding="async"
+                  className="h-full w-full object-cover"
+                />
+              )}
             </div>
             <motion.div
               initial={{ opacity: 0, y: 10 }}
