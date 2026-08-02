@@ -299,6 +299,7 @@ function CheckoutPage() {
     submitLock.current = false;
     draftOrder.current = null;
     setPlacing(false);
+    setErrorInfo(null);
     setFlow((f) => ({ ...f, stage: "done", error: null }));
     toast.success("Payment confirmed");
     void navigate({ to: "/order-status/$id", params: { id: flow.orderId } });
@@ -460,6 +461,7 @@ function CheckoutPage() {
     if (submitLock.current) return;
     submitLock.current = true;
     setPlacing(true);
+    setErrorInfo(null);
     setFlow({ stage: "verifying", error: null, orderId: draftOrder.current?.id ?? null });
 
     // Razorpay checkout and order settlement are authenticated server calls.
@@ -696,12 +698,17 @@ function CheckoutPage() {
           : typeof e === "object" && e && typeof (e as { message?: unknown }).message === "string"
             ? (e as { message: string }).message
             : "";
-      toast.error(detail ? `Could not save order — ${detail}` : "Could not save order — please retry.");
-      failFlow(
-        dbOrderId
-          ? `Your order is saved, but payment did not complete${detail ? `: ${detail}` : "."} You can retry payment safely.`
-          : detail || "Could not save order — please retry.",
-      );
+      const info = classifyPaymentError(detail || e);
+      toast.error(`${info.title} — ${info.action}`);
+      setErrorInfo({
+        ...info,
+        detail: dbOrderId
+          ? `${info.detail} Your order is saved (reference ${dbOrderId.slice(0, 8)}) — retrying reuses it.`
+          : info.detail,
+      });
+      setFlow((f) => ({ ...f, stage: "failed", error: info.detail }));
+      setPlacing(false);
+      submitLock.current = false;
       return;
     }
 
@@ -738,6 +745,7 @@ function CheckoutPage() {
     clearCart();
     clearCoupon();
     setPlacedOrder(order);
+    setErrorInfo(null);
     setFlow({ stage: "done", error: null, orderId: dbOrderId });
     draftOrder.current = null;
     setPlacing(false);
@@ -893,7 +901,7 @@ function CheckoutPage() {
 
             {step < 4 && (
               <>
-              {step === 3 && <div className="mt-6"><FlowProgress flow={flow} method={payment} live={livePollEnabled ? live : undefined} /></div>}
+              {step === 3 && <div className="mt-6"><FlowProgress flow={flow} method={payment} live={livePollEnabled ? live : undefined} errorInfo={errorInfo} /></div>}
               <div className="mt-6 flex items-center justify-between gap-3">
                 <button
                   onClick={() => setStep((s) => Math.max(0, s - 1) as Step)}
