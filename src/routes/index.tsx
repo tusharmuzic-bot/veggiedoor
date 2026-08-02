@@ -140,8 +140,11 @@ function Home() {
   const heroConfig = (heroSection?.config ?? {}) as { primary_cta?: { label: string; href: string }; secondary_cta?: { label: string; href: string }; stats?: Array<{ k: string; v: string }> };
   const hydrated = useHydrated();
   const heroMedia = (bundle.settings.general ?? {}) as HeroSettings;
-  const heroHeadline = heroMedia.hero_headline?.trim() || heroSection?.title || "Sourced from the soil, delivered in hours.";
-  const heroSubtitle = heroMedia.hero_subtitle?.trim() || heroSection?.subtitle || "Farm-fresh vegetables, fruits and herbs — direct from growers in your region.";
+  const heroHeadline = heroMedia.hero_headline?.trim() || heroSection?.title || "Real food, still warm from the field.";
+  const heroSubtitle =
+    heroMedia.hero_subtitle?.trim() ||
+    heroSection?.subtitle ||
+    "Vegetables, fruits and herbs sourced direct from 40+ regional farms — cold-chained, same-day delivered, and priced without the middleman.";
   const motionPrefs = useMotionPrefs();
   // Only accessibility (reduced motion) suppresses the hero video. saveData
   // used to also hide it, but the poster already loads first and the video
