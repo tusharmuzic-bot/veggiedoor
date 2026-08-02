@@ -56,6 +56,16 @@ export async function getRazorpayCredentials(): Promise<RazorpayCredentials> {
 export async function requireRazorpayApiKeys(): Promise<{ keyId: string; keySecret: string }> {
   const { keyId, keySecret } = await getRazorpayCredentials();
   if (!keyId || !keySecret) throw new Error("Razorpay is not configured");
+  // Mode safety: never charge with keys that belong to the other mode.
+  const { getProviderMode } = await import("@/lib/payment-credentials.server");
+  const mode = await getProviderMode("razorpay");
+  if (/^rzp_(test|live)_/.test(keyId) && !keyId.startsWith(`rzp_${mode}_`)) {
+    throw new Error(
+      `MODE_MISMATCH: Razorpay is set to ${mode} mode but the resolved Key ID is a ${
+        keyId.startsWith("rzp_live_") ? "live" : "test"
+      } key. Fix this in Admin → Payment config before taking payments.`,
+    );
+  }
   return { keyId, keySecret };
 }
 
