@@ -36,7 +36,7 @@ type Settings = {
   delivery_fee?: number; free_delivery_min?: number; tax_rate?: number;
   hero_headline?: string; hero_subtitle?: string; announcement?: string;
   min_order_value?: number; delivery_radius_km?: number;
-  hero_video_url?: string; hero_video_url_mobile?: string; hero_video_hls_url?: string; hero_video_enabled?: boolean; hero_poster_url?: string; hero_overlay_opacity?: number;
+  hero_video_url?: string; hero_video_url_mobile?: string; hero_video_hls_url?: string; hero_video_enabled?: boolean; hero_poster_url?: string; hero_poster_overrides?: string; hero_overlay_opacity?: number;
   // Brand extras
   brand_tagline?: string; brand_description?: string;
   // Contact extras
@@ -229,7 +229,7 @@ function AdminSettings() {
   // One-click publish for hero-only fields. Merges over the currently-saved
   // settings so unrelated form edits stay in draft.
   const publishHero = async () => {
-    const heroFields: (keyof Settings)[] = ["hero_video_url", "hero_video_url_mobile", "hero_video_hls_url", "hero_video_enabled", "hero_poster_url", "hero_overlay_opacity"];
+    const heroFields: (keyof Settings)[] = ["hero_video_url", "hero_video_url_mobile", "hero_video_hls_url", "hero_video_enabled", "hero_poster_url", "hero_poster_overrides", "hero_overlay_opacity"];
     const merged: Settings = { ...(q.data?.merged ?? {}) };
     for (const k of heroFields) (merged as Record<string, unknown>)[k] = (form as Record<string, unknown>)[k];
     const { error } = await supabase.from("site_settings" as never).upsert({ key: "general", value: merged as never, is_public: true as never } as never, { onConflict: "key" });
@@ -463,6 +463,17 @@ function AdminSettings() {
             <span className="mt-1 block text-[11px] text-muted-foreground">Paste a pre-transcoded HLS master playlist (Mux, Cloudflare Stream, Bunny). The storefront player picks the right bitrate per device; MP4 sources above act as fallback.</span>
           </label>
           {F("Poster / fallback image URL", "hero_poster_url")}
+          <label className="block">
+            <span className="text-xs font-semibold uppercase text-muted-foreground">Per-page poster overrides</span>
+            <textarea
+              rows={3}
+              placeholder={"/shop = https://cdn.example.com/shop-hero.jpg\n/recipes = https://cdn.example.com/recipes-hero.jpg"}
+              value={form.hero_poster_overrides ?? ""}
+              onChange={(e) => setForm({ ...form, hero_poster_overrides: e.target.value })}
+              className="mt-1 w-full rounded-lg border bg-background px-3 py-2 text-sm"
+            />
+            <span className="mt-1 block text-[11px] text-muted-foreground">One rule per line: route = image URL. Used when the hero video can&apos;t stream.</span>
+          </label>
           <label className="block">
             <span className="text-xs font-semibold uppercase text-muted-foreground">Overlay darkness ({Math.round((form.hero_overlay_opacity ?? 0.45) * 100)}%)</span>
             <input

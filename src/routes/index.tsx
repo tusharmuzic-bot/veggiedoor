@@ -11,6 +11,7 @@ import { ProductCard } from "@/components/veggie/ProductCard";
 import { type SearchResult, type RecentQuery } from "@/components/veggie/SearchModal";
 import { Reveal } from "@/components/veggie/Reveal";
 import { HeroPlayer } from "@/components/veggie/HeroPlayer";
+import { resolveHeroPoster } from "@/lib/hero-poster";
 import { useMotionPrefs } from "@/lib/motion-prefs";
 
 // Lazy — the hero opens the modal only on user interaction, so keep it
@@ -37,6 +38,7 @@ type HeroSettings = {
   hero_video_hls_url?: string;
   hero_video_enabled?: boolean;
   hero_poster_url?: string;
+  hero_poster_overrides?: string;
   hero_overlay_opacity?: number;
   hero_headline?: string;
   hero_subtitle?: string;
@@ -145,6 +147,7 @@ function Home() {
     heroMedia.hero_subtitle?.trim() ||
     heroSection?.subtitle ||
     "Vegetables, fruits and herbs sourced direct from 40+ regional farms — cold-chained, same-day delivered, and priced without the middleman.";
+  const heroPoster = resolveHeroPoster(heroMedia, "/", heroImage);
   const motionPrefs = useMotionPrefs();
   // Only accessibility (reduced motion) suppresses the hero video. saveData
   // used to also hide it, but the poster already loads first and the video
@@ -315,12 +318,12 @@ function Home() {
                   src={heroMedia.hero_video_url}
                   mobileSrc={heroMedia.hero_video_url_mobile}
                   hlsUrl={heroMedia.hero_video_hls_url}
-                  poster={heroMedia.hero_poster_url}
+                  poster={heroPoster}
                   className="aspect-[4/5] h-full w-full object-cover object-center sm:aspect-[16/10] lg:aspect-[4/5] lg:max-h-[76vh] xl:aspect-[3/4]"
                 />
               ) : (
                 <img
-                  src={heroMedia.hero_poster_url || heroImage}
+                  src={heroPoster || heroImage}
                   alt="Overhead shot of fresh vegetables and fruits"
                   width={1600}
                   height={1200}
