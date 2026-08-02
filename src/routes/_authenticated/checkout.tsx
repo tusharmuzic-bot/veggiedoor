@@ -39,6 +39,7 @@ import { computeOrderTotals } from "@/lib/checkout.functions";
 import type { ServerTotals } from "@/lib/checkout.functions";
 import { confirmOrderPayment, createRazorpayOrder } from "@/lib/order-confirm.functions";
 import { openRazorpayCheckout } from "@/lib/razorpay-client";
+import { classifyPaymentError, type PaymentErrorInfo } from "@/lib/payment-error";
 import { logPricingMismatch } from "@/lib/pricing-telemetry.functions";
 import {
   getProduct,
@@ -145,10 +146,12 @@ function FlowProgress({
   flow,
   method,
   live,
+  errorInfo,
 }: {
   flow: FlowState;
   method: "razorpay" | "cod";
   live?: { paymentStatus: string | null; checkedAt: number | null; polling: boolean; refresh: () => void };
+  errorInfo?: PaymentErrorInfo | null;
 }) {
   if (flow.stage === "idle") return null;
   const steps = method === "cod" ? FLOW_STEPS.filter((s) => s.key !== "gateway") : FLOW_STEPS;
@@ -192,10 +195,20 @@ function FlowProgress({
           this order, not create a new one.
         </p>
       )}
-      {flow.error && (
+      {flow.error && !errorInfo && (
         <p role="alert" className="mt-3 rounded-xl bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive">
           {flow.error}
         </p>
+      )}
+      {errorInfo && (
+        <div role="alert" className="mt-3 space-y-1 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+          <p className="text-sm font-bold">{errorInfo.title}</p>
+          <p className="font-medium">{errorInfo.detail}</p>
+          <p className="text-destructive/80">{errorInfo.action}</p>
+          <p className="font-mono text-[10px] uppercase tracking-wider text-destructive/70">
+            reason code: {errorInfo.code}
+          </p>
+        </div>
       )}
       {flow.stage === "done" && (
         <p className="mt-3 text-xs font-semibold text-primary">Payment confirmed.</p>
@@ -245,13 +258,18 @@ function CheckoutPage() {
   // On-screen progress for the place-order flow so it is always visible
   // whether the order was saved and whether Razorpay was actually opened.
   const [flow, setFlow] = useState<FlowState>({ stage: "idle", error: null, orderId: null });
+  // Precise, classified failure reason (invalid amount / missing key / order
+  // mismatch / …) so the customer sees why Razorpay declined.
+  const [errorInfo, setErrorInfo] = useState<PaymentErrorInfo | null>(null);
   // Idempotency: one in-flight submit at a time, and a retry after a failure
   // reuses the order row already saved for the same basket instead of
   // creating another one.
   const submitLock = useRef(false);
   const draftOrder = useRef<{ id: string; signature: string } | null>(null);
-  const failFlow = (error: string) => {
-    setFlow((f) => ({ ...f, stage: "failed", error }));
+  const failFlow = (error: unknown) => {
+    const info = classifyPaymentError(error);
+    setErrorInfo(info);
+    setFlow((f) => ({ ...f, stage: "failed", error: info.detail }));
     setPlacing(false);
     submitLock.current = false;
   };
@@ -281,6 +299,7 @@ function CheckoutPage() {
     submitLock.current = false;
     draftOrder.current = null;
     setPlacing(false);
+    setErrorInfo(null);
     setFlow((f) => ({ ...f, stage: "done", error: null }));
     toast.success("Payment confirmed");
     void navigate({ to: "/order-status/$id", params: { id: flow.orderId } });
@@ -442,6 +461,7 @@ function CheckoutPage() {
     if (submitLock.current) return;
     submitLock.current = true;
     setPlacing(true);
+    setErrorInfo(null);
     setFlow({ stage: "verifying", error: null, orderId: draftOrder.current?.id ?? null });
 
     // Razorpay checkout and order settlement are authenticated server calls.
@@ -678,12 +698,17 @@ function CheckoutPage() {
           : typeof e === "object" && e && typeof (e as { message?: unknown }).message === "string"
             ? (e as { message: string }).message
             : "";
-      toast.error(detail ? `Could not save order — ${detail}` : "Could not save order — please retry.");
-      failFlow(
-        dbOrderId
-          ? `Your order is saved, but payment did not complete${detail ? `: ${detail}` : "."} You can retry payment safely.`
-          : detail || "Could not save order — please retry.",
-      );
+      const info = classifyPaymentError(detail || e);
+      toast.error(`${info.title} — ${info.action}`);
+      setErrorInfo({
+        ...info,
+        detail: dbOrderId
+          ? `${info.detail} Your order is saved (reference ${dbOrderId.slice(0, 8)}) — retrying reuses it.`
+          : info.detail,
+      });
+      setFlow((f) => ({ ...f, stage: "failed", error: info.detail }));
+      setPlacing(false);
+      submitLock.current = false;
       return;
     }
 
@@ -720,6 +745,7 @@ function CheckoutPage() {
     clearCart();
     clearCoupon();
     setPlacedOrder(order);
+    setErrorInfo(null);
     setFlow({ stage: "done", error: null, orderId: dbOrderId });
     draftOrder.current = null;
     setPlacing(false);
@@ -875,7 +901,7 @@ function CheckoutPage() {
 
             {step < 4 && (
               <>
-              {step === 3 && <div className="mt-6"><FlowProgress flow={flow} method={payment} live={livePollEnabled ? live : undefined} /></div>}
+              {step === 3 && <div className="mt-6"><FlowProgress flow={flow} method={payment} live={livePollEnabled ? live : undefined} errorInfo={errorInfo} /></div>}
               <div className="mt-6 flex items-center justify-between gap-3">
                 <button
                   onClick={() => setStep((s) => Math.max(0, s - 1) as Step)}

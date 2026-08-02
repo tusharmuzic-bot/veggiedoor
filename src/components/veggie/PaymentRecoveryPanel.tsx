@@ -3,9 +3,9 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Loader2, RefreshCw, CreditCard, ExternalLink, Copy } from "lucide-react";
+import { Loader2, RefreshCw, CreditCard, ExternalLink, Copy, Calculator } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { adminReconcileOrder, adminRetryOrderPayment } from "@/lib/payment-ops.functions";
+import { adminReconcileOrder, adminRetryOrderPayment, adminRecalculateOrder } from "@/lib/payment-ops.functions";
 import { formatINR } from "@/lib/veggie-data";
 
 type LinkRow = {
@@ -69,8 +69,21 @@ export function PaymentRecoveryPanel({
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const recalc = useMutation({
+    mutationFn: () => adminRecalculateOrder({ data: { orderId } }),
+    onSuccess: (r) => {
+      const lines = r.lines
+        .map((l) => `${l.slug} · ${l.pricingMode} · ${l.weightGrams}g × ${l.qty} = ${formatINR(l.lineTotal)}`)
+        .join("\n");
+      setMessage(`${r.reason}${lines ? `\n${lines}` : ""}`);
+      r.ok ? toast.success(r.reason) : toast.error(r.reason);
+      refresh();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   const isCod = paymentMethod.toLowerCase().startsWith("cod");
-  const busy = recheck.isPending || retry.isPending;
+  const busy = recheck.isPending || retry.isPending || recalc.isPending;
 
   return (
     <section className="rounded-3xl border border-border/60 bg-card p-6">
@@ -106,10 +119,21 @@ export function PaymentRecoveryPanel({
             Retry payment
           </button>
         )}
+        {paymentStatus !== "paid" && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => recalc.mutate()}
+            className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-sm font-semibold disabled:opacity-60"
+          >
+            {recalc.isPending ? <Loader2 className="size-4 animate-spin" /> : <Calculator className="size-4" />}
+            Recalculate items &amp; total
+          </button>
+        )}
       </div>
 
       {message && (
-        <p aria-live="polite" className="mt-3 rounded-xl bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
+        <p aria-live="polite" className="mt-3 whitespace-pre-line rounded-xl bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
           {message}
         </p>
       )}
