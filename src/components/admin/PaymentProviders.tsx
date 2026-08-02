@@ -6,6 +6,7 @@ import {
   getPaymentProvidersStatus,
   savePaymentProviderCredentials,
   setActivePaymentProvider,
+  setPaymentProviderMode,
 } from "@/lib/payment-config.functions";
 import { PAYMENT_PROVIDERS, getProviderSpec } from "@/lib/payment-providers";
 
@@ -37,9 +38,20 @@ export function PaymentProviders() {
   };
 
   const save = useMutation({
-    mutationFn: () => savePaymentProviderCredentials({ data: { provider: selected, values: draft } }),
+    mutationFn: () =>
+      savePaymentProviderCredentials({ data: { provider: selected, values: draft, mode: current?.mode ?? "test" } }),
     onSuccess: () => {
-      toast.success(`${spec.name} credentials saved`);
+      toast.success(`${spec.name} ${current?.mode ?? "test"} credentials saved`);
+      setDraft({});
+      invalidate();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const switchMode = useMutation({
+    mutationFn: (mode: "test" | "live") => setPaymentProviderMode({ data: { provider: selected, mode } }),
+    onSuccess: (_d, mode) => {
+      toast.success(`${spec.name} switched to ${mode} mode`);
       setDraft({});
       invalidate();
     },
@@ -97,6 +109,21 @@ export function PaymentProviders() {
             <p className="text-xs text-muted-foreground">{spec.description}</p>
           </div>
           <div className="flex items-center gap-2 text-xs">
+            <div className="inline-flex overflow-hidden rounded-full border border-border">
+              {(["test", "live"] as const).map((m) => (
+                <button
+                  key={m}
+                  onClick={() => switchMode.mutate(m)}
+                  disabled={switchMode.isPending || current?.mode === m}
+                  className={`px-2.5 py-1 font-semibold capitalize transition ${
+                    current?.mode === m ? "bg-foreground text-background" : "hover:bg-muted"
+                  }`}
+                  title={current?.modeConfigured?.[m] ? `${m} credentials saved` : `${m} credentials not saved yet`}
+                >
+                  {m}{current?.modeConfigured?.[m] ? " ✓" : ""}
+                </button>
+              ))}
+            </div>
             <span className={`rounded-full px-2.5 py-1 font-semibold ${current?.configured ? "bg-emerald-500/15 text-emerald-700" : "bg-muted text-muted-foreground"}`}>
               {current?.configured ? "Configured" : "Not configured"}
             </span>
@@ -145,7 +172,7 @@ export function PaymentProviders() {
           disabled={save.isPending || !dirty}
           className="mt-4 inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-60"
         >
-          {save.isPending ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />} Save {spec.name} credentials
+          {save.isPending ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />} Save {spec.name} {current?.mode ?? "test"} credentials
         </button>
       </div>
     </section>
