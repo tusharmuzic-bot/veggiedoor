@@ -16,7 +16,11 @@ export function razorpayAmountPaise(total: unknown): number {
   const rupees = typeof total === "number" ? total : Number(total);
   const paise = Math.round(rupees * 100);
   if (!Number.isFinite(rupees) || !Number.isSafeInteger(paise) || paise < 100) {
-    throw new Error("This order has no valid payable total. Please refresh your basket and try again.");
+    throw new Error(
+      `INVALID_AMOUNT: this order has no valid payable total (computed ${
+        Number.isFinite(rupees) ? `₹${rupees}` : "a non-numeric amount"
+      }; Razorpay needs at least ₹1). Please refresh your basket and try again.`,
+    );
   }
   return paise;
 }
