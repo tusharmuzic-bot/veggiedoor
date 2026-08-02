@@ -24,7 +24,18 @@ export const createRazorpayOrder = createServerFn({ method: "POST" })
       .single();
     if (error || !order) throw new Error("Order not found");
     if (order.payment_status === "paid") throw new Error("Order is already paid");
-    const amountPaise = razorpayAmountPaise(order.total);
+    let amountPaise: number;
+    try {
+      amountPaise = razorpayAmountPaise(order.total);
+    } catch (e) {
+      const { logRazorpayAmountComputation } = await import("@/lib/order-reprice.server");
+      await logRazorpayAmountComputation(order.id as string, 0);
+      throw e;
+    }
+    // Structured server log + admin audit entry describing exactly how the
+    // charged amount was derived (pricing mode per line, currency, rounding).
+    const { logRazorpayAmountComputation } = await import("@/lib/order-reprice.server");
+    await logRazorpayAmountComputation(order.id as string, amountPaise);
     // Idempotent: retries for the same order+amount reuse the gateway order.
     return getOrCreateRazorpayOrder(order.id, amountPaise);
   });
