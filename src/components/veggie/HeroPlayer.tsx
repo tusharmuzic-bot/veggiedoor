@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play, Volume2, VolumeX } from "lucide-react";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 /**
  * Hero background video player.
  *
+ * - Lazily starts downloading only when the player scrolls near the viewport.
  * - When `hlsUrl` is set, loads an adaptive HLS playlist via hls.js on
  *   non-Safari browsers, or native HLS on Safari.
  * - Otherwise, plays the MP4 `src` (with an optional smaller mobile
@@ -21,12 +23,33 @@ export function HeroPlayer({ src, mobileSrc, hlsUrl, poster, className }: {
   className?: string;
 }) {
   const ref = useRef<HTMLVideoElement | null>(null);
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const [active, setActive] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [playing, setPlaying] = useState(true);
   const [muted, setMuted] = useState(true);
+  const isMobile = useIsMobile();
+
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    if (typeof IntersectionObserver === "undefined") { setActive(true); return; }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setActive(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "300px 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   useEffect(() => {
     const video = ref.current;
-    if (!video || !hlsUrl) return;
+    if (!video || !hlsUrl || !active) return;
     // Safari / iOS play HLS natively.
     if (video.canPlayType("application/vnd.apple.mpegurl")) {
       video.src = hlsUrl;
@@ -60,10 +83,22 @@ export function HeroPlayer({ src, mobileSrc, hlsUrl, poster, className }: {
           if (top > 0) instance.startLevel = top;
           void video.play().catch(() => {});
         });
+        instance.on(Hls.Events.ERROR, (_e, data) => {
+          if (!data?.fatal) return;
+          // Streaming died — drop to the MP4 source, or the poster if none.
+          instance.destroy();
+          hls = null;
+          if (src) {
+            video.src = src;
+            void video.play().catch(() => setFailed(true));
+          } else {
+            setFailed(true);
+          }
+        });
       } catch { /* library failed to load — MP4 fallback still plays */ }
     })();
     return () => { cancelled = true; hls?.destroy(); };
-  }, [hlsUrl]);
+  }, [hlsUrl, active, src]);
 
   const toggplePlay = () => {
     const v = ref.current;
@@ -79,27 +114,44 @@ export function HeroPlayer({ src, mobileSrc, hlsUrl, poster, className }: {
     setMuted(v.muted);
   };
 
+  const controlsVisible = isMobile
+    ? "opacity-100"
+    : "opacity-0 transition-opacity duration-200 focus-within:opacity-100 group-hover:opacity-100";
+
+  if (failed || (!hlsUrl && !src)) {
+    return (
+      <div className="relative h-full w-full">
+        {poster ? (
+          <img src={poster} alt="" aria-hidden className={className ?? "h-full w-full object-cover object-center"} />
+        ) : (
+          <div className={`bg-muted ${className ?? "h-full w-full"}`} />
+        )}
+      </div>
+    );
+  }
+
   return (
-    <div className="group relative h-full w-full">
+    <div ref={wrapRef} className="group relative h-full w-full">
       <video
         ref={ref}
         key={hlsUrl || src}
         poster={poster || undefined}
-        autoPlay
+        autoPlay={active}
         muted
         loop
         playsInline
-        preload="auto"
+        preload={active ? "auto" : "none"}
+        onError={() => setFailed(true)}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         className={className ?? "h-full w-full object-cover object-center"}
       >
-        {!hlsUrl && mobileSrc ? <source src={mobileSrc} media="(max-width: 768px)" type="video/mp4" /> : null}
-        {!hlsUrl && src ? <source src={src} type="video/mp4" /> : null}
+        {active && !hlsUrl && mobileSrc ? <source src={mobileSrc} media="(max-width: 768px)" type="video/mp4" /> : null}
+        {active && !hlsUrl && src ? <source src={src} type="video/mp4" /> : null}
       </video>
 
       {/* Lightweight controls — no native chrome, keeps the cinematic look */}
-      <div className="pointer-events-none absolute bottom-3 right-3 flex gap-2 opacity-0 transition-opacity duration-200 focus-within:opacity-100 group-hover:opacity-100">
+      <div className={`pointer-events-none absolute bottom-3 right-3 flex gap-2 ${controlsVisible}`}>
         <button
           type="button"
           onClick={toggplePlay}
@@ -108,14 +160,14 @@ export function HeroPlayer({ src, mobileSrc, hlsUrl, poster, className }: {
         >
           {playing ? <Pause className="size-4" /> : <Play className="size-4" />}
         </button>
-        <button
+        {isMobile ? null : <button
           type="button"
           onClick={toggleMute}
           aria-label={muted ? "Unmute hero video" : "Mute hero video"}
           className="pointer-events-auto grid size-9 place-items-center rounded-full bg-background/70 text-foreground backdrop-blur transition-colors hover:bg-background focus-visible:ring-2 focus-visible:ring-primary/50"
         >
           {muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
-        </button>
+        </button>}
       </div>
     </div>
   );
