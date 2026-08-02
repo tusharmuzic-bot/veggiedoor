@@ -3,12 +3,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { AlertTriangle, CheckCircle2, KeyRound, Loader2, ShieldAlert, Send, Save, XCircle } from "lucide-react";
+import { PaymentProviders } from "@/components/admin/PaymentProviders";
 import {
   getPaymentConfigStatus,
   sendWebhookSelfTest,
   updateWebhookAlertConfig,
   getPaymentAuditTrail,
-  saveRazorpayKeys,
   type SelfTestResult,
 } from "@/lib/payment-config.functions";
 
@@ -27,9 +27,6 @@ function PaymentConfigPage() {
   const [test, setTest] = useState<SelfTestResult | null>(null);
   const [enabled, setEnabled] = useState(true);
   const [windowMinutes, setWindowMinutes] = useState(1440);
-  const [keyId, setKeyId] = useState("");
-  const [keySecret, setKeySecret] = useState("");
-  const [webhookSecret, setWebhookSecret] = useState("");
 
   const status = useQuery({
     queryKey: ["admin", "payment-config"],
@@ -73,28 +70,16 @@ function PaymentConfigPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const saveKeys = useMutation({
-    mutationFn: () =>
-      saveRazorpayKeys({ data: { key_id: keyId, key_secret: keySecret, webhook_secret: webhookSecret } }),
-    onSuccess: () => {
-      toast.success("Razorpay credentials saved");
-      setKeyId("");
-      setKeySecret("");
-      setWebhookSecret("");
-      qc.invalidateQueries({ queryKey: ["admin", "payment-config"] });
-      qc.invalidateQueries({ queryKey: ["admin", "payment-audit"] });
-    },
-    onError: (e: Error) => toast.error(e.message),
-  });
-
   const d = status.data;
 
   return (
     <div className="space-y-6" data-testid="admin-payments-config">
       <div>
         <h1 className="flex items-center gap-2 text-2xl font-bold"><KeyRound className="size-6" /> Payment configuration</h1>
-        <p className="text-sm text-muted-foreground">Verify Razorpay credentials, the webhook secret and delivery health.</p>
+        <p className="text-sm text-muted-foreground">Manage gateway credentials, webhook secrets and delivery health.</p>
       </div>
+
+      <PaymentProviders />
 
       {status.isLoading ? (
         <p className="text-sm text-muted-foreground">Checking configuration…</p>
