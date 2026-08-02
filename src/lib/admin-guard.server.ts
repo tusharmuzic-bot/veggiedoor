@@ -16,8 +16,14 @@ function parseCookie(header: string | null | undefined, name: string): string | 
 }
 
 export async function assertAdminRequest(): Promise<string> {
-  const token = parseCookie(getRequestHeader("cookie") ?? null, "vd_admin_at");
-  if (!token || token.split(".").length !== 3) throw new Error("Admin sign-in required");
+  // Primary: the httpOnly admin cookie (Path=/ so it reaches /_serverFn/*).
+  // Fallback: a bearer token attached by the client function middleware —
+  // covers the moment right after sign-in, before the cookie is minted.
+  const cookieToken = parseCookie(getRequestHeader("cookie") ?? null, "vd_admin_at");
+  const authHeader = getRequestHeader("authorization") ?? "";
+  const bearer = authHeader.toLowerCase().startsWith("bearer ") ? authHeader.slice(7).trim() : "";
+  const token = [cookieToken, bearer].find((t) => t && t.split(".").length === 3) ?? "";
+  if (!token) throw new Error("Admin sign-in required — reload /admin and sign in again");
   const url = process.env.SUPABASE_URL!;
   const key = process.env.SUPABASE_PUBLISHABLE_KEY!;
   const isOpaque = key.startsWith("sb_publishable_") || key.startsWith("sb_secret_");
