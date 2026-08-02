@@ -11,6 +11,16 @@ export type ConfirmOrderInput = {
   razorpaySignature?: string | null;
 };
 
+/** Converts a stored rupee total to Razorpay's integer paise amount. */
+export function razorpayAmountPaise(total: unknown): number {
+  const rupees = typeof total === "number" ? total : Number(total);
+  const paise = Math.round(rupees * 100);
+  if (!Number.isFinite(rupees) || !Number.isSafeInteger(paise) || paise < 100) {
+    throw new Error("This order has no valid payable total. Please refresh your basket and try again.");
+  }
+  return paise;
+}
+
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function validateCreateRazorpay(input: unknown): CreateRazorpayInput {

@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { captureRazorpayPayment, fetchRazorpayOrder, fetchRazorpayPayment, validateConfirmOrder, validateCreateRazorpay, verifyRazorpaySignature } from "@/lib/order-confirm.server";
+import { captureRazorpayPayment, fetchRazorpayOrder, fetchRazorpayPayment, razorpayAmountPaise, validateConfirmOrder, validateCreateRazorpay, verifyRazorpaySignature } from "@/lib/order-confirm.server";
 import { claimCapture, getOrCreateRazorpayOrder } from "@/lib/payment-idempotency.server";
 import { reconcileOrderPayment, type ReconcileResult } from "@/lib/payment-reconcile.server";
 import { recordPaymentEvent } from "@/lib/payment-audit.server";
@@ -24,8 +24,7 @@ export const createRazorpayOrder = createServerFn({ method: "POST" })
       .single();
     if (error || !order) throw new Error("Order not found");
     if (order.payment_status === "paid") throw new Error("Order is already paid");
-    const amountPaise = Math.round(Number(order.total) * 100);
-    if (!Number.isSafeInteger(amountPaise) || amountPaise < 100) throw new Error("Invalid order total");
+    const amountPaise = razorpayAmountPaise(order.total);
     // Idempotent: retries for the same order+amount reuse the gateway order.
     return getOrCreateRazorpayOrder(order.id, amountPaise);
   });
