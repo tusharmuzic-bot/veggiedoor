@@ -24,6 +24,15 @@ export const createRazorpayOrder = createServerFn({ method: "POST" })
       .single();
     if (error || !order) throw new Error("Order not found");
     if (order.payment_status === "paid") throw new Error("Order is already paid");
+    // Honour the gateway an admin selected in Admin → Payment config.
+    const { getActiveProviderId } = await import("@/lib/payment-credentials.server");
+    const activeGateway = await getActiveProviderId();
+    if (activeGateway !== "razorpay") {
+      const { getProviderSpec } = await import("@/lib/payment-providers");
+      throw new Error(
+        `GATEWAY_UNAVAILABLE: ${getProviderSpec(activeGateway)?.name ?? activeGateway} is the active payment gateway, but online card/UPI payment is only wired for Razorpay. Switch the active gateway back in Admin → Payment config.`,
+      );
+    }
     let amountPaise: number;
     try {
       amountPaise = razorpayAmountPaise(order.total);

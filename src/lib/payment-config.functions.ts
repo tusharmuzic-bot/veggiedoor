@@ -1,9 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { PaymentConfigStatus, SelfTestResult, WebhookAlertConfig } from "@/lib/payment-config.server";
 import type { AdminAuditRow } from "@/lib/admin-audit.server";
-import type { PaymentProvidersStatus } from "@/lib/payment-providers";
+import type { PaymentMode, PaymentProvidersStatus } from "@/lib/payment-providers";
 
-export type { PaymentConfigStatus, SelfTestResult, WebhookAlertConfig, AdminAuditRow, PaymentProvidersStatus };
+export type { PaymentConfigStatus, SelfTestResult, WebhookAlertConfig, AdminAuditRow, PaymentProvidersStatus, PaymentMode };
 
 export const getPaymentProvidersStatus = createServerFn({ method: "GET" }).handler(
   async (): Promise<PaymentProvidersStatus> => {
@@ -23,19 +23,24 @@ export const savePaymentProviderCredentials = createServerFn({ method: "POST" })
     for (const [k, v] of Object.entries((raw.values ?? {}) as Record<string, unknown>)) {
       if (typeof v === "string") values[k] = v;
     }
+    const mode: PaymentMode | undefined =
+      (raw as { mode?: unknown }).mode === "live" ? "live" : (raw as { mode?: unknown }).mode === "test" ? "test" : undefined;
     if (provider === "razorpay") {
       const keyId = (values.key_id ?? "").trim();
       if (keyId && keyId !== "__clear__" && !/^rzp_(test|live)_/.test(keyId)) {
         throw new Error("Key ID must start with rzp_test_ or rzp_live_");
       }
+      if (mode && keyId && keyId !== "__clear__" && !keyId.startsWith(`rzp_${mode}_`)) {
+        throw new Error(`This Key ID is a ${keyId.startsWith("rzp_live_") ? "live" : "test"} key — switch the provider to that mode before saving it.`);
+      }
     }
-    return { provider, values };
+    return { provider, values, mode };
   })
   .handler(async ({ data }): Promise<PaymentProvidersStatus> => {
     const { assertAdminRequest } = await import("@/lib/admin-guard.server");
     const actorId = await assertAdminRequest();
     const { saveProviderValues, getProvidersStatus } = await import("@/lib/payment-credentials.server");
-    const changed = await saveProviderValues(data.provider, data.values);
+    const changed = await saveProviderValues(data.provider, data.values, data.mode);
     const { recordAdminAudit } = await import("@/lib/admin-audit.server");
     await recordAdminAudit({
       actorId,
@@ -44,7 +49,32 @@ export const savePaymentProviderCredentials = createServerFn({ method: "POST" })
       entityId: data.provider,
       route: "/admin/payments-config",
       // Never log values — only which fields changed.
-      metadata: { provider: data.provider, changed },
+      metadata: { provider: data.provider, mode: data.mode ?? "current", changed },
+    });
+    return getProvidersStatus();
+  });
+
+export const setPaymentProviderMode = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => {
+    const raw = (input ?? {}) as { provider?: unknown; mode?: unknown };
+    const provider = typeof raw.provider === "string" ? raw.provider.trim() : "";
+    if (!provider) throw new Error("A provider is required");
+    if (raw.mode !== "test" && raw.mode !== "live") throw new Error("Mode must be test or live");
+    return { provider, mode: raw.mode as PaymentMode };
+  })
+  .handler(async ({ data }): Promise<PaymentProvidersStatus> => {
+    const { assertAdminRequest } = await import("@/lib/admin-guard.server");
+    const actorId = await assertAdminRequest();
+    const { setProviderMode, getProvidersStatus } = await import("@/lib/payment-credentials.server");
+    await setProviderMode(data.provider, data.mode);
+    const { recordAdminAudit } = await import("@/lib/admin-audit.server");
+    await recordAdminAudit({
+      actorId,
+      action: "payment_config.provider_mode_changed",
+      entity: "payment_config",
+      entityId: data.provider,
+      route: "/admin/payments-config",
+      metadata: { provider: data.provider, mode: data.mode },
     });
     return getProvidersStatus();
   });

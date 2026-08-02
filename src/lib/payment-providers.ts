@@ -3,6 +3,8 @@
  * Adding a new gateway = adding an entry here; the admin UI and the server
  * credential store are both driven from this list.
  */
+export type PaymentMode = "test" | "live";
+
 export type ProviderField = {
   key: string;
   label: string;
@@ -89,6 +91,10 @@ export type ProviderStatus = {
   id: string;
   configured: boolean;
   active: boolean;
+  /** Which credential set (test/live) this provider currently uses. */
+  mode: PaymentMode;
+  /** Whether each mode has all required fields saved. */
+  modeConfigured: Record<PaymentMode, boolean>;
   fields: ProviderFieldStatus[];
 };
 export type PaymentProvidersStatus = { active: string; providers: ProviderStatus[] };
