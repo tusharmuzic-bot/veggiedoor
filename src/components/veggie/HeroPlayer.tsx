@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Pause, Play, Volume2, VolumeX } from "lucide-react";
 
 /**
  * Hero background video player.
@@ -20,6 +21,8 @@ export function HeroPlayer({ src, mobileSrc, hlsUrl, poster, className }: {
   className?: string;
 }) {
   const ref = useRef<HTMLVideoElement | null>(null);
+  const [playing, setPlaying] = useState(true);
+  const [muted, setMuted] = useState(true);
 
   useEffect(() => {
     const video = ref.current;
@@ -41,34 +44,79 @@ export function HeroPlayer({ src, mobileSrc, hlsUrl, poster, className }: {
           return;
         }
         const instance = new Hls({
-          // Prefer lower start bitrate on mobile / save-data links.
+          // Start at the highest rendition, then let ABR adapt down if the
+          // connection can't sustain it.
           startLevel: -1,
-          capLevelToPlayerSize: true,
-          maxBufferLength: 12,
+          autoStartLoad: true,
+          capLevelToPlayerSize: false,
+          maxBufferLength: 20,
         });
         instance.loadSource(hlsUrl);
         instance.attachMedia(video);
         hls = instance;
-        instance.on(Hls.Events.MANIFEST_PARSED, () => { void video.play().catch(() => {}); });
+        instance.on(Hls.Events.MANIFEST_PARSED, (_e, data) => {
+          // Pick the top-quality level for first paint on capable links.
+          const top = (data?.levels?.length ?? 1) - 1;
+          if (top > 0) instance.startLevel = top;
+          void video.play().catch(() => {});
+        });
       } catch { /* library failed to load — MP4 fallback still plays */ }
     })();
     return () => { cancelled = true; hls?.destroy(); };
   }, [hlsUrl]);
 
+  const toggplePlay = () => {
+    const v = ref.current;
+    if (!v) return;
+    if (v.paused) { void v.play().catch(() => {}); setPlaying(true); }
+    else { v.pause(); setPlaying(false); }
+  };
+
+  const toggleMute = () => {
+    const v = ref.current;
+    if (!v) return;
+    v.muted = !v.muted;
+    setMuted(v.muted);
+  };
+
   return (
-    <video
-      ref={ref}
-      key={hlsUrl || src}
-      poster={poster || undefined}
-      autoPlay
-      muted
-      loop
-      playsInline
-      preload="metadata"
-      className={className}
-    >
-      {!hlsUrl && mobileSrc ? <source src={mobileSrc} media="(max-width: 768px)" type="video/mp4" /> : null}
-      {!hlsUrl && src ? <source src={src} type="video/mp4" /> : null}
-    </video>
+    <div className="group relative h-full w-full">
+      <video
+        ref={ref}
+        key={hlsUrl || src}
+        poster={poster || undefined}
+        autoPlay
+        muted
+        loop
+        playsInline
+        preload="auto"
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        className={className ?? "h-full w-full object-cover object-center"}
+      >
+        {!hlsUrl && mobileSrc ? <source src={mobileSrc} media="(max-width: 768px)" type="video/mp4" /> : null}
+        {!hlsUrl && src ? <source src={src} type="video/mp4" /> : null}
+      </video>
+
+      {/* Lightweight controls — no native chrome, keeps the cinematic look */}
+      <div className="pointer-events-none absolute bottom-3 right-3 flex gap-2 opacity-0 transition-opacity duration-200 focus-within:opacity-100 group-hover:opacity-100">
+        <button
+          type="button"
+          onClick={toggplePlay}
+          aria-label={playing ? "Pause hero video" : "Play hero video"}
+          className="pointer-events-auto grid size-9 place-items-center rounded-full bg-background/70 text-foreground backdrop-blur transition-colors hover:bg-background focus-visible:ring-2 focus-visible:ring-primary/50"
+        >
+          {playing ? <Pause className="size-4" /> : <Play className="size-4" />}
+        </button>
+        <button
+          type="button"
+          onClick={toggleMute}
+          aria-label={muted ? "Unmute hero video" : "Mute hero video"}
+          className="pointer-events-auto grid size-9 place-items-center rounded-full bg-background/70 text-foreground backdrop-blur transition-colors hover:bg-background focus-visible:ring-2 focus-visible:ring-primary/50"
+        >
+          {muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
+        </button>
+      </div>
+    </div>
   );
 }
