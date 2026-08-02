@@ -26,9 +26,17 @@ export function HeroPlayer({ src, mobileSrc, hlsUrl, poster, className }: {
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const [active, setActive] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [started, setStarted] = useState(false);
   const [playing, setPlaying] = useState(true);
   const [muted, setMuted] = useState(true);
   const isMobile = useIsMobile();
+
+  // Non-blocking telemetry: streaming problems surface in /admin/errors.
+  const logStreamIssue = (message: string, context: Record<string, unknown>) => {
+    void import("@/lib/client-error-reporting")
+      .then((m) => m.captureClientError(new Error(message), { mechanism: "hero-video", context }))
+      .catch(() => {});
+  };
 
   useEffect(() => {
     const el = wrapRef.current;
@@ -85,6 +93,12 @@ export function HeroPlayer({ src, mobileSrc, hlsUrl, poster, className }: {
         });
         instance.on(Hls.Events.ERROR, (_e, data) => {
           if (!data?.fatal) return;
+          logStreamIssue(`Hero HLS fatal error: ${data?.details ?? "unknown"}`, {
+            type: data?.type,
+            details: data?.details,
+            hlsUrl,
+            hasMp4Fallback: !!src,
+          });
           // Streaming died — drop to the MP4 source, or the poster if none.
           instance.destroy();
           hls = null;
@@ -95,7 +109,10 @@ export function HeroPlayer({ src, mobileSrc, hlsUrl, poster, className }: {
             setFailed(true);
           }
         });
-      } catch { /* library failed to load — MP4 fallback still plays */ }
+      } catch (e) {
+        // library failed to load — MP4 fallback still plays
+        logStreamIssue("Hero HLS library failed to load", { hlsUrl, reason: String(e) });
+      }
     })();
     return () => { cancelled = true; hls?.destroy(); };
   }, [hlsUrl, active, src]);
@@ -132,6 +149,15 @@ export function HeroPlayer({ src, mobileSrc, hlsUrl, poster, className }: {
 
   return (
     <div ref={wrapRef} className="group relative h-full w-full">
+      {/* Lightweight shimmer while the first frame is still on the way. */}
+      {!started ? (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 z-10 overflow-hidden bg-muted/60"
+        >
+          <div className="absolute inset-0 -translate-x-full animate-[shimmer_1.6s_infinite] bg-gradient-to-r from-transparent via-foreground/10 to-transparent" />
+        </div>
+      ) : null}
       <video
         ref={ref}
         key={hlsUrl || src}
@@ -141,7 +167,12 @@ export function HeroPlayer({ src, mobileSrc, hlsUrl, poster, className }: {
         loop
         playsInline
         preload={active ? "auto" : "none"}
-        onError={() => setFailed(true)}
+        onError={() => {
+          logStreamIssue("Hero video element error", { hlsUrl, src });
+          setFailed(true);
+        }}
+        onLoadedData={() => setStarted(true)}
+        onPlaying={() => { setStarted(true); setPlaying(true); }}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         className={className ?? "h-full w-full object-cover object-center"}
