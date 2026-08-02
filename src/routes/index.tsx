@@ -233,7 +233,7 @@ function Home() {
         {/* The CMS hero media now renders inside the hero card (right column)
             instead of behind the copy — no more static photo sitting on top of
             the uploaded video. */}
-        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-2">
+        <div className="mx-auto grid max-w-[88rem] grid-cols-1 items-center gap-12 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-[0.85fr_1.15fr]">
           {/* LCP candidate: rendered opaque on first paint (no opacity gating) so
               the headline paints from SSR HTML before hydration. */}
           <motion.div initial={false} animate={{ y: 0 }} transition={{ duration: 0.6 }}>
@@ -309,14 +309,14 @@ function Home() {
               paints immediately instead of waiting on hydration. */}
           <motion.div className="relative" initial={false} animate={{ scale: 1 }} transition={{ duration: 0.8, delay: 0.1 }}>
             <div className="absolute -inset-8 -z-10 rounded-[3rem] bg-gradient-to-br from-primary/10 via-accent-warm/10 to-transparent blur-3xl" />
-            <div className="overflow-hidden rounded-[2.5rem] ring-1 ring-border/70 shadow-[var(--shadow-card)]">
+            <div className="overflow-hidden rounded-[2.5rem] ring-1 ring-border/70 shadow-[var(--shadow-card)] lg:-mr-6 xl:-mr-16">
               {showHeroVideo ? (
                 <HeroPlayer
                   src={heroMedia.hero_video_url}
                   mobileSrc={heroMedia.hero_video_url_mobile}
                   hlsUrl={heroMedia.hero_video_hls_url}
                   poster={heroMedia.hero_poster_url}
-                  className="aspect-[4/3] h-full w-full object-cover"
+                  className="h-[360px] w-full object-cover sm:h-[520px] lg:h-[660px] xl:h-[740px]"
                 />
               ) : (
                 <img
@@ -327,7 +327,7 @@ function Home() {
                   fetchPriority="high"
                   loading="eager"
                   decoding="async"
-                  className="h-full w-full object-cover"
+                  className="h-[360px] w-full object-cover sm:h-[520px] lg:h-[660px] xl:h-[740px]"
                 />
               )}
             </div>
