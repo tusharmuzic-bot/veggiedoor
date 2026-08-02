@@ -1,9 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { PaymentConfigStatus, SelfTestResult, WebhookAlertConfig } from "@/lib/payment-config.server";
 import type { AdminAuditRow } from "@/lib/admin-audit.server";
-import type { PaymentProvidersStatus } from "@/lib/payment-providers";
+import type { PaymentMode, PaymentProvidersStatus } from "@/lib/payment-providers";
 
-export type { PaymentConfigStatus, SelfTestResult, WebhookAlertConfig, AdminAuditRow, PaymentProvidersStatus };
+export type { PaymentConfigStatus, SelfTestResult, WebhookAlertConfig, AdminAuditRow, PaymentProvidersStatus, PaymentMode };
 
 export const getPaymentProvidersStatus = createServerFn({ method: "GET" }).handler(
   async (): Promise<PaymentProvidersStatus> => {
