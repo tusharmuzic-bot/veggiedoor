@@ -27,7 +27,7 @@ export function HeroPlayer({ src, mobileSrc, hlsUrl, poster, className }: {
   const [active, setActive] = useState(false);
   const [failed, setFailed] = useState(false);
   const [started, setStarted] = useState(false);
-  const [playing, setPlaying] = useState(true);
+  const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(true);
   const isMobile = useIsMobile();
 
