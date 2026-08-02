@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { canCancelOrder, paymentLabel, settlementForPayment } from "./razorpay-settlement";
+import { razorpayAmountPaise } from "./order-confirm.server";
 
 describe("Razorpay order settlement", () => {
+  it("converts rupee totals to an integer paise amount", () => {
+    expect(razorpayAmountPaise(216)).toBe(21600);
+    expect(razorpayAmountPaise("197.50")).toBe(19750);
+    expect(() => razorpayAmountPaise(0)).toThrow("no valid payable total");
+    expect(() => razorpayAmountPaise(Number.NaN)).toThrow("no valid payable total");
+  });
+
   it("confirms only captured payments and removes cancellation", () => {
     const settled = settlementForPayment("captured", "pay_verified");
 
