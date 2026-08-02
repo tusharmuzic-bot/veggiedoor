@@ -75,7 +75,7 @@ describe("payment gateway switching", () => {
 
   it("checkout honours the active provider", async () => {
     const { store } = await load();
-    await store.saveProviderValues("razorpay", { key_id: "rzp_test_AAA", key_secret: "ts", webhook_secret: "tw" }, "test");
+    await store.saveProviderValues("razorpay", { key_id: "rzp_test_AAA", key_secret: "super-secret-value", webhook_secret: "tw" }, "test");
     await store.setProviderMode("razorpay", "test");
     await store.setActiveProvider("razorpay");
     expect(await store.getActiveProviderId()).toBe("razorpay");
@@ -86,6 +86,6 @@ describe("payment gateway switching", () => {
     expect(razorpay.mode).toBe("test");
     expect(razorpay.modeConfigured).toEqual({ test: true, live: false });
     // Secrets are never exposed in the admin status payload.
-    expect(JSON.stringify(status)).not.toContain("ts");
+    expect(JSON.stringify(status)).not.toContain("super-secret-value");
   });
 });
