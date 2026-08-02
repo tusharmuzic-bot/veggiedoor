@@ -39,6 +39,7 @@ import { computeOrderTotals } from "@/lib/checkout.functions";
 import type { ServerTotals } from "@/lib/checkout.functions";
 import { confirmOrderPayment, createRazorpayOrder } from "@/lib/order-confirm.functions";
 import { openRazorpayCheckout } from "@/lib/razorpay-client";
+import { getActiveGateway } from "@/lib/payment-gateway.functions";
 import { classifyPaymentError, type PaymentErrorInfo } from "@/lib/payment-error";
 import { logPricingMismatch } from "@/lib/pricing-telemetry.functions";
 import {
@@ -1523,6 +1524,7 @@ function PaymentStep({
           How would you like to pay?
         </h2>
       </div>
+      <ActiveGatewayIndicator />
       {savedMethods.length > 0 && (
         <div className="mt-6">
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-muted-foreground">
