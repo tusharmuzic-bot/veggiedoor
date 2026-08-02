@@ -258,13 +258,18 @@ function CheckoutPage() {
   // On-screen progress for the place-order flow so it is always visible
   // whether the order was saved and whether Razorpay was actually opened.
   const [flow, setFlow] = useState<FlowState>({ stage: "idle", error: null, orderId: null });
+  // Precise, classified failure reason (invalid amount / missing key / order
+  // mismatch / …) so the customer sees why Razorpay declined.
+  const [errorInfo, setErrorInfo] = useState<PaymentErrorInfo | null>(null);
   // Idempotency: one in-flight submit at a time, and a retry after a failure
   // reuses the order row already saved for the same basket instead of
   // creating another one.
   const submitLock = useRef(false);
   const draftOrder = useRef<{ id: string; signature: string } | null>(null);
-  const failFlow = (error: string) => {
-    setFlow((f) => ({ ...f, stage: "failed", error }));
+  const failFlow = (error: unknown) => {
+    const info = classifyPaymentError(error);
+    setErrorInfo(info);
+    setFlow((f) => ({ ...f, stage: "failed", error: info.detail }));
     setPlacing(false);
     submitLock.current = false;
   };
