@@ -5,6 +5,42 @@ export type ReplayResult = { ok: boolean; status: string; reason: string | null 
 export type SweepSummary = { ok: boolean; checked: number; changed: number; failed: number; duration_ms: number };
 export type { RetryOutcome } from "@/lib/payment-retry.server";
 
+export type { RepriceResult } from "@/lib/order-reprice.server";
+
+/** Admin: recalculate an unpaid order's line prices and totals from the catalog. */
+export const adminRecalculateOrder = createServerFn({ method: "POST" })
+  .inputValidator(validateOrderId)
+  .handler(async ({ data }) => {
+    const { assertAdminRequest } = await import("@/lib/admin-guard.server");
+    const actorId = await assertAdminRequest();
+    const { repriceOrder } = await import("@/lib/order-reprice.server");
+    const result = await repriceOrder(data.orderId, actorId);
+    const { recordAdminAudit } = await import("@/lib/admin-audit.server");
+    await recordAdminAudit({
+      actorId,
+      action: "payments.recalculate_order",
+      entity: "order",
+      entityId: data.orderId,
+      route: "/admin/orders",
+      metadata: {
+        ok: result.ok,
+        changed: result.changed,
+        previous_total: result.previousTotal,
+        total: result.total,
+        amount_paise: result.amountPaise,
+        currency: "INR",
+        lines: result.lines.map((l) => ({
+          slug: l.slug,
+          pricing_mode: l.pricingMode,
+          weight_grams: l.weightGrams,
+          quantity: l.qty,
+          unit_price: l.unitPrice,
+          line_total: l.lineTotal,
+        })),
+      },
+    });
+    return result;
+  });
 
 /** Admin: re-open Razorpay checkout for a failed or ₹0 order. */
 export const adminRetryOrderPayment = createServerFn({ method: "POST" })
