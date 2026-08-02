@@ -316,7 +316,7 @@ function Home() {
                   mobileSrc={heroMedia.hero_video_url_mobile}
                   hlsUrl={heroMedia.hero_video_hls_url}
                   poster={heroMedia.hero_poster_url}
-                  className="h-[360px] w-full object-cover sm:h-[520px] lg:h-[660px] xl:h-[740px]"
+                  className="aspect-[4/5] h-full w-full object-cover object-center sm:aspect-[16/10] lg:aspect-[4/5] lg:max-h-[76vh] xl:aspect-[3/4]"
                 />
               ) : (
                 <img
@@ -327,7 +327,7 @@ function Home() {
                   fetchPriority="high"
                   loading="eager"
                   decoding="async"
-                  className="h-[360px] w-full object-cover sm:h-[520px] lg:h-[660px] xl:h-[740px]"
+                  className="aspect-[4/5] h-full w-full object-cover object-center sm:aspect-[16/10] lg:aspect-[4/5] lg:max-h-[76vh] xl:aspect-[3/4]"
                 />
               )}
             </div>
