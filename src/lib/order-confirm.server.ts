@@ -57,6 +57,8 @@ async function razorpayCredentials() {
 
 export async function createRazorpayPaymentOrder(amountPaise: number, receipt: string) {
   const { keyId, keySecret } = await razorpayCredentials();
+  const { getRazorpayCredentials } = await import("@/lib/razorpay-credentials.server");
+  const { source } = await getRazorpayCredentials();
   const response = await fetch("https://api.razorpay.com/v1/orders", {
     method: "POST",
     headers: {
@@ -73,10 +75,10 @@ export async function createRazorpayPaymentOrder(amountPaise: number, receipt: s
     } catch {
       description = "";
     }
-    console.error("[razorpay] create order failed", { status: response.status, description });
+    console.error("[razorpay] create order failed", { status: response.status, description, source });
     throw new Error(
       response.status === 401
-        ? "Payment gateway rejected the store credentials. Please contact support."
+        ? `Razorpay authentication failed: the ${source.keyId === "cms" ? "keys saved in Admin → Payment config" : "environment Razorpay keys"} were rejected (key id starts with "${keyId.slice(0, 8)}"). Save a valid Key ID + Key Secret pair from the same Razorpay account and mode in Admin → Payment config.`
         : `Could not start Razorpay payment${description ? `: ${description}` : ""}`,
     );
   }
