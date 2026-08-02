@@ -74,6 +74,7 @@ export type SiteSettings = {
   hero_video_hls_url?: string;
   hero_video_enabled?: boolean;
   hero_poster_url?: string;
+  hero_poster_overrides?: string;
   hero_overlay_opacity?: number;
 };
 
