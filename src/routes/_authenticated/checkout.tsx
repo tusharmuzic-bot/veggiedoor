@@ -39,6 +39,7 @@ import { computeOrderTotals } from "@/lib/checkout.functions";
 import type { ServerTotals } from "@/lib/checkout.functions";
 import { confirmOrderPayment, createRazorpayOrder } from "@/lib/order-confirm.functions";
 import { openRazorpayCheckout } from "@/lib/razorpay-client";
+import { getActiveGateway } from "@/lib/payment-gateway.functions";
 import { classifyPaymentError, type PaymentErrorInfo } from "@/lib/payment-error";
 import { logPricingMismatch } from "@/lib/pricing-telemetry.functions";
 import {
@@ -1500,6 +1501,47 @@ function ModeCard({
   );
 }
 
+/** Shows which gateway + mode checkout will actually use before ordering. */
+function ActiveGatewayIndicator() {
+  const { data } = useQuery({
+    queryKey: ["active-payment-gateway"],
+    queryFn: () => getActiveGateway(),
+    staleTime: 60_000,
+  });
+  if (!data) return null;
+  const testMode = data.mode === "test";
+  const problem = !data.ready || !data.supported;
+  return (
+    <div
+      data-testid="active-gateway-indicator"
+      data-gateway={data.id}
+      data-mode={data.mode}
+      data-ready={String(data.ready && data.supported)}
+      className={`mt-4 flex flex-wrap items-center gap-2 rounded-2xl border px-4 py-3 text-xs ${
+        problem
+          ? "border-destructive/40 bg-destructive/5 text-destructive"
+          : "border-border bg-muted/40 text-muted-foreground"
+      }`}
+    >
+      <ShieldCheck className="size-4" />
+      <span>
+        Payments processed by{" "}
+        <span className="font-semibold text-foreground">{data.name}</span>
+      </span>
+      <span
+        className={`rounded-full px-2 py-0.5 font-bold uppercase tracking-[0.14em] ${
+          testMode ? "bg-amber-500/15 text-amber-600" : "bg-primary/10 text-primary"
+        }`}
+      >
+        {testMode ? "Test mode" : "Live mode"}
+      </span>
+      {testMode && <span>No real money will be charged.</span>}
+      {!data.supported && <span>This gateway is not wired into checkout yet.</span>}
+      {data.supported && !data.ready && <span>Credentials are missing for this mode.</span>}
+    </div>
+  );
+}
+
 function PaymentStep({
   payment,
   setPayment,
@@ -1523,6 +1565,7 @@ function PaymentStep({
           How would you like to pay?
         </h2>
       </div>
+      <ActiveGatewayIndicator />
       {savedMethods.length > 0 && (
         <div className="mt-6">
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-muted-foreground">
