@@ -150,7 +150,7 @@ export function HeroPlayer({ src, mobileSrc, hlsUrl, poster, className }: {
   return (
     <div ref={wrapRef} className="group relative h-full w-full">
       {/* Lightweight shimmer while the first frame is still on the way. */}
-      {!started ? (
+      {!started && !poster ? (
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0 z-10 overflow-hidden bg-muted/60"
