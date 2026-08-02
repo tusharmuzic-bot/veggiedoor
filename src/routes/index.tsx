@@ -151,7 +151,6 @@ function Home() {
   // is preload="metadata", so the mobile-data cost is minimal and admins
   // expect uploads to appear even on cellular.
   const showHeroVideo = hydrated && !!heroMedia.hero_video_enabled && !!(heroMedia.hero_video_url || heroMedia.hero_video_hls_url) && !motionPrefs.reduce;
-  const overlayOpacity = heroMedia.hero_overlay_opacity ?? 0.45;
   const testimonialsSection = bundle.sections.find((s) => s.key === "testimonials");
   const faqSection = bundle.sections.find((s) => s.key === "faq");
   const testimonials = bundle.testimonials;
