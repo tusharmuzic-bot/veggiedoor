@@ -21,10 +21,13 @@ export const ADMIN_COOKIE_MAX_AGE = 60 * 60 * 8; // 8h
 function buildCookie(value: string, maxAge: number): string {
   const attrs = [
     `${ADMIN_COOKIE_NAME}=${value}`,
-    "Path=/admin",
+    // Path MUST be "/" — admin server functions are posted to /_serverFn/*,
+    // so a /admin-scoped cookie would never reach them (the old bug behind
+    // "Admin sign-in required" on the payment config page).
+    "Path=/",
     `Max-Age=${maxAge}`,
     "HttpOnly",
-    "SameSite=Strict",
+    "SameSite=Lax",
   ];
   // Only set Secure when serving over HTTPS. Vite dev on localhost is plain HTTP.
   if (process.env.NODE_ENV === "production") attrs.push("Secure");
@@ -94,14 +97,11 @@ export const Route = createFileRoute("/api/admin-session")({
         });
       },
       DELETE: async () => {
-        return new Response(JSON.stringify({ ok: true }), {
-          status: 200,
-          headers: {
-            "content-type": "application/json",
-            "set-cookie": buildCookie("", 0),
-            "cache-control": "no-store",
-          },
-        });
+        const headers = new Headers({ "content-type": "application/json", "cache-control": "no-store" });
+        headers.append("set-cookie", buildCookie("", 0));
+        // Also expire any cookie left over from the old Path=/admin scope.
+        headers.append("set-cookie", `${ADMIN_COOKIE_NAME}=; Path=/admin; Max-Age=0; HttpOnly; SameSite=Lax`);
+        return new Response(JSON.stringify({ ok: true }), { status: 200, headers });
       },
     },
   },
