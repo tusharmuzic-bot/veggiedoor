@@ -3,6 +3,7 @@ import { Mail, MapPin, Phone, Instagram, Twitter, Facebook, Youtube, type Lucide
 import { Logo } from "./Logo";
 import { useNavMenu, useSiteContent } from "@/lib/use-site-bundle";
 import { useSiteSettings } from "@/lib/use-site-bundle";
+import { socialUrl, telHref, type SocialPlatform } from "@/lib/social-url";
 
 const SOCIAL_ICONS: Record<string, LucideIcon> = {
   Instagram, Twitter, Facebook, Youtube, YouTube: Youtube,
@@ -35,12 +36,23 @@ export function Footer() {
   const phone = settings.support_phone || footer.phone;
   const region = settings.address || footer.region;
   const socials = [
-    settings.instagram && { label: "Instagram", href: settings.instagram, icon: "Instagram" },
-    settings.facebook && { label: "Facebook", href: settings.facebook, icon: "Facebook" },
-    settings.twitter && { label: "Twitter", href: settings.twitter, icon: "Twitter" },
-    settings.youtube && { label: "YouTube", href: settings.youtube, icon: "Youtube" },
-  ].filter(Boolean) as Array<{ label: string; href: string; icon: string }>;
-  const socialList = socials.length ? socials : (footer.socials ?? []);
+    { label: "Instagram", platform: "instagram" as SocialPlatform, icon: "Instagram", raw: settings.instagram },
+    { label: "Facebook", platform: "facebook" as SocialPlatform, icon: "Facebook", raw: settings.facebook },
+    { label: "Twitter", platform: "twitter" as SocialPlatform, icon: "Twitter", raw: settings.twitter },
+    { label: "YouTube", platform: "youtube" as SocialPlatform, icon: "Youtube", raw: settings.youtube },
+  ]
+    .map((s) => ({ label: s.label, icon: s.icon, href: socialUrl(s.platform, s.raw) }))
+    .filter((s): s is { label: string; icon: string; href: string } => !!s.href);
+  // Fall back to the legacy site_content.footer socials, also normalized.
+  const socialList = socials.length
+    ? socials
+    : (footer.socials ?? [])
+        .map((s) => ({
+          label: s.label,
+          icon: s.icon,
+          href: socialUrl((s.icon || s.label).toLowerCase() as SocialPlatform, s.href),
+        }))
+        .filter((s): s is { label: string; icon: string; href: string } => !!s.href);
   const columns = [
     { title: "Shop", items: shopLinks },
     { title: "Company", items: companyLinks },
@@ -67,7 +79,7 @@ export function Footer() {
                 </a>
               )}
               {phone && (
-                <a href={footer.phone_href ?? `tel:${phone.replace(/\s+/g, "")}`} className="flex items-center gap-3 text-foreground/80 hover:text-primary transition-colors">
+                <a href={telHref(phone) ?? footer.phone_href ?? "#"} className="flex items-center gap-3 text-foreground/80 hover:text-primary transition-colors">
                   <Phone className="size-4 text-primary" /><span>{phone}</span>
                 </a>
               )}

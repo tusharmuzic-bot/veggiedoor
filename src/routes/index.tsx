@@ -151,7 +151,6 @@ function Home() {
   // is preload="metadata", so the mobile-data cost is minimal and admins
   // expect uploads to appear even on cellular.
   const showHeroVideo = hydrated && !!heroMedia.hero_video_enabled && !!(heroMedia.hero_video_url || heroMedia.hero_video_hls_url) && !motionPrefs.reduce;
-  const overlayOpacity = heroMedia.hero_overlay_opacity ?? 0.45;
   const testimonialsSection = bundle.sections.find((s) => s.key === "testimonials");
   const faqSection = bundle.sections.find((s) => s.key === "faq");
   const testimonials = bundle.testimonials;
@@ -231,29 +230,9 @@ function Home() {
       <main>
       {/* Hero */}
       <section className="relative overflow-hidden">
-        {(showHeroVideo || heroMedia.hero_poster_url) && (
-          <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden>
-            {showHeroVideo ? (
-              <HeroPlayer
-                src={heroMedia.hero_video_url}
-                mobileSrc={heroMedia.hero_video_url_mobile}
-                hlsUrl={heroMedia.hero_video_hls_url}
-                poster={heroMedia.hero_poster_url}
-                className="h-full w-full object-cover"
-              />
-            ) : heroMedia.hero_poster_url ? (
-              <img src={heroMedia.hero_poster_url} alt="" className="h-full w-full object-cover" />
-            ) : null}
-            <div
-              className="absolute inset-0 bg-gradient-to-b from-background/40 via-background/60 to-background"
-              style={{ opacity: Math.min(1, overlayOpacity + 0.35) }}
-            />
-            <div
-              className="absolute inset-0 bg-gradient-to-tr from-black/30 via-transparent to-primary/10"
-              style={{ opacity: overlayOpacity }}
-            />
-          </div>
-        )}
+        {/* The CMS hero media now renders inside the hero card (right column)
+            instead of behind the copy — no more static photo sitting on top of
+            the uploaded video. */}
         <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-2">
           {/* LCP candidate: rendered opaque on first paint (no opacity gating) so
               the headline paints from SSR HTML before hydration. */}
@@ -331,16 +310,26 @@ function Home() {
           <motion.div className="relative" initial={false} animate={{ scale: 1 }} transition={{ duration: 0.8, delay: 0.1 }}>
             <div className="absolute -inset-8 -z-10 rounded-[3rem] bg-gradient-to-br from-primary/10 via-accent-warm/10 to-transparent blur-3xl" />
             <div className="overflow-hidden rounded-[2.5rem] ring-1 ring-border/70 shadow-[var(--shadow-card)]">
-              <img
-                src={heroImage}
-                alt="Overhead shot of fresh vegetables and fruits"
-                width={1600}
-                height={1200}
-                fetchPriority="high"
-                loading="eager"
-                decoding="async"
-                className="h-full w-full object-cover"
-              />
+              {showHeroVideo ? (
+                <HeroPlayer
+                  src={heroMedia.hero_video_url}
+                  mobileSrc={heroMedia.hero_video_url_mobile}
+                  hlsUrl={heroMedia.hero_video_hls_url}
+                  poster={heroMedia.hero_poster_url}
+                  className="aspect-[4/3] h-full w-full object-cover"
+                />
+              ) : (
+                <img
+                  src={heroMedia.hero_poster_url || heroImage}
+                  alt="Overhead shot of fresh vegetables and fruits"
+                  width={1600}
+                  height={1200}
+                  fetchPriority="high"
+                  loading="eager"
+                  decoding="async"
+                  className="h-full w-full object-cover"
+                />
+              )}
             </div>
             <motion.div
               initial={{ opacity: 0, y: 10 }}
