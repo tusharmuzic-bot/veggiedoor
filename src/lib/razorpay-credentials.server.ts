@@ -19,9 +19,14 @@ const SETTINGS_KEY = "razorpay_credentials";
 
 async function loadStored(): Promise<StoredCredentials> {
   try {
+    // New multi-provider store wins, legacy single-provider row is the fallback.
+    const { loadProvidersStore } = await import("@/lib/payment-credentials.server");
+    const store = await loadProvidersStore();
+    const fromStore = (store.providers["razorpay"] ?? {}) as StoredCredentials;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data } = await supabaseAdmin.from("site_settings").select("value").eq("key", SETTINGS_KEY).maybeSingle();
-    return (data?.value ?? {}) as StoredCredentials;
+    const legacy = (data?.value ?? {}) as StoredCredentials;
+    return { ...legacy, ...Object.fromEntries(Object.entries(fromStore).filter(([, v]) => !!v)) } as StoredCredentials;
   } catch {
     return {};
   }
