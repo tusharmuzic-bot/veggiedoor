@@ -287,3 +287,8 @@ a[href*="lovable.app"][target="_blank"],
     0 10px 30px -12px color-mix(in oklab, var(--primary) 20%, transparent),
     0 30px 60px -30px color-mix(in oklab, var(--foreground) 12%, transparent);
 }
+
+/* Hero media shimmer (loading placeholder for the homepage hero video). */
+@keyframes shimmer {
+  100% { transform: translateX(100%); }
+}
