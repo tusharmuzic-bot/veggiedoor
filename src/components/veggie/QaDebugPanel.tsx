@@ -48,7 +48,11 @@ export function QaDebugPanel() {
     () => getQaNet().length + getQaLogs().length,
     () => 0,
   );
+  // `version`/`tick` are the change signals for these external stores; the
+  // lint rule can't see that getQaNet()/getQaLogs() are mutable sources.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const net = useMemo(() => getQaNet().slice(0, 25), [version, tick]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const logs = useMemo(() => getQaLogs().slice(0, 25), [version, tick]);
   const errorCount = logs.filter((l) => l.level === "error").length;
   const failedCalls = net.filter((n) => n.ok === false).length;
