@@ -71,6 +71,7 @@ export type SiteSettings = {
   announcement?: string;
   hero_video_url?: string;
   hero_video_url_mobile?: string;
+  hero_video_url_webm?: string;
   hero_video_hls_url?: string;
   hero_video_enabled?: boolean;
   hero_poster_url?: string;
