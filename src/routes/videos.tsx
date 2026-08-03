@@ -138,6 +138,33 @@ function thumb(v: DbVideo) {
   return v.thumbnail_url || youtubeThumbnail(v.video_id);
 }
 
+/** YouTube only guarantees `hqdefault` for some uploads; fall back through the
+ *  smaller renditions before giving up on a broken image. */
+function VideoThumb({ video, className }: { video: DbVideo; className?: string }) {
+  const [step, setStep] = useState(0);
+  const candidates = useMemo(() => {
+    const list = [thumb(video)];
+    if (video.video_id) {
+      list.push(`https://i.ytimg.com/vi/${encodeURIComponent(video.video_id)}/mqdefault.jpg`);
+      list.push(`https://i.ytimg.com/vi/${encodeURIComponent(video.video_id)}/default.jpg`);
+    }
+    return list.filter(Boolean) as string[];
+  }, [video]);
+  const src = candidates[Math.min(step, candidates.length - 1)];
+  if (step >= candidates.length) {
+    return <div className={`${className ?? ""} bg-muted`} aria-hidden />;
+  }
+  return (
+    <img
+      src={src}
+      alt={video.title}
+      loading="lazy"
+      onError={() => setStep((s) => s + 1)}
+      className={className}
+    />
+  );
+}
+
 function FeaturedCard({ video }: { video: DbVideo }) {
   return (
     <Link
@@ -147,10 +174,8 @@ function FeaturedCard({ video }: { video: DbVideo }) {
     >
       <div className="grid gap-0 md:grid-cols-[1.4fr,1fr]">
         <div className="relative aspect-[16/9] w-full overflow-hidden md:aspect-auto">
-          <img
-            src={thumb(video)}
-            alt={video.title}
-            loading="lazy"
+          <VideoThumb
+            video={video}
             className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
           />
           <div className="absolute inset-0 grid place-items-center bg-black/20">
@@ -182,10 +207,8 @@ function VideoCard({ video }: { video: DbVideo }) {
       className="group flex flex-col overflow-hidden rounded-2xl border border-border/60 bg-card transition hover:shadow-lg"
     >
       <div className="relative aspect-video overflow-hidden">
-        <img
-          src={thumb(video)}
-          alt={video.title}
-          loading="lazy"
+        <VideoThumb
+          video={video}
           className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.05]"
         />
         <div className="absolute inset-0 grid place-items-center bg-black/10 opacity-0 transition group-hover:opacity-100">
