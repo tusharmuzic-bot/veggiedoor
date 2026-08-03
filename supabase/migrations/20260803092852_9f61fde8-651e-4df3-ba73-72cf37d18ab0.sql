@@ -1,0 +1,5 @@
+update public.site_settings
+set value = value || jsonb_build_object(
+  'hero_video_url_webm', 'https://yrspqdigvpuxfcmepdwb.supabase.co/storage/v1/object/sign/cms-media/hero/hero-desktop-fast.webm?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV8wZDAyM2ZmNS0wOGU3LTQzNTItOGRjZS05YTM0Y2EwMmFkYzUiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJjbXMtbWVkaWEvaGVyby9oZXJvLWRlc2t0b3AtZmFzdC53ZWJtIiwic2NvcGUiOiJkb3dubG9hZCIsImlhdCI6MTc4NTc0OTMxNywiZXhwIjoyMTAxMTA5MzE3fQ.UGNpb6TS6RRMgghCjC5ZOa4Ln5bqedzptse1lMGm7Bs'
+)
+where key = 'general';

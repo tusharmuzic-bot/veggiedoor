@@ -15,9 +15,10 @@ import { useIsMobile } from "@/hooks/use-mobile";
  * Client-only: dynamic import of hls.js keeps SSR + non-video visitors free
  * of the ~130 KB payload.
  */
-export function HeroPlayer({ src, mobileSrc, hlsUrl, poster, className }: {
+export function HeroPlayer({ src, mobileSrc, webmSrc, hlsUrl, poster, className }: {
   src?: string;
   mobileSrc?: string;
+  webmSrc?: string;
   hlsUrl?: string;
   poster?: string;
   className?: string;
@@ -135,7 +136,7 @@ export function HeroPlayer({ src, mobileSrc, hlsUrl, poster, className }: {
     ? "opacity-100"
     : "opacity-0 transition-opacity duration-200 focus-within:opacity-100 group-hover:opacity-100";
 
-  if (failed || (!hlsUrl && !src)) {
+  if (failed || (!hlsUrl && !src && !webmSrc)) {
     return (
       <div className="relative h-full w-full">
         {poster ? (
@@ -167,8 +168,13 @@ export function HeroPlayer({ src, mobileSrc, hlsUrl, poster, className }: {
         loop
         playsInline
         preload={active ? "auto" : "none"}
-        onError={() => {
-          logStreamIssue("Hero video element error", { hlsUrl, src });
+        onError={(event) => {
+          // A failing <source> also surfaces here; only give up once the
+          // element itself has exhausted every candidate source.
+          const video = ref.current;
+          if (event.target !== video) return;
+          if (video && video.networkState !== video.NETWORK_NO_SOURCE && !video.error) return;
+          logStreamIssue("Hero video element error", { hlsUrl, src, webmSrc });
           setFailed(true);
         }}
         onLoadedData={() => setStarted(true)}
@@ -179,6 +185,8 @@ export function HeroPlayer({ src, mobileSrc, hlsUrl, poster, className }: {
       >
         {active && !hlsUrl && mobileSrc ? <source src={mobileSrc} media="(max-width: 768px)" type="video/mp4" /> : null}
         {active && !hlsUrl && src ? <source src={src} type="video/mp4" /> : null}
+        {/* VP9/WebM fallback for browsers without H.264 support. */}
+        {active && !hlsUrl && webmSrc ? <source src={webmSrc} type="video/webm" /> : null}
       </video>
 
       {/* Lightweight controls — no native chrome, keeps the cinematic look */}

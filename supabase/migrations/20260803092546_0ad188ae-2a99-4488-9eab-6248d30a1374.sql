@@ -1,0 +1,7 @@
+update public.site_settings
+set value = value
+  || jsonb_build_object(
+    'hero_video_url', 'https://yrspqdigvpuxfcmepdwb.supabase.co/storage/v1/object/sign/cms-media/hero/hero-desktop-fast.mp4?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV8wZDAyM2ZmNS0wOGU3LTQzNTItOGRjZS05YTM0Y2EwMmFkYzUiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJjbXMtbWVkaWEvaGVyby9oZXJvLWRlc2t0b3AtZmFzdC5tcDQiLCJzY29wZSI6ImRvd25sb2FkIiwiaWF0IjoxNzg1NzQ5MTE3LCJleHAiOjIxMDExMDkxMTd9.gdBduay2G_p56S1zRABFX4nF8rcsQL-6xQmABqP0-ds',
+    'hero_video_url_mobile', 'https://yrspqdigvpuxfcmepdwb.supabase.co/storage/v1/object/sign/cms-media/hero/hero-mobile-fast.mp4?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV8wZDAyM2ZmNS0wOGU3LTQzNTItOGRjZS05YTM0Y2EwMmFkYzUiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJjbXMtbWVkaWEvaGVyby9oZXJvLW1vYmlsZS1mYXN0Lm1wNCIsInNjb3BlIjoiZG93bmxvYWQiLCJpYXQiOjE3ODU3NDkxMjIsImV4cCI6MjEwMTEwOTEyMn0.wR7wHVSSfMulpZnd1b3nM__Gss01yHTyM6uHA3ySiyQ'
+  )
+where key = 'general';

@@ -35,6 +35,7 @@ import { useHydrated } from "@/hooks/use-hydrated";
 type HeroSettings = {
   hero_video_url?: string;
   hero_video_url_mobile?: string;
+  hero_video_url_webm?: string;
   hero_video_hls_url?: string;
   hero_video_enabled?: boolean;
   hero_poster_url?: string;
@@ -317,6 +318,7 @@ function Home() {
                 <HeroPlayer
                   src={heroMedia.hero_video_url}
                   mobileSrc={heroMedia.hero_video_url_mobile}
+                  webmSrc={heroMedia.hero_video_url_webm}
                   hlsUrl={heroMedia.hero_video_hls_url}
                   poster={heroPoster}
                   className="aspect-[4/5] h-full w-full object-cover object-center sm:aspect-[16/10] lg:aspect-[4/5] lg:max-h-[76vh] xl:aspect-[3/4]"
