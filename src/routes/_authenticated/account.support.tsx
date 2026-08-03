@@ -88,14 +88,12 @@ function SupportPage() {
       .single();
     if (error || !data)
       return toast.error("Could not create ticket", { description: error?.message });
-    await supabase
-      .from("support_ticket_messages")
-      .insert({
-        ticket_id: (data as { id: string }).id,
-        author_id: user.id,
-        author_role: "customer",
-        body: nt.body,
-      } as never);
+    await supabase.from("support_ticket_messages").insert({
+      ticket_id: (data as { id: string }).id,
+      author_id: user.id,
+      author_role: "customer",
+      body: nt.body,
+    } as never);
     toast.success("Ticket created");
     setCreating(false);
     setNt({ subject: "", category: "general", body: "", priority: "normal" });

@@ -172,7 +172,7 @@ export function MapsDiagnostics() {
   }, [set]);
 
   // Run once on mount so admins see the current state without clicking.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     run();
   }, []);

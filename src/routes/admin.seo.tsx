@@ -465,14 +465,12 @@ function RedirectsTab() {
       toast.error("Both paths required");
       return;
     }
-    const { error } = await supabase
-      .from("redirects" as never)
-      .insert({
-        from_path: draft.from_path,
-        to_path: draft.to_path,
-        status_code: draft.status_code ?? 301,
-        is_active: draft.is_active ?? true,
-      } as never);
+    const { error } = await supabase.from("redirects" as never).insert({
+      from_path: draft.from_path,
+      to_path: draft.to_path,
+      status_code: draft.status_code ?? 301,
+      is_active: draft.is_active ?? true,
+    } as never);
     if (error) {
       toast.error(error.message);
       return;

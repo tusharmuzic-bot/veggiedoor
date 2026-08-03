@@ -86,13 +86,11 @@ export function ImageEditor({
       for (let i = 0; i < variants.length; i++) {
         const v = variants[i];
         const path = `${baseNoExt}--${currentPreset.id}-${v.w}.jpg`;
-        const { error } = await supabase.storage
-          .from("cms-media")
-          .upload(path, v.blob, {
-            upsert: true,
-            contentType: "image/jpeg",
-            cacheControl: "31536000",
-          });
+        const { error } = await supabase.storage.from("cms-media").upload(path, v.blob, {
+          upsert: true,
+          contentType: "image/jpeg",
+          cacheControl: "31536000",
+        });
         if (error) throw error;
         const url = supabase.storage.from("cms-media").getPublicUrl(path).data.publicUrl;
         srcset.push({ w: v.w, h: v.h, url });
@@ -102,13 +100,11 @@ export function ImageEditor({
       // Replace canonical asset with the largest rendered blob so old URLs update.
       const largestBlob = variants.slice().sort((a, b) => b.w - a.w)[0]?.blob;
       if (largestBlob) {
-        await supabase.storage
-          .from("cms-media")
-          .upload(basePath, largestBlob, {
-            upsert: true,
-            contentType: "image/jpeg",
-            cacheControl: "31536000",
-          });
+        await supabase.storage.from("cms-media").upload(basePath, largestBlob, {
+          upsert: true,
+          contentType: "image/jpeg",
+          cacheControl: "31536000",
+        });
       }
       await supabase
         .from("media_files" as never)

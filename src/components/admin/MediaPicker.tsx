@@ -69,17 +69,15 @@ export function MediaPicker({
           .upload(path, file, { cacheControl: "31536000", contentType: file.type });
         if (upErr) throw upErr;
         const url = supabase.storage.from("cms-media").getPublicUrl(path).data.publicUrl;
-        await supabase
-          .from("media_files" as never)
-          .insert({
-            bucket: "cms-media",
-            path,
-            url,
-            file_name: file.name,
-            mime_type: file.type,
-            size_bytes: file.size,
-            folder: target,
-          } as never);
+        await supabase.from("media_files" as never).insert({
+          bucket: "cms-media",
+          path,
+          url,
+          file_name: file.name,
+          mime_type: file.type,
+          size_bytes: file.size,
+          folder: target,
+        } as never);
       }
       q.refetch();
       toast.success("Uploaded");
