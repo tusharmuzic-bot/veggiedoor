@@ -142,9 +142,9 @@ describe("Razorpay checkout — full flow", () => {
       razorpaySignature: signature,
     });
     expect(confirmInput.razorpaySignature).toBe(signature);
-    await expect(
-      verifyRazorpaySignature(GATEWAY_ORDER_ID, PAYMENT_ID, signature),
-    ).resolves.toBe(true);
+    await expect(verifyRazorpaySignature(GATEWAY_ORDER_ID, PAYMENT_ID, signature)).resolves.toBe(
+      true,
+    );
 
     // 5. Authoritative gateway state, then capture the authorized payment.
     const authorized = await fetchRazorpayPayment(PAYMENT_ID);
@@ -172,12 +172,16 @@ describe("Razorpay checkout — full flow", () => {
   it("rejects a tampered signature and never marks the order paid", async () => {
     const good = sign(GATEWAY_ORDER_ID, PAYMENT_ID);
     const tampered = `${good.slice(0, -1)}${good.endsWith("a") ? "b" : "a"}`;
-    await expect(
-      verifyRazorpaySignature(GATEWAY_ORDER_ID, PAYMENT_ID, tampered),
-    ).resolves.toBe(false);
+    await expect(verifyRazorpaySignature(GATEWAY_ORDER_ID, PAYMENT_ID, tampered)).resolves.toBe(
+      false,
+    );
     // Signature from a different key secret (e.g. live keys against test order).
     await expect(
-      verifyRazorpaySignature(GATEWAY_ORDER_ID, PAYMENT_ID, sign(GATEWAY_ORDER_ID, PAYMENT_ID, "other")),
+      verifyRazorpaySignature(
+        GATEWAY_ORDER_ID,
+        PAYMENT_ID,
+        sign(GATEWAY_ORDER_ID, PAYMENT_ID, "other"),
+      ),
     ).resolves.toBe(false);
     // Length mismatch must not throw — timingSafeEqual would otherwise.
     await expect(verifyRazorpaySignature(GATEWAY_ORDER_ID, PAYMENT_ID, "short")).resolves.toBe(

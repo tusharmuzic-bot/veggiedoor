@@ -167,10 +167,19 @@ async function fillAddressAndAdvanceToPayment(page: Page) {
     const field = page.getByText(label, { exact: true }).locator("..").locator("input").first();
     if (await field.isVisible().catch(() => false)) await field.fill(value);
   }
-  await page.getByRole("button", { name: /continue/i }).first().click(); // address → delivery
-  await page.getByRole("button", { name: /continue/i }).first().click(); // delivery → payment
+  await page
+    .getByRole("button", { name: /continue/i })
+    .first()
+    .click(); // address → delivery
+  await page
+    .getByRole("button", { name: /continue/i })
+    .first()
+    .click(); // delivery → payment
   await expect(page.getByText(/razorpay/i).first()).toBeVisible();
-  await page.getByRole("button", { name: /continue/i }).first().click(); // payment → review
+  await page
+    .getByRole("button", { name: /continue/i })
+    .first()
+    .click(); // payment → review
 }
 
 test.describe("Razorpay checkout end-to-end", () => {
@@ -193,7 +202,10 @@ test.describe("Razorpay checkout end-to-end", () => {
     await page.goto("/checkout", { waitUntil: "networkidle" });
 
     await fillAddressAndAdvanceToPayment(page);
-    await page.getByRole("button", { name: /place order/i }).first().click();
+    await page
+      .getByRole("button", { name: /place order/i })
+      .first()
+      .click();
 
     // Confirmation UI must appear once the server reports the order paid.
     await expect(
@@ -250,7 +262,10 @@ test.describe("Razorpay checkout end-to-end", () => {
     await page.goto("/checkout", { waitUntil: "networkidle" });
 
     await fillAddressAndAdvanceToPayment(page);
-    await page.getByRole("button", { name: /place order/i }).first().click();
+    await page
+      .getByRole("button", { name: /place order/i })
+      .first()
+      .click();
 
     await expect(
       page.getByText(/payment did not complete|could not|failed|retry/i).first(),
