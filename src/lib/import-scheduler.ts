@@ -30,22 +30,40 @@ let queue: ScheduledImport[] = [];
 const listeners = new Set<() => void>();
 const controllers = new Map<string, AbortController>();
 
-function emit(): void { queue = [...queue]; listeners.forEach((fn) => fn()); }
+function emit(): void {
+  queue = [...queue];
+  listeners.forEach((fn) => fn());
+}
 function patch(id: string, next: Partial<ScheduledImport>): void {
   queue = queue.map((s) => (s.id === id ? { ...s, ...next } : s));
   listeners.forEach((fn) => fn());
 }
 
 function subscribe(fn: () => void): () => void {
-  listeners.add(fn); return () => { listeners.delete(fn); };
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
+  };
 }
 
 export function useScheduledImports(): ScheduledImport[] {
-  return useSyncExternalStore(subscribe, () => queue, () => queue);
+  return useSyncExternalStore(
+    subscribe,
+    () => queue,
+    () => queue,
+  );
 }
 
-export function scheduleImport(input: { mode: CsvMode; rows: Record<string, string>[]; fileName: string | null; runAt: number }): string {
-  const id = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `sched-${Date.now()}`;
+export function scheduleImport(input: {
+  mode: CsvMode;
+  rows: Record<string, string>[];
+  fileName: string | null;
+  runAt: number;
+}): string {
+  const id =
+    typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? crypto.randomUUID()
+      : `sched-${Date.now()}`;
   queue = [...queue, { ...input, id, status: "scheduled" }];
   emit();
   return id;
@@ -80,11 +98,28 @@ async function runOne(item: ScheduledImport): Promise<void> {
     const ok = results.filter((r) => r.status === "ok").length;
     const err = results.length - ok;
     patch(item.id, { status: "done", message: `${ok} ok · ${err} failed` });
-    if (err === 0) notify({ kind: "success", title: `Scheduled import (${item.mode}) committed`, detail: `${ok} rows`, source: "scheduled-import" });
-    else notify({ kind: "warning", title: `Scheduled import committed with ${err} failed row(s)`, detail: `${ok} ok · ${err} failed`, source: "scheduled-import" });
+    if (err === 0)
+      notify({
+        kind: "success",
+        title: `Scheduled import (${item.mode}) committed`,
+        detail: `${ok} rows`,
+        source: "scheduled-import",
+      });
+    else
+      notify({
+        kind: "warning",
+        title: `Scheduled import committed with ${err} failed row(s)`,
+        detail: `${ok} ok · ${err} failed`,
+        source: "scheduled-import",
+      });
   } catch (e) {
     patch(item.id, { status: "error", message: e instanceof Error ? e.message : "Import failed" });
-    notify({ kind: "error", title: "Scheduled import failed", detail: e instanceof Error ? e.message : undefined, source: "scheduled-import" });
+    notify({
+      kind: "error",
+      title: "Scheduled import failed",
+      detail: e instanceof Error ? e.message : undefined,
+      source: "scheduled-import",
+    });
   }
 }
 

@@ -34,7 +34,10 @@ export type AmountAudit = {
 export const ROUNDING_NOTE =
   "unit price rounded to whole rupees per pricing mode; line = unit x qty; total x 100 -> integer paise";
 
-export function buildAmountAudit(inputs: AmountLineInput[], couponCode: string | null): AmountAudit {
+export function buildAmountAudit(
+  inputs: AmountLineInput[],
+  couponCode: string | null,
+): AmountAudit {
   const lines: AmountLine[] = inputs.map((i) => {
     const weightGrams = Math.max(1, Math.round(Number(i.weightGrams) || 0));
     const qty = Math.max(1, Math.round(Number(i.qty) || 0));

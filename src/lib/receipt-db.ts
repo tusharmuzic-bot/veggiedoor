@@ -34,8 +34,11 @@ export type DbOrderItem = {
 
 function fmt(ts: string): string {
   return new Date(ts).toLocaleString("en-IN", {
-    day: "2-digit", month: "short", year: "numeric",
-    hour: "2-digit", minute: "2-digit",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
   });
 }
 
@@ -120,17 +123,19 @@ export async function downloadDbInvoice(
   doc.setTextColor(30);
   doc.setFontSize(10);
   for (const it of items) {
-    const name =
-      it.product_name ||
-      (it.product_slug ? productName(it.product_slug) : "") ||
-      "Item";
+    const name = it.product_name || (it.product_slug ? productName(it.product_slug) : "") || "Item";
     doc.text(String(name).slice(0, 42), margin, y);
     doc.text(String(it.quantity ?? 1), pageW - margin - 180, y, { align: "right" });
-    doc.text(it.weight_grams ? `${it.weight_grams} g` : "—", pageW - margin - 110, y, { align: "right" });
+    doc.text(it.weight_grams ? `${it.weight_grams} g` : "—", pageW - margin - 110, y, {
+      align: "right",
+    });
     doc.text(formatINR(Number(it.unit_price ?? 0)), pageW - margin - 60, y, { align: "right" });
     doc.text(formatINR(Number(it.line_total ?? 0)), pageW - margin, y, { align: "right" });
     y += 16;
-    if (y > 720) { doc.addPage(); y = margin; }
+    if (y > 720) {
+      doc.addPage();
+      y = margin;
+    }
   }
 
   y += 8;
@@ -140,10 +145,16 @@ export async function downloadDbInvoice(
 
   const rows: Array<[string, string, boolean?]> = [
     ["Subtotal", formatINR(Number(order.subtotal ?? 0))],
-    ["Delivery", Number(order.delivery_fee ?? 0) === 0 ? "Free" : formatINR(Number(order.delivery_fee))],
+    [
+      "Delivery",
+      Number(order.delivery_fee ?? 0) === 0 ? "Free" : formatINR(Number(order.delivery_fee)),
+    ],
   ];
   if (Number(order.discount ?? 0) > 0) {
-    rows.push([`Coupon ${order.coupon_code ?? ""}`.trim(), `− ${formatINR(Number(order.discount))}`]);
+    rows.push([
+      `Coupon ${order.coupon_code ?? ""}`.trim(),
+      `− ${formatINR(Number(order.discount))}`,
+    ]);
   }
   rows.push(["Total paid", formatINR(Number(order.total ?? 0)), true]);
 

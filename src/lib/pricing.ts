@@ -29,10 +29,7 @@ export function normalizeCoupon(code: string | null | undefined): string | null 
   return COUPONS[c] ? c : null;
 }
 
-export function computeTotals(
-  subtotal: number,
-  couponCode: string | null,
-): OrderTotals {
+export function computeTotals(subtotal: number, couponCode: string | null): OrderTotals {
   const sub = Math.max(0, Math.round(subtotal));
   const delivery = sub > 0 ? (sub >= FREE_DELIVERY_THRESHOLD ? 0 : DELIVERY_FEE) : 0;
   const platformFee = sub > 0 ? PLATFORM_FEE : 0;

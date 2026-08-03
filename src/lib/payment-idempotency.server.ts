@@ -39,7 +39,10 @@ export async function getOrCreateRazorpayOrder(
   const { getRazorpayCredentials } = await import("@/lib/razorpay-credentials.server");
   const keyId = (await getRazorpayCredentials()).keyId ?? "";
   if (existing?.razorpay_order_id && Number(existing.amount_paise) === amountPaise) {
-    paymentLog("intent.reused", { order_id: internalOrderId, razorpay_order_id: existing.razorpay_order_id });
+    paymentLog("intent.reused", {
+      order_id: internalOrderId,
+      razorpay_order_id: existing.razorpay_order_id,
+    });
     return {
       orderId: existing.razorpay_order_id as string,
       amount: amountPaise,
@@ -66,7 +69,10 @@ export async function getOrCreateRazorpayOrder(
       .eq("idempotency_key", key)
       .maybeSingle();
     if (raced?.razorpay_order_id) {
-      paymentLog("intent.race_resolved", { order_id: internalOrderId, razorpay_order_id: raced.razorpay_order_id });
+      paymentLog("intent.race_resolved", {
+        order_id: internalOrderId,
+        razorpay_order_id: raced.razorpay_order_id,
+      });
       return {
         orderId: raced.razorpay_order_id as string,
         amount: amountPaise,
@@ -121,7 +127,11 @@ export async function claimCapture(input: {
   } as never);
   if (error) {
     // Unique-violation race: another request captured it first.
-    paymentLog("capture.race", { order_id: input.orderId, payment_id: input.paymentId, error: error.message });
+    paymentLog("capture.race", {
+      order_id: input.orderId,
+      payment_id: input.paymentId,
+      error: error.message,
+    });
     return { duplicate: true };
   }
   return { duplicate: false };

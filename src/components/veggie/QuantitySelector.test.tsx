@@ -57,7 +57,13 @@ describe("QuantitySelector", () => {
 
   it("respects step increments when using +/- buttons", () => {
     const onChange = vi.fn();
-    render(<QuantitySelector product={makeProduct({ stepG: 100 })} grams={500} onGramsChange={onChange} />);
+    render(
+      <QuantitySelector
+        product={makeProduct({ stepG: 100 })}
+        grams={500}
+        onGramsChange={onChange}
+      />,
+    );
     fireEvent.click(screen.getByLabelText(/increase quantity/i));
     expect(onChange).toHaveBeenLastCalledWith(600);
     fireEvent.click(screen.getByLabelText(/decrease quantity/i));
@@ -66,7 +72,13 @@ describe("QuantitySelector", () => {
 
   it("does not go below min when decrementing", () => {
     const onChange = vi.fn();
-    render(<QuantitySelector product={makeProduct({ minQtyG: 250 })} grams={250} onGramsChange={onChange} />);
+    render(
+      <QuantitySelector
+        product={makeProduct({ minQtyG: 250 })}
+        grams={250}
+        onGramsChange={onChange}
+      />,
+    );
     const dec = screen.getByLabelText(/decrease quantity/i) as HTMLButtonElement;
     expect(dec.disabled).toBe(true);
   });
@@ -74,7 +86,13 @@ describe("QuantitySelector", () => {
   it("caps quantity at available stock", () => {
     const onChange = vi.fn();
     // 2 units × 500g default = 1000g of buyable stock even though maxQtyG=2000
-    render(<QuantitySelector product={makeProduct({ stockUnits: 2, stockG: 1000 })} grams={1500} onGramsChange={onChange} />);
+    render(
+      <QuantitySelector
+        product={makeProduct({ stockUnits: 2, stockG: 1000 })}
+        grams={1500}
+        onGramsChange={onChange}
+      />,
+    );
     // Effect should clamp the requested 1500g down to 1000g stock cap.
     expect(onChange).toHaveBeenCalledWith(1000);
     expect(screen.getByRole("status")).toHaveTextContent(/left in stock/i);
@@ -82,7 +100,13 @@ describe("QuantitySelector", () => {
 
   it("shows out-of-stock messaging and disables controls when stockUnits is 0", () => {
     const onChange = vi.fn();
-    render(<QuantitySelector product={makeProduct({ stockUnits: 0, stockG: 0 })} grams={500} onGramsChange={onChange} />);
+    render(
+      <QuantitySelector
+        product={makeProduct({ stockUnits: 0, stockG: 0 })}
+        grams={500}
+        onGramsChange={onChange}
+      />,
+    );
     expect(screen.getByRole("status")).toHaveTextContent(/out of stock/i);
     expect((screen.getByLabelText(/increase quantity/i) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByLabelText(/decrease quantity/i) as HTMLButtonElement).disabled).toBe(true);
@@ -90,7 +114,13 @@ describe("QuantitySelector", () => {
 
   it("hides the custom slider when allowCustomQty is false", () => {
     const onChange = vi.fn();
-    render(<QuantitySelector product={makeProduct({ allowCustomQty: false })} grams={500} onGramsChange={onChange} />);
+    render(
+      <QuantitySelector
+        product={makeProduct({ allowCustomQty: false })}
+        grams={500}
+        onGramsChange={onChange}
+      />,
+    );
     expect(screen.queryByLabelText(/quantity in grams/i)).toBeNull();
     // Variant chips should still render
     expect(screen.getByRole("button", { name: /500g/i })).toBeInTheDocument();
@@ -98,7 +128,13 @@ describe("QuantitySelector", () => {
 
   it("commits typed custom grams on blur, snapped to step", () => {
     const onChange = vi.fn();
-    render(<QuantitySelector product={makeProduct({ stepG: 50 })} grams={500} onGramsChange={onChange} />);
+    render(
+      <QuantitySelector
+        product={makeProduct({ stepG: 50 })}
+        grams={500}
+        onGramsChange={onChange}
+      />,
+    );
     const input = screen.getByLabelText(/enter exact grams/i);
     fireEvent.change(input, { target: { value: "733" } });
     fireEvent.blur(input);

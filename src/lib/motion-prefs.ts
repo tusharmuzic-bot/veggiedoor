@@ -21,11 +21,12 @@ export function useMotionPrefs(): { reduce: boolean; saveData: boolean; touch: b
     const mqReduce = window.matchMedia("(prefers-reduced-motion: reduce)");
     const mqTouch = window.matchMedia("(hover: none), (pointer: coarse)");
     const conn = (navigator as unknown as { connection?: { saveData?: boolean } }).connection;
-    const compute = () => setState({
-      reduce: mqReduce.matches,
-      touch: mqTouch.matches,
-      saveData: conn?.saveData === true,
-    });
+    const compute = () =>
+      setState({
+        reduce: mqReduce.matches,
+        touch: mqTouch.matches,
+        saveData: conn?.saveData === true,
+      });
     compute();
     mqReduce.addEventListener?.("change", compute);
     mqTouch.addEventListener?.("change", compute);

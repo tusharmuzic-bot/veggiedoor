@@ -23,7 +23,11 @@ export function LoadingRows({ rows = 4, className }: { rows?: number; className?
 
 export function InlineSpinner({ label = "Loading…" }: { label?: string }) {
   return (
-    <div className="flex items-center gap-2 py-8 text-sm text-muted-foreground" role="status" aria-live="polite">
+    <div
+      className="flex items-center gap-2 py-8 text-sm text-muted-foreground"
+      role="status"
+      aria-live="polite"
+    >
       <Loader2 className="size-4 animate-spin" aria-hidden />
       {label}
     </div>
@@ -44,7 +48,12 @@ export function EmptyState({
   className?: string;
 }) {
   return (
-    <div className={cn("flex flex-col items-center justify-center rounded-2xl border border-dashed border-border/70 px-6 py-12 text-center", className)}>
+    <div
+      className={cn(
+        "flex flex-col items-center justify-center rounded-2xl border border-dashed border-border/70 px-6 py-12 text-center",
+        className,
+      )}
+    >
       <Icon className="size-8 text-muted-foreground" aria-hidden />
       <h3 className="mt-3 text-base font-semibold text-foreground">{title}</h3>
       {description && <p className="mt-1 max-w-sm text-sm text-muted-foreground">{description}</p>}
@@ -67,7 +76,10 @@ export function ErrorState({
   return (
     <div
       role="alert"
-      className={cn("flex flex-col items-center justify-center rounded-2xl border border-destructive/30 bg-destructive/5 px-6 py-10 text-center", className)}
+      className={cn(
+        "flex flex-col items-center justify-center rounded-2xl border border-destructive/30 bg-destructive/5 px-6 py-10 text-center",
+        className,
+      )}
     >
       <AlertTriangle className="size-7 text-destructive" aria-hidden />
       <h3 className="mt-3 text-base font-semibold text-foreground">{title}</h3>

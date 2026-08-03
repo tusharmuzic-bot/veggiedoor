@@ -51,8 +51,14 @@ function ProductCardImpl({ product, index = 0 }: { product: Product; index?: num
         style={{ boxShadow: "var(--shadow-card)" }}
       >
         {/* Floating glass sheen — hover only, pointer-events off */}
-        <span aria-hidden className="pointer-events-none absolute inset-0 rounded-3xl opacity-0 transition-opacity duration-500 group-hover:opacity-100 [background:radial-gradient(120%_60%_at_50%_-10%,hsl(var(--primary)/0.18),transparent_60%)]" />
-        <span aria-hidden className="pointer-events-none absolute -inset-px rounded-[inherit] opacity-0 ring-1 ring-white/20 transition-opacity duration-500 group-hover:opacity-100" />
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-0 rounded-3xl opacity-0 transition-opacity duration-500 group-hover:opacity-100 [background:radial-gradient(120%_60%_at_50%_-10%,hsl(var(--primary)/0.18),transparent_60%)]"
+        />
+        <span
+          aria-hidden
+          className="pointer-events-none absolute -inset-px rounded-[inherit] opacity-0 ring-1 ring-white/20 transition-opacity duration-500 group-hover:opacity-100"
+        />
         <div className="relative aspect-[4/3] overflow-hidden bg-muted">
           <img
             src={product.image}
@@ -87,8 +93,12 @@ function ProductCardImpl({ product, index = 0 }: { product: Product; index?: num
         </div>
         <div className="flex flex-1 flex-col p-4">
           <div className="flex items-start justify-between gap-3">
-            <h3 className="text-base font-semibold text-foreground truncate tracking-tight">{product.name}</h3>
-            <span className="font-serif text-xl font-normal text-primary shrink-0 tracking-tight leading-none">{formatINR(basePriceINR(product))}</span>
+            <h3 className="text-base font-semibold text-foreground truncate tracking-tight">
+              {product.name}
+            </h3>
+            <span className="font-serif text-xl font-normal text-primary shrink-0 tracking-tight leading-none">
+              {formatINR(basePriceINR(product))}
+            </span>
           </div>
           <p className="mt-1 text-xs text-muted-foreground truncate">
             {product.unit ?? formatWeight(product.defaultWeight)} · {product.origin.split(",")[0]}
@@ -105,7 +115,15 @@ function ProductCardImpl({ product, index = 0 }: { product: Product; index?: num
               onClick={handleAdd}
               className={`inline-flex min-h-9 items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${added ? "bg-primary text-primary-foreground" : "bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground"}`}
             >
-              {added ? <><Check className="size-3" /> Added</> : <><Plus className="size-3" /> Add</>}
+              {added ? (
+                <>
+                  <Check className="size-3" /> Added
+                </>
+              ) : (
+                <>
+                  <Plus className="size-3" /> Add
+                </>
+              )}
             </button>
           </div>
         </div>

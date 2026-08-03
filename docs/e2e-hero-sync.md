@@ -17,13 +17,13 @@ propagates to the live storefront within 10 seconds.
 
 ## Env vars
 
-| Variable | Required | Purpose |
-| --- | --- | --- |
-| `E2E_BASE_URL` | recommended | Storefront URL (defaults to `http://localhost:8080`). |
-| `E2E_ADMIN_EMAIL` / `E2E_ADMIN_PASSWORD` | yes | Admin credentials. |
-| `VITE_SUPABASE_URL` | yes | Copy from `.env`. |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | yes | Copy from `.env`. |
-| `E2E_HERO_VIDEO_URL` | optional | Override the URL published (defaults to a synthetic timestamped URL). |
+| Variable                                 | Required    | Purpose                                                               |
+| ---------------------------------------- | ----------- | --------------------------------------------------------------------- |
+| `E2E_BASE_URL`                           | recommended | Storefront URL (defaults to `http://localhost:8080`).                 |
+| `E2E_ADMIN_EMAIL` / `E2E_ADMIN_PASSWORD` | yes         | Admin credentials.                                                    |
+| `VITE_SUPABASE_URL`                      | yes         | Copy from `.env`.                                                     |
+| `VITE_SUPABASE_PUBLISHABLE_KEY`          | yes         | Copy from `.env`.                                                     |
+| `E2E_HERO_VIDEO_URL`                     | optional    | Override the URL published (defaults to a synthetic timestamped URL). |
 
 ## Run
 

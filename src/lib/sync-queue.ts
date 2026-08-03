@@ -89,7 +89,9 @@ export async function enqueueMutation(kind: string, payload: unknown): Promise<v
   };
   items.push(entry);
   writeAll(items);
-  window.dispatchEvent(new CustomEvent("veggiedoor:sync-updated", { detail: { count: items.length } }));
+  window.dispatchEvent(
+    new CustomEvent("veggiedoor:sync-updated", { detail: { count: items.length } }),
+  );
   if (typeof navigator !== "undefined" && navigator.onLine) await flushQueue();
 }
 
@@ -124,7 +126,9 @@ export async function flushQueue(): Promise<void> {
     }
     items = remaining;
     writeAll(items);
-    window.dispatchEvent(new CustomEvent("veggiedoor:sync-updated", { detail: { count: items.length } }));
+    window.dispatchEvent(
+      new CustomEvent("veggiedoor:sync-updated", { detail: { count: items.length } }),
+    );
   } finally {
     flushing = false;
   }
@@ -137,7 +141,7 @@ function ensureOnlineListener() {
     void flushQueue();
   });
   // Also flush when the tab becomes visible again — the `online` event is
- // fired inconsistently on mobile browsers after resume.
+  // fired inconsistently on mobile browsers after resume.
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") void flushQueue();
   });

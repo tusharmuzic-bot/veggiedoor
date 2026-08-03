@@ -28,8 +28,12 @@ test("admin diagnostics: shell renders and no React error #185", async ({ page }
   expect(rootExists).toBe(true);
 
   // The critical regression: React error #185 must not fire.
-  const has185 = consoleErrors.some((e) => /Minified React error #185|Maximum update depth/i.test(e));
-  expect(has185, `React error #185 detected. Console errors:\n${consoleErrors.join("\n")}`).toBe(false);
+  const has185 = consoleErrors.some((e) =>
+    /Minified React error #185|Maximum update depth/i.test(e),
+  );
+  expect(has185, `React error #185 detected. Console errors:\n${consoleErrors.join("\n")}`).toBe(
+    false,
+  );
 
   // If the diagnostics panel rendered, verify either the healthy shell or
   // the friendly missing-key fallback is present (both prove the boundary

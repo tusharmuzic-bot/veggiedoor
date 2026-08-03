@@ -152,17 +152,22 @@ export function AddressMapPicker({ lat, lng, onChange, className }: Props) {
   if (status === "failed") {
     const detail = getGoogleMapsError();
     return (
-      <div className={`flex items-start gap-2 rounded-2xl border border-border/60 bg-muted/40 p-3 text-xs text-muted-foreground ${className ?? ""}`}>
+      <div
+        className={`flex items-start gap-2 rounded-2xl border border-border/60 bg-muted/40 p-3 text-xs text-muted-foreground ${className ?? ""}`}
+      >
         <AlertCircle className="mt-0.5 size-3.5 shrink-0" />
         <span>
-          Map preview isn't loading right now — {detail ?? "please try again in a moment"}. Your address will still save from the fields below.
+          Map preview isn't loading right now — {detail ?? "please try again in a moment"}. Your
+          address will still save from the fields below.
         </span>
       </div>
     );
   }
 
   return (
-    <div className={`relative overflow-hidden rounded-2xl border border-border/70 ${className ?? ""}`}>
+    <div
+      className={`relative overflow-hidden rounded-2xl border border-border/70 ${className ?? ""}`}
+    >
       <div
         ref={containerRef}
         role="application"
@@ -197,8 +202,16 @@ export function AddressMapPicker({ lat, lng, onChange, className }: Props) {
       >
         <p className="mb-1 font-semibold uppercase tracking-widest text-foreground/70">Legend</p>
         <ul className="space-y-1">
-          <li className="flex items-center gap-1.5"><span className="inline-block size-2 rounded-full" style={{ background: "rgba(22,163,74,0.55)" }} /> Delivery zone</li>
-          <li className="flex items-center gap-1.5"><span className="inline-block size-2 rounded-full bg-foreground" /> Your pin</li>
+          <li className="flex items-center gap-1.5">
+            <span
+              className="inline-block size-2 rounded-full"
+              style={{ background: "rgba(22,163,74,0.55)" }}
+            />{" "}
+            Delivery zone
+          </li>
+          <li className="flex items-center gap-1.5">
+            <span className="inline-block size-2 rounded-full bg-foreground" /> Your pin
+          </li>
         </ul>
       </div>
       {inside != null && (

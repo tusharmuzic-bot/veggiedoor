@@ -56,14 +56,20 @@ export async function computeOrderAmountAudit(orderId: string): Promise<{
   if (itemsErr) throw new Error(itemsErr.message);
   const items = (itemRows ?? []) as unknown as OrderItemRow[];
 
-  const slugs = Array.from(new Set(items.map((i) => i.product_slug).filter((s): s is string => !!s)));
+  const slugs = Array.from(
+    new Set(items.map((i) => i.product_slug).filter((s): s is string => !!s)),
+  );
   const { data: products } = slugs.length
     ? await supabaseAdmin
         .from("products")
-        .select("slug, price_per_unit, base_weight_grams, pricing_mode, price_per_kg, price_per_gram, price_per_unit_each, weight_variants")
+        .select(
+          "slug, price_per_unit, base_weight_grams, pricing_mode, price_per_kg, price_per_gram, price_per_unit_each, weight_variants",
+        )
         .in("slug", slugs)
     : { data: [] as Array<Record<string, unknown>> };
-  const bySlug = new Map((products ?? []).map((p) => [(p as { slug: string }).slug, p as Record<string, unknown>]));
+  const bySlug = new Map(
+    (products ?? []).map((p) => [(p as { slug: string }).slug, p as Record<string, unknown>]),
+  );
 
   const audit = buildAmountAudit(
     items.map((i) => {
@@ -98,7 +104,10 @@ export async function computeOrderAmountAudit(orderId: string): Promise<{
 }
 
 /** Logs (and audits) exactly how a Razorpay amount was derived for one attempt. */
-export async function logRazorpayAmountComputation(orderId: string, chargedPaise: number): Promise<AmountAudit | null> {
+export async function logRazorpayAmountComputation(
+  orderId: string,
+  chargedPaise: number,
+): Promise<AmountAudit | null> {
   try {
     const { audit, storedTotal } = await computeOrderAmountAudit(orderId);
     const metadata = {
@@ -138,7 +147,15 @@ export async function repriceOrder(orderId: string, actorId: string): Promise<Re
     };
   }
   if (audit.lines.length === 0) {
-    return { ok: false, reason: "This order has no line items to reprice.", changed: false, previousTotal: storedTotal, total: storedTotal, amountPaise: 0, lines: [] };
+    return {
+      ok: false,
+      reason: "This order has no line items to reprice.",
+      changed: false,
+      previousTotal: storedTotal,
+      total: storedTotal,
+      amountPaise: 0,
+      lines: [],
+    };
   }
 
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -147,7 +164,11 @@ export async function repriceOrder(orderId: string, actorId: string): Promise<Re
     const item = items[idx];
     const line = audit.lines[idx];
     if (!line) continue;
-    if (Number(item.unit_price ?? 0) === line.unitPrice && Number(item.line_total ?? 0) === line.lineTotal) continue;
+    if (
+      Number(item.unit_price ?? 0) === line.unitPrice &&
+      Number(item.line_total ?? 0) === line.lineTotal
+    )
+      continue;
     changed = true;
     const { error } = await supabaseAdmin
       .from("order_items")
@@ -171,14 +192,20 @@ export async function repriceOrder(orderId: string, actorId: string): Promise<Re
     .eq("id", orderId);
   if (updErr) throw new Error(updErr.message);
 
-  const metadata = { ...amountAuditMetadata(audit), previous_total: storedTotal, actor_id: actorId };
+  const metadata = {
+    ...amountAuditMetadata(audit),
+    previous_total: storedTotal,
+    actor_id: actorId,
+  };
   paymentLog("order.repriced", { order_id: orderId, ...metadata });
   await recordPaymentEvent({
     orderId,
     event: "order.repriced",
     source: "system",
     amount: t.total,
-    reason: changed ? `Recalculated from catalog: ₹${storedTotal} → ₹${t.total}` : "Recalculated — already matched the catalog",
+    reason: changed
+      ? `Recalculated from catalog: ₹${storedTotal} → ₹${t.total}`
+      : "Recalculated — already matched the catalog",
     metadata,
   });
 

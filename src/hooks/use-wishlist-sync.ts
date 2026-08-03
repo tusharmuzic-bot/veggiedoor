@@ -14,7 +14,10 @@ export function useWishlistSync() {
   const initialized = useRef(false);
 
   useEffect(() => {
-    if (!user) { initialized.current = false; return; }
+    if (!user) {
+      initialized.current = false;
+      return;
+    }
     let cancelled = false;
 
     (async () => {
@@ -62,9 +65,10 @@ export function useWishlistSync() {
       const removed = [...before].filter((s) => !after.has(s));
       (async () => {
         if (added.length) {
-          await supabase
-            .from("wishlist_items")
-            .upsert(added.map((product_slug) => ({ user_id: user.id, product_slug })), { onConflict: "user_id,product_slug" });
+          await supabase.from("wishlist_items").upsert(
+            added.map((product_slug) => ({ user_id: user.id, product_slug })),
+            { onConflict: "user_id,product_slug" },
+          );
         }
         if (removed.length) {
           await supabase

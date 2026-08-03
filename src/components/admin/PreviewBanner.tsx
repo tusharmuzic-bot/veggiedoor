@@ -18,7 +18,9 @@ export function PreviewBanner() {
       const roles = await fetchUserRoles(data.user.id);
       if (!cancelled && hasAdminAccess(roles)) setShow(true);
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, []);
   if (!show) return null;
   return (
@@ -26,7 +28,10 @@ export function PreviewBanner() {
       <Eye className="size-4" />
       <span>Preview mode — draft content is visible. Public visitors do not see this.</span>
       <button
-        onClick={() => { setPreviewCookie(false); window.location.search = ""; }}
+        onClick={() => {
+          setPreviewCookie(false);
+          window.location.search = "";
+        }}
         className="ml-auto flex items-center gap-1 rounded-full bg-amber-950/10 px-2 py-1 hover:bg-amber-950/20"
       >
         <X className="size-3" /> Exit preview

@@ -3,10 +3,10 @@
 // customers can edit or cancel before the rider is dispatched.
 
 export type Slot = {
-  id: string;         // "10:00-10:20"
-  label: string;      // "10:00 – 10:20 AM"
-  startHour: number;  // 10
-  startMin: number;   // 0
+  id: string; // "10:00-10:20"
+  label: string; // "10:00 – 10:20 AM"
+  startHour: number; // 10
+  startMin: number; // 0
   endHour: number;
   endMin: number;
 };
@@ -14,12 +14,54 @@ export type Slot = {
 export const SLOTS: Slot[] = [
   { id: "08:00-08:20", label: "8:00 – 8:20 AM", startHour: 8, startMin: 0, endHour: 8, endMin: 20 },
   { id: "09:00-09:20", label: "9:00 – 9:20 AM", startHour: 9, startMin: 0, endHour: 9, endMin: 20 },
-  { id: "10:00-10:20", label: "10:00 – 10:20 AM", startHour: 10, startMin: 0, endHour: 10, endMin: 20 },
-  { id: "12:00-12:20", label: "12:00 – 12:20 PM", startHour: 12, startMin: 0, endHour: 12, endMin: 20 },
-  { id: "14:00-14:20", label: "2:00 – 2:20 PM", startHour: 14, startMin: 0, endHour: 14, endMin: 20 },
-  { id: "16:00-16:20", label: "4:00 – 4:20 PM", startHour: 16, startMin: 0, endHour: 16, endMin: 20 },
-  { id: "18:00-18:20", label: "6:00 – 6:20 PM", startHour: 18, startMin: 0, endHour: 18, endMin: 20 },
-  { id: "20:00-20:20", label: "8:00 – 8:20 PM", startHour: 20, startMin: 0, endHour: 20, endMin: 20 },
+  {
+    id: "10:00-10:20",
+    label: "10:00 – 10:20 AM",
+    startHour: 10,
+    startMin: 0,
+    endHour: 10,
+    endMin: 20,
+  },
+  {
+    id: "12:00-12:20",
+    label: "12:00 – 12:20 PM",
+    startHour: 12,
+    startMin: 0,
+    endHour: 12,
+    endMin: 20,
+  },
+  {
+    id: "14:00-14:20",
+    label: "2:00 – 2:20 PM",
+    startHour: 14,
+    startMin: 0,
+    endHour: 14,
+    endMin: 20,
+  },
+  {
+    id: "16:00-16:20",
+    label: "4:00 – 4:20 PM",
+    startHour: 16,
+    startMin: 0,
+    endHour: 16,
+    endMin: 20,
+  },
+  {
+    id: "18:00-18:20",
+    label: "6:00 – 6:20 PM",
+    startHour: 18,
+    startMin: 0,
+    endHour: 18,
+    endMin: 20,
+  },
+  {
+    id: "20:00-20:20",
+    label: "8:00 – 8:20 PM",
+    startHour: 20,
+    startMin: 0,
+    endHour: 20,
+    endMin: 20,
+  },
 ];
 
 export function toISODate(d: Date): string {
@@ -36,8 +78,18 @@ export function nextDays(count = 5): { iso: string; date: Date; label: string; w
   for (let i = 0; i < count; i++) {
     const d = new Date(today);
     d.setDate(today.getDate() + i);
-    const label = i === 0 ? "Today" : i === 1 ? "Tomorrow" : d.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
-    days.push({ iso: toISODate(d), date: d, label, weekday: d.toLocaleDateString("en-IN", { weekday: "short" }) });
+    const label =
+      i === 0
+        ? "Today"
+        : i === 1
+          ? "Tomorrow"
+          : d.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+    days.push({
+      iso: toISODate(d),
+      date: d,
+      label,
+      weekday: d.toLocaleDateString("en-IN", { weekday: "short" }),
+    });
   }
   return days;
 }

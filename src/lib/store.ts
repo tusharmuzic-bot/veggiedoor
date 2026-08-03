@@ -33,7 +33,9 @@ export const useCart = create<CartState>()(
         set({ items });
       },
       remove: (slug, weightGrams) =>
-        set({ items: get().items.filter((i) => !(i.slug === slug && i.weightGrams === weightGrams)) }),
+        set({
+          items: get().items.filter((i) => !(i.slug === slug && i.weightGrams === weightGrams)),
+        }),
       setQty: (slug, weightGrams, qty) => {
         if (qty <= 0) return get().remove(slug, weightGrams);
         set({
@@ -100,10 +102,15 @@ export const useSaved = create<SavedState>()(
         set({ items: [{ slug, weightGrams }, ...get().items] });
       },
       restore: (slug, weightGrams) =>
-        set({ items: get().items.filter((i) => !(i.slug === slug && i.weightGrams === weightGrams)) }),
+        set({
+          items: get().items.filter((i) => !(i.slug === slug && i.weightGrams === weightGrams)),
+        }),
       remove: (slug, weightGrams) =>
-        set({ items: get().items.filter((i) => !(i.slug === slug && i.weightGrams === weightGrams)) }),
-      has: (slug, weightGrams) => get().items.some((i) => i.slug === slug && i.weightGrams === weightGrams),
+        set({
+          items: get().items.filter((i) => !(i.slug === slug && i.weightGrams === weightGrams)),
+        }),
+      has: (slug, weightGrams) =>
+        get().items.some((i) => i.slug === slug && i.weightGrams === weightGrams),
     }),
     { name: "veggiedoor:saved", storage: createJSONStorage(() => localStorage) },
   ),
@@ -122,7 +129,8 @@ export const useTheme = create<ThemeState>()(
       theme: "light",
       setTheme: (t) => {
         set({ theme: t });
-        if (typeof document !== "undefined") document.documentElement.classList.toggle("dark", t === "dark");
+        if (typeof document !== "undefined")
+          document.documentElement.classList.toggle("dark", t === "dark");
       },
       toggle: () => get().setTheme(get().theme === "dark" ? "light" : "dark"),
     }),

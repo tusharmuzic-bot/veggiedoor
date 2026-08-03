@@ -1,7 +1,22 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Upload, Search, Trash2, Copy, Tag, Folder, Loader2, Pencil, Check, X, Image as ImageIcon, RefreshCw, CheckSquare, Square } from "lucide-react";
+import {
+  Upload,
+  Search,
+  Trash2,
+  Copy,
+  Tag,
+  Folder,
+  Loader2,
+  Pencil,
+  Check,
+  X,
+  Image as ImageIcon,
+  RefreshCw,
+  CheckSquare,
+  Square,
+} from "lucide-react";
 import { SmartImage } from "@/components/veggie/SmartImage";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -17,7 +32,9 @@ import { playSfx } from "@/lib/sfx";
 
 export const Route = createFileRoute("/admin/media")({
   component: MediaLibrary,
-  head: () => ({ meta: [{ title: "Media library · Admin" }, { name: "robots", content: "noindex, nofollow" }] }),
+  head: () => ({
+    meta: [{ title: "Media library · Admin" }, { name: "robots", content: "noindex, nofollow" }],
+  }),
 });
 
 type MediaRow = {
@@ -72,7 +89,10 @@ function MediaLibrary() {
   const { data: rows = [], isLoading } = useQuery({
     queryKey: ["admin-media"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("media_files").select("*").order("created_at", { ascending: false });
+      const { data, error } = await supabase
+        .from("media_files")
+        .select("*")
+        .order("created_at", { ascending: false });
       if (error) throw error;
       return (data ?? []) as MediaRow[];
     },
@@ -94,16 +114,24 @@ function MediaLibrary() {
     return rows.filter((r) => {
       if (folder !== "all" && (r.folder ?? "") !== folder) return false;
       if (tag !== "all" && !(r.tags ?? []).includes(tag)) return false;
-      if (query && !`${r.file_name} ${r.alt_text ?? ""} ${(r.tags ?? []).join(" ")}`.toLowerCase().includes(query)) return false;
+      if (
+        query &&
+        !`${r.file_name} ${r.alt_text ?? ""} ${(r.tags ?? []).join(" ")}`
+          .toLowerCase()
+          .includes(query)
+      )
+        return false;
       return true;
     });
   }, [rows, q, folder, tag]);
 
   const togglePick = (id: string, e: React.MouseEvent) => {
-    e.preventDefault(); e.stopPropagation();
+    e.preventDefault();
+    e.stopPropagation();
     setPicked((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id); else next.add(id);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
   };
@@ -120,8 +148,13 @@ function MediaLibrary() {
       const ok = results.filter((r) => r.ok).length;
       const fail = results.length - ok;
       qc.invalidateQueries({ queryKey: ["admin-media"] });
-      if (fail === 0) { toast.success(`Re-signed ${ok} asset${ok === 1 ? "" : "s"}`); playSfx("success"); }
-      else { toast.warning(`Re-signed ${ok}, ${fail} failed`); playSfx("error"); }
+      if (fail === 0) {
+        toast.success(`Re-signed ${ok} asset${ok === 1 ? "" : "s"}`);
+        playSfx("success");
+      } else {
+        toast.warning(`Re-signed ${ok}, ${fail} failed`);
+        playSfx("error");
+      }
     } finally {
       setResigning(false);
     }
@@ -137,7 +170,9 @@ function MediaLibrary() {
           const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
           const path = `${uploadFolder}/${Date.now()}-${safeName}`;
           onProgress(0.1);
-          const { error: upErr } = await supabase.storage.from(BUCKET).upload(path, file, { upsert: false, contentType: file.type });
+          const { error: upErr } = await supabase.storage
+            .from(BUCKET)
+            .upload(path, file, { upsert: false, contentType: file.type });
           if (upErr) throw upErr;
           onProgress(0.7);
           const { error: dbErr } = await supabase.from("media_files").insert({
@@ -153,7 +188,9 @@ function MediaLibrary() {
           qc.invalidateQueries({ queryKey: ["admin-media"] });
         });
       }
-      toast.success(`Queued ${list.length} upload${list.length === 1 ? "" : "s"} — see status panel`);
+      toast.success(
+        `Queued ${list.length} upload${list.length === 1 ? "" : "s"} — see status panel`,
+      );
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Upload failed");
     } finally {
@@ -174,7 +211,9 @@ function MediaLibrary() {
       });
       await supabase.storage.from(BUCKET).remove(paths);
       await supabase.from("media_files").delete().eq("id", deleteTarget.id);
-      await logAdminAction("media.delete", "media_files", deleteTarget.id, { file: deleteTarget.file_name });
+      await logAdminAction("media.delete", "media_files", deleteTarget.id, {
+        file: deleteTarget.file_name,
+      });
       toast.success("Deleted");
       if (selected?.id === deleteTarget.id) setSelected(null);
       setDeleteTarget(null);
@@ -197,7 +236,8 @@ function MediaLibrary() {
         <div>
           <h1 className="font-serif text-3xl md:text-4xl">Media library</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {rows.length} asset{rows.length === 1 ? "" : "s"} · reuse across products, blog posts, hero &amp; more.
+            {rows.length} asset{rows.length === 1 ? "" : "s"} · reuse across products, blog posts,
+            hero &amp; more.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -213,14 +253,21 @@ function MediaLibrary() {
             accept="image/*"
             multiple
             className="hidden"
-            onChange={(e) => { if (e.target.files?.length) upload(e.target.files); e.target.value = ""; }}
+            onChange={(e) => {
+              if (e.target.files?.length) upload(e.target.files);
+              e.target.value = "";
+            }}
           />
           <button
             disabled={uploading}
             onClick={() => fileRef.current?.click()}
             className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
           >
-            {uploading ? <Loader2 className="size-4 animate-spin" /> : <Upload className="size-4" />}
+            {uploading ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Upload className="size-4" />
+            )}
             Upload
           </button>
         </div>
@@ -236,13 +283,29 @@ function MediaLibrary() {
             className="w-full rounded-full border border-border bg-background py-2 pl-9 pr-3 text-sm"
           />
         </div>
-        <select value={folder} onChange={(e) => setFolder(e.target.value)} className="rounded-full border border-border bg-background px-3 py-2 text-sm">
+        <select
+          value={folder}
+          onChange={(e) => setFolder(e.target.value)}
+          className="rounded-full border border-border bg-background px-3 py-2 text-sm"
+        >
           <option value="all">All folders</option>
-          {folders.map((f) => <option key={f} value={f}>{f}</option>)}
+          {folders.map((f) => (
+            <option key={f} value={f}>
+              {f}
+            </option>
+          ))}
         </select>
-        <select value={tag} onChange={(e) => setTag(e.target.value)} className="rounded-full border border-border bg-background px-3 py-2 text-sm">
+        <select
+          value={tag}
+          onChange={(e) => setTag(e.target.value)}
+          className="rounded-full border border-border bg-background px-3 py-2 text-sm"
+        >
           <option value="all">All tags</option>
-          {tags.map((t) => <option key={t} value={t}>#{t}</option>)}
+          {tags.map((t) => (
+            <option key={t} value={t}>
+              #{t}
+            </option>
+          ))}
         </select>
         <div className="ml-auto flex items-center gap-2">
           {picked.size > 0 && (
@@ -250,8 +313,21 @@ function MediaLibrary() {
               {picked.size} selected
             </span>
           )}
-          <button onClick={picked.size === filtered.length && filtered.length > 0 ? clearPicks : pickAllVisible} className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs hover:bg-muted">
-            {picked.size === filtered.length && filtered.length > 0 ? <><CheckSquare className="size-3.5" /> Clear</> : <><Square className="size-3.5" /> Select visible</>}
+          <button
+            onClick={
+              picked.size === filtered.length && filtered.length > 0 ? clearPicks : pickAllVisible
+            }
+            className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs hover:bg-muted"
+          >
+            {picked.size === filtered.length && filtered.length > 0 ? (
+              <>
+                <CheckSquare className="size-3.5" /> Clear
+              </>
+            ) : (
+              <>
+                <Square className="size-3.5" /> Select visible
+              </>
+            )}
           </button>
           <button
             onClick={resignSelected}
@@ -259,14 +335,20 @@ function MediaLibrary() {
             title="Re-check accessibility and re-sign URLs for selected assets"
             className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-40"
           >
-            {resigning ? <Loader2 className="size-3.5 animate-spin" /> : <RefreshCw className="size-3.5" />}
+            {resigning ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <RefreshCw className="size-3.5" />
+            )}
             Re-sign URLs
           </button>
         </div>
       </div>
 
       {isLoading ? (
-        <div className="flex justify-center py-16"><Loader2 className="size-6 animate-spin text-muted-foreground" /></div>
+        <div className="flex justify-center py-16">
+          <Loader2 className="size-6 animate-spin text-muted-foreground" />
+        </div>
       ) : filtered.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-border/60 py-16 text-center">
           <ImageIcon className="mb-3 size-10 text-muted-foreground" />
@@ -284,19 +366,32 @@ function MediaLibrary() {
                 aria-label={picked.has(row.id) ? "Deselect" : "Select"}
                 className={`absolute left-2 top-2 z-10 grid size-6 place-items-center rounded-md border backdrop-blur transition-opacity ${picked.has(row.id) ? "border-primary bg-primary text-primary-foreground opacity-100" : "border-border/80 bg-background/90 opacity-0 group-hover:opacity-100"}`}
               >
-                {picked.has(row.id) ? <CheckSquare className="size-3.5" /> : <Square className="size-3.5" />}
+                {picked.has(row.id) ? (
+                  <CheckSquare className="size-3.5" />
+                ) : (
+                  <Square className="size-3.5" />
+                )}
               </button>
               <button onClick={() => setSelected(row)} className="block w-full text-left">
-              <div className="aspect-square w-full bg-muted">
-                <SmartImage src={publicUrl(row.path)} alt={row.alt_text ?? row.file_name} loading="lazy" className="h-full w-full object-cover" />
-              </div>
-              <div className="p-2">
-                <p className="truncate text-xs font-medium">{row.file_name}</p>
-                <p className="truncate text-[10px] text-muted-foreground">
-                  {row.folder ? <><Folder className="mr-0.5 inline size-2.5" /> {row.folder} · </> : null}
-                  {bytes(row.size_bytes)}
-                </p>
-              </div>
+                <div className="aspect-square w-full bg-muted">
+                  <SmartImage
+                    src={publicUrl(row.path)}
+                    alt={row.alt_text ?? row.file_name}
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+                <div className="p-2">
+                  <p className="truncate text-xs font-medium">{row.file_name}</p>
+                  <p className="truncate text-[10px] text-muted-foreground">
+                    {row.folder ? (
+                      <>
+                        <Folder className="mr-0.5 inline size-2.5" /> {row.folder} ·{" "}
+                      </>
+                    ) : null}
+                    {bytes(row.size_bytes)}
+                  </p>
+                </div>
               </button>
             </div>
           ))}
@@ -308,11 +403,22 @@ function MediaLibrary() {
           row={selected}
           onClose={() => setSelected(null)}
           onCopy={() => copyUrl(selected)}
-          onDelete={allowDelete ? () => setDeleteTarget(selected) : () => toast.error("You don't have permission to delete media.")}
-          onReplace={allowReplace ? () => replaceRef.current?.click() : () => toast.error("You don't have permission to replace media.")}
+          onDelete={
+            allowDelete
+              ? () => setDeleteTarget(selected)
+              : () => toast.error("You don't have permission to delete media.")
+          }
+          onReplace={
+            allowReplace
+              ? () => replaceRef.current?.click()
+              : () => toast.error("You don't have permission to replace media.")
+          }
           canDelete={allowDelete}
           canReplace={allowReplace}
-          onSaved={(updated) => { setSelected(updated); qc.invalidateQueries({ queryKey: ["admin-media"] }); }}
+          onSaved={(updated) => {
+            setSelected(updated);
+            qc.invalidateQueries({ queryKey: ["admin-media"] });
+          }}
         />
       )}
       <input
@@ -320,7 +426,10 @@ function MediaLibrary() {
         type="file"
         accept="image/*"
         className="hidden"
-        onChange={(e) => { if (selected && e.target.files?.[0]) setReplaceFile(e.target.files[0]); e.target.value = ""; }}
+        onChange={(e) => {
+          if (selected && e.target.files?.[0]) setReplaceFile(e.target.files[0]);
+          e.target.value = "";
+        }}
       />
       {selected && (
         <ImageEditor
@@ -329,7 +438,10 @@ function MediaLibrary() {
           mediaId={selected.id}
           basePath={selected.path}
           onClose={() => setReplaceFile(null)}
-          onQueued={() => { setReplaceFile(null); qc.invalidateQueries({ queryKey: ["admin-media"] }); }}
+          onQueued={() => {
+            setReplaceFile(null);
+            qc.invalidateQueries({ queryKey: ["admin-media"] });
+          }}
         />
       )}
       <ConfirmDialog
@@ -338,7 +450,12 @@ function MediaLibrary() {
         tone="danger"
         confirmLabel="Delete permanently"
         loading={deleting}
-        message={<>Removes <strong>{deleteTarget?.file_name}</strong> and its rendered variants from storage. Pages or products using this URL will render a broken image.</>}
+        message={
+          <>
+            Removes <strong>{deleteTarget?.file_name}</strong> and its rendered variants from
+            storage. Pages or products using this URL will render a broken image.
+          </>
+        }
         onCancel={() => setDeleteTarget(null)}
         onConfirm={confirmDelete}
       />
@@ -346,7 +463,16 @@ function MediaLibrary() {
   );
 }
 
-function MediaDetail({ row, onClose, onCopy, onDelete, onReplace, onSaved, canDelete = true, canReplace = true }: {
+function MediaDetail({
+  row,
+  onClose,
+  onCopy,
+  onDelete,
+  onReplace,
+  onSaved,
+  canDelete = true,
+  canReplace = true,
+}: {
   row: MediaRow;
   onClose: () => void;
   onCopy: () => void;
@@ -363,7 +489,10 @@ function MediaDetail({ row, onClose, onCopy, onDelete, onReplace, onSaved, canDe
 
   const save = async () => {
     setSaving(true);
-    const tags = tagsText.split(",").map((t) => t.trim()).filter(Boolean);
+    const tags = tagsText
+      .split(",")
+      .map((t) => t.trim())
+      .filter(Boolean);
     const { data, error } = await supabase
       .from("media_files")
       .update({ alt_text: alt || null, folder: folder || null, tags } as never)
@@ -380,36 +509,68 @@ function MediaDetail({ row, onClose, onCopy, onDelete, onReplace, onSaved, canDe
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-background/80 p-4 backdrop-blur">
       <div className="grid w-full max-w-4xl grid-cols-1 overflow-hidden rounded-3xl border border-border bg-card shadow-2xl md:grid-cols-[1.2fr,1fr]">
         <div className="relative bg-muted">
-          <SmartImage src={publicUrl(row.path)} alt={row.alt_text ?? row.file_name} className="h-full max-h-[70vh] w-full object-contain" />
-          <button onClick={onClose} className="absolute right-3 top-3 rounded-full bg-background/80 p-1.5 backdrop-blur hover:bg-background md:hidden">
+          <SmartImage
+            src={publicUrl(row.path)}
+            alt={row.alt_text ?? row.file_name}
+            className="h-full max-h-[70vh] w-full object-contain"
+          />
+          <button
+            onClick={onClose}
+            className="absolute right-3 top-3 rounded-full bg-background/80 p-1.5 backdrop-blur hover:bg-background md:hidden"
+          >
             <X className="size-4" />
           </button>
         </div>
         <div className="flex max-h-[70vh] flex-col overflow-y-auto p-5">
           <div className="mb-3 flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="truncate font-serif text-lg" title={row.file_name}>{row.file_name}</p>
+              <p className="truncate font-serif text-lg" title={row.file_name}>
+                {row.file_name}
+              </p>
               <p className="text-xs text-muted-foreground">
                 {row.mime_type ?? "—"} · {bytes(row.size_bytes)}
                 {row.width && row.height ? ` · ${row.width}×${row.height}` : ""}
               </p>
             </div>
-            <button onClick={onClose} className="hidden rounded-full p-1.5 hover:bg-muted md:block"><X className="size-4" /></button>
+            <button onClick={onClose} className="hidden rounded-full p-1.5 hover:bg-muted md:block">
+              <X className="size-4" />
+            </button>
           </div>
 
-          <label className="mt-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Alt text</label>
-          <input value={alt} onChange={(e) => setAlt(e.target.value)} placeholder="Describe the image for screen readers" className="mt-1 rounded-xl border border-border bg-background px-3 py-2 text-sm" />
+          <label className="mt-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Alt text
+          </label>
+          <input
+            value={alt}
+            onChange={(e) => setAlt(e.target.value)}
+            placeholder="Describe the image for screen readers"
+            className="mt-1 rounded-xl border border-border bg-background px-3 py-2 text-sm"
+          />
 
-          <label className="mt-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Folder</label>
+          <label className="mt-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Folder
+          </label>
           <div className="mt-1 flex items-center gap-2">
             <Folder className="size-4 text-muted-foreground" />
-            <input value={folder} onChange={(e) => setFolder(e.target.value)} placeholder="e.g. products" className="flex-1 rounded-xl border border-border bg-background px-3 py-2 text-sm" />
+            <input
+              value={folder}
+              onChange={(e) => setFolder(e.target.value)}
+              placeholder="e.g. products"
+              className="flex-1 rounded-xl border border-border bg-background px-3 py-2 text-sm"
+            />
           </div>
 
-          <label className="mt-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Tags</label>
+          <label className="mt-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Tags
+          </label>
           <div className="mt-1 flex items-center gap-2">
             <Tag className="size-4 text-muted-foreground" />
-            <input value={tagsText} onChange={(e) => setTagsText(e.target.value)} placeholder="comma, separated, tags" className="flex-1 rounded-xl border border-border bg-background px-3 py-2 text-sm" />
+            <input
+              value={tagsText}
+              onChange={(e) => setTagsText(e.target.value)}
+              placeholder="comma, separated, tags"
+              className="flex-1 rounded-xl border border-border bg-background px-3 py-2 text-sm"
+            />
           </div>
 
           <div className="mt-4 rounded-xl bg-muted p-2 text-[11px] text-muted-foreground">
@@ -417,12 +578,36 @@ function MediaDetail({ row, onClose, onCopy, onDelete, onReplace, onSaved, canDe
           </div>
 
           <div className="mt-auto flex flex-wrap gap-2 pt-4">
-            <button onClick={save} disabled={saving} className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">
-              {saving ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />} Save
+            <button
+              onClick={save}
+              disabled={saving}
+              className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+            >
+              {saving ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}{" "}
+              Save
             </button>
-            <button onClick={onCopy} className="inline-flex items-center gap-1.5 rounded-full border border-border px-4 py-2 text-sm hover:bg-muted"><Copy className="size-4" /> Copy URL</button>
-            <button onClick={onReplace} disabled={!canReplace} title={canReplace ? undefined : "No permission"} className="inline-flex items-center gap-1.5 rounded-full border border-border px-4 py-2 text-sm hover:bg-muted disabled:opacity-40"><Pencil className="size-4" /> Replace</button>
-            <button onClick={onDelete} disabled={!canDelete} title={canDelete ? undefined : "No permission"} className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-destructive/60 px-4 py-2 text-sm text-destructive hover:bg-destructive/10 disabled:opacity-40"><Trash2 className="size-4" /> Delete</button>
+            <button
+              onClick={onCopy}
+              className="inline-flex items-center gap-1.5 rounded-full border border-border px-4 py-2 text-sm hover:bg-muted"
+            >
+              <Copy className="size-4" /> Copy URL
+            </button>
+            <button
+              onClick={onReplace}
+              disabled={!canReplace}
+              title={canReplace ? undefined : "No permission"}
+              className="inline-flex items-center gap-1.5 rounded-full border border-border px-4 py-2 text-sm hover:bg-muted disabled:opacity-40"
+            >
+              <Pencil className="size-4" /> Replace
+            </button>
+            <button
+              onClick={onDelete}
+              disabled={!canDelete}
+              title={canDelete ? undefined : "No permission"}
+              className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-destructive/60 px-4 py-2 text-sm text-destructive hover:bg-destructive/10 disabled:opacity-40"
+            >
+              <Trash2 className="size-4" /> Delete
+            </button>
           </div>
         </div>
       </div>

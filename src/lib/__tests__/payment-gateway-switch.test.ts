@@ -11,7 +11,10 @@ vi.mock("@/integrations/supabase/client.server", () => {
   const table = () => ({
     select: () => ({
       eq: (_c: string, key: string) => ({
-        maybeSingle: async () => ({ data: settings.has(key) ? { value: settings.get(key) } : null, error: null }),
+        maybeSingle: async () => ({
+          data: settings.has(key) ? { value: settings.get(key) } : null,
+          error: null,
+        }),
       }),
     }),
     upsert: async (row: { key: string; value: unknown }) => {
@@ -37,8 +40,16 @@ beforeEach(() => {
 describe("payment gateway switching", () => {
   it("persists credentials per mode and keeps them isolated", async () => {
     const { store } = await load();
-    await store.saveProviderValues("razorpay", { key_id: "rzp_test_AAA", key_secret: "ts", webhook_secret: "tw" }, "test");
-    await store.saveProviderValues("razorpay", { key_id: "rzp_live_BBB", key_secret: "ls", webhook_secret: "lw" }, "live");
+    await store.saveProviderValues(
+      "razorpay",
+      { key_id: "rzp_test_AAA", key_secret: "ts", webhook_secret: "tw" },
+      "test",
+    );
+    await store.saveProviderValues(
+      "razorpay",
+      { key_id: "rzp_live_BBB", key_secret: "ls", webhook_secret: "lw" },
+      "live",
+    );
 
     expect((await store.getProviderValues("razorpay", "test")).key_id).toBe("rzp_test_AAA");
     expect((await store.getProviderValues("razorpay", "live")).key_id).toBe("rzp_live_BBB");
@@ -46,8 +57,16 @@ describe("payment gateway switching", () => {
 
   it("resolves the credentials of the currently selected mode", async () => {
     const { store, rzp } = await load();
-    await store.saveProviderValues("razorpay", { key_id: "rzp_test_AAA", key_secret: "ts", webhook_secret: "tw" }, "test");
-    await store.saveProviderValues("razorpay", { key_id: "rzp_live_BBB", key_secret: "ls", webhook_secret: "lw" }, "live");
+    await store.saveProviderValues(
+      "razorpay",
+      { key_id: "rzp_test_AAA", key_secret: "ts", webhook_secret: "tw" },
+      "test",
+    );
+    await store.saveProviderValues(
+      "razorpay",
+      { key_id: "rzp_live_BBB", key_secret: "ls", webhook_secret: "lw" },
+      "live",
+    );
 
     await store.setProviderMode("razorpay", "test");
     expect((await rzp.requireRazorpayApiKeys()).keyId).toBe("rzp_test_AAA");
@@ -61,7 +80,11 @@ describe("payment gateway switching", () => {
   it("never charges with keys belonging to the other mode", async () => {
     const { store, rzp } = await load();
     // A live key mistakenly stored under the test slot.
-    await store.saveProviderValues("razorpay", { key_id: "rzp_live_BBB", key_secret: "ls" }, "test");
+    await store.saveProviderValues(
+      "razorpay",
+      { key_id: "rzp_live_BBB", key_secret: "ls" },
+      "test",
+    );
     await store.setProviderMode("razorpay", "test");
     await expect(rzp.requireRazorpayApiKeys()).rejects.toThrow(/MODE_MISMATCH/);
   });
@@ -70,12 +93,18 @@ describe("payment gateway switching", () => {
     const { store } = await load();
     await expect(store.setActiveProvider("phonepe")).rejects.toThrow(/not wired into checkout/);
     await expect(store.setActiveProvider("nope")).rejects.toThrow(/Unknown payment provider/);
-    await expect(store.setActiveProvider("razorpay")).rejects.toThrow(/missing required credentials/);
+    await expect(store.setActiveProvider("razorpay")).rejects.toThrow(
+      /missing required credentials/,
+    );
   });
 
   it("checkout honours the active provider", async () => {
     const { store } = await load();
-    await store.saveProviderValues("razorpay", { key_id: "rzp_test_AAA", key_secret: "super-secret-value", webhook_secret: "tw" }, "test");
+    await store.saveProviderValues(
+      "razorpay",
+      { key_id: "rzp_test_AAA", key_secret: "super-secret-value", webhook_secret: "tw" },
+      "test",
+    );
     await store.setProviderMode("razorpay", "test");
     await store.setActiveProvider("razorpay");
     expect(await store.getActiveProviderId()).toBe("razorpay");

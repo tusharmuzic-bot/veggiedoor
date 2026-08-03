@@ -24,16 +24,27 @@ const TONE: Record<string, string> = {
 
 function label(row: PaymentEventRow) {
   switch (row.payment_status) {
-    case "paid": return "Payment captured";
-    case "authorized": return "Payment authorized";
-    case "failed": return "Payment failed";
-    case "refunded": return "Refund processed";
-    default: return row.event.replace(/[._]/g, " ");
+    case "paid":
+      return "Payment captured";
+    case "authorized":
+      return "Payment authorized";
+    case "failed":
+      return "Payment failed";
+    case "refunded":
+      return "Refund processed";
+    default:
+      return row.event.replace(/[._]/g, " ");
   }
 }
 
 /** Shared audit trail of payment-state transitions, visible to the order owner and to admins. */
-export function PaymentTimeline({ orderId, refreshKey = 0 }: { orderId: string; refreshKey?: number }) {
+export function PaymentTimeline({
+  orderId,
+  refreshKey = 0,
+}: {
+  orderId: string;
+  refreshKey?: number;
+}) {
   const [rows, setRows] = useState<PaymentEventRow[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -43,18 +54,26 @@ export function PaymentTimeline({ orderId, refreshKey = 0 }: { orderId: string; 
     void (async () => {
       const { data } = await supabase
         .from("payment_events")
-        .select("id, event, payment_status, order_status, transaction_id, amount, source, reason, created_at")
+        .select(
+          "id, event, payment_status, order_status, transaction_id, amount, source, reason, created_at",
+        )
         .eq("order_id", orderId)
         .order("created_at", { ascending: true });
       if (!alive) return;
       setRows((data ?? []) as unknown as PaymentEventRow[]);
       setLoading(false);
     })();
-    return () => { alive = false; };
+    return () => {
+      alive = false;
+    };
   }, [orderId, refreshKey]);
 
   if (loading) {
-    return <div className="flex items-center gap-2 py-4 text-xs text-muted-foreground"><Loader2 className="size-3.5 animate-spin" /> Loading payment history…</div>;
+    return (
+      <div className="flex items-center gap-2 py-4 text-xs text-muted-foreground">
+        <Loader2 className="size-3.5 animate-spin" /> Loading payment history…
+      </div>
+    );
   }
   if (rows.length === 0) {
     return <p className="py-2 text-sm text-muted-foreground">No payment events recorded yet.</p>;
@@ -64,7 +83,9 @@ export function PaymentTimeline({ orderId, refreshKey = 0 }: { orderId: string; 
     <ol className="relative space-y-3 border-l border-border/60 pl-4">
       {rows.map((r) => (
         <li key={r.id} className="relative">
-          <span className={`absolute -left-[19px] top-1.5 grid size-3 place-items-center rounded-full ${TONE[r.payment_status ?? ""] ?? "bg-muted-foreground"}`} />
+          <span
+            className={`absolute -left-[19px] top-1.5 grid size-3 place-items-center rounded-full ${TONE[r.payment_status ?? ""] ?? "bg-muted-foreground"}`}
+          />
           <p className="text-sm font-semibold capitalize text-foreground">{label(r)}</p>
           <p className="text-xs text-muted-foreground">
             {new Date(r.created_at).toLocaleString("en-IN")} · via {r.source}

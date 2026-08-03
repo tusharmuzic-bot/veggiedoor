@@ -88,7 +88,12 @@ function VideosPage() {
         <div className="inline-flex items-center gap-2 text-muted-foreground">
           <Filter className="size-4" /> Filter
         </div>
-        <FilterChips label="Category" value={category} options={categories} onChange={setCategory} />
+        <FilterChips
+          label="Category"
+          value={category}
+          options={categories}
+          onChange={setCategory}
+        />
         <FilterChips label="Tag" value={tag} options={tags} onChange={setTag} />
       </div>
 
@@ -101,7 +106,9 @@ function VideosPage() {
           {featured && <FeaturedCard video={featured} />}
           {grid.length > 0 && (
             <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {grid.map((v) => <VideoCard key={v.id} video={v} />)}
+              {grid.map((v) => (
+                <VideoCard key={v.id} video={v} />
+              ))}
             </div>
           )}
         </>
@@ -111,8 +118,16 @@ function VideosPage() {
 }
 
 function FilterChips({
-  label, value, options, onChange,
-}: { label: string; value: string; options: string[]; onChange: (v: string) => void }) {
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: string[];
+  onChange: (v: string) => void;
+}) {
   return (
     <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={label}>
       {options.map((opt) => {
@@ -123,7 +138,9 @@ function FilterChips({
             type="button"
             onClick={() => onChange(opt)}
             className={`rounded-full px-3 py-1 text-xs font-semibold capitalize transition ${
-              active ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-muted/80"
+              active
+                ? "bg-primary text-primary-foreground"
+                : "bg-muted text-muted-foreground hover:bg-muted/80"
             }`}
           >
             {opt === "all" ? `All ${label.toLowerCase()}` : opt}
@@ -188,7 +205,9 @@ function FeaturedCard({ video }: { video: DbVideo }) {
           </span>
           <h2 className="font-serif text-3xl leading-tight md:text-4xl">{video.title}</h2>
           {video.description && (
-            <p className="line-clamp-3 text-sm text-muted-foreground md:text-base">{video.description}</p>
+            <p className="line-clamp-3 text-sm text-muted-foreground md:text-base">
+              {video.description}
+            </p>
           )}
           <span className="mt-2 text-xs font-semibold uppercase tracking-wider text-primary">
             Watch the story →
@@ -228,7 +247,12 @@ function VideoCard({ video }: { video: DbVideo }) {
         {(video.tags ?? []).length > 0 && (
           <div className="mt-auto flex flex-wrap gap-1 pt-1">
             {video.tags.slice(0, 3).map((t) => (
-              <span key={t} className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">#{t}</span>
+              <span
+                key={t}
+                className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground"
+              >
+                #{t}
+              </span>
             ))}
           </div>
         )}

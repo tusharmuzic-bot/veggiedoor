@@ -18,7 +18,11 @@ export function ReduceMotionToggle({ compact = false }: { compact?: boolean }) {
       <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
         <Accessibility className="size-3.5" /> Motion
       </span>
-      <div role="radiogroup" aria-label="Reduce motion preference" className="inline-flex overflow-hidden rounded-full border border-border bg-background text-[11px]">
+      <div
+        role="radiogroup"
+        aria-label="Reduce motion preference"
+        className="inline-flex overflow-hidden rounded-full border border-border bg-background text-[11px]"
+      >
         {opts.map((o) => (
           <button
             key={o.key}

@@ -18,7 +18,9 @@ export type SweepResult = {
 const LOOKBACK_HOURS = 72;
 const MAX_ORDERS = 40;
 
-export async function runReconciliationSweep(source: "cron" | "admin" = "cron"): Promise<SweepResult> {
+export async function runReconciliationSweep(
+  source: "cron" | "admin" = "cron",
+): Promise<SweepResult> {
   const started = Date.now();
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const since = new Date(Date.now() - LOOKBACK_HOURS * 3600_000).toISOString();
@@ -34,7 +36,14 @@ export async function runReconciliationSweep(source: "cron" | "admin" = "cron"):
 
   if (error) {
     paymentLog("reconciliation.sweep_query_failed", { error: error.message });
-    return { ok: false, checked: 0, changed: 0, failed: 0, duration_ms: Date.now() - started, orders: [] };
+    return {
+      ok: false,
+      checked: 0,
+      changed: 0,
+      failed: 0,
+      duration_ms: Date.now() - started,
+      orders: [],
+    };
   }
 
   const orders: SweepResult["orders"] = [];
@@ -49,7 +58,15 @@ export async function runReconciliationSweep(source: "cron" | "admin" = "cron"):
         const { syncRetryLinks } = await import("@/lib/payment-retry.server");
         const synced = await syncRetryLinks(row.id as string);
         if (synced.paid) {
-          result = { ...result, ok: true, changed: true, payment_status: "paid", status: "confirmed", transaction_id: synced.transaction_id, reason: "Paid via retry link — order updated" };
+          result = {
+            ...result,
+            ok: true,
+            changed: true,
+            payment_status: "paid",
+            status: "confirmed",
+            transaction_id: synced.transaction_id,
+            reason: "Paid via retry link — order updated",
+          };
         }
       } catch (e) {
         paymentLog("reconciliation.retry_link_sync_failed", { order_id: row.id, error: String(e) });
@@ -66,7 +83,13 @@ export async function runReconciliationSweep(source: "cron" | "admin" = "cron"):
   }
 
   const duration = Date.now() - started;
-  paymentLog("reconciliation.sweep", { source, checked: orders.length, changed, failed, duration_ms: duration });
+  paymentLog("reconciliation.sweep", {
+    source,
+    checked: orders.length,
+    changed,
+    failed,
+    duration_ms: duration,
+  });
   try {
     await supabaseAdmin.from("reconciliation_runs").insert({
       source,

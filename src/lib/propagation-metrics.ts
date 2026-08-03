@@ -17,10 +17,18 @@ type Pending = {
 
 function readPending(): Pending[] {
   if (typeof window === "undefined") return [];
-  try { return JSON.parse(window.localStorage.getItem(PENDING_KEY) ?? "[]"); } catch { return []; }
+  try {
+    return JSON.parse(window.localStorage.getItem(PENDING_KEY) ?? "[]");
+  } catch {
+    return [];
+  }
 }
 function writePending(list: Pending[]) {
-  try { window.localStorage.setItem(PENDING_KEY, JSON.stringify(list.slice(-50))); } catch { /* quota */ }
+  try {
+    window.localStorage.setItem(PENDING_KEY, JSON.stringify(list.slice(-50)));
+  } catch {
+    /* quota */
+  }
 }
 
 /** Called by admin save handlers. Records a `saved_at` row and adds a
@@ -64,9 +72,14 @@ export async function ackPropagation(entity: string, entity_id: string): Promise
       .eq("id", p.id);
     if (breached) {
       syncHealth.recordError(`Propagation exceeded 10s (${ms}ms)`, `${entity} ${entity_id}`);
-      void logAdminAction("propagation.breach", entity, entity_id, { ms, threshold_ms: THRESHOLD_MS });
+      void logAdminAction("propagation.breach", entity, entity_id, {
+        ms,
+        threshold_ms: THRESHOLD_MS,
+      });
     }
-  } catch { /* noop */ }
+  } catch {
+    /* noop */
+  }
 }
 
 export type MetricRow = {

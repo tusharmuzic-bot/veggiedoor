@@ -1,6 +1,10 @@
 import { fetchRazorpayOrderPayments, fetchRazorpayPayment } from "@/lib/order-confirm.server";
 import { settlementForPayment } from "@/lib/razorpay-settlement";
-import { PAYMENT_METRICS, incrementPaymentMetric, recordPaymentEvent } from "@/lib/payment-audit.server";
+import {
+  PAYMENT_METRICS,
+  incrementPaymentMetric,
+  recordPaymentEvent,
+} from "@/lib/payment-audit.server";
 
 export type ReconcileResult = {
   ok: boolean;
@@ -24,7 +28,14 @@ export async function reconcileOrderPayment(orderId: string): Promise<ReconcileR
     .eq("id", orderId)
     .maybeSingle();
   if (error || !order) {
-    return { ok: false, changed: false, reason: "Order not found", status: "", payment_status: null, transaction_id: null };
+    return {
+      ok: false,
+      changed: false,
+      reason: "Order not found",
+      status: "",
+      payment_status: null,
+      transaction_id: null,
+    };
   }
 
   const current = {
@@ -37,9 +48,20 @@ export async function reconcileOrderPayment(orderId: string): Promise<ReconcileR
 
   const method = String(order.payment_method ?? "").toLowerCase();
   if (method.startsWith("cod")) {
-    return { ok: true, changed: false, reason: "Cash on delivery order — nothing to reconcile", ...current };
+    return {
+      ok: true,
+      changed: false,
+      reason: "Cash on delivery order — nothing to reconcile",
+      ...current,
+    };
   }
-  type GatewayPayment = { id: string; status: string; amount: number; currency: string; order_id?: string | null };
+  type GatewayPayment = {
+    id: string;
+    status: string;
+    amount: number;
+    currency: string;
+    order_id?: string | null;
+  };
   let payment: GatewayPayment;
   try {
     if (current.transaction_id) {
@@ -56,13 +78,24 @@ export async function reconcileOrderPayment(orderId: string): Promise<ReconcileR
         .maybeSingle();
       const gatewayOrderId = (intent?.razorpay_order_id as string | null) ?? null;
       if (!gatewayOrderId) {
-        return { ok: true, changed: false, reason: "No payment reference recorded yet", ...current };
+        return {
+          ok: true,
+          changed: false,
+          reason: "No payment reference recorded yet",
+          ...current,
+        };
       }
       const items = (await fetchRazorpayOrderPayments(gatewayOrderId)) as GatewayPayment[];
-      const rank = (s: string) => (s === "captured" ? 3 : s === "authorized" ? 2 : s === "refunded" ? 1 : 0);
+      const rank = (s: string) =>
+        s === "captured" ? 3 : s === "authorized" ? 2 : s === "refunded" ? 1 : 0;
       const best = items.slice().sort((a, b) => rank(b.status) - rank(a.status))[0];
       if (!best) {
-        return { ok: true, changed: false, reason: "No payment attempted at the provider yet", ...current };
+        return {
+          ok: true,
+          changed: false,
+          reason: "No payment attempted at the provider yet",
+          ...current,
+        };
       }
       payment = best;
     }
@@ -76,7 +109,12 @@ export async function reconcileOrderPayment(orderId: string): Promise<ReconcileR
       paymentStatus: current.payment_status,
       orderStatus: current.status,
     });
-    return { ok: false, changed: false, reason: "Could not reach the payment provider", ...current };
+    return {
+      ok: false,
+      changed: false,
+      reason: "Could not reach the payment provider",
+      ...current,
+    };
   }
 
   const expected = Math.round(Number(order.total) * 100);
@@ -92,12 +130,22 @@ export async function reconcileOrderPayment(orderId: string): Promise<ReconcileR
       paymentStatus: current.payment_status,
       orderStatus: current.status,
     });
-    return { ok: false, changed: false, reason: "Payment amount does not match this order", ...current };
+    return {
+      ok: false,
+      changed: false,
+      reason: "Payment amount does not match this order",
+      ...current,
+    };
   }
 
   const patch = settlementForPayment(payment.status, payment.id);
   if (!patch) {
-    return { ok: true, changed: false, reason: `Payment is ${payment.status} at the provider`, ...current };
+    return {
+      ok: true,
+      changed: false,
+      reason: `Payment is ${payment.status} at the provider`,
+      ...current,
+    };
   }
   if (current.payment_status === "paid" && patch.payment_status !== "refunded") {
     return { ok: true, changed: false, reason: "Payment already confirmed", ...current };
@@ -111,7 +159,10 @@ export async function reconcileOrderPayment(orderId: string): Promise<ReconcileR
   }
 
   await incrementPaymentMetric(PAYMENT_METRICS.reconciliationMismatch, orderId);
-  const { error: upErr } = await supabaseAdmin.from("orders").update(patch as never).eq("id", orderId);
+  const { error: upErr } = await supabaseAdmin
+    .from("orders")
+    .update(patch as never)
+    .eq("id", orderId);
   if (upErr) {
     return { ok: false, changed: false, reason: upErr.message, ...current };
   }

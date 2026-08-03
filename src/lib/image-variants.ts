@@ -13,10 +13,34 @@ export type Preset = {
 };
 
 export const PRESETS: Record<string, Preset> = {
-  hero: { id: "hero", label: "Hero · 16:9", aspect: 16 / 9, widths: [1920, 1280, 640], sizes: "100vw" },
-  product: { id: "product", label: "Product · 1:1", aspect: 1, widths: [1200, 800, 400], sizes: "(min-width: 1024px) 400px, 50vw" },
-  thumb: { id: "thumb", label: "Thumb · 1:1", aspect: 1, widths: [600, 300, 150], sizes: "(min-width: 640px) 200px, 33vw" },
-  og: { id: "og", label: "OG · 1200×630", aspect: 1200 / 630, widths: [1200, 600], sizes: "1200px" },
+  hero: {
+    id: "hero",
+    label: "Hero · 16:9",
+    aspect: 16 / 9,
+    widths: [1920, 1280, 640],
+    sizes: "100vw",
+  },
+  product: {
+    id: "product",
+    label: "Product · 1:1",
+    aspect: 1,
+    widths: [1200, 800, 400],
+    sizes: "(min-width: 1024px) 400px, 50vw",
+  },
+  thumb: {
+    id: "thumb",
+    label: "Thumb · 1:1",
+    aspect: 1,
+    widths: [600, 300, 150],
+    sizes: "(min-width: 640px) 200px, 33vw",
+  },
+  og: {
+    id: "og",
+    label: "OG · 1200×630",
+    aspect: 1200 / 630,
+    widths: [1200, 600],
+    sizes: "1200px",
+  },
 };
 
 export type Crop = { x: number; y: number; w: number; h: number };
@@ -51,7 +75,12 @@ export function centerCrop(img: HTMLImageElement, preset: Preset): Crop {
 
 export type Variant = { w: number; h: number; blob: Blob };
 
-export async function renderVariants(img: HTMLImageElement, crop: Crop, preset: Preset, quality = 0.85): Promise<Variant[]> {
+export async function renderVariants(
+  img: HTMLImageElement,
+  crop: Crop,
+  preset: Preset,
+  quality = 0.85,
+): Promise<Variant[]> {
   const out: Variant[] = [];
   for (const w of preset.widths) {
     const h = Math.round(w / preset.aspect);

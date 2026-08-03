@@ -144,9 +144,7 @@ const DEFAULT_QUICK_ACTIONS: QuickAction[] = [
   { label: "Add member", shortcut: "R" },
 ];
 
-const DEFAULT_FILES: SearchFile[] = [
-  { name: "Invoice", ext: ".pdf", verified: true },
-];
+const DEFAULT_FILES: SearchFile[] = [{ name: "Invoice", ext: ".pdf", verified: true }];
 
 // Escape RegExp metacharacters so user input can't break the highlight regex.
 function escapeRegExp(s: string) {
@@ -287,8 +285,7 @@ export function SearchModal({
     [showLoadingState, filteredResults],
   );
   const showRecent = !hasQuery && recent.length > 0;
-  const showEmptyState =
-    hasQuery && !showLoadingState && filteredResults.length === 0;
+  const showEmptyState = hasQuery && !showLoadingState && filteredResults.length === 0;
   const emptyStateItems = useMemo(
     () => (showEmptyState ? fallbackResults : []),
     [showEmptyState, fallbackResults],
@@ -359,7 +356,17 @@ export function SearchModal({
       }),
     );
     return items;
-  }, [showRecent, recent, visibleResults, emptyStateItems, quickActions, files, listboxId, onSelectRecent, onSelectResult]);
+  }, [
+    showRecent,
+    recent,
+    visibleResults,
+    emptyStateItems,
+    quickActions,
+    files,
+    listboxId,
+    onSelectRecent,
+    onSelectResult,
+  ]);
 
   // Clamp the highlight whenever the underlying list length changes.
   useEffect(() => {
@@ -403,8 +410,7 @@ export function SearchModal({
     inputRef.current?.focus();
   };
 
-  const removeTag = (index: number) =>
-    setActiveTags((prev) => prev.filter((_, i) => i !== index));
+  const removeTag = (index: number) => setActiveTags((prev) => prev.filter((_, i) => i !== index));
 
   const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "ArrowDown") {
@@ -490,7 +496,11 @@ export function SearchModal({
               <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
             </span>
           ) : null}
-          <button type="button" aria-label="Filters" className="text-neutral-400 transition-colors hover:text-neutral-700 dark:text-neutral-500 dark:hover:text-neutral-200">
+          <button
+            type="button"
+            aria-label="Filters"
+            className="text-neutral-400 transition-colors hover:text-neutral-700 dark:text-neutral-500 dark:hover:text-neutral-200"
+          >
             <SlidersHorizontal className="h-[18px] w-[18px]" />
           </button>
           <kbd className="flex items-center gap-0.5 rounded-md border border-black/[0.06] bg-black/[0.03] px-1.5 py-0.5 font-sans text-[11px] font-medium text-neutral-400 dark:border-white/[0.08] dark:bg-white/[0.06] dark:text-neutral-500">
@@ -552,7 +562,9 @@ export function SearchModal({
         </div>
       ) : activeTags.length > 0 ? (
         <div className="border-b border-black/[0.06] px-4 py-3.5 dark:border-white/[0.06]">
-          <span className="text-[13px] text-neutral-400 dark:text-neutral-500">I&apos;m looking for...</span>
+          <span className="text-[13px] text-neutral-400 dark:text-neutral-500">
+            I&apos;m looking for...
+          </span>
           <div className="mt-3 flex flex-wrap gap-2">
             {activeTags.map((tag, i) => (
               <span
@@ -576,98 +588,214 @@ export function SearchModal({
       ) : null}
 
       <ul id={listboxId} role="listbox" aria-label="Search suggestions" className="contents">
-
-      {showRecent ? (
-        <div className="border-b border-black/[0.06] dark:border-white/[0.06]">
-          <div className="flex items-center justify-between px-4 pt-3.5 pb-2">
-            <p className="flex items-center gap-1.5 text-[13px] text-neutral-400 dark:text-neutral-500">
-              <ClockCounterClockwise className="h-3.5 w-3.5" />
-              Recent searches
-              <span className="pl-1 text-neutral-600 dark:text-neutral-300">{recent.length}</span>
-            </p>
-            {onClearRecent ? (
-              <button
-                type="button"
-                onClick={onClearRecent}
-                className="flex items-center gap-1 rounded-md px-1.5 py-1 text-[12px] text-neutral-400 transition-colors hover:text-neutral-700 dark:text-neutral-500 dark:hover:text-neutral-200"
-              >
-                <Trash className="h-3.5 w-3.5" />
-                Clear
-              </button>
-            ) : null}
+        {showRecent ? (
+          <div className="border-b border-black/[0.06] dark:border-white/[0.06]">
+            <div className="flex items-center justify-between px-4 pt-3.5 pb-2">
+              <p className="flex items-center gap-1.5 text-[13px] text-neutral-400 dark:text-neutral-500">
+                <ClockCounterClockwise className="h-3.5 w-3.5" />
+                Recent searches
+                <span className="pl-1 text-neutral-600 dark:text-neutral-300">{recent.length}</span>
+              </p>
+              {onClearRecent ? (
+                <button
+                  type="button"
+                  onClick={onClearRecent}
+                  className="flex items-center gap-1 rounded-md px-1.5 py-1 text-[12px] text-neutral-400 transition-colors hover:text-neutral-700 dark:text-neutral-500 dark:hover:text-neutral-200"
+                >
+                  <Trash className="h-3.5 w-3.5" />
+                  Clear
+                </button>
+              ) : null}
+            </div>
+            <ul className="px-1.5 pb-1.5">
+              {recent.map((r, i) => {
+                const flatIdx = i; // recent occupies indices 0..recent.length-1
+                const isActive = activeIndex === flatIdx;
+                return (
+                  <li key={`${r.query}-${i}`}>
+                    <button
+                      type="button"
+                      id={`${listboxId}-recent-${i}`}
+                      role="option"
+                      aria-selected={isActive}
+                      onMouseEnter={() => setActiveIndex(flatIdx)}
+                      onClick={() => onSelectRecent?.(r.query)}
+                      className={cn(
+                        "group relative flex w-full items-center rounded-lg px-2.5 py-2 text-left transition-colors",
+                        isActive
+                          ? "bg-black/[0.05] dark:bg-white/[0.06]"
+                          : "hover:bg-black/[0.03] dark:hover:bg-white/[0.04]",
+                      )}
+                    >
+                      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-black/[0.04] text-neutral-500 dark:bg-white/[0.06] dark:text-neutral-300">
+                        <ArrowUUpLeft className="h-3.5 w-3.5" />
+                      </span>
+                      <span className="ml-2.5 truncate text-sm">{r.query}</span>
+                      <span className="ml-auto text-[11px] text-neutral-400 dark:text-neutral-500">
+                        Enter to run
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
-          <ul className="px-1.5 pb-1.5">
-            {recent.map((r, i) => {
-              const flatIdx = i; // recent occupies indices 0..recent.length-1
-              const isActive = activeIndex === flatIdx;
-              return (
-                <li key={`${r.query}-${i}`}>
-                  <button
-                    type="button"
-                    id={`${listboxId}-recent-${i}`}
-                    role="option"
-                    aria-selected={isActive}
-                    onMouseEnter={() => setActiveIndex(flatIdx)}
-                    onClick={() => onSelectRecent?.(r.query)}
-                    className={cn(
-                      "group relative flex w-full items-center rounded-lg px-2.5 py-2 text-left transition-colors",
-                      isActive
-                        ? "bg-black/[0.05] dark:bg-white/[0.06]"
-                        : "hover:bg-black/[0.03] dark:hover:bg-white/[0.04]",
-                    )}
-                  >
-                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-black/[0.04] text-neutral-500 dark:bg-white/[0.06] dark:text-neutral-300">
-                      <ArrowUUpLeft className="h-3.5 w-3.5" />
-                    </span>
-                    <span className="ml-2.5 truncate text-sm">{r.query}</span>
-                    <span className="ml-auto text-[11px] text-neutral-400 dark:text-neutral-500">Enter to run</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ) : null}
+        ) : null}
 
-      {showLoadingState ? (
-        <div className="border-b border-black/[0.06] px-4 py-4 dark:border-white/[0.06]" role="status" aria-live="polite">
-          <div className="flex items-center gap-3">
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-emerald-500/10 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-200">
-              <MagnifyingGlass className="h-4 w-4" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium text-neutral-700 dark:text-neutral-200">Searching the fresh market…</p>
-              <div className="mt-2 space-y-2" aria-hidden="true">
-                <span className="block h-2.5 w-4/5 animate-pulse rounded-full bg-black/[0.07] dark:bg-white/[0.08]" />
-                <span className="block h-2.5 w-2/3 animate-pulse rounded-full bg-black/[0.05] dark:bg-white/[0.06]" />
+        {showLoadingState ? (
+          <div
+            className="border-b border-black/[0.06] px-4 py-4 dark:border-white/[0.06]"
+            role="status"
+            aria-live="polite"
+          >
+            <div className="flex items-center gap-3">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-emerald-500/10 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-200">
+                <MagnifyingGlass className="h-4 w-4" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-neutral-700 dark:text-neutral-200">
+                  Searching the fresh market…
+                </p>
+                <div className="mt-2 space-y-2" aria-hidden="true">
+                  <span className="block h-2.5 w-4/5 animate-pulse rounded-full bg-black/[0.07] dark:bg-white/[0.08]" />
+                  <span className="block h-2.5 w-2/3 animate-pulse rounded-full bg-black/[0.05] dark:bg-white/[0.06]" />
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      ) : null}
+        ) : null}
 
-      {visibleResults.length > 0 ? (
-        <div className="border-b border-black/[0.06] dark:border-white/[0.06]">
-          <p className="px-4 pt-3.5 pb-2 text-[13px] text-neutral-400 dark:text-neutral-500">
-            {query.trim() ? "Matches" : "Suggestions"}&nbsp;&nbsp;
-            <span className="text-neutral-600 dark:text-neutral-300">{visibleResults.length}</span>
-          </p>
-          <ul className="px-1.5 pb-1.5">
-            {visibleResults.map((result, i) => {
-              const flatIdx = (showRecent ? recent.length : 0) + i;
+        {visibleResults.length > 0 ? (
+          <div className="border-b border-black/[0.06] dark:border-white/[0.06]">
+            <p className="px-4 pt-3.5 pb-2 text-[13px] text-neutral-400 dark:text-neutral-500">
+              {query.trim() ? "Matches" : "Suggestions"}&nbsp;&nbsp;
+              <span className="text-neutral-600 dark:text-neutral-300">
+                {visibleResults.length}
+              </span>
+            </p>
+            <ul className="px-1.5 pb-1.5">
+              {visibleResults.map((result, i) => {
+                const flatIdx = (showRecent ? recent.length : 0) + i;
+                const isActive = activeIndex === flatIdx;
+                return (
+                  <li key={`${result.name}-${i}`}>
+                    <a
+                      href={result.href ?? "#"}
+                      id={`${listboxId}-result-${i}`}
+                      role="option"
+                      aria-selected={isActive}
+                      onMouseEnter={() => setActiveIndex(flatIdx)}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onSelectResult?.(result, i);
+                      }}
+                      className={cn(
+                        "group relative flex items-center rounded-lg px-2.5 py-2 transition-colors",
+                        isActive
+                          ? "bg-black/[0.05] dark:bg-white/[0.06]"
+                          : "hover:bg-black/[0.03] dark:hover:bg-white/[0.04]",
+                      )}
+                    >
+                      {result.avatar ? (
+                        <img
+                          src={result.avatar}
+                          alt=""
+                          className="h-6 w-6 shrink-0 rounded-full object-cover ring-1 ring-black/5 dark:ring-white/10"
+                        />
+                      ) : (
+                        <span className="h-6 w-6 shrink-0 rounded-full bg-neutral-300 ring-1 ring-black/5 dark:bg-neutral-600 dark:ring-white/10" />
+                      )}
+                      <span className="ml-2.5 truncate text-sm">
+                        <HighlightedText text={result.name} query={query} />
+                        {result.meta ? (
+                          <span className="pl-1.5 text-neutral-400 dark:text-neutral-500">
+                            <HighlightedText text={result.meta} query={query} />
+                          </span>
+                        ) : null}
+                      </span>
+                      {result.actions && result.actions.length > 0 ? (
+                        <span className="ml-auto flex items-center gap-2.5 pl-3 text-neutral-400 opacity-70 transition-opacity group-hover:opacity-100 dark:text-neutral-500">
+                          {result.actions.map((action, ai) => (
+                            <button
+                              key={ai}
+                              type="button"
+                              aria-label={action.label}
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                action.onClick?.();
+                              }}
+                              className="transition-colors hover:text-neutral-700 dark:hover:text-neutral-200"
+                            >
+                              {action.icon}
+                            </button>
+                          ))}
+                        </span>
+                      ) : null}
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ) : null}
+
+        {quickActions.length > 0 ? (
+          <div className="border-b border-black/[0.06] px-1.5 py-1.5 dark:border-white/[0.06]">
+            <p className="px-2.5 pt-2 pb-1 text-[13px] text-neutral-400 dark:text-neutral-500">
+              Quick actions
+            </p>
+            {quickActions.map((action, i) => {
+              const flatIdx = (showRecent ? recent.length : 0) + visibleResults.length + i;
               const isActive = activeIndex === flatIdx;
               return (
-              <li key={`${result.name}-${i}`}>
-                <a
-                  href={result.href ?? "#"}
-                  id={`${listboxId}-result-${i}`}
+                <button
+                  key={`${action.label}-${i}`}
+                  type="button"
+                  id={`${listboxId}-quick-${i}`}
                   role="option"
                   aria-selected={isActive}
                   onMouseEnter={() => setActiveIndex(flatIdx)}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    onSelectResult?.(result, i);
-                  }}
+                  onClick={action.onClick}
+                  className={cn(
+                    "relative flex w-full items-center rounded-lg px-2.5 py-2 text-left transition-colors",
+                    isActive
+                      ? "bg-black/[0.05] dark:bg-white/[0.06]"
+                      : "hover:bg-black/[0.03] dark:hover:bg-white/[0.04]",
+                  )}
+                >
+                  <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-lg bg-black/[0.04] text-neutral-500 dark:bg-white/[0.06] dark:text-neutral-300">
+                    {action.icon ?? <Plus className="h-[15px] w-[15px]" />}
+                  </span>
+                  <span className="pl-3 text-sm">{action.label}</span>
+                  {action.shortcut ? (
+                    <kbd className="ml-auto flex h-[26px] w-[26px] items-center justify-center rounded-md bg-black/[0.04] font-sans text-[13px] text-neutral-500 ring-1 ring-inset ring-black/[0.04] dark:bg-white/[0.06] dark:text-neutral-300 dark:ring-white/[0.06]">
+                      {action.shortcut}
+                    </kbd>
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+
+        {files.length > 0 ? (
+          <div className="px-1.5 py-1.5">
+            <p className="px-2.5 pt-2 pb-1 text-[13px] text-neutral-400 dark:text-neutral-500">
+              Files&nbsp;&nbsp;
+              <span className="text-neutral-600 dark:text-neutral-300">{files.length}</span>
+            </p>
+            {files.map((file, i) => {
+              const flatIdx =
+                (showRecent ? recent.length : 0) + visibleResults.length + quickActions.length + i;
+              const isActive = activeIndex === flatIdx;
+              return (
+                <div
+                  key={`${file.name}-${i}`}
+                  id={`${listboxId}-file-${i}`}
+                  role="option"
+                  aria-selected={isActive}
+                  onMouseEnter={() => setActiveIndex(flatIdx)}
                   className={cn(
                     "group relative flex items-center rounded-lg px-2.5 py-2 transition-colors",
                     isActive
@@ -675,249 +803,140 @@ export function SearchModal({
                       : "hover:bg-black/[0.03] dark:hover:bg-white/[0.04]",
                   )}
                 >
-                  {result.avatar ? (
-                    <img
-                      src={result.avatar}
-                      alt=""
-                      className="h-6 w-6 shrink-0 rounded-full object-cover ring-1 ring-black/5 dark:ring-white/10"
-                    />
-                  ) : (
-                    <span className="h-6 w-6 shrink-0 rounded-full bg-neutral-300 ring-1 ring-black/5 dark:bg-neutral-600 dark:ring-white/10" />
-                  )}
-                  <span className="ml-2.5 truncate text-sm">
-                    <HighlightedText text={result.name} query={query} />
-                    {result.meta ? (
-                      <span className="pl-1.5 text-neutral-400 dark:text-neutral-500">
-                        <HighlightedText text={result.meta} query={query} />
-                      </span>
-                    ) : null}
+                  <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-lg bg-black/[0.04] text-neutral-500 dark:bg-white/[0.06] dark:text-neutral-300">
+                    {file.icon ?? <FileArrowDown className="h-[15px] w-[15px]" />}
                   </span>
-                  {result.actions && result.actions.length > 0 ? (
-                    <span className="ml-auto flex items-center gap-2.5 pl-3 text-neutral-400 opacity-70 transition-opacity group-hover:opacity-100 dark:text-neutral-500">
-                      {result.actions.map((action, ai) => (
-                        <button
-                          key={ai}
-                          type="button"
-                          aria-label={action.label}
-                          onClick={(e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            action.onClick?.();
-                          }}
-                          className="transition-colors hover:text-neutral-700 dark:hover:text-neutral-200"
-                        >
-                          {action.icon}
-                        </button>
-                      ))}
+                  <span className="flex items-center gap-1.5 pl-3 text-sm">
+                    <span>
+                      {file.name}
+                      {file.ext ? (
+                        <span className="text-neutral-400 dark:text-neutral-500">{file.ext}</span>
+                      ) : null}
                     </span>
-                  ) : null}
-                </a>
-              </li>
+                    {file.verified ? <Checks className="h-4 w-4 text-emerald-500" /> : null}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={file.onShare}
+                    className="ml-auto flex items-center gap-1.5 text-sm text-neutral-400 opacity-80 transition-all hover:text-neutral-700 group-hover:opacity-100 dark:text-neutral-500 dark:hover:text-neutral-200"
+                  >
+                    <ShareFat weight="bold" className="h-4 w-4" />
+                    <span>Share</span>
+                  </button>
+                </div>
               );
             })}
-          </ul>
-        </div>
-      ) : null}
+          </div>
+        ) : null}
 
-      {quickActions.length > 0 ? (
-        <div className="border-b border-black/[0.06] px-1.5 py-1.5 dark:border-white/[0.06]">
-          <p className="px-2.5 pt-2 pb-1 text-[13px] text-neutral-400 dark:text-neutral-500">Quick actions</p>
-          {quickActions.map((action, i) => {
-            const flatIdx =
-              (showRecent ? recent.length : 0) + visibleResults.length + i;
-            const isActive = activeIndex === flatIdx;
-            return (
-            <button
-              key={`${action.label}-${i}`}
-              type="button"
-              id={`${listboxId}-quick-${i}`}
-              role="option"
-              aria-selected={isActive}
-              onMouseEnter={() => setActiveIndex(flatIdx)}
-              onClick={action.onClick}
-              className={cn(
-                "relative flex w-full items-center rounded-lg px-2.5 py-2 text-left transition-colors",
-                isActive
-                  ? "bg-black/[0.05] dark:bg-white/[0.06]"
-                  : "hover:bg-black/[0.03] dark:hover:bg-white/[0.04]",
-              )}
-            >
-              <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-lg bg-black/[0.04] text-neutral-500 dark:bg-white/[0.06] dark:text-neutral-300">
-                {action.icon ?? <Plus className="h-[15px] w-[15px]" />}
+        {showEmptyState ? (
+          <div className="px-4 py-5">
+            <div className="flex items-start gap-3">
+              <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-black/[0.04] text-neutral-500 dark:bg-white/[0.06] dark:text-neutral-300">
+                <Compass className="h-4 w-4" />
               </span>
-              <span className="pl-3 text-sm">{action.label}</span>
-              {action.shortcut ? (
-                <kbd className="ml-auto flex h-[26px] w-[26px] items-center justify-center rounded-md bg-black/[0.04] font-sans text-[13px] text-neutral-500 ring-1 ring-inset ring-black/[0.04] dark:bg-white/[0.06] dark:text-neutral-300 dark:ring-white/[0.06]">
-                  {action.shortcut}
-                </kbd>
-              ) : null}
-            </button>
-            );
-          })}
-        </div>
-      ) : null}
-
-      {files.length > 0 ? (
-        <div className="px-1.5 py-1.5">
-          <p className="px-2.5 pt-2 pb-1 text-[13px] text-neutral-400 dark:text-neutral-500">
-            Files&nbsp;&nbsp;<span className="text-neutral-600 dark:text-neutral-300">{files.length}</span>
-          </p>
-          {files.map((file, i) => {
-            const flatIdx =
-              (showRecent ? recent.length : 0) +
-              visibleResults.length +
-              quickActions.length +
-              i;
-            const isActive = activeIndex === flatIdx;
-            return (
-            <div
-              key={`${file.name}-${i}`}
-              id={`${listboxId}-file-${i}`}
-              role="option"
-              aria-selected={isActive}
-              onMouseEnter={() => setActiveIndex(flatIdx)}
-              className={cn(
-                "group relative flex items-center rounded-lg px-2.5 py-2 transition-colors",
-                isActive
-                  ? "bg-black/[0.05] dark:bg-white/[0.06]"
-                  : "hover:bg-black/[0.03] dark:hover:bg-white/[0.04]",
-              )}
-            >
-              <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-lg bg-black/[0.04] text-neutral-500 dark:bg-white/[0.06] dark:text-neutral-300">
-                {file.icon ?? <FileArrowDown className="h-[15px] w-[15px]" />}
-              </span>
-              <span className="flex items-center gap-1.5 pl-3 text-sm">
-                <span>
-                  {file.name}
-                  {file.ext ? <span className="text-neutral-400 dark:text-neutral-500">{file.ext}</span> : null}
-                </span>
-                {file.verified ? <Checks className="h-4 w-4 text-emerald-500" /> : null}
-              </span>
-              <button
-                type="button"
-                onClick={file.onShare}
-                className="ml-auto flex items-center gap-1.5 text-sm text-neutral-400 opacity-80 transition-all hover:text-neutral-700 group-hover:opacity-100 dark:text-neutral-500 dark:hover:text-neutral-200"
-              >
-                <ShareFat weight="bold" className="h-4 w-4" />
-                <span>Share</span>
-              </button>
-            </div>
-            );
-          })}
-        </div>
-      ) : null}
-
-      {showEmptyState ? (
-        <div className="px-4 py-5">
-          <div className="flex items-start gap-3">
-            <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-black/[0.04] text-neutral-500 dark:bg-white/[0.06] dark:text-neutral-300">
-              <Compass className="h-4 w-4" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-sm text-neutral-700 dark:text-neutral-200">
-                No matches for{" "}
-                <span className="font-medium">&ldquo;{query}&rdquo;</span>
-                {activeCategories.size > 0 ? " with the selected categories" : ""}.
-              </p>
-              <div className="mt-2 flex flex-wrap gap-2 text-[12.5px]">
-                <button
-                  type="button"
-                  onClick={clearQuery}
-                  className="inline-flex items-center gap-1 rounded-full bg-black/[0.05] px-2.5 py-1 text-neutral-700 ring-1 ring-inset ring-black/[0.05] transition-colors hover:bg-black/[0.08] dark:bg-white/[0.06] dark:text-neutral-200 dark:ring-white/[0.06] dark:hover:bg-white/[0.1]"
-                >
-                  <X className="h-3 w-3" />
-                  Clear query
-                </button>
-                {activeCategories.size > 0 ? (
+              <div className="min-w-0 flex-1">
+                <p className="text-sm text-neutral-700 dark:text-neutral-200">
+                  No matches for <span className="font-medium">&ldquo;{query}&rdquo;</span>
+                  {activeCategories.size > 0 ? " with the selected categories" : ""}.
+                </p>
+                <div className="mt-2 flex flex-wrap gap-2 text-[12.5px]">
                   <button
                     type="button"
-                    onClick={clearCategories}
+                    onClick={clearQuery}
                     className="inline-flex items-center gap-1 rounded-full bg-black/[0.05] px-2.5 py-1 text-neutral-700 ring-1 ring-inset ring-black/[0.05] transition-colors hover:bg-black/[0.08] dark:bg-white/[0.06] dark:text-neutral-200 dark:ring-white/[0.06] dark:hover:bg-white/[0.1]"
                   >
-                    Reset filters
+                    <X className="h-3 w-3" />
+                    Clear query
                   </button>
-                ) : null}
+                  {activeCategories.size > 0 ? (
+                    <button
+                      type="button"
+                      onClick={clearCategories}
+                      className="inline-flex items-center gap-1 rounded-full bg-black/[0.05] px-2.5 py-1 text-neutral-700 ring-1 ring-inset ring-black/[0.05] transition-colors hover:bg-black/[0.08] dark:bg-white/[0.06] dark:text-neutral-200 dark:ring-white/[0.06] dark:hover:bg-white/[0.1]"
+                    >
+                      Reset filters
+                    </button>
+                  ) : null}
+                </div>
               </div>
             </div>
+
+            {fallbackResults.length > 0 ? (
+              <div className="mt-4">
+                <p className="px-1 pb-1 text-[12px] uppercase tracking-wide text-neutral-400 dark:text-neutral-500">
+                  Closest matches
+                </p>
+                <ul className="mt-1">
+                  {fallbackResults.map((result, i) => {
+                    const flatIdx = (showRecent ? recent.length : 0) + visibleResults.length + i;
+                    const isActive = activeIndex === flatIdx;
+                    return (
+                      <li key={`empty-${result.name}-${i}`}>
+                        <a
+                          href={result.href ?? "#"}
+                          id={`${listboxId}-empty-${i}`}
+                          role="option"
+                          aria-selected={isActive}
+                          onMouseEnter={() => setActiveIndex(flatIdx)}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            onSelectResult?.(result, i);
+                          }}
+                          className={cn(
+                            "group flex items-center rounded-lg px-2 py-2 transition-colors",
+                            isActive
+                              ? "bg-black/[0.05] dark:bg-white/[0.06]"
+                              : "hover:bg-black/[0.03] dark:hover:bg-white/[0.04]",
+                          )}
+                        >
+                          {result.avatar ? (
+                            <img
+                              src={result.avatar}
+                              alt=""
+                              className="h-6 w-6 shrink-0 rounded-full object-cover ring-1 ring-black/5 dark:ring-white/10"
+                            />
+                          ) : (
+                            <span className="h-6 w-6 shrink-0 rounded-full bg-neutral-300 ring-1 ring-black/5 dark:bg-neutral-600 dark:ring-white/10" />
+                          )}
+                          <span className="ml-2.5 truncate text-sm">
+                            {result.name}
+                            {result.meta ? (
+                              <span className="pl-1.5 text-neutral-400 dark:text-neutral-500">
+                                {result.meta}
+                              </span>
+                            ) : null}
+                          </span>
+                        </a>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ) : null}
+
+            {trendingQueries.length > 0 ? (
+              <div className="mt-4">
+                <p className="flex items-center gap-1.5 px-1 pb-1 text-[12px] uppercase tracking-wide text-neutral-400 dark:text-neutral-500">
+                  <TrendUp className="h-3.5 w-3.5" />
+                  Trending searches
+                </p>
+                <div className="mt-1 flex flex-wrap gap-1.5">
+                  {trendingQueries.map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => handleQuery(t)}
+                      className="rounded-full bg-black/[0.03] px-2.5 py-1 text-[12.5px] text-neutral-700 ring-1 ring-inset ring-black/[0.05] transition-colors hover:bg-black/[0.06] dark:bg-white/[0.04] dark:text-neutral-200 dark:ring-white/[0.06] dark:hover:bg-white/[0.08]"
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
           </div>
-
-          {fallbackResults.length > 0 ? (
-            <div className="mt-4">
-              <p className="px-1 pb-1 text-[12px] uppercase tracking-wide text-neutral-400 dark:text-neutral-500">
-                Closest matches
-              </p>
-              <ul className="mt-1">
-                {fallbackResults.map((result, i) => {
-                  const flatIdx =
-                    (showRecent ? recent.length : 0) + visibleResults.length + i;
-                  const isActive = activeIndex === flatIdx;
-                  return (
-                    <li key={`empty-${result.name}-${i}`}>
-                      <a
-                        href={result.href ?? "#"}
-                        id={`${listboxId}-empty-${i}`}
-                        role="option"
-                        aria-selected={isActive}
-                        onMouseEnter={() => setActiveIndex(flatIdx)}
-                        onClick={(e) => {
-                          e.preventDefault();
-                          onSelectResult?.(result, i);
-                        }}
-                        className={cn(
-                          "group flex items-center rounded-lg px-2 py-2 transition-colors",
-                          isActive
-                            ? "bg-black/[0.05] dark:bg-white/[0.06]"
-                            : "hover:bg-black/[0.03] dark:hover:bg-white/[0.04]",
-                        )}
-                      >
-                        {result.avatar ? (
-                          <img
-                            src={result.avatar}
-                            alt=""
-                            className="h-6 w-6 shrink-0 rounded-full object-cover ring-1 ring-black/5 dark:ring-white/10"
-                          />
-                        ) : (
-                          <span className="h-6 w-6 shrink-0 rounded-full bg-neutral-300 ring-1 ring-black/5 dark:bg-neutral-600 dark:ring-white/10" />
-                        )}
-                        <span className="ml-2.5 truncate text-sm">
-                          {result.name}
-                          {result.meta ? (
-                            <span className="pl-1.5 text-neutral-400 dark:text-neutral-500">
-                              {result.meta}
-                            </span>
-                          ) : null}
-                        </span>
-                      </a>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ) : null}
-
-          {trendingQueries.length > 0 ? (
-            <div className="mt-4">
-              <p className="flex items-center gap-1.5 px-1 pb-1 text-[12px] uppercase tracking-wide text-neutral-400 dark:text-neutral-500">
-                <TrendUp className="h-3.5 w-3.5" />
-                Trending searches
-              </p>
-              <div className="mt-1 flex flex-wrap gap-1.5">
-                {trendingQueries.map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => handleQuery(t)}
-                    className="rounded-full bg-black/[0.03] px-2.5 py-1 text-[12.5px] text-neutral-700 ring-1 ring-inset ring-black/[0.05] transition-colors hover:bg-black/[0.06] dark:bg-white/[0.04] dark:text-neutral-200 dark:ring-white/[0.06] dark:hover:bg-white/[0.08]"
-                  >
-                    {t}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : null}
-        </div>
-      ) : null}
-
+        ) : null}
       </ul>
     </div>
   );
@@ -939,7 +958,9 @@ export function SearchModal({
         onClick={(e) => e.stopPropagation()}
         className={cn(
           "relative z-10 w-full max-w-xl transform-gpu transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
-          actualOpen ? "translate-y-0 scale-100 opacity-100" : "-translate-y-3 scale-[0.96] opacity-0",
+          actualOpen
+            ? "translate-y-0 scale-100 opacity-100"
+            : "-translate-y-3 scale-[0.96] opacity-0",
         )}
       >
         {panel}

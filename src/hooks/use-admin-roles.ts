@@ -15,11 +15,22 @@ export function useAdminRoles(): { roles: AppRole[]; loading: boolean } {
     let cancelled = false;
     void (async () => {
       const { data } = await supabase.auth.getUser();
-      if (!data.user) { if (!cancelled) { setRoles([]); setLoading(false); } return; }
+      if (!data.user) {
+        if (!cancelled) {
+          setRoles([]);
+          setLoading(false);
+        }
+        return;
+      }
       const r = await fetchUserRoles(data.user.id);
-      if (!cancelled) { setRoles(r); setLoading(false); }
+      if (!cancelled) {
+        setRoles(r);
+        setLoading(false);
+      }
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, []);
   return { roles, loading };
 }

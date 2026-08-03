@@ -35,7 +35,10 @@ export async function replaceMediaFile(
     })
     .eq("id", row.id);
   if (dbErr) {
-    await supabase.storage.from(BUCKET).remove([newPath]).catch(() => {});
+    await supabase.storage
+      .from(BUCKET)
+      .remove([newPath])
+      .catch(() => {});
     throw dbErr;
   }
 
@@ -48,10 +51,15 @@ export async function replaceMediaFile(
       // background worker picks it up on next tick.
       onProgress(100);
     });
-  } catch { /* non-fatal */ }
+  } catch {
+    /* non-fatal */
+  }
 
   if (oldPath && oldPath !== newPath) {
-    await supabase.storage.from(BUCKET).remove([oldPath]).catch(() => {});
+    await supabase.storage
+      .from(BUCKET)
+      .remove([oldPath])
+      .catch(() => {});
   }
 
   broadcastCmsChange({ table: "media_files", op: "update" });

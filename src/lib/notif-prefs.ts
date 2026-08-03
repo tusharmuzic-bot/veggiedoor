@@ -11,9 +11,9 @@ type Prefs = Record<NotifSource, Record<Channel, boolean>>;
 
 const KEY = "veggiedoor.admin.notif-prefs.v1";
 const DEFAULT: Prefs = {
-  "media-job":        { toast: true, bell: true },
+  "media-job": { toast: true, bell: true },
   "scheduled-import": { toast: true, bell: true },
-  "system":           { toast: true, bell: true },
+  system: { toast: true, bell: true },
 };
 
 function load(): Prefs {
@@ -23,20 +23,36 @@ function load(): Prefs {
     if (!raw) return DEFAULT;
     const parsed = JSON.parse(raw) as Partial<Prefs>;
     return {
-      "media-job":        { ...DEFAULT["media-job"], ...(parsed["media-job"] ?? {}) },
+      "media-job": { ...DEFAULT["media-job"], ...(parsed["media-job"] ?? {}) },
       "scheduled-import": { ...DEFAULT["scheduled-import"], ...(parsed["scheduled-import"] ?? {}) },
-      "system":           { ...DEFAULT["system"], ...(parsed["system"] ?? {}) },
+      system: { ...DEFAULT["system"], ...(parsed["system"] ?? {}) },
     };
-  } catch { return DEFAULT; }
+  } catch {
+    return DEFAULT;
+  }
 }
 
 let prefs: Prefs = load();
 const listeners = new Set<() => void>();
-function persist(): void { try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch { /* quota */ } }
-function emit(): void { prefs = { ...prefs }; persist(); listeners.forEach((l) => l()); }
+function persist(): void {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(prefs));
+  } catch {
+    /* quota */
+  }
+}
+function emit(): void {
+  prefs = { ...prefs };
+  persist();
+  listeners.forEach((l) => l());
+}
 
-export function getNotifPrefs(): Prefs { return prefs; }
-export function isChannelEnabled(source: NotifSource, channel: Channel): boolean { return prefs[source][channel]; }
+export function getNotifPrefs(): Prefs {
+  return prefs;
+}
+export function isChannelEnabled(source: NotifSource, channel: Channel): boolean {
+  return prefs[source][channel];
+}
 export function setChannelEnabled(source: NotifSource, channel: Channel, enabled: boolean): void {
   prefs = { ...prefs, [source]: { ...prefs[source], [channel]: enabled } };
   emit();
@@ -44,7 +60,12 @@ export function setChannelEnabled(source: NotifSource, channel: Channel, enabled
 
 export function useNotifPrefs(): Prefs {
   return useSyncExternalStore(
-    (fn) => { listeners.add(fn); return () => { listeners.delete(fn); }; },
+    (fn) => {
+      listeners.add(fn);
+      return () => {
+        listeners.delete(fn);
+      };
+    },
     () => prefs,
     () => prefs,
   );
@@ -53,5 +74,5 @@ export function useNotifPrefs(): Prefs {
 export const SOURCE_LABELS: Record<NotifSource, string> = {
   "media-job": "Media variant jobs",
   "scheduled-import": "Scheduled CSV imports",
-  "system": "System messages",
+  system: "System messages",
 };

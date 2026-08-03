@@ -30,11 +30,11 @@ markdown pass/fail digest. The CI workflow writes it to
 
 ## Required GitHub Actions secrets
 
-| Secret | Purpose |
-| ------ | ------- |
-| `PGHOST` `PGPORT` `PGUSER` `PGPASSWORD` `PGDATABASE` | Read-only DB creds for SQL tests |
-| `VD_BASE_URL` | Base URL to hit for the webhook E2E |
-| `CRON_SECRET` | Same value stored in Lovable Cloud secrets |
+| Secret                                               | Purpose                                    |
+| ---------------------------------------------------- | ------------------------------------------ |
+| `PGHOST` `PGPORT` `PGUSER` `PGPASSWORD` `PGDATABASE` | Read-only DB creds for SQL tests           |
+| `VD_BASE_URL`                                        | Base URL to hit for the webhook E2E        |
+| `CRON_SECRET`                                        | Same value stored in Lovable Cloud secrets |
 
 If any group is missing the corresponding job is skipped (warning), not
 failed, so forks and dependabot PRs still land.

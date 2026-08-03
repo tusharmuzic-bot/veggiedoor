@@ -59,7 +59,8 @@ async function rzp<T>(path: string, init?: RequestInit): Promise<T> {
   if (!res.ok) {
     let description = "";
     try {
-      description = (JSON.parse(text) as { error?: { description?: string } }).error?.description ?? "";
+      description =
+        (JSON.parse(text) as { error?: { description?: string } }).error?.description ?? "";
     } catch {
       description = "";
     }
@@ -85,7 +86,10 @@ async function repairZeroTotal(order: OrderRow): Promise<{ total: number; repair
   }, 0);
   if (subtotal <= 0) return { total: 0, repaired: false };
 
-  const totals = computeTotals(Math.round(subtotal * 100) / 100, normalizeCoupon(order.coupon_code));
+  const totals = computeTotals(
+    Math.round(subtotal * 100) / 100,
+    normalizeCoupon(order.coupon_code),
+  );
   await supabaseAdmin
     .from("orders")
     .update({
@@ -118,7 +122,11 @@ type LinkResponse = {
 };
 
 /** Adopts a paid retry link: verifies amount + settles the order. */
-async function settleFromPayment(order: OrderRow, paymentId: string, expectedPaise: number): Promise<RetryOutcome | null> {
+async function settleFromPayment(
+  order: OrderRow,
+  paymentId: string,
+  expectedPaise: number,
+): Promise<RetryOutcome | null> {
   const { fetchRazorpayPayment } = await import("@/lib/order-confirm.server");
   const { claimCapture } = await import("@/lib/payment-idempotency.server");
   const payment = await fetchRazorpayPayment(paymentId);
@@ -135,7 +143,10 @@ async function settleFromPayment(order: OrderRow, paymentId: string, expectedPai
   });
 
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  await supabaseAdmin.from("orders").update(patch as never).eq("id", order.id);
+  await supabaseAdmin
+    .from("orders")
+    .update(patch as never)
+    .eq("id", order.id);
   await recordPaymentEvent({
     orderId: order.id,
     event: "payment.captured",
@@ -164,11 +175,15 @@ async function settleFromPayment(order: OrderRow, paymentId: string, expectedPai
  * Checks every retry link recorded for an order and settles the order when the
  * gateway shows a successful payment. Safe to call repeatedly.
  */
-export async function syncRetryLinks(orderId: string): Promise<{ paid: boolean; transaction_id: string | null }> {
+export async function syncRetryLinks(
+  orderId: string,
+): Promise<{ paid: boolean; transaction_id: string | null }> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data: order } = await supabaseAdmin
     .from("orders")
-    .select("id, total, subtotal, delivery_fee, platform_fee, taxes, discount, coupon_code, status, payment_status, payment_method, transaction_id, order_number, address_snapshot")
+    .select(
+      "id, total, subtotal, delivery_fee, platform_fee, taxes, discount, coupon_code, status, payment_status, payment_method, transaction_id, order_number, address_snapshot",
+    )
     .eq("id", orderId)
     .maybeSingle();
   if (!order) return { paid: false, transaction_id: null };
@@ -187,13 +202,22 @@ export async function syncRetryLinks(orderId: string): Promise<{ paid: boolean; 
       paymentLog("retry_link.lookup_failed", { order_id: orderId, error: String(e) });
       continue;
     }
-    const paidPayment = (remote.payments ?? []).find((p) => p.status === "captured" || p.status === "authorized");
+    const paidPayment = (remote.payments ?? []).find(
+      (p) => p.status === "captured" || p.status === "authorized",
+    );
     await supabaseAdmin
       .from("payment_retry_links")
-      .update({ status: remote.status ?? link.status, razorpay_payment_id: paidPayment?.payment_id ?? null } as never)
+      .update({
+        status: remote.status ?? link.status,
+        razorpay_payment_id: paidPayment?.payment_id ?? null,
+      } as never)
       .eq("id", link.id);
     if (paidPayment?.payment_id && row.payment_status !== "paid") {
-      const settled = await settleFromPayment(row, paidPayment.payment_id, Number(link.amount_paise));
+      const settled = await settleFromPayment(
+        row,
+        paidPayment.payment_id,
+        Number(link.amount_paise),
+      );
       if (settled) return { paid: true, transaction_id: settled.transaction_id };
     }
   }
@@ -209,11 +233,24 @@ export async function retryOrderPayment(orderId: string, actorId: string): Promi
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data } = await supabaseAdmin
     .from("orders")
-    .select("id, total, subtotal, delivery_fee, platform_fee, taxes, discount, coupon_code, status, payment_status, payment_method, transaction_id, order_number, address_snapshot")
+    .select(
+      "id, total, subtotal, delivery_fee, platform_fee, taxes, discount, coupon_code, status, payment_status, payment_method, transaction_id, order_number, address_snapshot",
+    )
     .eq("id", orderId)
     .maybeSingle();
   if (!data) {
-    return { ok: false, reason: "Order not found", paid: false, amount: 0, status: "", payment_status: null, transaction_id: null, link_url: null, link_status: null, repaired_total: false };
+    return {
+      ok: false,
+      reason: "Order not found",
+      paid: false,
+      amount: 0,
+      status: "",
+      payment_status: null,
+      transaction_id: null,
+      link_url: null,
+      link_status: null,
+      repaired_total: false,
+    };
   }
   const order = data as unknown as OrderRow;
   const base = {
@@ -222,17 +259,48 @@ export async function retryOrderPayment(orderId: string, actorId: string): Promi
     transaction_id: order.transaction_id,
   };
 
-  if (String(order.payment_method ?? "").toLowerCase().startsWith("cod")) {
-    return { ok: false, reason: "Cash-on-delivery orders have no gateway payment to retry", paid: false, amount: Number(order.total ?? 0), ...base, link_url: null, link_status: null, repaired_total: false };
+  if (
+    String(order.payment_method ?? "")
+      .toLowerCase()
+      .startsWith("cod")
+  ) {
+    return {
+      ok: false,
+      reason: "Cash-on-delivery orders have no gateway payment to retry",
+      paid: false,
+      amount: Number(order.total ?? 0),
+      ...base,
+      link_url: null,
+      link_status: null,
+      repaired_total: false,
+    };
   }
   if (order.payment_status === "paid") {
-    return { ok: true, reason: "Order is already paid", paid: true, amount: Number(order.total ?? 0), ...base, link_url: null, link_status: null, repaired_total: false };
+    return {
+      ok: true,
+      reason: "Order is already paid",
+      paid: true,
+      amount: Number(order.total ?? 0),
+      ...base,
+      link_url: null,
+      link_status: null,
+      repaired_total: false,
+    };
   }
 
   // 1. Repair a zero total so the gateway amount is valid.
   const { total, repaired } = await repairZeroTotal(order);
   if (total <= 0) {
-    return { ok: false, reason: "This order has no priced items — it cannot be charged", paid: false, amount: 0, ...base, link_url: null, link_status: null, repaired_total: repaired };
+    return {
+      ok: false,
+      reason: "This order has no priced items — it cannot be charged",
+      paid: false,
+      amount: 0,
+      ...base,
+      link_url: null,
+      link_status: null,
+      repaired_total: repaired,
+    };
   }
   const amountPaise = Math.round(total * 100);
 
@@ -240,11 +308,33 @@ export async function retryOrderPayment(orderId: string, actorId: string): Promi
   const { reconcileOrderPayment } = await import("@/lib/payment-reconcile.server");
   const reconciled = await reconcileOrderPayment(orderId);
   if (reconciled.payment_status === "paid") {
-    return { ok: true, reason: "Payment already succeeded at the gateway — order updated", paid: true, amount: total, status: reconciled.status, payment_status: reconciled.payment_status, transaction_id: reconciled.transaction_id, link_url: null, link_status: "paid", repaired_total: repaired };
+    return {
+      ok: true,
+      reason: "Payment already succeeded at the gateway — order updated",
+      paid: true,
+      amount: total,
+      status: reconciled.status,
+      payment_status: reconciled.payment_status,
+      transaction_id: reconciled.transaction_id,
+      link_url: null,
+      link_status: "paid",
+      repaired_total: repaired,
+    };
   }
   const synced = await syncRetryLinks(orderId);
   if (synced.paid) {
-    return { ok: true, reason: "An earlier retry link was paid — order updated", paid: true, amount: total, status: "confirmed", payment_status: "paid", transaction_id: synced.transaction_id, link_url: null, link_status: "paid", repaired_total: repaired };
+    return {
+      ok: true,
+      reason: "An earlier retry link was paid — order updated",
+      paid: true,
+      amount: total,
+      status: "confirmed",
+      payment_status: "paid",
+      transaction_id: synced.transaction_id,
+      link_url: null,
+      link_status: "paid",
+      repaired_total: repaired,
+    };
   }
 
   // 3. Reuse an open link for the same amount, else create one.
@@ -258,7 +348,16 @@ export async function retryOrderPayment(orderId: string, actorId: string): Promi
     .limit(1)
     .maybeSingle();
   if (open?.short_url) {
-    return { ok: true, reason: "Reusing the open payment link for this order", paid: false, amount: total, ...base, link_url: open.short_url as string, link_status: (open.status as string) ?? "created", repaired_total: repaired };
+    return {
+      ok: true,
+      reason: "Reusing the open payment link for this order",
+      paid: false,
+      amount: total,
+      ...base,
+      link_url: open.short_url as string,
+      link_status: (open.status as string) ?? "created",
+      repaired_total: repaired,
+    };
   }
 
   const snap = (order.address_snapshot ?? {}) as Record<string, unknown>;
@@ -281,7 +380,16 @@ export async function retryOrderPayment(orderId: string, actorId: string): Promi
       }),
     });
   } catch (e) {
-    return { ok: false, reason: e instanceof Error ? e.message : "Could not create a payment link", paid: false, amount: total, ...base, link_url: null, link_status: null, repaired_total: repaired };
+    return {
+      ok: false,
+      reason: e instanceof Error ? e.message : "Could not create a payment link",
+      paid: false,
+      amount: total,
+      ...base,
+      link_url: null,
+      link_status: null,
+      repaired_total: repaired,
+    };
   }
 
   await supabaseAdmin.from("payment_retry_links").insert({

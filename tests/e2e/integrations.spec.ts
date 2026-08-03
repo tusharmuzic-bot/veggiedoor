@@ -27,11 +27,14 @@ test.describe("Google Maps integration", () => {
     // is called anywhere on the page (address fields, live tracking),
     // window.google.maps must eventually resolve.
     const gotKey = await page.evaluate(async () => {
-      const mod = await import("/src/lib/google-maps.ts").catch(() => null as unknown as {
-        loadGoogleMaps: () => Promise<unknown>;
-        isGoogleMapsConfigured: () => boolean;
-        getGoogleMapsError: () => string | null;
-      });
+      const mod = await import("/src/lib/google-maps.ts").catch(
+        () =>
+          null as unknown as {
+            loadGoogleMaps: () => Promise<unknown>;
+            isGoogleMapsConfigured: () => boolean;
+            getGoogleMapsError: () => string | null;
+          },
+      );
       if (!mod) return { configured: false, loaded: false, error: "module import failed" };
       const configured = mod.isGoogleMapsConfigured();
       if (!configured) return { configured, loaded: false, error: mod.getGoogleMapsError() };
@@ -39,7 +42,11 @@ test.describe("Google Maps integration", () => {
       return { configured, loaded: !!maps, error: mod.getGoogleMapsError() };
     });
 
-    if (!gotKey.configured) test.skip(true, "VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_BROWSER_KEY not set — Maps integration inactive in this env.");
+    if (!gotKey.configured)
+      test.skip(
+        true,
+        "VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_BROWSER_KEY not set — Maps integration inactive in this env.",
+      );
     expect(gotKey.loaded, `Maps JS should load. Error: ${gotKey.error ?? "n/a"}`).toBe(true);
 
     // Places library must import cleanly (autocomplete dependency).
@@ -54,7 +61,9 @@ test.describe("Google Maps integration", () => {
           AutocompleteSuggestion?: { fetchAutocompleteSuggestions?: unknown };
         };
         return {
-          ok: !!lib.AutocompleteSessionToken && !!lib.AutocompleteSuggestion?.fetchAutocompleteSuggestions,
+          ok:
+            !!lib.AutocompleteSessionToken &&
+            !!lib.AutocompleteSuggestion?.fetchAutocompleteSuggestions,
           error: null,
         };
       } catch (err) {
@@ -67,7 +76,8 @@ test.describe("Google Maps integration", () => {
 
 test.describe("Google Search Console integration", () => {
   test.beforeAll(() => {
-    if (!ADMIN_JWT) test.skip(true, "E2E_ADMIN_JWT missing — cannot call admin-gated GSC server fn.");
+    if (!ADMIN_JWT)
+      test.skip(true, "E2E_ADMIN_JWT missing — cannot call admin-gated GSC server fn.");
   });
 
   test("listSites returns at least one verified property", async ({ request }) => {
@@ -79,12 +89,18 @@ test.describe("Google Search Console integration", () => {
       data: {},
     });
 
-    if (res.status() === 404) test.skip(true, "TanStack server-fn endpoint path differs in this build — skipping.");
-    if (res.status() === 401 || res.status() === 403) test.skip(true, `Admin token rejected (${res.status()}). Provide a valid admin JWT.`);
+    if (res.status() === 404)
+      test.skip(true, "TanStack server-fn endpoint path differs in this build — skipping.");
+    if (res.status() === 401 || res.status() === 403)
+      test.skip(true, `Admin token rejected (${res.status()}). Provide a valid admin JWT.`);
 
     expect(res.ok(), `GSC list failed: ${res.status()} ${await res.text()}`).toBe(true);
-    const body = (await res.json()) as { sites?: Array<{ siteUrl: string }> } | { result?: { sites?: Array<{ siteUrl: string }> } };
+    const body = (await res.json()) as
+      | { sites?: Array<{ siteUrl: string }> }
+      | { result?: { sites?: Array<{ siteUrl: string }> } };
     const sites = ("sites" in body ? body.sites : body.result?.sites) ?? [];
-    expect(sites.length, "expected at least one verified Search Console property").toBeGreaterThan(0);
+    expect(sites.length, "expected at least one verified Search Console property").toBeGreaterThan(
+      0,
+    );
   });
 });

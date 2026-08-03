@@ -8,7 +8,12 @@ import { Loader2, Save, RotateCcw, Search } from "lucide-react";
 
 export const Route = createFileRoute("/admin/bulk")({
   component: BulkEdit,
-  head: () => ({ meta: [{ title: "Bulk edit · Admin · VeggieDoor" }, { name: "robots", content: "noindex, nofollow" }] }),
+  head: () => ({
+    meta: [
+      { title: "Bulk edit · Admin · VeggieDoor" },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+  }),
 });
 
 type Row = {
@@ -64,7 +69,10 @@ function BulkEdit() {
     return d && key in d ? (d as Row)[key] : row[key];
   };
 
-  const dirtyIds = useMemo(() => Object.keys(drafts).filter((id) => drafts[id] && Object.keys(drafts[id]).length > 0), [drafts]);
+  const dirtyIds = useMemo(
+    () => Object.keys(drafts).filter((id) => drafts[id] && Object.keys(drafts[id]).length > 0),
+    [drafts],
+  );
 
   const saveAll = useMutation({
     mutationFn: async () => {
@@ -74,7 +82,10 @@ function BulkEdit() {
         const patch = drafts[id];
         const before = byId.get(id);
         if (!patch || !before) continue;
-        const { error } = await supabase.from("products").update(patch as never).eq("id", id);
+        const { error } = await supabase
+          .from("products")
+          .update(patch as never)
+          .eq("id", id);
         if (error) throw error;
         // Client-side audit event in addition to the DB trigger — captures the actor route.
         await logAdminAction("product.bulk_edit", "products", id, {
@@ -101,7 +112,8 @@ function BulkEdit() {
         <div>
           <h1 className="font-serif text-3xl">Bulk product editor</h1>
           <p className="text-sm text-muted-foreground">
-            Edit pricing, stock, weight rules and nutrition across many products at once. Every change is recorded in the activity log.
+            Edit pricing, stock, weight rules and nutrition across many products at once. Every
+            change is recorded in the activity log.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -133,7 +145,11 @@ function BulkEdit() {
             disabled={dirtyIds.length === 0 || saveAll.isPending}
             className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60"
           >
-            {saveAll.isPending ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
+            {saveAll.isPending ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Save className="size-4" />
+            )}
             Save {dirtyIds.length} change{dirtyIds.length === 1 ? "" : "s"}
           </button>
         </div>
@@ -193,14 +209,38 @@ function BulkEdit() {
                       <p className="font-semibold">{r.name}</p>
                       <p className="text-[11px] text-muted-foreground">{r.slug}</p>
                     </td>
-                    <NumCell value={rowValue(r, "price_per_kg") as number | null} onChange={(v) => setDraft(r.id, { price_per_kg: v })} />
-                    <NumCell value={rowValue(r, "mrp") as number | null} onChange={(v) => setDraft(r.id, { mrp: v })} />
-                    <NumCell value={rowValue(r, "discount_price") as number | null} onChange={(v) => setDraft(r.id, { discount_price: v })} />
-                    <NumCell value={rowValue(r, "stock") as number} onChange={(v) => setDraft(r.id, { stock: v ?? 0 })} />
-                    <NumCell value={rowValue(r, "min_qty_g") as number} onChange={(v) => setDraft(r.id, { min_qty_g: v ?? 0 })} />
-                    <NumCell value={rowValue(r, "max_qty_g") as number} onChange={(v) => setDraft(r.id, { max_qty_g: v ?? 0 })} />
-                    <NumCell value={rowValue(r, "default_qty_g") as number} onChange={(v) => setDraft(r.id, { default_qty_g: v ?? 0 })} />
-                    <NumCell value={rowValue(r, "step_g") as number} onChange={(v) => setDraft(r.id, { step_g: v ?? 1 })} />
+                    <NumCell
+                      value={rowValue(r, "price_per_kg") as number | null}
+                      onChange={(v) => setDraft(r.id, { price_per_kg: v })}
+                    />
+                    <NumCell
+                      value={rowValue(r, "mrp") as number | null}
+                      onChange={(v) => setDraft(r.id, { mrp: v })}
+                    />
+                    <NumCell
+                      value={rowValue(r, "discount_price") as number | null}
+                      onChange={(v) => setDraft(r.id, { discount_price: v })}
+                    />
+                    <NumCell
+                      value={rowValue(r, "stock") as number}
+                      onChange={(v) => setDraft(r.id, { stock: v ?? 0 })}
+                    />
+                    <NumCell
+                      value={rowValue(r, "min_qty_g") as number}
+                      onChange={(v) => setDraft(r.id, { min_qty_g: v ?? 0 })}
+                    />
+                    <NumCell
+                      value={rowValue(r, "max_qty_g") as number}
+                      onChange={(v) => setDraft(r.id, { max_qty_g: v ?? 0 })}
+                    />
+                    <NumCell
+                      value={rowValue(r, "default_qty_g") as number}
+                      onChange={(v) => setDraft(r.id, { default_qty_g: v ?? 0 })}
+                    />
+                    <NumCell
+                      value={rowValue(r, "step_g") as number}
+                      onChange={(v) => setDraft(r.id, { step_g: v ?? 1 })}
+                    />
                     <td className="p-2">
                       <select
                         value={String(rowValue(r, "pricing_mode"))}
@@ -217,7 +257,11 @@ function BulkEdit() {
                 );
               })}
               {filtered.length === 0 && (
-                <tr><td colSpan={11} className="p-8 text-center text-sm text-muted-foreground">No products match your filter.</td></tr>
+                <tr>
+                  <td colSpan={11} className="p-8 text-center text-sm text-muted-foreground">
+                    No products match your filter.
+                  </td>
+                </tr>
               )}
             </tbody>
           </table>
@@ -231,33 +275,35 @@ function BulkEdit() {
           onApply={(op) => {
             const rows = productsQ.data ?? [];
             const nextDrafts = { ...drafts };
-            rows.filter((r) => selected.has(r.id)).forEach((r) => {
-              const patch: Draft = { ...(nextDrafts[r.id] ?? {}) };
-              if (op.pricePctDelta != null) {
-                const base = (patch.price_per_kg ?? r.price_per_kg) ?? 0;
-                patch.price_per_kg = Math.max(0, Math.round(base * (1 + op.pricePctDelta / 100)));
-              }
-              if (op.setStock != null) patch.stock = op.setStock;
-              if (op.setStep != null) patch.step_g = op.setStep;
-              if (op.setMin != null) patch.min_qty_g = op.setMin;
-              if (op.setMax != null) patch.max_qty_g = op.setMax;
-              if (op.setPricingMode) patch.pricing_mode = op.setPricingMode;
-              if (op.replaceVariantsJson) {
-                try {
-                  patch.weight_variants = JSON.parse(op.replaceVariantsJson);
-                } catch {
-                  toast.error(`Invalid variants JSON for ${r.name}`);
+            rows
+              .filter((r) => selected.has(r.id))
+              .forEach((r) => {
+                const patch: Draft = { ...(nextDrafts[r.id] ?? {}) };
+                if (op.pricePctDelta != null) {
+                  const base = patch.price_per_kg ?? r.price_per_kg ?? 0;
+                  patch.price_per_kg = Math.max(0, Math.round(base * (1 + op.pricePctDelta / 100)));
                 }
-              }
-              if (op.replaceNutritionJson) {
-                try {
-                  patch.nutrition = JSON.parse(op.replaceNutritionJson);
-                } catch {
-                  toast.error(`Invalid nutrition JSON for ${r.name}`);
+                if (op.setStock != null) patch.stock = op.setStock;
+                if (op.setStep != null) patch.step_g = op.setStep;
+                if (op.setMin != null) patch.min_qty_g = op.setMin;
+                if (op.setMax != null) patch.max_qty_g = op.setMax;
+                if (op.setPricingMode) patch.pricing_mode = op.setPricingMode;
+                if (op.replaceVariantsJson) {
+                  try {
+                    patch.weight_variants = JSON.parse(op.replaceVariantsJson);
+                  } catch {
+                    toast.error(`Invalid variants JSON for ${r.name}`);
+                  }
                 }
-              }
-              nextDrafts[r.id] = patch;
-            });
+                if (op.replaceNutritionJson) {
+                  try {
+                    patch.nutrition = JSON.parse(op.replaceNutritionJson);
+                  } catch {
+                    toast.error(`Invalid nutrition JSON for ${r.name}`);
+                  }
+                }
+                nextDrafts[r.id] = patch;
+              });
             setDrafts(nextDrafts);
             setApplyOpen(false);
             toast.success(`Staged changes on ${selected.size} products — click Save to commit`);
@@ -268,7 +314,13 @@ function BulkEdit() {
   );
 }
 
-function NumCell({ value, onChange }: { value: number | null | undefined; onChange: (v: number | null) => void }) {
+function NumCell({
+  value,
+  onChange,
+}: {
+  value: number | null | undefined;
+  onChange: (v: number | null) => void;
+}) {
   return (
     <td className="p-2 text-right">
       <input
@@ -292,25 +344,80 @@ type BulkOp = {
   replaceNutritionJson?: string;
 };
 
-function ApplyModal({ count, onClose, onApply }: { count: number; onClose: () => void; onApply: (op: BulkOp) => void }) {
+function ApplyModal({
+  count,
+  onClose,
+  onApply,
+}: {
+  count: number;
+  onClose: () => void;
+  onApply: (op: BulkOp) => void;
+}) {
   const [op, setOp] = useState<BulkOp>({});
   return (
     <div className="fixed inset-0 z-[100] grid place-items-center bg-black/60 p-4">
       <div className="w-full max-w-lg rounded-3xl border border-border/60 bg-card p-6 shadow-2xl">
         <h3 className="font-serif text-2xl">Apply to {count} products</h3>
-        <p className="mt-1 text-xs text-muted-foreground">Fields left blank are unchanged. Changes are staged — click Save to commit.</p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Fields left blank are unchanged. Changes are staged — click Save to commit.
+        </p>
         <div className="mt-4 grid gap-3">
           <Field label="Price change % (e.g. -10 or 5)">
-            <input type="number" step="0.1" onChange={(e) => setOp({ ...op, pricePctDelta: e.target.value === "" ? null : Number(e.target.value) })} className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm" />
+            <input
+              type="number"
+              step="0.1"
+              onChange={(e) =>
+                setOp({
+                  ...op,
+                  pricePctDelta: e.target.value === "" ? null : Number(e.target.value),
+                })
+              }
+              className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
+            />
           </Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Set stock"><input type="number" onChange={(e) => setOp({ ...op, setStock: e.target.value === "" ? null : Number(e.target.value) })} className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm" /></Field>
-            <Field label="Set step (g)"><input type="number" onChange={(e) => setOp({ ...op, setStep: e.target.value === "" ? null : Number(e.target.value) })} className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm" /></Field>
-            <Field label="Set min (g)"><input type="number" onChange={(e) => setOp({ ...op, setMin: e.target.value === "" ? null : Number(e.target.value) })} className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm" /></Field>
-            <Field label="Set max (g)"><input type="number" onChange={(e) => setOp({ ...op, setMax: e.target.value === "" ? null : Number(e.target.value) })} className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm" /></Field>
+            <Field label="Set stock">
+              <input
+                type="number"
+                onChange={(e) =>
+                  setOp({ ...op, setStock: e.target.value === "" ? null : Number(e.target.value) })
+                }
+                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
+              />
+            </Field>
+            <Field label="Set step (g)">
+              <input
+                type="number"
+                onChange={(e) =>
+                  setOp({ ...op, setStep: e.target.value === "" ? null : Number(e.target.value) })
+                }
+                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
+              />
+            </Field>
+            <Field label="Set min (g)">
+              <input
+                type="number"
+                onChange={(e) =>
+                  setOp({ ...op, setMin: e.target.value === "" ? null : Number(e.target.value) })
+                }
+                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
+              />
+            </Field>
+            <Field label="Set max (g)">
+              <input
+                type="number"
+                onChange={(e) =>
+                  setOp({ ...op, setMax: e.target.value === "" ? null : Number(e.target.value) })
+                }
+                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
+              />
+            </Field>
           </div>
           <Field label="Pricing mode">
-            <select onChange={(e) => setOp({ ...op, setPricingMode: e.target.value || null })} className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm">
+            <select
+              onChange={(e) => setOp({ ...op, setPricingMode: e.target.value || null })}
+              className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
+            >
               <option value="">— no change —</option>
               <option value="variants">variants</option>
               <option value="per_kg">per_kg</option>
@@ -319,15 +426,33 @@ function ApplyModal({ count, onClose, onApply }: { count: number; onClose: () =>
             </select>
           </Field>
           <Field label='Replace weight variants (JSON array, e.g. [{"grams":500,"price":200}])'>
-            <textarea rows={3} onChange={(e) => setOp({ ...op, replaceVariantsJson: e.target.value || undefined })} className="w-full rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs" />
+            <textarea
+              rows={3}
+              onChange={(e) => setOp({ ...op, replaceVariantsJson: e.target.value || undefined })}
+              className="w-full rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs"
+            />
           </Field>
-          <Field label='Replace nutrition (JSON array of {label,value,unit})'>
-            <textarea rows={3} onChange={(e) => setOp({ ...op, replaceNutritionJson: e.target.value || undefined })} className="w-full rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs" />
+          <Field label="Replace nutrition (JSON array of {label,value,unit})">
+            <textarea
+              rows={3}
+              onChange={(e) => setOp({ ...op, replaceNutritionJson: e.target.value || undefined })}
+              className="w-full rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs"
+            />
           </Field>
         </div>
         <div className="mt-5 flex justify-end gap-2">
-          <button onClick={onClose} className="rounded-full border border-border px-5 py-2 text-sm font-semibold hover:bg-muted">Cancel</button>
-          <button onClick={() => onApply(op)} className="rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground">Stage changes</button>
+          <button
+            onClick={onClose}
+            className="rounded-full border border-border px-5 py-2 text-sm font-semibold hover:bg-muted"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={() => onApply(op)}
+            className="rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground"
+          >
+            Stage changes
+          </button>
         </div>
       </div>
     </div>
@@ -337,7 +462,9 @@ function ApplyModal({ count, onClose, onApply }: { count: number; onClose: () =>
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</span>
+      <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+        {label}
+      </span>
       <div className="mt-1">{children}</div>
     </label>
   );

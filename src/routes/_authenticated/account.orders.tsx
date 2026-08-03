@@ -12,7 +12,9 @@ import { canCancelOrder, paymentLabel } from "@/lib/razorpay-settlement";
 
 export const Route = createFileRoute("/_authenticated/account/orders")({
   component: OrdersPage,
-  head: () => ({ meta: [{ title: "Your orders · VeggieDoor" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({
+    meta: [{ title: "Your orders · VeggieDoor" }, { name: "robots", content: "noindex" }],
+  }),
 });
 
 type OrderRow = {
@@ -27,9 +29,17 @@ type OrderRow = {
 
 const TABS: { key: string; label: string; match: (s: string) => boolean }[] = [
   { key: "all", label: "All", match: () => true },
-  { key: "active", label: "Active", match: (s) => ["pending","confirmed","preparing","packed","out_for_delivery"].includes(s) },
+  {
+    key: "active",
+    label: "Active",
+    match: (s) => ["pending", "confirmed", "preparing", "packed", "out_for_delivery"].includes(s),
+  },
   { key: "delivered", label: "Delivered", match: (s) => s === "delivered" },
-  { key: "cancelled", label: "Cancelled/Refunded", match: (s) => ["cancelled","refunded"].includes(s) },
+  {
+    key: "cancelled",
+    label: "Cancelled/Refunded",
+    match: (s) => ["cancelled", "refunded"].includes(s),
+  },
 ];
 
 function OrdersPage() {
@@ -43,7 +53,10 @@ function OrdersPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!user) { setLoading(false); return; }
+    if (!user) {
+      setLoading(false);
+      return;
+    }
     setLoadError(null);
     (async () => {
       const { data, error } = await supabase
@@ -64,7 +77,11 @@ function OrdersPage() {
       const { data: o } = await supabase.from("orders").select("*").eq("id", id).maybeSingle();
       const { data: it } = await supabase.from("order_items").select("*").eq("order_id", id);
       if (!o) throw new Error("Order not found");
-      await downloadDbInvoice(o as unknown as DbOrder, (it ?? []) as unknown as DbOrderItem[], (slug) => getProduct(slug)?.name ?? slug);
+      await downloadDbInvoice(
+        o as unknown as DbOrder,
+        (it ?? []) as unknown as DbOrderItem[],
+        (slug) => getProduct(slug)?.name ?? slug,
+      );
     } catch (e) {
       toast.error("Could not generate invoice", { description: (e as Error).message });
     } finally {
@@ -76,7 +93,11 @@ function OrdersPage() {
     if (!user) return;
     if (!confirm("Cancel this order? This cannot be undone.")) return;
     setBusyId(id);
-    const { error } = await supabase.from("orders").update({ status: "cancelled" }).eq("id", id).eq("user_id", user.id);
+    const { error } = await supabase
+      .from("orders")
+      .update({ status: "cancelled" })
+      .eq("id", id)
+      .eq("user_id", user.id);
     setBusyId(null);
     if (error) return toast.error("Could not cancel", { description: error.message });
     toast.success("Order cancelled");
@@ -86,18 +107,29 @@ function OrdersPage() {
   const filtered = useMemo(() => {
     const t = TABS.find((x) => x.key === tab)!;
     const q = query.trim().toLowerCase();
-    return rows.filter((r) => t.match(r.status) && (!q || r.order_number.toLowerCase().includes(q) || (r.invoice_number ?? "").toLowerCase().includes(q)));
+    return rows.filter(
+      (r) =>
+        t.match(r.status) &&
+        (!q ||
+          r.order_number.toLowerCase().includes(q) ||
+          (r.invoice_number ?? "").toLowerCase().includes(q)),
+    );
   }, [rows, tab, query]);
 
   return (
-    <AccountShell title="Your orders" description="Every order you've placed, with tracking, invoices and reorder.">
+    <AccountShell
+      title="Your orders"
+      description="Every order you've placed, with tracking, invoices and reorder."
+    >
       <div className="mb-4 flex flex-wrap items-center gap-2">
         {TABS.map((t) => (
           <button
             key={t.key}
             onClick={() => setTab(t.key)}
             className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-              tab === t.key ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border/60 text-muted-foreground hover:text-foreground"
+              tab === t.key
+                ? "bg-primary text-primary-foreground border-primary"
+                : "bg-card border-border/60 text-muted-foreground hover:text-foreground"
             }`}
           >
             {t.label}
@@ -105,20 +137,39 @@ function OrdersPage() {
         ))}
         <div className="ml-auto relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search order/invoice #" className="w-56 rounded-full border border-border/60 bg-card pl-8 pr-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40" />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search order/invoice #"
+            className="w-56 rounded-full border border-border/60 bg-card pl-8 pr-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+          />
         </div>
       </div>
 
       {loading ? (
-        <div className="grid place-items-center py-20"><Loader2 className="size-6 animate-spin text-primary" /></div>
+        <div className="grid place-items-center py-20">
+          <Loader2 className="size-6 animate-spin text-primary" />
+        </div>
       ) : loadError ? (
-        <ErrorState message={loadError} onRetry={() => { setLoading(true); setReloadKey((n) => n + 1); }} />
+        <ErrorState
+          message={loadError}
+          onRetry={() => {
+            setLoading(true);
+            setReloadKey((n) => n + 1);
+          }}
+        />
       ) : filtered.length === 0 ? (
         <GlassPanel className="text-center">
           <Package className="mx-auto size-10 text-muted-foreground/60" />
           <p className="mt-3 font-serif text-lg">No orders here yet</p>
           <p className="text-sm text-muted-foreground">Fresh picks are one click away.</p>
-          <Link to="/shop" search={{ q: undefined, category: undefined, mode: "instant" }} className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Browse shop <ArrowRight className="size-4" /></Link>
+          <Link
+            to="/shop"
+            search={{ q: undefined, category: undefined, mode: "instant" }}
+            className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
+          >
+            Browse shop <ArrowRight className="size-4" />
+          </Link>
         </GlassPanel>
       ) : (
         <ul className="space-y-3">
@@ -127,21 +178,42 @@ function OrdersPage() {
               <div className="rounded-2xl border border-border/60 bg-card/60 backdrop-blur-sm p-4 sm:p-5 hover:border-primary/40 transition-colors">
                 <div className="flex flex-wrap items-center gap-3">
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{new Date(o.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</p>
+                    <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                      {new Date(o.created_at).toLocaleDateString("en-IN", {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                      })}
+                    </p>
                     <p className="mt-0.5 font-serif text-lg text-foreground">{o.order_number}</p>
-                    <p className="text-xs text-muted-foreground">{o.invoice_number ?? "Invoice pending"}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {o.invoice_number ?? "Invoice pending"}
+                    </p>
                   </div>
                   <StatusBadge status={o.status} />
                   <PaymentBadge order={o} />
-                  <p className="text-base font-semibold text-foreground">{formatINR(Number(o.total || 0))}</p>
+                  <p className="text-base font-semibold text-foreground">
+                    {formatINR(Number(o.total || 0))}
+                  </p>
                   <div className="flex flex-wrap gap-2">
-                    <Link to="/track/$id" params={{ id: o.id }} className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-card px-3 py-1.5 text-xs font-semibold hover:bg-muted">Track</Link>
+                    <Link
+                      to="/track/$id"
+                      params={{ id: o.id }}
+                      className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-card px-3 py-1.5 text-xs font-semibold hover:bg-muted"
+                    >
+                      Track
+                    </Link>
                     <button
                       onClick={() => downloadInvoice(o.id)}
                       disabled={busyId === o.id}
                       className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-card px-3 py-1.5 text-xs font-semibold hover:bg-muted disabled:opacity-60"
                     >
-                      {busyId === o.id ? <Loader2 className="size-3 animate-spin" /> : <FileDown className="size-3" />} Invoice
+                      {busyId === o.id ? (
+                        <Loader2 className="size-3 animate-spin" />
+                      ) : (
+                        <FileDown className="size-3" />
+                      )}{" "}
+                      Invoice
                     </button>
                     {canCancelOrder(o) && (
                       <button
@@ -152,7 +224,13 @@ function OrdersPage() {
                         <XCircle className="size-3" /> Cancel
                       </button>
                     )}
-                    <Link to="/account/orders/$id" params={{ id: o.id }} className="inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary px-3 py-1.5 text-xs font-semibold hover:bg-primary/15">Details</Link>
+                    <Link
+                      to="/account/orders/$id"
+                      params={{ id: o.id }}
+                      className="inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary px-3 py-1.5 text-xs font-semibold hover:bg-primary/15"
+                    >
+                      Details
+                    </Link>
                   </div>
                 </div>
               </div>
@@ -167,7 +245,9 @@ function OrdersPage() {
 function PaymentBadge({ order }: { order: OrderRow }) {
   const paid = order.payment_status === "paid";
   return (
-    <span className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${paid ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>
+    <span
+      className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${paid ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}
+    >
       {paymentLabel(order)}
     </span>
   );
@@ -176,8 +256,16 @@ function PaymentBadge({ order }: { order: OrderRow }) {
 function StatusBadge({ status }: { status: string }) {
   const label = status.replace(/_/g, " ");
   const cls =
-    status === "delivered" ? "bg-primary/10 text-primary"
-    : status === "cancelled" || status === "refunded" ? "bg-destructive/10 text-destructive"
-    : "bg-amber-500/10 text-amber-600 dark:text-amber-400";
-  return <span className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${cls}`}>{label}</span>;
+    status === "delivered"
+      ? "bg-primary/10 text-primary"
+      : status === "cancelled" || status === "refunded"
+        ? "bg-destructive/10 text-destructive"
+        : "bg-amber-500/10 text-amber-600 dark:text-amber-400";
+  return (
+    <span
+      className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${cls}`}
+    >
+      {label}
+    </span>
+  );
 }

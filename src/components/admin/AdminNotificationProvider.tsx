@@ -29,7 +29,12 @@ type NewOrderPayload = {
   total: number | string;
   status: string;
   payment_status: string;
-  address_snapshot: { name?: string; recipient_name?: string; phone?: string; city?: string } | null;
+  address_snapshot: {
+    name?: string;
+    recipient_name?: string;
+    phone?: string;
+    city?: string;
+  } | null;
 };
 
 export function AdminNotificationProvider() {
@@ -40,27 +45,32 @@ export function AdminNotificationProvider() {
   useEffect(() => {
     const channel = supabase
       .channel("admin-order-events")
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "orders" },
-        (msg) => {
-          const row = msg.new as NewOrderPayload;
-          if (!row?.id || seen.current.has(row.id)) return;
-          seen.current.add(row.id);
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "orders" }, (msg) => {
+        const row = msg.new as NewOrderPayload;
+        if (!row?.id || seen.current.has(row.id)) return;
+        seen.current.add(row.id);
 
-          const customer = row.address_snapshot?.name || row.address_snapshot?.recipient_name || "Customer";
-          const total = formatINR(Number(row.total) || 0);
+        const customer =
+          row.address_snapshot?.name || row.address_snapshot?.recipient_name || "Customer";
+        const total = formatINR(Number(row.total) || 0);
 
-          toast.custom((t) => (
+        toast.custom(
+          (t) => (
             <div className="flex items-start gap-3 rounded-2xl border border-primary/30 bg-card p-4 shadow-lg">
               <span className="grid size-9 place-items-center rounded-full bg-primary/10 text-primary">
                 <Bell className="size-4" />
               </span>
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-bold uppercase tracking-widest text-primary">New order</p>
-                <p className="mt-0.5 font-semibold text-foreground truncate">{row.order_number} · {total}</p>
+                <p className="text-xs font-bold uppercase tracking-widest text-primary">
+                  New order
+                </p>
+                <p className="mt-0.5 font-semibold text-foreground truncate">
+                  {row.order_number} · {total}
+                </p>
                 <p className="text-xs text-muted-foreground truncate">
-                  {customer}{row.address_snapshot?.city ? ` · ${row.address_snapshot.city}` : ""} · {row.payment_status}
+                  {customer}
+                  {row.address_snapshot?.city ? ` · ${row.address_snapshot.city}` : ""} ·{" "}
+                  {row.payment_status}
                 </p>
               </div>
               <div className="flex flex-col gap-1">
@@ -79,24 +89,21 @@ export function AdminNotificationProvider() {
                 </button>
               </div>
             </div>
-          ), { duration: 8000 });
+          ),
+          { duration: 8000 },
+        );
 
-          if (isAdminSoundEnabled()) playSfx("notify");
+        if (isAdminSoundEnabled()) playSfx("notify");
 
-          qc.invalidateQueries({ queryKey: ["admin-orders"] });
-          qc.invalidateQueries({ queryKey: ["admin-dashboard-stats"] });
-          qc.invalidateQueries({ queryKey: ["admin-notifications"] });
-        },
-      )
-      .on(
-        "postgres_changes",
-        { event: "UPDATE", schema: "public", table: "orders" },
-        () => {
-          qc.invalidateQueries({ queryKey: ["admin-orders"] });
-          qc.invalidateQueries({ queryKey: ["admin-dashboard-stats"] });
-          qc.invalidateQueries({ queryKey: ["admin-order-detail"] });
-        },
-      )
+        qc.invalidateQueries({ queryKey: ["admin-orders"] });
+        qc.invalidateQueries({ queryKey: ["admin-dashboard-stats"] });
+        qc.invalidateQueries({ queryKey: ["admin-notifications"] });
+      })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "orders" }, () => {
+        qc.invalidateQueries({ queryKey: ["admin-orders"] });
+        qc.invalidateQueries({ queryKey: ["admin-dashboard-stats"] });
+        qc.invalidateQueries({ queryKey: ["admin-order-detail"] });
+      })
       .on(
         "postgres_changes",
         { event: "INSERT", schema: "public", table: "order_status_events" },

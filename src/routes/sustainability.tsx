@@ -16,7 +16,11 @@ export const Route = createFileRoute("/sustainability")({
 
 function SustainabilityPage() {
   return (
-    <PageShell eyebrow="Commitments" title="Fresh with a smaller footprint" description="Sourcing locally isn't a marketing line — it's the shortest path between a healthy plate and a healthy planet.">
+    <PageShell
+      eyebrow="Commitments"
+      title="Fresh with a smaller footprint"
+      description="Sourcing locally isn't a marketing line — it's the shortest path between a healthy plate and a healthy planet."
+    >
       <section className="grid gap-4 sm:grid-cols-2 md:grid-cols-4">
         {[
           { Icon: Truck, k: "< 60 km", v: "Average food miles" },
@@ -24,7 +28,10 @@ function SustainabilityPage() {
           { Icon: Droplets, k: "-38%", v: "Water use via drip partners" },
           { Icon: Sprout, k: "0", v: "Cold-storage weeks" },
         ].map(({ Icon, k, v }) => (
-          <div key={v} className="rounded-2xl border border-border/60 bg-card/60 p-6 text-center backdrop-blur">
+          <div
+            key={v}
+            className="rounded-2xl border border-border/60 bg-card/60 p-6 text-center backdrop-blur"
+          >
             <Icon className="mx-auto size-5 text-primary" />
             <div className="mt-3 font-serif text-3xl font-bold text-foreground">{k}</div>
             <div className="text-sm text-muted-foreground">{v}</div>
@@ -33,8 +40,21 @@ function SustainabilityPage() {
       </section>
 
       <Prose>
-        <p>We measure what we ship. Every basket carries an estimated CO₂-per-order figure that we publish quarterly on this page. Our next goal is fully compostable inner packaging by end of 2026.</p>
-        <p>If you'd like to see our sourcing playbook or supplier code of conduct, email <a className="text-primary hover:underline" href="mailto:brandpartnerships@veggiedoor.com">brandpartnerships@veggiedoor.com</a>.</p>
+        <p>
+          We measure what we ship. Every basket carries an estimated CO₂-per-order figure that we
+          publish quarterly on this page. Our next goal is fully compostable inner packaging by end
+          of 2026.
+        </p>
+        <p>
+          If you'd like to see our sourcing playbook or supplier code of conduct, email{" "}
+          <a
+            className="text-primary hover:underline"
+            href="mailto:brandpartnerships@veggiedoor.com"
+          >
+            brandpartnerships@veggiedoor.com
+          </a>
+          .
+        </p>
       </Prose>
     </PageShell>
   );

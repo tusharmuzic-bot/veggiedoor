@@ -26,13 +26,13 @@ account and grant it the `admin` role via the CMS.
 
 Set these env vars before running:
 
-| Variable | Required | Purpose |
-| --- | --- | --- |
-| `E2E_BASE_URL` | recommended | Full URL of the site under test (`https://veggiedoor.lovable.app` in production). Defaults to `http://localhost:8080`. |
-| `E2E_EMAIL` / `E2E_PASSWORD` | yes | Test customer credentials. |
-| `VITE_SUPABASE_URL` | yes | Copy from `.env`. |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | yes | Copy from `.env`. |
-| `E2E_ADMIN_EMAIL` / `E2E_ADMIN_PASSWORD` | optional | If provided, also verifies an admin session can read the row. |
+| Variable                                 | Required    | Purpose                                                                                                                |
+| ---------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `E2E_BASE_URL`                           | recommended | Full URL of the site under test (`https://veggiedoor.lovable.app` in production). Defaults to `http://localhost:8080`. |
+| `E2E_EMAIL` / `E2E_PASSWORD`             | yes         | Test customer credentials.                                                                                             |
+| `VITE_SUPABASE_URL`                      | yes         | Copy from `.env`.                                                                                                      |
+| `VITE_SUPABASE_PUBLISHABLE_KEY`          | yes         | Copy from `.env`.                                                                                                      |
+| `E2E_ADMIN_EMAIL` / `E2E_ADMIN_PASSWORD` | optional    | If provided, also verifies an admin session can read the row.                                                          |
 
 ## Run
 

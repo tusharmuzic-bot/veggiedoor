@@ -102,7 +102,8 @@ export const submitSearchConsoleSitemap = createServerFn({ method: "POST" })
 export const inspectSearchConsoleUrl = createServerFn({ method: "POST" })
   .middleware([requireAdmin])
   .inputValidator((input: { siteUrl: string; inspectionUrl: string }) => {
-    if (!input?.siteUrl || !input?.inspectionUrl) throw new Error("siteUrl and inspectionUrl required");
+    if (!input?.siteUrl || !input?.inspectionUrl)
+      throw new Error("siteUrl and inspectionUrl required");
     return input;
   })
   .handler(async ({ data }) => {

@@ -26,10 +26,18 @@ export type DiffRow = {
 };
 
 const ROLLBACKABLE = new Set([
-  "product.update", "product.publish", "product.unpublish", "product.delete",
-  "category.update", "category.delete",
-  "site_settings.update", "page_seo.update", "page_seo.publish",
-  "homepage_sections.update", "homepage.reorder", "hero.publish",
+  "product.update",
+  "product.publish",
+  "product.unpublish",
+  "product.delete",
+  "category.update",
+  "category.delete",
+  "site_settings.update",
+  "page_seo.update",
+  "page_seo.publish",
+  "homepage_sections.update",
+  "homepage.reorder",
+  "hero.publish",
 ]);
 
 export function canRollback(row: DiffRow): boolean {
@@ -49,19 +57,33 @@ function fmt(v: unknown): string {
   return String(v);
 }
 
-function diffFields(before: Record<string, unknown>, after: Record<string, unknown>): { field: string; from: unknown; to: unknown }[] {
+function diffFields(
+  before: Record<string, unknown>,
+  after: Record<string, unknown>,
+): { field: string; from: unknown; to: unknown }[] {
   const keys = new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})]);
   const rows: { field: string; from: unknown; to: unknown }[] = [];
   for (const k of keys) {
     if (["id", "created_at", "updated_at"].includes(k)) continue;
     const a = before?.[k];
     const b = after?.[k];
-    if (JSON.stringify(a ?? null) !== JSON.stringify(b ?? null)) rows.push({ field: k, from: a, to: b });
+    if (JSON.stringify(a ?? null) !== JSON.stringify(b ?? null))
+      rows.push({ field: k, from: a, to: b });
   }
   return rows.sort((a, b) => a.field.localeCompare(b.field));
 }
 
-export function DiffViewer({ row, open, onClose, onRolledBack }: { row: DiffRow | null; open: boolean; onClose: () => void; onRolledBack: () => void }) {
+export function DiffViewer({
+  row,
+  open,
+  onClose,
+  onRolledBack,
+}: {
+  row: DiffRow | null;
+  open: boolean;
+  onClose: () => void;
+  onRolledBack: () => void;
+}) {
   const [rolling, setRolling] = useState(false);
   const { roles } = useAdminRoles();
   const allowRollback = canPerform(roles, "audit.rollback");
@@ -77,7 +99,11 @@ export function DiffViewer({ row, open, onClose, onRolledBack }: { row: DiffRow 
     if (row.action === "homepage.reorder") {
       setRolling(true);
       try {
-        const snap = (row.metadata?.before ?? []) as { id: string; display_order: number; is_active: boolean }[];
+        const snap = (row.metadata?.before ?? []) as {
+          id: string;
+          display_order: number;
+          is_active: boolean;
+        }[];
         for (const s of snap) {
           const { error } = await supabase
             .from("homepage_sections" as never)
@@ -85,13 +111,17 @@ export function DiffViewer({ row, open, onClose, onRolledBack }: { row: DiffRow 
             .eq("id", s.id);
           if (error) throw error;
         }
-        await logAdminAction("homepage.reorder.rollback", "homepage_sections", null, { source_log_id: row.id });
+        await logAdminAction("homepage.reorder.rollback", "homepage_sections", null, {
+          source_log_id: row.id,
+        });
         toast.success("Homepage order restored");
         onRolledBack();
         onClose();
       } catch (e) {
         toast.error(e instanceof Error ? e.message : "Rollback failed");
-      } finally { setRolling(false); }
+      } finally {
+        setRolling(false);
+      }
       return;
     }
     setRolling(true);
@@ -104,7 +134,9 @@ export function DiffViewer({ row, open, onClose, onRolledBack }: { row: DiffRow 
       const client = supabase as unknown as {
         from: (t: string) => {
           insert: (p: Record<string, unknown>) => Promise<{ error: unknown }>;
-          update: (p: Record<string, unknown>) => { eq: (c: string, v: string) => Promise<{ error: unknown }> };
+          update: (p: Record<string, unknown>) => {
+            eq: (c: string, v: string) => Promise<{ error: unknown }>;
+          };
         };
       };
 
@@ -137,29 +169,48 @@ export function DiffViewer({ row, open, onClose, onRolledBack }: { row: DiffRow 
   };
 
   return (
-    <div className="fixed inset-0 z-[130] grid place-items-center bg-black/60 p-4" role="dialog" aria-modal="true">
+    <div
+      className="fixed inset-0 z-[130] grid place-items-center bg-black/60 p-4"
+      role="dialog"
+      aria-modal="true"
+    >
       <div className="flex w-full max-w-3xl max-h-[92vh] flex-col overflow-hidden rounded-3xl border border-border/60 bg-card shadow-2xl">
         <div className="flex items-center justify-between border-b border-border/60 px-6 py-4">
           <div className="min-w-0">
             <h3 className="font-serif text-2xl">Change diff</h3>
             <p className="truncate text-xs text-muted-foreground">
-              {row.action} · {row.entity} {row.entity_id ? `· ${row.entity_id}` : ""} · {new Date(row.created_at).toLocaleString()}
+              {row.action} · {row.entity} {row.entity_id ? `· ${row.entity_id}` : ""} ·{" "}
+              {new Date(row.created_at).toLocaleString()}
             </p>
           </div>
-          <button onClick={onClose} className="grid size-9 place-items-center rounded-full hover:bg-muted"><X className="size-4" /></button>
+          <button
+            onClick={onClose}
+            className="grid size-9 place-items-center rounded-full hover:bg-muted"
+          >
+            <X className="size-4" />
+          </button>
         </div>
         <div className="flex-1 overflow-y-auto p-6">
           {changes.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No field-level changes captured for this event.</p>
+            <p className="text-sm text-muted-foreground">
+              No field-level changes captured for this event.
+            </p>
           ) : (
             <ul className="space-y-2 text-sm">
               {changes.map((c) => (
-                <li key={c.field} className="grid grid-cols-[10rem,1fr] gap-2 rounded-xl bg-muted/40 p-2">
+                <li
+                  key={c.field}
+                  className="grid grid-cols-[10rem,1fr] gap-2 rounded-xl bg-muted/40 p-2"
+                >
                   <span className="font-mono text-xs text-muted-foreground">{c.field}</span>
                   <span className="min-w-0 text-xs">
-                    <span className="mr-1 rounded bg-destructive/10 px-1 text-destructive line-through">{fmt(c.from)}</span>
+                    <span className="mr-1 rounded bg-destructive/10 px-1 text-destructive line-through">
+                      {fmt(c.from)}
+                    </span>
                     <ArrowRight className="mx-1 inline size-3 text-muted-foreground" />
-                    <span className="ml-1 rounded bg-primary/10 px-1 text-primary">{fmt(c.to)}</span>
+                    <span className="ml-1 rounded bg-primary/10 px-1 text-primary">
+                      {fmt(c.to)}
+                    </span>
                   </span>
                 </li>
               ))}
@@ -168,21 +219,35 @@ export function DiffViewer({ row, open, onClose, onRolledBack }: { row: DiffRow 
         </div>
         <div className="flex items-center justify-between border-t border-border/60 bg-muted/30 px-6 py-3">
           <p className="text-xs text-muted-foreground">
-            {rollbackable
-              ? "Rollback will restore the “before” snapshot exactly and log a new audit entry."
-              : canRollback(row) && !allowRollback
-                ? (<span className="inline-flex items-center gap-1 text-amber-700"><ShieldAlert className="size-3" /> Only admins can roll back changes.</span>)
-                : "This event doesn't include a rollback-safe snapshot."}
+            {rollbackable ? (
+              "Rollback will restore the “before” snapshot exactly and log a new audit entry."
+            ) : canRollback(row) && !allowRollback ? (
+              <span className="inline-flex items-center gap-1 text-amber-700">
+                <ShieldAlert className="size-3" /> Only admins can roll back changes.
+              </span>
+            ) : (
+              "This event doesn't include a rollback-safe snapshot."
+            )}
           </p>
           <div className="flex gap-2">
-            <button onClick={onClose} className="rounded-full border border-border px-4 py-2 text-sm font-semibold hover:bg-muted">Close</button>
+            <button
+              onClick={onClose}
+              className="rounded-full border border-border px-4 py-2 text-sm font-semibold hover:bg-muted"
+            >
+              Close
+            </button>
             {rollbackable && (
               <button
                 onClick={rollback}
                 disabled={rolling}
                 className="inline-flex items-center gap-1.5 rounded-full bg-destructive px-5 py-2 text-sm font-semibold text-destructive-foreground disabled:opacity-60"
               >
-                {rolling ? <Loader2 className="size-4 animate-spin" /> : <RotateCcw className="size-4" />} Roll back
+                {rolling ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <RotateCcw className="size-4" />
+                )}{" "}
+                Roll back
               </button>
             )}
           </div>

@@ -116,6 +116,8 @@ export function parseYouTubeId(input: string): string | null {
       const m = u.pathname.match(/\/(?:embed|shorts)\/([A-Za-z0-9_-]{11})/);
       if (m) return m[1];
     }
-  } catch { /* fall through */ }
+  } catch {
+    /* fall through */
+  }
   return null;
 }

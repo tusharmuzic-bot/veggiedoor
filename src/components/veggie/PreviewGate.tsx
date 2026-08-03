@@ -20,10 +20,17 @@ export function PreviewGate() {
   const isAdmin = !!user && hasAdminAccess(roles);
 
   useEffect(() => {
-    if (!user) { setRoles([]); return; }
+    if (!user) {
+      setRoles([]);
+      return;
+    }
     let cancelled = false;
-    fetchUserRoles(user.id).then((r) => { if (!cancelled) setRoles(r); });
-    return () => { cancelled = true; };
+    fetchUserRoles(user.id).then((r) => {
+      if (!cancelled) setRoles(r);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [user]);
 
   useEffect(() => {
@@ -46,7 +53,9 @@ export function PreviewGate() {
         if (!cancelled) setLoading(false);
       }
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [on, isAdmin]);
 
   if (!on) return null;
@@ -66,10 +75,10 @@ export function PreviewGate() {
         {!isAdmin
           ? "Sign in as admin to see draft content"
           : loading
-          ? "Loading drafts…"
-          : count
-          ? `Showing ${count.p} products · ${count.c} categories (drafts included)`
-          : "Showing draft content"}
+            ? "Loading drafts…"
+            : count
+              ? `Showing ${count.p} products · ${count.c} categories (drafts included)`
+              : "Showing draft content"}
       </span>
       <a
         href={exitHref()}

@@ -1,4 +1,3 @@
-
 ## Approach
 
 This is a big surface area (15+ account routes, 10+ admin routes, dozens of tables). To ship value without weeks of churn and regressions, I'll work in audit-first phases. Each phase produces a runnable, testable improvement, and I stop after each to show you what changed before starting the next.
@@ -10,6 +9,7 @@ I will **not** rewrite pages that already work correctly against the DB — I'll
 ## Phase 0 — Audit (I do this first, no code changes)
 
 Walk every `/account/*` route + every `/admin/*` counterpart and record for each:
+
 - Is the data real (Supabase query) or hardcoded/placeholder?
 - Do writes persist? (submit, refresh, verify)
 - Does it invalidate cache / show live updates?

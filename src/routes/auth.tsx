@@ -25,7 +25,9 @@ export const Route = createFileRoute("/auth")({
     redirect: typeof s.redirect === "string" ? s.redirect : undefined,
   }),
   component: AuthPage,
-  head: () => ({ meta: [{ title: "Sign in · VeggieDoor" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({
+    meta: [{ title: "Sign in · VeggieDoor" }, { name: "robots", content: "noindex" }],
+  }),
 });
 
 function AuthPage() {
@@ -83,7 +85,11 @@ function AuthPage() {
     try {
       // Store the intended destination so the public callback can resume
       // navigation after Supabase sets the session on the iframe/tab.
-      try { window.sessionStorage.setItem("veggiedoor:post-auth", destination); } catch { /* storage disabled */ }
+      try {
+        window.sessionStorage.setItem("veggiedoor:post-auth", destination);
+      } catch {
+        /* storage disabled */
+      }
       const result = await lovable.auth.signInWithOAuth("google", {
         redirect_uri: window.location.origin,
       });
@@ -109,7 +115,8 @@ function AuthPage() {
               Fresher food, <em className="not-italic text-primary">fewer taps.</em>
             </h1>
             <p className="mt-6 text-muted-foreground max-w-md leading-relaxed">
-              Save addresses, track live deliveries, schedule recurring produce boxes and get personal AI nutrition guidance — all from one account.
+              Save addresses, track live deliveries, schedule recurring produce boxes and get
+              personal AI nutrition guidance — all from one account.
             </p>
           </div>
           <ul className="space-y-2 text-sm text-muted-foreground">
@@ -139,7 +146,11 @@ function AuthPage() {
               disabled={!!busy}
               className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full border border-border py-2.5 text-sm font-semibold hover:bg-muted transition-colors disabled:opacity-60"
             >
-              {busy === "google" ? <Loader2 className="size-4 animate-spin" /> : <Chrome className="size-4" />}
+              {busy === "google" ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <Chrome className="size-4" />
+              )}
               Continue with Google
             </button>
 
@@ -208,7 +219,15 @@ function AuthPage() {
             </form>
 
             <p className="mt-6 text-center text-xs text-muted-foreground">
-              By continuing you agree to VeggieDoor's <Link to="/" className="underline">Terms</Link> and <Link to="/" className="underline">Privacy Policy</Link>.
+              By continuing you agree to VeggieDoor's{" "}
+              <Link to="/" className="underline">
+                Terms
+              </Link>{" "}
+              and{" "}
+              <Link to="/" className="underline">
+                Privacy Policy
+              </Link>
+              .
             </p>
           </div>
         </div>

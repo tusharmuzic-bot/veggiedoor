@@ -2,14 +2,43 @@ import { supabase } from "@/integrations/supabase/client";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type AppRole =
-  | "customer" | "content_editor" | "customer_support" | "inventory_manager"
-  | "order_manager" | "delivery_manager" | "marketing_manager" | "admin" | "super_admin";
+  | "customer"
+  | "content_editor"
+  | "customer_support"
+  | "inventory_manager"
+  | "order_manager"
+  | "delivery_manager"
+  | "marketing_manager"
+  | "admin"
+  | "super_admin";
 
 /** Section keys used by the admin sidebar + route guards. */
 export type AdminSection =
-  | "dashboard" | "products" | "categories" | "orders" | "customers" | "coupons"
-  | "blog" | "recipes" | "videos" | "messages" | "media" | "seo" | "roles" | "settings" | "activity" | "homepage"
-  | "import" | "diagnostics" | "notifications" | "sync" | "security" | "wishlist" | "errors" | "payments" | "payments_config";
+  | "dashboard"
+  | "products"
+  | "categories"
+  | "orders"
+  | "customers"
+  | "coupons"
+  | "blog"
+  | "recipes"
+  | "videos"
+  | "messages"
+  | "media"
+  | "seo"
+  | "roles"
+  | "settings"
+  | "activity"
+  | "homepage"
+  | "import"
+  | "diagnostics"
+  | "notifications"
+  | "sync"
+  | "security"
+  | "wishlist"
+  | "errors"
+  | "payments"
+  | "payments_config";
 
 /**
  * Which roles may access each admin section. `admin` and `super_admin`
@@ -46,27 +75,33 @@ export const SECTION_ROLES: Record<AdminSection, AppRole[]> = {
 export function canAccess(roles: AppRole[], section: AdminSection): boolean {
   if (roles.includes("super_admin")) return true;
   if (roles.includes("admin")) return true;
-  return SECTION_ROLES[section].some(r => roles.includes(r));
+  return SECTION_ROLES[section].some((r) => roles.includes(r));
 }
 
 /** Fetch every role the current user holds. */
-export async function fetchUserRoles(userId: string, client: SupabaseClient = supabase): Promise<AppRole[]> {
+export async function fetchUserRoles(
+  userId: string,
+  client: SupabaseClient = supabase,
+): Promise<AppRole[]> {
   const { data, error } = await client.from("user_roles").select("role").eq("user_id", userId);
   if (error || !data) return [];
-  return data.map(r => r.role as AppRole);
+  return data.map((r) => r.role as AppRole);
 }
 
 /** Fetch roles for route-level authorization. Permission/read failures must be surfaced, not treated as "not admin". */
-export async function fetchUserRolesStrict(userId: string, client: SupabaseClient = supabase): Promise<AppRole[]> {
+export async function fetchUserRolesStrict(
+  userId: string,
+  client: SupabaseClient = supabase,
+): Promise<AppRole[]> {
   const { data, error } = await client.from("user_roles").select("role").eq("user_id", userId);
   if (error) throw new Error(`Unable to verify admin permissions: ${error.message}`);
-  return (data ?? []).map(r => r.role as AppRole);
+  return (data ?? []).map((r) => r.role as AppRole);
 }
 
 /** True if the user has any admin-panel access at all. */
 export function hasAdminAccess(roles: AppRole[]): boolean {
   if (roles.includes("super_admin") || roles.includes("admin")) return true;
-  return (Object.keys(SECTION_ROLES) as AdminSection[]).some(s => canAccess(roles, s));
+  return (Object.keys(SECTION_ROLES) as AdminSection[]).some((s) => canAccess(roles, s));
 }
 
 /**

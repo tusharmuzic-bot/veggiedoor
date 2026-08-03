@@ -8,8 +8,11 @@ import { getProduct, formatINR } from "@/lib/veggie-data";
 
 function fmtDate(ms: number): string {
   return new Date(ms).toLocaleString("en-IN", {
-    day: "2-digit", month: "short", year: "numeric",
-    hour: "2-digit", minute: "2-digit",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
   });
 }
 
@@ -100,10 +103,14 @@ export async function downloadOrderReceipt(order: Order): Promise<void> {
   const itemAmounts: number[] = order.items.map((i) => {
     const p = getProduct(i.slug);
     if (!p) return 0;
-    const base = Number((p as unknown as { discountPrice?: number; pricePerKg?: number; pricePerUnit?: number }).discountPrice
-      ?? (p as unknown as { pricePerUnit?: number }).pricePerUnit ?? 0);
+    const base = Number(
+      (p as unknown as { discountPrice?: number; pricePerKg?: number; pricePerUnit?: number })
+        .discountPrice ??
+        (p as unknown as { pricePerUnit?: number }).pricePerUnit ??
+        0,
+    );
     const bwg = 1000;
-    return Math.round(base * (i.weightGrams / bwg) * 100) / 100 * i.qty;
+    return (Math.round(base * (i.weightGrams / bwg) * 100) / 100) * i.qty;
   });
   const rawSum = itemAmounts.reduce((s, n) => s + n, 0) || 1;
   order.items.forEach((i, idx) => {
@@ -114,7 +121,10 @@ export async function downloadOrderReceipt(order: Order): Promise<void> {
     doc.text(`${i.weightGrams} g`, pageW - margin - 90, y, { align: "right" });
     doc.text(formatINR(amount), pageW - margin, y, { align: "right" });
     y += 16;
-    if (y > 720) { doc.addPage(); y = margin; }
+    if (y > 720) {
+      doc.addPage();
+      y = margin;
+    }
   });
 
   y += 8;

@@ -72,12 +72,20 @@ async function callGateway(qs: string): Promise<GeocodeHit | null> {
   const ms = Date.now() - t0;
   if (!res.ok) {
     const body = await res.text();
-    console.error("[geocode] gateway http error", { status: res.status, ms, body: body.slice(0, 500) });
+    console.error("[geocode] gateway http error", {
+      status: res.status,
+      ms,
+      body: body.slice(0, 500),
+    });
     return null;
   }
   const body = (await res.json()) as GeocodeResponse;
   if (body.status !== "OK" || body.results.length === 0) {
-    console.warn("[geocode] gateway non-ok status", { status: body.status, ms, resultCount: body.results.length });
+    console.warn("[geocode] gateway non-ok status", {
+      status: body.status,
+      ms,
+      resultCount: body.results.length,
+    });
     return null;
   }
   console.info("[geocode] gateway ok", { ms, resultCount: body.results.length });

@@ -28,10 +28,7 @@ export const Route = createFileRoute("/videos/$slug")({
     const url = `https://www.veggiedoor.com/videos/${params.slug}`;
     if (!v) {
       return {
-        meta: [
-          { title: "Video · VeggieDoor" },
-          { name: "robots", content: "noindex" },
-        ],
+        meta: [{ title: "Video · VeggieDoor" }, { name: "robots", content: "noindex" }],
       };
     }
     const title = v.seo_title || `${v.title} · VeggieDoor`;
@@ -120,7 +117,9 @@ function VideoDetail() {
         )}
         <h1 className="mt-3 font-serif text-3xl leading-tight md:text-5xl">{v.title}</h1>
         {v.description && (
-          <p className="mt-4 max-w-3xl text-base text-muted-foreground md:text-lg">{v.description}</p>
+          <p className="mt-4 max-w-3xl text-base text-muted-foreground md:text-lg">
+            {v.description}
+          </p>
         )}
         {(v.tags ?? []).length > 0 && (
           <div className="mt-5 flex flex-wrap gap-2">

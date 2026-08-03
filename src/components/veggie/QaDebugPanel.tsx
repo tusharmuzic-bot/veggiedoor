@@ -99,7 +99,11 @@ export function QaDebugPanel() {
               >
                 clear
               </button>
-              <button type="button" onClick={() => setOpen(false)} className="rounded bg-muted px-2 py-1">
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                className="rounded bg-muted px-2 py-1"
+              >
                 ×
               </button>
             </div>

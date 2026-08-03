@@ -6,7 +6,18 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, Loader2, Printer, MapPin, Phone, User, Package, ShieldCheck, Camera, CheckCircle2 } from "lucide-react";
+import {
+  ArrowLeft,
+  Loader2,
+  Printer,
+  MapPin,
+  Phone,
+  User,
+  Package,
+  ShieldCheck,
+  Camera,
+  CheckCircle2,
+} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatINR } from "@/lib/veggie-data";
 import { PaymentTimeline } from "@/components/veggie/PaymentTimeline";
@@ -18,7 +29,14 @@ export const Route = createFileRoute("/admin/orders/$id")({
 });
 
 const STATUSES = [
-  "pending", "confirmed", "preparing", "packed", "out_for_delivery", "delivered", "cancelled", "refunded",
+  "pending",
+  "confirmed",
+  "preparing",
+  "packed",
+  "out_for_delivery",
+  "delivered",
+  "cancelled",
+  "refunded",
 ] as const;
 
 type OrderRow = {
@@ -52,8 +70,14 @@ type OrderRow = {
   admin_notes: string | null;
   notes: string | null;
   address_snapshot: Record<string, string | number | undefined> & {
-    name?: string; phone?: string; line1?: string; line2?: string; city?: string; pincode?: string;
-    latitude?: number; longitude?: number;
+    name?: string;
+    phone?: string;
+    line1?: string;
+    line2?: string;
+    city?: string;
+    pincode?: string;
+    latitude?: number;
+    longitude?: number;
   };
   created_at: string;
   user_id: string;
@@ -82,11 +106,20 @@ function AdminOrderDetail() {
   const q = useQuery({
     queryKey: ["admin-order-detail", id],
     queryFn: async () => {
-      const [{ data: order, error: e1 }, { data: items, error: e2 }, { data: events, error: e3 }] = await Promise.all([
-        supabase.from("orders").select("*").eq("id", id).maybeSingle(),
-        supabase.from("order_items").select("id, product_name, quantity, weight_grams, unit_price, line_total").eq("order_id", id).order("created_at", { ascending: true }),
-        supabase.from("order_status_events").select("id, status, note, created_at").eq("order_id", id).order("created_at", { ascending: true }),
-      ]);
+      const [{ data: order, error: e1 }, { data: items, error: e2 }, { data: events, error: e3 }] =
+        await Promise.all([
+          supabase.from("orders").select("*").eq("id", id).maybeSingle(),
+          supabase
+            .from("order_items")
+            .select("id, product_name, quantity, weight_grams, unit_price, line_total")
+            .eq("order_id", id)
+            .order("created_at", { ascending: true }),
+          supabase
+            .from("order_status_events")
+            .select("id, status, note, created_at")
+            .eq("order_id", id)
+            .order("created_at", { ascending: true }),
+        ]);
       if (e1) throw e1;
       if (e2) throw e2;
       // order_status_events is new — tolerate missing table without breaking the page.
@@ -117,9 +150,17 @@ function AdminOrderDetail() {
     mutationFn: async () => {
       if (!order) throw new Error("Order not loaded");
       const cleaned = otpInput.trim();
-      const { data, error } = await supabase.rpc("verify_delivery_otp", { _order_id: id, _otp: cleaned });
+      const { data, error } = await supabase.rpc("verify_delivery_otp", {
+        _order_id: id,
+        _otp: cleaned,
+      });
       if (error) throw error;
-      const res = data as { ok: boolean; reason: string; attempts_remaining?: number; locked_until?: string | null };
+      const res = data as {
+        ok: boolean;
+        reason: string;
+        attempts_remaining?: number;
+        locked_until?: string | null;
+      };
       if (!res.ok) {
         const map: Record<string, string> = {
           mismatch: `Wrong OTP · ${res.attempts_remaining ?? 0} attempts remaining`,
@@ -155,18 +196,28 @@ function AdminOrderDetail() {
         .order("created_at", { ascending: false })
         .limit(20);
       if (error) throw error;
-      return data as Array<{ id: string; actor_email: string | null; success: boolean; reason: string | null; attempt_number: number | null; created_at: string }>;
+      return data as Array<{
+        id: string;
+        actor_email: string | null;
+        success: boolean;
+        reason: string | null;
+        attempt_number: number | null;
+        created_at: string;
+      }>;
     },
   });
 
   const markDelivered = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase
-        .from("orders")
-        .update({ status: "delivered" })
-        .eq("id", id);
+      const { error } = await supabase.from("orders").update({ status: "delivered" }).eq("id", id);
       if (error) throw error;
-      await supabase.from("order_status_events").insert({ order_id: id, status: "delivered", note: "Delivered · OTP verified" }).then(() => {}, () => {});
+      await supabase
+        .from("order_status_events")
+        .insert({ order_id: id, status: "delivered", note: "Delivered · OTP verified" })
+        .then(
+          () => {},
+          () => {},
+        );
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin-order-detail", id] });
@@ -181,9 +232,13 @@ function AdminOrderDetail() {
     try {
       const ext = file.name.split(".").pop() || "jpg";
       const path = `${id}/${Date.now()}.${ext}`;
-      const { error: upErr } = await supabase.storage.from("delivery-proof").upload(path, file, { upsert: true });
+      const { error: upErr } = await supabase.storage
+        .from("delivery-proof")
+        .upload(path, file, { upsert: true });
       if (upErr) throw upErr;
-      const { data: signed } = await supabase.storage.from("delivery-proof").createSignedUrl(path, 60 * 60 * 24 * 365);
+      const { data: signed } = await supabase.storage
+        .from("delivery-proof")
+        .createSignedUrl(path, 60 * 60 * 24 * 365);
       const url = signed?.signedUrl ?? null;
       const { error } = await supabase.from("orders").update({ proof_photo_url: url }).eq("id", id);
       if (error) throw error;
@@ -201,7 +256,13 @@ function AdminOrderDetail() {
       const { error } = await supabase.from("orders").update({ status }).eq("id", id);
       if (error) throw error;
       // Log to timeline (tolerate missing table so the status still moves).
-      await supabase.from("order_status_events").insert({ order_id: id, status, note: `Status updated to ${status}` }).then(() => {}, () => {});
+      await supabase
+        .from("order_status_events")
+        .insert({ order_id: id, status, note: `Status updated to ${status}` })
+        .then(
+          () => {},
+          () => {},
+        );
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin-order-detail", id] });
@@ -215,7 +276,11 @@ function AdminOrderDetail() {
     mutationFn: async () => {
       const { error } = await supabase
         .from("orders")
-        .update({ admin_notes: notes || null, driver_name: driverName || null, driver_phone: driverPhone || null })
+        .update({
+          admin_notes: notes || null,
+          driver_name: driverName || null,
+          driver_phone: driverPhone || null,
+        })
         .eq("id", id);
       if (error) throw error;
     },
@@ -227,13 +292,19 @@ function AdminOrderDetail() {
   });
 
   if (q.isLoading) {
-    return <div className="grid place-items-center p-16"><Loader2 className="size-5 animate-spin text-muted-foreground" /></div>;
+    return (
+      <div className="grid place-items-center p-16">
+        <Loader2 className="size-5 animate-spin text-muted-foreground" />
+      </div>
+    );
   }
   if (!order) {
     return (
       <div className="rounded-3xl border border-dashed border-border bg-card p-12 text-center">
         <p className="text-muted-foreground">Order not found.</p>
-        <Link to="/admin/orders" className="mt-4 inline-block text-sm font-semibold text-primary">Back to orders</Link>
+        <Link to="/admin/orders" className="mt-4 inline-block text-sm font-semibold text-primary">
+          Back to orders
+        </Link>
       </div>
     );
   }
@@ -286,14 +357,18 @@ function AdminOrderDetail() {
   }
 
   const addr = order.address_snapshot;
-  const mapsUrl = addr?.latitude && addr?.longitude
-    ? `https://www.google.com/maps?q=${addr.latitude},${addr.longitude}`
-    : `https://www.google.com/maps/search/${encodeURIComponent([addr?.line1, addr?.city, addr?.pincode].filter(Boolean).join(", "))}`;
+  const mapsUrl =
+    addr?.latitude && addr?.longitude
+      ? `https://www.google.com/maps?q=${addr.latitude},${addr.longitude}`
+      : `https://www.google.com/maps/search/${encodeURIComponent([addr?.line1, addr?.city, addr?.pincode].filter(Boolean).join(", "))}`;
 
   return (
     <section className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link to="/admin/orders" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+        <Link
+          to="/admin/orders"
+          className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+        >
           <ArrowLeft className="size-4" /> All orders
         </Link>
         <button
@@ -308,18 +383,27 @@ function AdminOrderDetail() {
         <p className="text-xs font-bold uppercase tracking-widest text-primary">Order</p>
         <h1 className="mt-1 font-serif text-3xl">{order.order_number}</h1>
         <p className="mt-1 text-xs text-muted-foreground">
-          Invoice: {order.invoice_number ?? "—"} · Placed {new Date(order.created_at).toLocaleString()}
+          Invoice: {order.invoice_number ?? "—"} · Placed{" "}
+          {new Date(order.created_at).toLocaleString()}
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <label className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Status</label>
+          <label className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+            Status
+          </label>
           <select
             value={order.status}
             onChange={(e) => updateStatus.mutate(e.target.value)}
             className="rounded-full border border-border bg-background px-4 py-1.5 text-sm font-semibold capitalize"
           >
-            {STATUSES.map((s) => <option key={s} value={s}>{s.replace(/_/g, " ")}</option>)}
+            {STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {s.replace(/_/g, " ")}
+              </option>
+            ))}
           </select>
-          <span className={`rounded-full px-3 py-1 text-xs font-semibold ${order.payment_status === "paid" ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>
+          <span
+            className={`rounded-full px-3 py-1 text-xs font-semibold ${order.payment_status === "paid" ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}
+          >
             {paymentLabel({ status: order.status, payment_status: order.payment_status })}
           </span>
           <span className="rounded-full bg-muted px-3 py-1 text-xs font-semibold capitalize text-muted-foreground">
@@ -331,18 +415,29 @@ function AdminOrderDetail() {
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
         <div className="space-y-6">
           <section className="rounded-3xl border border-border/60 bg-card p-6">
-            <h2 className="mb-4 flex items-center gap-2 font-semibold"><Package className="size-4 text-primary" /> Items ({q.data?.items.length ?? 0})</h2>
+            <h2 className="mb-4 flex items-center gap-2 font-semibold">
+              <Package className="size-4 text-primary" /> Items ({q.data?.items.length ?? 0})
+            </h2>
             <table className="w-full text-sm">
               <thead className="text-left text-xs uppercase text-muted-foreground">
-                <tr><th className="pb-2">Item</th><th className="pb-2 text-right">Qty</th><th className="pb-2 text-right">Weight</th><th className="pb-2 text-right">Line</th></tr>
+                <tr>
+                  <th className="pb-2">Item</th>
+                  <th className="pb-2 text-right">Qty</th>
+                  <th className="pb-2 text-right">Weight</th>
+                  <th className="pb-2 text-right">Line</th>
+                </tr>
               </thead>
               <tbody className="divide-y divide-border/60">
                 {q.data!.items.map((it) => (
                   <tr key={it.id}>
                     <td className="py-2">{it.product_name}</td>
                     <td className="py-2 text-right tabular-nums">{it.quantity}</td>
-                    <td className="py-2 text-right tabular-nums text-muted-foreground">{it.weight_grams ?? "—"} g</td>
-                    <td className="py-2 text-right tabular-nums">{formatINR(Number(it.line_total))}</td>
+                    <td className="py-2 text-right tabular-nums text-muted-foreground">
+                      {it.weight_grams ?? "—"} g
+                    </td>
+                    <td className="py-2 text-right tabular-nums">
+                      {formatINR(Number(it.line_total))}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -350,10 +445,24 @@ function AdminOrderDetail() {
 
             <dl className="mt-4 space-y-1 border-t border-border/60 pt-4 text-sm">
               <Row label="Subtotal" value={formatINR(Number(order.subtotal))} />
-              <Row label="Delivery" value={Number(order.delivery_fee) === 0 ? "Free" : formatINR(Number(order.delivery_fee))} />
-              {order.platform_fee != null && <Row label="Platform fee" value={formatINR(Number(order.platform_fee))} />}
-              {order.taxes != null && <Row label="Taxes (GST)" value={formatINR(Number(order.taxes))} />}
-              {Number(order.discount) > 0 && <Row label={`Coupon ${order.coupon_code ?? ""}`} value={`− ${formatINR(Number(order.discount))}`} />}
+              <Row
+                label="Delivery"
+                value={
+                  Number(order.delivery_fee) === 0 ? "Free" : formatINR(Number(order.delivery_fee))
+                }
+              />
+              {order.platform_fee != null && (
+                <Row label="Platform fee" value={formatINR(Number(order.platform_fee))} />
+              )}
+              {order.taxes != null && (
+                <Row label="Taxes (GST)" value={formatINR(Number(order.taxes))} />
+              )}
+              {Number(order.discount) > 0 && (
+                <Row
+                  label={`Coupon ${order.coupon_code ?? ""}`}
+                  value={`− ${formatINR(Number(order.discount))}`}
+                />
+              )}
               <Row label="Total" value={formatINR(Number(order.total))} bold />
             </dl>
           </section>
@@ -361,7 +470,9 @@ function AdminOrderDetail() {
           <section className="rounded-3xl border border-border/60 bg-card p-6">
             <h2 className="mb-3 font-semibold">Status timeline</h2>
             {q.data!.events.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No events yet. Changing status will start the timeline.</p>
+              <p className="text-sm text-muted-foreground">
+                No events yet. Changing status will start the timeline.
+              </p>
             ) : (
               <ol className="space-y-3">
                 {q.data!.events.map((e) => (
@@ -371,7 +482,9 @@ function AdminOrderDetail() {
                       <p className="font-semibold capitalize">{e.status.replace(/_/g, " ")}</p>
                       {e.note && <p className="text-xs text-muted-foreground">{e.note}</p>}
                     </div>
-                    <span className="text-xs text-muted-foreground">{new Date(e.created_at).toLocaleString()}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {new Date(e.created_at).toLocaleString()}
+                    </span>
                   </li>
                 ))}
               </ol>
@@ -393,15 +506,24 @@ function AdminOrderDetail() {
 
         <aside className="space-y-4">
           <section className="rounded-3xl border border-border/60 bg-card p-6">
-            <h2 className="mb-3 flex items-center gap-2 font-semibold"><User className="size-4 text-primary" /> Customer</h2>
+            <h2 className="mb-3 flex items-center gap-2 font-semibold">
+              <User className="size-4 text-primary" /> Customer
+            </h2>
             <p className="font-semibold">{addr?.name ?? "—"}</p>
             <p className="text-sm text-muted-foreground">{addr?.phone ?? ""}</p>
           </section>
 
           <section className="rounded-3xl border border-border/60 bg-card p-6">
-            <h2 className="mb-3 flex items-center gap-2 font-semibold"><MapPin className="size-4 text-primary" /> Delivery address</h2>
-            <p className="text-sm">{addr?.line1}{addr?.line2 ? `, ${addr.line2}` : ""}</p>
-            <p className="text-sm text-muted-foreground">{addr?.city} {addr?.pincode}</p>
+            <h2 className="mb-3 flex items-center gap-2 font-semibold">
+              <MapPin className="size-4 text-primary" /> Delivery address
+            </h2>
+            <p className="text-sm">
+              {addr?.line1}
+              {addr?.line2 ? `, ${addr.line2}` : ""}
+            </p>
+            <p className="text-sm text-muted-foreground">
+              {addr?.city} {addr?.pincode}
+            </p>
             <a
               href={mapsUrl}
               target="_blank"
@@ -413,7 +535,9 @@ function AdminOrderDetail() {
           </section>
 
           <section className="rounded-3xl border border-border/60 bg-card p-6">
-            <h2 className="mb-3 flex items-center gap-2 font-semibold"><Phone className="size-4 text-primary" /> Driver</h2>
+            <h2 className="mb-3 flex items-center gap-2 font-semibold">
+              <Phone className="size-4 text-primary" /> Driver
+            </h2>
             <div className="space-y-2">
               <input
                 value={driverName}
@@ -437,8 +561,12 @@ function AdminOrderDetail() {
             {order.status === "out_for_delivery" || order.status === "delivered" ? (
               <div className="space-y-3">
                 <div className="rounded-xl bg-muted/50 p-3">
-                  <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">OTP shared with customer</p>
-                  <p className="mt-1 font-mono text-2xl tracking-[0.4em] text-foreground">{order.delivery_otp ?? "——————"}</p>
+                  <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
+                    OTP shared with customer
+                  </p>
+                  <p className="mt-1 font-mono text-2xl tracking-[0.4em] text-foreground">
+                    {order.delivery_otp ?? "——————"}
+                  </p>
                 </div>
                 {order.otp_verified_at ? (
                   <div className="flex items-center gap-2 rounded-xl bg-primary/10 p-3 text-sm text-primary">
@@ -447,36 +575,39 @@ function AdminOrderDetail() {
                   </div>
                 ) : (
                   <>
-                  {order.otp_expires_at && (
-                    <p className="text-[11px] text-muted-foreground">
-                      {new Date(order.otp_expires_at) < new Date()
-                        ? <span className="text-destructive font-semibold">OTP expired</span>
-                        : <>Expires at {new Date(order.otp_expires_at).toLocaleTimeString()}</>}
-                      {" · "}Attempts: {order.otp_attempts ?? 0}/5
-                      {order.otp_locked_until && new Date(order.otp_locked_until) > new Date() && (
-                        <span className="ml-1 text-destructive font-semibold">
-                          · Locked until {new Date(order.otp_locked_until).toLocaleTimeString()}
-                        </span>
-                      )}
-                    </p>
-                  )}
-                  <div className="flex gap-2">
-                    <input
-                      value={otpInput}
-                      onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                      inputMode="numeric"
-                      maxLength={6}
-                      placeholder="Enter customer OTP"
-                      className="flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm tracking-widest"
-                    />
-                    <button
-                      onClick={() => verifyOtp.mutate()}
-                      disabled={verifyOtp.isPending || otpInput.length !== 6}
-                      className="rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-60"
-                    >
-                      {verifyOtp.isPending ? "Verifying…" : "Verify"}
-                    </button>
-                  </div>
+                    {order.otp_expires_at && (
+                      <p className="text-[11px] text-muted-foreground">
+                        {new Date(order.otp_expires_at) < new Date() ? (
+                          <span className="text-destructive font-semibold">OTP expired</span>
+                        ) : (
+                          <>Expires at {new Date(order.otp_expires_at).toLocaleTimeString()}</>
+                        )}
+                        {" · "}Attempts: {order.otp_attempts ?? 0}/5
+                        {order.otp_locked_until &&
+                          new Date(order.otp_locked_until) > new Date() && (
+                            <span className="ml-1 text-destructive font-semibold">
+                              · Locked until {new Date(order.otp_locked_until).toLocaleTimeString()}
+                            </span>
+                          )}
+                      </p>
+                    )}
+                    <div className="flex gap-2">
+                      <input
+                        value={otpInput}
+                        onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                        inputMode="numeric"
+                        maxLength={6}
+                        placeholder="Enter customer OTP"
+                        className="flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm tracking-widest"
+                      />
+                      <button
+                        onClick={() => verifyOtp.mutate()}
+                        disabled={verifyOtp.isPending || otpInput.length !== 6}
+                        className="rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-60"
+                      >
+                        {verifyOtp.isPending ? "Verifying…" : "Verify"}
+                      </button>
+                    </div>
                   </>
                 )}
 
@@ -487,12 +618,18 @@ function AdminOrderDetail() {
                     </summary>
                     <ul className="mt-2 space-y-1.5">
                       {attemptsQ.data!.map((a) => (
-                        <li key={a.id} className="flex items-center justify-between gap-2 border-t border-border/40 pt-1.5 first:border-0 first:pt-0">
-                          <span className={`inline-flex items-center gap-1 font-semibold ${a.success ? "text-primary" : "text-destructive"}`}>
+                        <li
+                          key={a.id}
+                          className="flex items-center justify-between gap-2 border-t border-border/40 pt-1.5 first:border-0 first:pt-0"
+                        >
+                          <span
+                            className={`inline-flex items-center gap-1 font-semibold ${a.success ? "text-primary" : "text-destructive"}`}
+                          >
                             {a.success ? "✓" : "✗"} {a.reason}
                           </span>
                           <span className="text-muted-foreground">
-                            #{a.attempt_number} · {a.actor_email ?? "—"} · {new Date(a.created_at).toLocaleTimeString()}
+                            #{a.attempt_number} · {a.actor_email ?? "—"} ·{" "}
+                            {new Date(a.created_at).toLocaleTimeString()}
                           </span>
                         </li>
                       ))}
@@ -501,23 +638,41 @@ function AdminOrderDetail() {
                 )}
 
                 <div className="space-y-2">
-                  <label className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">Proof of delivery photo</label>
+                  <label className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
+                    Proof of delivery photo
+                  </label>
                   {order.proof_photo_url ? (
-                    <a href={order.proof_photo_url} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-xl border border-border">
-                      <img src={order.proof_photo_url} alt="Proof of delivery" className="h-40 w-full object-cover" />
+                    <a
+                      href={order.proof_photo_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="block overflow-hidden rounded-xl border border-border"
+                    >
+                      <img
+                        src={order.proof_photo_url}
+                        alt="Proof of delivery"
+                        className="h-40 w-full object-cover"
+                      />
                     </a>
                   ) : (
                     <p className="text-xs text-muted-foreground">No proof uploaded yet.</p>
                   )}
                   <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-dashed border-border bg-background px-3 py-2 text-xs font-semibold hover:bg-muted/40">
                     <Camera className="size-3.5" />
-                    {uploadingProof ? "Uploading…" : order.proof_photo_url ? "Replace photo" : "Capture / upload"}
+                    {uploadingProof
+                      ? "Uploading…"
+                      : order.proof_photo_url
+                        ? "Replace photo"
+                        : "Capture / upload"}
                     <input
                       type="file"
                       accept="image/*"
                       capture="environment"
                       className="hidden"
-                      onChange={(e) => { const f = e.target.files?.[0]; if (f) void uploadProof(f); }}
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) void uploadProof(f);
+                      }}
                     />
                   </label>
                 </div>
@@ -533,7 +688,10 @@ function AdminOrderDetail() {
                 )}
               </div>
             ) : (
-              <p className="text-xs text-muted-foreground">OTP is generated automatically when the order moves to <span className="font-semibold text-foreground">Out for delivery</span>.</p>
+              <p className="text-xs text-muted-foreground">
+                OTP is generated automatically when the order moves to{" "}
+                <span className="font-semibold text-foreground">Out for delivery</span>.
+              </p>
             )}
           </section>
 
@@ -562,7 +720,9 @@ function AdminOrderDetail() {
 
 function Row({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
   return (
-    <div className={`flex items-center justify-between ${bold ? "border-t border-border pt-2 font-semibold text-base" : "text-muted-foreground"}`}>
+    <div
+      className={`flex items-center justify-between ${bold ? "border-t border-border pt-2 font-semibold text-base" : "text-muted-foreground"}`}
+    >
       <dt>{label}</dt>
       <dd className="tabular-nums text-foreground">{value}</dd>
     </div>

@@ -9,7 +9,13 @@
  * row and then to environment secrets, so nothing breaks on upgrade.
  * Values are only ever read server-side via the service-role client.
  */
-import { PAYMENT_PROVIDERS, getProviderSpec, type PaymentMode, type PaymentProvidersStatus, type ProviderStatus } from "@/lib/payment-providers";
+import {
+  PAYMENT_PROVIDERS,
+  getProviderSpec,
+  type PaymentMode,
+  type PaymentProvidersStatus,
+  type ProviderStatus,
+} from "@/lib/payment-providers";
 
 export const PROVIDERS_SETTINGS_KEY = "payment_providers";
 
@@ -44,7 +50,9 @@ function normalizeEntry(providerId: string, raw: unknown): ProviderEntry {
   const flat: ProviderValues = {};
   for (const [k, v] of Object.entries(obj)) if (typeof v === "string") flat[k] = v;
   const detected: PaymentMode =
-    providerId === "razorpay" && typeof flat.key_id === "string" && flat.key_id.startsWith("rzp_live_")
+    providerId === "razorpay" &&
+    typeof flat.key_id === "string" &&
+    flat.key_id.startsWith("rzp_live_")
       ? "live"
       : "test";
   const entry = emptyEntry(detected);
@@ -66,7 +74,8 @@ export async function loadProvidersStore(): Promise<ProvidersStore> {
       providers[id] = normalizeEntry(id, entry);
     }
     return {
-      active: typeof raw.active === "string" && getProviderSpec(raw.active) ? raw.active : EMPTY.active,
+      active:
+        typeof raw.active === "string" && getProviderSpec(raw.active) ? raw.active : EMPTY.active,
       providers,
     };
   } catch {
@@ -78,11 +87,16 @@ async function persist(store: ProvidersStore): Promise<void> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   await supabaseAdmin
     .from("site_settings")
-    .upsert({ key: PROVIDERS_SETTINGS_KEY, value: store as never, is_public: false } as never, { onConflict: "key" });
+    .upsert({ key: PROVIDERS_SETTINGS_KEY, value: store as never, is_public: false } as never, {
+      onConflict: "key",
+    });
 }
 
 /** Values saved in the CMS for one provider in its current mode (no env fallback). */
-export async function getProviderValues(providerId: string, mode?: PaymentMode): Promise<ProviderValues> {
+export async function getProviderValues(
+  providerId: string,
+  mode?: PaymentMode,
+): Promise<ProviderValues> {
   const store = await loadProvidersStore();
   const entry = store.providers[providerId] ?? emptyEntry();
   return entry.modes[mode ?? entry.mode] ?? {};
@@ -114,7 +128,11 @@ export async function getActiveProviderId(): Promise<string> {
  * Saves credentials for a provider. Blank fields keep the current value;
  * the literal "__clear__" removes a field. Unknown fields are ignored.
  */
-export async function saveProviderValues(providerId: string, input: ProviderValues, mode?: PaymentMode): Promise<string[]> {
+export async function saveProviderValues(
+  providerId: string,
+  input: ProviderValues,
+  mode?: PaymentMode,
+): Promise<string[]> {
   const spec = getProviderSpec(providerId);
   if (!spec) throw new Error(`Unknown payment provider: ${providerId}`);
   const store = await loadProvidersStore();
@@ -145,11 +163,16 @@ export async function saveProviderValues(providerId: string, input: ProviderValu
 export async function setActiveProvider(providerId: string): Promise<string> {
   const spec = getProviderSpec(providerId);
   if (!spec) throw new Error(`Unknown payment provider: ${providerId}`);
-  if (!spec.live) throw new Error(`${spec.name} is not wired into checkout yet — credentials can be stored, but it cannot be made active.`);
+  if (!spec.live)
+    throw new Error(
+      `${spec.name} is not wired into checkout yet — credentials can be stored, but it cannot be made active.`,
+    );
   const status = await getProvidersStatus();
   const target = status.providers.find((p) => p.id === providerId);
   if (!target?.configured) {
-    throw new Error(`${spec.name} is missing required credentials for its ${target?.mode ?? "test"} mode — save them before making it active.`);
+    throw new Error(
+      `${spec.name} is missing required credentials for its ${target?.mode ?? "test"} mode — save them before making it active.`,
+    );
   }
   const store = await loadProvidersStore();
   store.active = providerId;
@@ -188,7 +211,14 @@ export async function getProvidersStatus(): Promise<PaymentProvidersStatus> {
       test: requiredKeys.every((k) => !!(entry.modes.test ?? {})[k]),
       live: requiredKeys.every((k) => !!(entry.modes.live ?? {})[k]),
     };
-    return { id: spec.id, configured, active: store.active === spec.id, mode: entry.mode, modeConfigured, fields };
+    return {
+      id: spec.id,
+      configured,
+      active: store.active === spec.id,
+      mode: entry.mode,
+      modeConfigured,
+      fields,
+    };
   });
 
   return { active: store.active, providers };

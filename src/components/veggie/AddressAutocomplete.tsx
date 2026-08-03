@@ -33,7 +33,11 @@ type Props = {
  * plus coordinates). Fails silently if Maps is unavailable — parent form
  * still works as manual entry.
  */
-export function AddressAutocomplete({ onPick, placeholder = "Search your address", className }: Props) {
+export function AddressAutocomplete({
+  onPick,
+  placeholder = "Search your address",
+  className,
+}: Props) {
   const [ready, setReady] = useState<"loading" | "ready" | "failed">("loading");
   const [query, setQuery] = useState("");
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
@@ -79,12 +83,11 @@ export function AddressAutocomplete({ onPick, placeholder = "Search your address
       const token = sessionRef.current;
       if (!lib || !token) return;
       try {
-        const { suggestions: raw } =
-          await lib.AutocompleteSuggestion.fetchAutocompleteSuggestions({
-            input: q,
-            sessionToken: token,
-            includedRegionCodes: ["in"],
-          });
+        const { suggestions: raw } = await lib.AutocompleteSuggestion.fetchAutocompleteSuggestions({
+          input: q,
+          sessionToken: token,
+          includedRegionCodes: ["in"],
+        });
         setSuggestions(
           raw
             .map((s) => s.placePrediction)
@@ -136,7 +139,9 @@ export function AddressAutocomplete({ onPick, placeholder = "Search your address
 
   if (ready === "failed") {
     return (
-      <div className={`flex items-start gap-2 rounded-2xl border border-border/60 bg-muted/40 px-3 py-2.5 text-xs text-muted-foreground ${className ?? ""}`}>
+      <div
+        className={`flex items-start gap-2 rounded-2xl border border-border/60 bg-muted/40 px-3 py-2.5 text-xs text-muted-foreground ${className ?? ""}`}
+      >
         <AlertCircle className="mt-0.5 size-3.5 shrink-0" />
         <span>
           Address search isn't loading right now. No problem — just fill the fields below manually.
@@ -183,8 +188,12 @@ export function AddressAutocomplete({ onPick, placeholder = "Search your address
               >
                 <MapPin className="mt-0.5 size-4 shrink-0 text-primary" />
                 <span className="min-w-0">
-                  <span className="block truncate text-sm font-semibold text-foreground">{s.primary}</span>
-                  <span className="block truncate text-xs text-muted-foreground">{s.secondary}</span>
+                  <span className="block truncate text-sm font-semibold text-foreground">
+                    {s.primary}
+                  </span>
+                  <span className="block truncate text-xs text-muted-foreground">
+                    {s.secondary}
+                  </span>
                 </span>
               </button>
             </li>

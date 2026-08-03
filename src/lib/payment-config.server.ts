@@ -7,7 +7,13 @@
 import { createHmac } from "crypto";
 import { getRequestHeader } from "@tanstack/react-start/server";
 
-export type SecretStatus = { key: string; present: boolean; hint: string; required: boolean; source?: "cms" | "env" | "none" };
+export type SecretStatus = {
+  key: string;
+  present: boolean;
+  hint: string;
+  required: boolean;
+  source?: "cms" | "env" | "none";
+};
 
 export type WebhookAlertConfig = { enabled: boolean; window_minutes: number };
 export const WEBHOOK_ALERT_DEFAULTS: WebhookAlertConfig = { enabled: true, window_minutes: 1440 };
@@ -31,7 +37,11 @@ export type PaymentConfigStatus = {
     keyIdMasked: string | null;
     keySecretMasked: string | null;
     webhookSecretMasked: string | null;
-    source: { keyId: "cms" | "env" | "none"; keySecret: "cms" | "env" | "none"; webhookSecret: "cms" | "env" | "none" };
+    source: {
+      keyId: "cms" | "env" | "none";
+      keySecret: "cms" | "env" | "none";
+      webhookSecret: "cms" | "env" | "none";
+    };
   };
 };
 
@@ -43,7 +53,11 @@ function mask(value: string | undefined): string | null {
 async function loadAlertConfig(): Promise<WebhookAlertConfig> {
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data } = await supabaseAdmin.from("site_settings").select("value").eq("key", "webhook_alerts").maybeSingle();
+    const { data } = await supabaseAdmin
+      .from("site_settings")
+      .select("value")
+      .eq("key", "webhook_alerts")
+      .maybeSingle();
     const value = (data?.value ?? {}) as Partial<WebhookAlertConfig>;
     return { ...WEBHOOK_ALERT_DEFAULTS, ...value };
   } catch {
@@ -59,7 +73,9 @@ export async function saveAlertConfig(cfg: WebhookAlertConfig): Promise<WebhookA
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   await supabaseAdmin
     .from("site_settings")
-    .upsert({ key: "webhook_alerts", value: value as never, is_public: false } as never, { onConflict: "key" });
+    .upsert({ key: "webhook_alerts", value: value as never, is_public: false } as never, {
+      onConflict: "key",
+    });
   return value;
 }
 
@@ -74,10 +90,14 @@ async function pingGateway(): Promise<{ ok: boolean; message: string }> {
   if (!keyId || !keySecret) return { ok: false, message: "API keys are not configured" };
   try {
     const resp = await fetch("https://api.razorpay.com/v1/payments?count=1", {
-      headers: { Authorization: `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString("base64")}` },
+      headers: {
+        Authorization: `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString("base64")}`,
+      },
     });
     if (resp.ok) return { ok: true, message: "Authenticated with Razorpay successfully" };
-    const body = (await resp.json().catch(() => null)) as { error?: { description?: string } } | null;
+    const body = (await resp.json().catch(() => null)) as {
+      error?: { description?: string };
+    } | null;
     return { ok: false, message: body?.error?.description ?? `Razorpay returned ${resp.status}` };
   } catch (e) {
     return { ok: false, message: `Could not reach Razorpay: ${String(e)}` };
@@ -91,10 +111,33 @@ export async function getConfigStatus(): Promise<PaymentConfigStatus> {
   const keyId = creds.keyId ?? undefined;
 
   const secrets: SecretStatus[] = [
-    { key: "RAZORPAY_KEY_ID", present: !!keyId, hint: "Public gateway key used to open checkout", required: true, source: creds.source.keyId },
-    { key: "RAZORPAY_KEY_SECRET", present: !!creds.keySecret, hint: "Signs order creation and capture calls", required: true, source: creds.source.keySecret },
-    { key: "RAZORPAY_WEBHOOK_SECRET", present: !!creds.webhookSecret, hint: "Verifies the HMAC on every webhook delivery", required: true, source: creds.source.webhookSecret },
-    { key: "RECONCILE_CRON_SECRET", present: !!(process.env.RECONCILE_CRON_SECRET || process.env.CRON_SECRET), hint: "Authorizes the scheduled reconciliation endpoint (CRON_SECRET is accepted too)", required: false },
+    {
+      key: "RAZORPAY_KEY_ID",
+      present: !!keyId,
+      hint: "Public gateway key used to open checkout",
+      required: true,
+      source: creds.source.keyId,
+    },
+    {
+      key: "RAZORPAY_KEY_SECRET",
+      present: !!creds.keySecret,
+      hint: "Signs order creation and capture calls",
+      required: true,
+      source: creds.source.keySecret,
+    },
+    {
+      key: "RAZORPAY_WEBHOOK_SECRET",
+      present: !!creds.webhookSecret,
+      hint: "Verifies the HMAC on every webhook delivery",
+      required: true,
+      source: creds.source.webhookSecret,
+    },
+    {
+      key: "RECONCILE_CRON_SECRET",
+      present: !!(process.env.RECONCILE_CRON_SECRET || process.env.CRON_SECRET),
+      hint: "Authorizes the scheduled reconciliation endpoint (CRON_SECRET is accepted too)",
+      required: false,
+    },
   ];
 
   const [gateway, alerts, latest, recent] = await Promise.all([
@@ -113,25 +156,43 @@ export async function getConfigStatus(): Promise<PaymentConfigStatus> {
       .limit(500),
   ]);
 
-  const rows = (recent.data ?? []) as { status: string; signature_valid: boolean; received_at: string }[];
+  const rows = (recent.data ?? []) as {
+    status: string;
+    signature_valid: boolean;
+    received_at: string;
+  }[];
   const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
-  const last = (latest.data ?? null) as { received_at: string; status: string; event_type: string | null; signature_valid: boolean } | null;
+  const last = (latest.data ?? null) as {
+    received_at: string;
+    status: string;
+    event_type: string | null;
+    signature_valid: boolean;
+  } | null;
 
   const staleAfter = alerts.window_minutes * 60 * 1000;
-  const stale = alerts.enabled && (!last || Date.now() - new Date(last.received_at).getTime() > staleAfter);
+  const stale =
+    alerts.enabled && (!last || Date.now() - new Date(last.received_at).getTime() > staleAfter);
 
   const risks: string[] = [];
-  for (const s of secrets) if (s.required && !s.present) risks.push(`${s.key} is missing — payments will fail.`);
+  for (const s of secrets)
+    if (s.required && !s.present) risks.push(`${s.key} is missing — payments will fail.`);
   if (!gateway.ok) risks.push(`Gateway credentials rejected: ${gateway.message}`);
-  if (keyId?.startsWith("rzp_test")) risks.push("Test-mode keys are active — real payments cannot be collected.");
-  if (stale) risks.push(`No webhook delivery received in the last ${alerts.window_minutes} minutes.`);
-  if (rows.some((r) => !r.signature_valid)) risks.push("Signature failures recorded — the webhook secret may not match Razorpay.");
+  if (keyId?.startsWith("rzp_test"))
+    risks.push("Test-mode keys are active — real payments cannot be collected.");
+  if (stale)
+    risks.push(`No webhook delivery received in the last ${alerts.window_minutes} minutes.`);
+  if (rows.some((r) => !r.signature_valid))
+    risks.push("Signature failures recorded — the webhook secret may not match Razorpay.");
   if (!process.env.RECONCILE_CRON_SECRET && !process.env.CRON_SECRET)
     risks.push("No scheduler credential is set, so scheduled reconciliation cannot be authorized.");
 
   return {
     secrets,
-    keyMode: keyId?.startsWith("rzp_live") ? "live" : keyId?.startsWith("rzp_test") ? "test" : "unknown",
+    keyMode: keyId?.startsWith("rzp_live")
+      ? "live"
+      : keyId?.startsWith("rzp_test")
+        ? "test"
+        : "unknown",
     keyIdMasked: mask(keyId),
     gateway,
     lastDelivery: {
@@ -142,7 +203,8 @@ export async function getConfigStatus(): Promise<PaymentConfigStatus> {
     },
     counts: {
       total: rows.length,
-      failed: rows.filter((r) => r.status === "rejected" || r.status === "invalid_signature").length,
+      failed: rows.filter((r) => r.status === "rejected" || r.status === "invalid_signature")
+        .length,
       signatureFailures: rows.filter((r) => !r.signature_valid).length,
       last24h: rows.filter((r) => new Date(r.received_at).getTime() > dayAgo).length,
     },
@@ -178,7 +240,15 @@ export async function sendSignedTestDelivery(): Promise<SelfTestResult> {
   const eventId = `selftest_${Date.now().toString(36)}`;
 
   if (!secret) {
-    return { ok: false, httpStatus: 0, signatureVerified: false, deliveryStatus: null, reason: "RAZORPAY_WEBHOOK_SECRET is not configured", endpoint, eventId };
+    return {
+      ok: false,
+      httpStatus: 0,
+      signatureVerified: false,
+      deliveryStatus: null,
+      reason: "RAZORPAY_WEBHOOK_SECRET is not configured",
+      endpoint,
+      eventId,
+    };
   }
 
   const raw = JSON.stringify({
@@ -209,7 +279,11 @@ export async function sendSignedTestDelivery(): Promise<SelfTestResult> {
       },
       body: raw,
     });
-    const body = (await resp.json().catch(() => ({}))) as { status?: string; reason?: string; error?: string };
+    const body = (await resp.json().catch(() => ({}))) as {
+      status?: string;
+      reason?: string;
+      error?: string;
+    };
     // 401 is the only status the endpoint returns for a bad signature.
     const signatureVerified = resp.status !== 401;
     return {
@@ -222,6 +296,14 @@ export async function sendSignedTestDelivery(): Promise<SelfTestResult> {
       eventId,
     };
   } catch (e) {
-    return { ok: false, httpStatus: 0, signatureVerified: false, deliveryStatus: null, reason: String(e), endpoint, eventId };
+    return {
+      ok: false,
+      httpStatus: 0,
+      signatureVerified: false,
+      deliveryStatus: null,
+      reason: String(e),
+      endpoint,
+      eventId,
+    };
   }
 }

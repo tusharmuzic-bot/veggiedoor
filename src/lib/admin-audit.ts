@@ -13,7 +13,8 @@ export async function logAdminAction(
 ): Promise<void> {
   try {
     const { data } = await supabase.auth.getUser();
-    const route = typeof window !== "undefined" ? window.location.pathname + window.location.search : null;
+    const route =
+      typeof window !== "undefined" ? window.location.pathname + window.location.search : null;
     await supabase.from("admin_activity_log" as never).insert({
       actor_id: data.user?.id ?? null,
       actor_email: data.user?.email ?? null,

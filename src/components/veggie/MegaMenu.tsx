@@ -18,8 +18,13 @@ export function MegaMenu() {
   return (
     <div
       className="relative"
-      onMouseEnter={() => { window.clearTimeout(closeTimer); setOpen(true); }}
-      onMouseLeave={() => { closeTimer = window.setTimeout(() => setOpen(false), 120); }}
+      onMouseEnter={() => {
+        window.clearTimeout(closeTimer);
+        setOpen(true);
+      }}
+      onMouseLeave={() => {
+        closeTimer = window.setTimeout(() => setOpen(false), 120);
+      }}
     >
       <button
         onClick={() => setOpen((v) => !v)}
@@ -39,7 +44,9 @@ export function MegaMenu() {
           >
             <div className="grid grid-cols-[1.2fr_1fr]">
               <div className="border-r border-border/60 p-6">
-                <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.2em] text-primary">Shop by category</p>
+                <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.2em] text-primary">
+                  Shop by category
+                </p>
                 <ul className="grid grid-cols-2 gap-1.5">
                   {CATEGORIES.map((c) => {
                     const Icon = ICONS[c.slug] ?? Leaf;
@@ -64,7 +71,9 @@ export function MegaMenu() {
                 </ul>
               </div>
               <div className="bg-muted/30 p-6">
-                <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.2em] text-primary">Bestsellers</p>
+                <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.2em] text-primary">
+                  Bestsellers
+                </p>
                 <ul className="space-y-2">
                   {BESTSELLERS.slice(0, 4).map((p) => (
                     <li key={p.slug}>
@@ -73,10 +82,17 @@ export function MegaMenu() {
                         params={{ slug: p.slug }}
                         className="flex items-center gap-3 rounded-2xl p-2 hover:bg-background transition-colors"
                       >
-                        <img src={p.image} alt="" loading="lazy" className="size-10 rounded-lg object-cover" />
+                        <img
+                          src={p.image}
+                          alt=""
+                          loading="lazy"
+                          className="size-10 rounded-lg object-cover"
+                        />
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-semibold text-foreground">{p.name}</p>
-                          <p className="text-xs text-muted-foreground">{formatINR(basePriceINR(p))}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {formatINR(basePriceINR(p))}
+                          </p>
                         </div>
                       </Link>
                     </li>

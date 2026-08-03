@@ -1,6 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { captureRazorpayPayment, fetchRazorpayOrder, fetchRazorpayPayment, razorpayAmountPaise, validateConfirmOrder, validateCreateRazorpay, verifyRazorpaySignature } from "@/lib/order-confirm.server";
+import {
+  captureRazorpayPayment,
+  fetchRazorpayOrder,
+  fetchRazorpayPayment,
+  razorpayAmountPaise,
+  validateConfirmOrder,
+  validateCreateRazorpay,
+  verifyRazorpaySignature,
+} from "@/lib/order-confirm.server";
 import { claimCapture, getOrCreateRazorpayOrder } from "@/lib/payment-idempotency.server";
 import { reconcileOrderPayment, type ReconcileResult } from "@/lib/payment-reconcile.server";
 import { recordPaymentEvent } from "@/lib/payment-audit.server";
@@ -77,7 +85,13 @@ export const confirmOrderPayment = createServerFn({ method: "POST" })
           transaction_id: owned.transaction_id as string,
         };
       }
-      if (!(await verifyRazorpaySignature(data.razorpayOrderId, data.razorpayPaymentId, data.razorpaySignature))) {
+      if (
+        !(await verifyRazorpaySignature(
+          data.razorpayOrderId,
+          data.razorpayPaymentId,
+          data.razorpaySignature,
+        ))
+      ) {
         throw new Error("Invalid Razorpay payment signature");
       }
       const expectedAmount = Math.round(Number(owned.total) * 100);

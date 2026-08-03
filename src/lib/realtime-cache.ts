@@ -57,11 +57,7 @@ export function broadcastCmsChange(payload: CmsBroadcast): void {
   }
 }
 
-function invalidateForTable(
-  queryClient: QueryClient,
-  router: RouterLike,
-  table: string,
-): void {
+function invalidateForTable(queryClient: QueryClient, router: RouterLike, table: string): void {
   const keys = TABLE_INVALIDATIONS[table];
   if (keys) {
     for (const key of keys) queryClient.invalidateQueries({ queryKey: key });
@@ -73,10 +69,7 @@ function invalidateForTable(
   syncHealth.recordInvalidation(table);
 }
 
-export function subscribeRealtimeCache(
-  queryClient: QueryClient,
-  router: RouterLike,
-) {
+export function subscribeRealtimeCache(queryClient: QueryClient, router: RouterLike) {
   const cleanups: Array<() => void> = [];
   let disposed = false;
 
@@ -89,11 +82,17 @@ export function subscribeRealtimeCache(
       const { data } = await supabase.auth.getSession();
       const token = data.session?.access_token;
       if (token) {
-        try { supabase.realtime.setAuth(token); } catch { /* noop */ }
+        try {
+          supabase.realtime.setAuth(token);
+        } catch {
+          /* noop */
+        }
       }
     };
     void syncAuth();
-    const { data: authSub } = supabase.auth.onAuthStateChange(() => { void syncAuth(); });
+    const { data: authSub } = supabase.auth.onAuthStateChange(() => {
+      void syncAuth();
+    });
 
     const channel = supabase.channel("cms-cache-sync");
     for (const table of Object.keys(TABLE_INVALIDATIONS)) {

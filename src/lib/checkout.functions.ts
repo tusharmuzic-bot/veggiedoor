@@ -12,7 +12,14 @@ type LineInput = { slug: string; weightGrams: number; qty: number };
 type Input = { items: LineInput[]; couponCode: string | null };
 
 export type ServerTotals = OrderTotals & {
-  itemBreakdown: Array<{ slug: string; unitPrice: number; lineTotal: number; weightGrams: number; qty: number; pricingMode: string }>;
+  itemBreakdown: Array<{
+    slug: string;
+    unitPrice: number;
+    lineTotal: number;
+    weightGrams: number;
+    qty: number;
+    pricingMode: string;
+  }>;
   couponRejected: boolean;
 };
 
@@ -24,7 +31,8 @@ function makeClient() {
     global: {
       fetch: (input, init) => {
         const h = new Headers(init?.headers);
-        if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`) h.delete("Authorization");
+        if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`)
+          h.delete("Authorization");
         h.set("apikey", key);
         return fetch(input, { ...init, headers: h });
       },
@@ -43,7 +51,8 @@ function validate(input: unknown): Input {
     const weightGrams = Number(it.weightGrams);
     const qty = Number(it.qty);
     if (!slug) throw new Error(`items[${i}].slug required`);
-    if (!Number.isFinite(weightGrams) || weightGrams <= 0) throw new Error(`items[${i}].weightGrams invalid`);
+    if (!Number.isFinite(weightGrams) || weightGrams <= 0)
+      throw new Error(`items[${i}].weightGrams invalid`);
     if (!Number.isFinite(qty) || qty <= 0) throw new Error(`items[${i}].qty invalid`);
     return { slug, weightGrams: Math.round(weightGrams), qty: Math.round(qty) };
   });
@@ -66,7 +75,9 @@ export const computeOrderTotals = createServerFn({ method: "POST" })
     const slugs = Array.from(new Set(data.items.map((i) => i.slug)));
     const { data: rows, error } = await supabase
       .from("products")
-      .select("slug, price_per_unit, discount_price, base_weight_grams, is_active, pricing_mode, price_per_kg, price_per_gram, price_per_unit_each, weight_variants")
+      .select(
+        "slug, price_per_unit, discount_price, base_weight_grams, is_active, pricing_mode, price_per_kg, price_per_gram, price_per_unit_each, weight_variants",
+      )
       .in("slug", slugs);
     if (error) throw new Error(error.message);
     const bySlug = new Map((rows ?? []).map((r) => [r.slug, r]));
@@ -80,7 +91,14 @@ export const computeOrderTotals = createServerFn({ method: "POST" })
       const unitPrice = computePriceForGrams(spec, i.weightGrams);
       const lineTotal = Math.round(unitPrice * i.qty * 100) / 100;
       subtotal += lineTotal;
-      itemBreakdown.push({ slug: i.slug, unitPrice, lineTotal, weightGrams: i.weightGrams, qty: i.qty, pricingMode: spec.pricingMode });
+      itemBreakdown.push({
+        slug: i.slug,
+        unitPrice,
+        lineTotal,
+        weightGrams: i.weightGrams,
+        qty: i.qty,
+        pricingMode: spec.pricingMode,
+      });
     }
 
     const normalized = normalizeCoupon(data.couponCode);

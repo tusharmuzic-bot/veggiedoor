@@ -14,8 +14,17 @@ export type CsvDelivery = {
 };
 
 const COLUMNS: Array<keyof CsvDelivery> = [
-  "received_at", "processed_at", "status", "event_type", "event_id",
-  "order_id", "payment_id", "signature_valid", "attempts", "reason", "id",
+  "received_at",
+  "processed_at",
+  "status",
+  "event_type",
+  "event_id",
+  "order_id",
+  "payment_id",
+  "signature_valid",
+  "attempts",
+  "reason",
+  "id",
 ];
 
 function cell(value: unknown): string {
@@ -25,7 +34,7 @@ function cell(value: unknown): string {
 
 export function deliveriesToCsv(rows: CsvDelivery[]): string {
   const header = COLUMNS.join(",");
-  const body = rows.map(r => COLUMNS.map(c => cell(r[c])).join(",")).join("\n");
+  const body = rows.map((r) => COLUMNS.map((c) => cell(r[c])).join(",")).join("\n");
   return `${header}\n${body}\n`;
 }
 

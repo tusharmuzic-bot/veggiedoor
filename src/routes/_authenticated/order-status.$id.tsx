@@ -13,7 +13,10 @@ export const Route = createFileRoute("/_authenticated/order-status/$id")({
   head: () => ({
     meta: [
       { title: "Order status · VeggieDoor" },
-      { name: "description", content: "Follow your VeggieDoor order from payment to doorstep in real time." },
+      {
+        name: "description",
+        content: "Follow your VeggieDoor order from payment to doorstep in real time.",
+      },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -32,7 +35,14 @@ type OrderRow = {
 type StepState = "done" | "active" | "failed" | "todo";
 
 function StepRow({ state, title, detail }: { state: StepState; title: string; detail: string }) {
-  const Icon = state === "done" ? CheckCircle2 : state === "failed" ? XCircle : state === "active" ? Loader2 : Clock;
+  const Icon =
+    state === "done"
+      ? CheckCircle2
+      : state === "failed"
+        ? XCircle
+        : state === "active"
+          ? Loader2
+          : Clock;
   return (
     <li className="flex items-start gap-3">
       <Icon
@@ -47,7 +57,11 @@ function StepRow({ state, title, detail }: { state: StepState; title: string; de
         }`}
       />
       <div>
-        <p className={`text-sm font-semibold ${state === "todo" ? "text-muted-foreground" : "text-foreground"}`}>{title}</p>
+        <p
+          className={`text-sm font-semibold ${state === "todo" ? "text-muted-foreground" : "text-foreground"}`}
+        >
+          {title}
+        </p>
         <p className="text-xs text-muted-foreground">{detail}</p>
       </div>
     </li>
@@ -126,9 +140,10 @@ function OrderStatusPage() {
       : [
           {
             title: "Razorpay checkout opened",
-            detail: gatewayOpened || paid || live.transactionId
-              ? "Payment session created with the gateway."
-              : "Waiting for the payment window to be started.",
+            detail:
+              gatewayOpened || paid || live.transactionId
+                ? "Payment session created with the gateway."
+                : "Waiting for the payment window to be started.",
             state: (gatewayOpened || paid || live.transactionId ? "done" : "active") as StepState,
           },
         ]),
@@ -145,9 +160,10 @@ function OrderStatusPage() {
     },
     {
       title: "Order confirmed by VeggieDoor",
-      detail: status === "confirmed" || status === "delivered" || status === "out_for_delivery"
-        ? `Current status: ${status.replace(/_/g, " ")}`
-        : "Confirms as soon as payment settles.",
+      detail:
+        status === "confirmed" || status === "delivered" || status === "out_for_delivery"
+          ? `Current status: ${status.replace(/_/g, " ")}`
+          : "Confirms as soon as payment settles.",
       state: status === "pending" ? (paid ? "active" : "todo") : "done",
     },
   ];
@@ -160,7 +176,15 @@ function OrderStatusPage() {
             <SectionHeading title="Live order status" />
             <p className="mt-2 text-sm text-muted-foreground">
               Total {formatINR(Number(order.total ?? 0))} · payment{" "}
-              <span className={paid ? "font-semibold text-primary" : failed ? "font-semibold text-destructive" : "font-semibold text-foreground"}>
+              <span
+                className={
+                  paid
+                    ? "font-semibold text-primary"
+                    : failed
+                      ? "font-semibold text-destructive"
+                      : "font-semibold text-foreground"
+                }
+              >
                 {paymentStatus}
               </span>
             </p>
@@ -183,7 +207,11 @@ function OrderStatusPage() {
           {live.checkedAt
             ? `Last checked ${new Date(live.checkedAt).toLocaleTimeString("en-IN")}`
             : "Checking…"}
-          {live.settled ? " · final state reached, polling stopped" : live.stopped ? " · auto-refresh paused — use Check now" : " · auto-refreshing"}
+          {live.settled
+            ? " · final state reached, polling stopped"
+            : live.stopped
+              ? " · auto-refresh paused — use Check now"
+              : " · auto-refreshing"}
         </p>
 
         <div className="mt-6 flex flex-wrap gap-3">

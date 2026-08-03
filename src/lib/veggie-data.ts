@@ -77,8 +77,7 @@ export const SEASONAL_PICKS: Product[] = [];
 
 export const getProduct = (slug: string) => PRODUCTS.find((p) => p.slug === slug);
 export const getCategory = (slug: string) => CATEGORIES.find((c) => c.slug === slug);
-export const productsByCategory = (slug: string) =>
-  PRODUCTS.filter((p) => p.category === slug);
+export const productsByCategory = (slug: string) => PRODUCTS.filter((p) => p.category === slug);
 
 // ----------------------------------------------------------------------------
 // Formatting / pricing helpers
@@ -269,10 +268,10 @@ function mapDbProduct(p: DbProduct, cats: DbCategory[]): Product {
     pricePerKg,
     pricePerGram,
     pricePerUnit,
-    minQtyG: (numOrUndef(px.min_qty_g) ?? 100),
-    maxQtyG: (numOrUndef(px.max_qty_g) ?? 5000),
-    defaultQtyG: (numOrUndef(px.default_qty_g) ?? baseWeight),
-    stepG: (numOrUndef(px.step_g) ?? 50),
+    minQtyG: numOrUndef(px.min_qty_g) ?? 100,
+    maxQtyG: numOrUndef(px.max_qty_g) ?? 5000,
+    defaultQtyG: numOrUndef(px.default_qty_g) ?? baseWeight,
+    stepG: numOrUndef(px.step_g) ?? 50,
     weightVariants,
     allowCustomQty: px.allow_custom_qty !== false,
     unitLabel: typeof px.unit_label === "string" ? px.unit_label : undefined,
@@ -325,4 +324,3 @@ export function hydrateCatalog(payload: PublicCatalog) {
   rebuildSearchIndex();
   _hydrated = true;
 }
-

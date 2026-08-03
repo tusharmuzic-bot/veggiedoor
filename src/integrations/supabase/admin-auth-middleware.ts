@@ -29,7 +29,9 @@ export const requireAdmin = createMiddleware({ type: "function" })
   .middleware([requireSupabaseAuth])
   .server(async ({ next, context }) => {
     const isAdmin = await assertRole(context.supabase, context.userId, "admin");
-    const isSuper = isAdmin ? false : await assertRole(context.supabase, context.userId, "super_admin");
+    const isSuper = isAdmin
+      ? false
+      : await assertRole(context.supabase, context.userId, "super_admin");
     if (!isAdmin && !isSuper) {
       throw new Response("Forbidden: admin role required", { status: 403 });
     }

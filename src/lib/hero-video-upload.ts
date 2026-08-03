@@ -36,7 +36,14 @@ export type HeroVideoUploadResult = {
 };
 
 export type HeroUploadProgress = {
-  step: "validating" | "probing" | "poster" | "uploading-video" | "uploading-poster" | "signing" | "done";
+  step:
+    | "validating"
+    | "probing"
+    | "poster"
+    | "uploading-video"
+    | "uploading-poster"
+    | "signing"
+    | "done";
   message: string;
   /** 0..1 completion for the current step. Populated during uploads. */
   ratio?: number;
@@ -46,7 +53,14 @@ export type HeroUploadProgress = {
 };
 
 function slugify(name: string) {
-  return name.toLowerCase().replace(/\.[^.]+$/, "").replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "").slice(0, 40) || "hero";
+  return (
+    name
+      .toLowerCase()
+      .replace(/\.[^.]+$/, "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/(^-|-$)/g, "")
+      .slice(0, 40) || "hero"
+  );
 }
 
 /**
@@ -84,17 +98,26 @@ async function xhrUpload(
       if (xhr.status >= 200 && xhr.status < 300) resolve(xhr);
       else {
         let msg = `Upload failed (${xhr.status})`;
-        try { const j = JSON.parse(xhr.responseText); if (j.message) msg = j.message; } catch { /* noop */ }
+        try {
+          const j = JSON.parse(xhr.responseText);
+          if (j.message) msg = j.message;
+        } catch {
+          /* noop */
+        }
         reject(new Error(msg));
       }
     });
-    xhr.addEventListener("error", () => reject(new Error("Network error during upload. Check your connection and retry.")));
+    xhr.addEventListener("error", () =>
+      reject(new Error("Network error during upload. Check your connection and retry.")),
+    );
     xhr.addEventListener("abort", () => reject(new Error("Upload cancelled.")));
     xhr.send(body);
   });
 }
 
-async function probe(file: File): Promise<{ width: number; height: number; durationSec: number; posterBlob: Blob }> {
+async function probe(
+  file: File,
+): Promise<{ width: number; height: number; durationSec: number; posterBlob: Blob }> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const video = document.createElement("video");
@@ -105,45 +128,59 @@ async function probe(file: File): Promise<{ width: number; height: number; durat
     video.crossOrigin = "anonymous";
     const cleanup = () => URL.revokeObjectURL(url);
 
-    video.addEventListener("loadedmetadata", () => {
-      // Seek slightly past the very first frame to avoid black/fade-in.
-      video.currentTime = Math.min(0.6, Math.max(0.1, (video.duration || 1) * 0.02));
-    }, { once: true });
+    video.addEventListener(
+      "loadedmetadata",
+      () => {
+        // Seek slightly past the very first frame to avoid black/fade-in.
+        video.currentTime = Math.min(0.6, Math.max(0.1, (video.duration || 1) * 0.02));
+      },
+      { once: true },
+    );
 
-    video.addEventListener("seeked", () => {
-      try {
-        const canvas = document.createElement("canvas");
-        const targetW = Math.min(1600, video.videoWidth || 1280);
-        const ratio = targetW / (video.videoWidth || targetW);
-        canvas.width = targetW;
-        canvas.height = Math.round((video.videoHeight || 720) * ratio);
-        const ctx = canvas.getContext("2d");
-        if (!ctx) throw new Error("Canvas 2D unavailable");
-        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-        canvas.toBlob(
-          (blob) => {
-            cleanup();
-            if (!blob) return reject(new Error("Could not generate poster frame"));
-            resolve({
-              width: video.videoWidth,
-              height: video.videoHeight,
-              durationSec: video.duration || 0,
-              posterBlob: blob,
-            });
-          },
-          "image/jpeg",
-          0.82,
-        );
-      } catch (err) {
+    video.addEventListener(
+      "seeked",
+      () => {
+        try {
+          const canvas = document.createElement("canvas");
+          const targetW = Math.min(1600, video.videoWidth || 1280);
+          const ratio = targetW / (video.videoWidth || targetW);
+          canvas.width = targetW;
+          canvas.height = Math.round((video.videoHeight || 720) * ratio);
+          const ctx = canvas.getContext("2d");
+          if (!ctx) throw new Error("Canvas 2D unavailable");
+          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+          canvas.toBlob(
+            (blob) => {
+              cleanup();
+              if (!blob) return reject(new Error("Could not generate poster frame"));
+              resolve({
+                width: video.videoWidth,
+                height: video.videoHeight,
+                durationSec: video.duration || 0,
+                posterBlob: blob,
+              });
+            },
+            "image/jpeg",
+            0.82,
+          );
+        } catch (err) {
+          cleanup();
+          reject(err);
+        }
+      },
+      { once: true },
+    );
+
+    video.addEventListener(
+      "error",
+      () => {
         cleanup();
-        reject(err);
-      }
-    }, { once: true });
-
-    video.addEventListener("error", () => {
-      cleanup();
-      reject(new Error("This file could not be decoded. Try an MP4 (H.264) or WebM (VP9) export."));
-    }, { once: true });
+        reject(
+          new Error("This file could not be decoded. Try an MP4 (H.264) or WebM (VP9) export."),
+        );
+      },
+      { once: true },
+    );
   });
 }
 
@@ -151,12 +188,16 @@ export async function uploadHeroVideo(
   file: File,
   onProgress?: (p: HeroUploadProgress) => void,
 ): Promise<HeroVideoUploadResult> {
-  const emit = (step: HeroUploadProgress["step"], message: string) => onProgress?.({ step, message });
+  const emit = (step: HeroUploadProgress["step"], message: string) =>
+    onProgress?.({ step, message });
 
   emit("validating", "Checking file…");
   if (!file.type.startsWith("video/")) throw new Error("Please choose a video file (MP4 or WebM).");
   const sizeMB = file.size / (1024 * 1024);
-  if (sizeMB > MAX_MB) throw new Error(`Video is ${sizeMB.toFixed(1)}MB — please compress under ${MAX_MB}MB for fast loading.`);
+  if (sizeMB > MAX_MB)
+    throw new Error(
+      `Video is ${sizeMB.toFixed(1)}MB — please compress under ${MAX_MB}MB for fast loading.`,
+    );
 
   emit("probing", "Reading video dimensions…");
   emit("poster", "Capturing poster frame…");
@@ -169,12 +210,24 @@ export async function uploadHeroVideo(
 
   emit("uploading-video", "Uploading video…");
   await xhrUpload(BUCKET, videoPath, file, file.type, (loaded, total) => {
-    onProgress?.({ step: "uploading-video", message: `Uploading video · ${Math.round((loaded / total) * 100)}%`, ratio: total ? loaded / total : 0, loaded, total });
+    onProgress?.({
+      step: "uploading-video",
+      message: `Uploading video · ${Math.round((loaded / total) * 100)}%`,
+      ratio: total ? loaded / total : 0,
+      loaded,
+      total,
+    });
   });
 
   emit("uploading-poster", "Uploading poster…");
   await xhrUpload(BUCKET, posterPath, posterBlob, "image/jpeg", (loaded, total) => {
-    onProgress?.({ step: "uploading-poster", message: `Uploading poster · ${Math.round((loaded / total) * 100)}%`, ratio: total ? loaded / total : 0, loaded, total });
+    onProgress?.({
+      step: "uploading-poster",
+      message: `Uploading poster · ${Math.round((loaded / total) * 100)}%`,
+      ratio: total ? loaded / total : 0,
+      loaded,
+      total,
+    });
   });
 
   emit("signing", "Generating URLs…");

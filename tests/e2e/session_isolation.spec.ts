@@ -27,15 +27,23 @@ test.describe("session isolation", () => {
         if (!raw) return null;
         const parsed = JSON.parse(raw);
         return parsed?.user?.id ?? parsed?.currentSession?.user?.id ?? null;
-      } catch { return null; }
+      } catch {
+        return null;
+      }
     }, key);
   }
 
   async function signInCustomer(page: Page) {
     await page.goto("/auth", { waitUntil: "domcontentloaded" });
     await page.getByLabel(/email/i).first().fill(CUSTOMER_EMAIL!);
-    await page.getByLabel(/password/i).first().fill(CUSTOMER_PASS!);
-    await page.getByRole("button", { name: /sign in|log in/i }).first().click();
+    await page
+      .getByLabel(/password/i)
+      .first()
+      .fill(CUSTOMER_PASS!);
+    await page
+      .getByRole("button", { name: /sign in|log in/i })
+      .first()
+      .click();
     await page.waitForURL((u) => !u.pathname.startsWith("/auth"), { timeout: 15_000 });
   }
 
@@ -89,7 +97,10 @@ test.describe("session isolation", () => {
     expect(await readSessionUser(tab2, CUSTOMER_KEY)).toBe(customerId);
 
     // 6. Sign out of admin \u2014 customer session must remain intact.
-    await tab2.getByRole("button", { name: /sign out/i }).first().click();
+    await tab2
+      .getByRole("button", { name: /sign out/i })
+      .first()
+      .click();
     await tab2.waitForSelector("[data-admin-login]", { timeout: 10_000 });
     expect(await readSessionUser(tab2, ADMIN_KEY)).toBeNull();
     expect(await readSessionUser(tab2, CUSTOMER_KEY)).toBe(customerId);

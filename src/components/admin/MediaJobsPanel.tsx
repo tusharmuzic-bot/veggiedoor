@@ -1,4 +1,13 @@
-import { CheckCircle2, AlertTriangle, Loader2, X, Layers, XCircle, RotateCcw, Ban } from "lucide-react";
+import {
+  CheckCircle2,
+  AlertTriangle,
+  Loader2,
+  X,
+  Layers,
+  XCircle,
+  RotateCcw,
+  Ban,
+} from "lucide-react";
 import { useMediaJobs, dismissJob, cancelJob, retryJob } from "@/lib/media-jobs";
 
 /**
@@ -32,9 +41,13 @@ export function MediaJobsPanel() {
                 )}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate font-medium" title={j.label}>{j.label}</p>
+                <p className="truncate font-medium" title={j.label}>
+                  {j.label}
+                </p>
                 {j.status === "error" ? (
-                  <p className="mt-0.5 truncate text-xs text-destructive" title={j.error}>{j.error}</p>
+                  <p className="mt-0.5 truncate text-xs text-destructive" title={j.error}>
+                    {j.error}
+                  </p>
                 ) : j.status === "cancelled" ? (
                   <p className="mt-0.5 truncate text-xs text-muted-foreground">Cancelled</p>
                 ) : (
