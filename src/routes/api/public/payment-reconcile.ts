@@ -22,7 +22,10 @@ function authorized(request: Request): boolean {
     if (secret && constantTimeEqual(provided, secret)) return true;
   }
   const apikey = request.headers.get("apikey") ?? "";
-  for (const key of [process.env.SUPABASE_PUBLISHABLE_KEY, process.env.VITE_SUPABASE_PUBLISHABLE_KEY]) {
+  for (const key of [
+    process.env.SUPABASE_PUBLISHABLE_KEY,
+    process.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+  ]) {
     if (key && constantTimeEqual(apikey, key)) return true;
   }
   return false;

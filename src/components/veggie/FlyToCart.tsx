@@ -27,11 +27,7 @@ export function FlyToCart() {
       // Pulse the cart target so the count "pops" when the flight lands.
       window.setTimeout(() => {
         target.animate(
-          [
-            { transform: "scale(1)" },
-            { transform: "scale(1.18)" },
-            { transform: "scale(1)" },
-          ],
+          [{ transform: "scale(1)" }, { transform: "scale(1.18)" }, { transform: "scale(1)" }],
           { duration: 320, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)" },
         );
       }, 640);

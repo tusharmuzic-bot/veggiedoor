@@ -1,7 +1,19 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { CheckCircle2, Circle, Phone, MessageCircle, Clock, X, CalendarClock, ArrowLeft, Download, ShieldCheck, Camera } from "lucide-react";
+import {
+  CheckCircle2,
+  Circle,
+  Phone,
+  MessageCircle,
+  Clock,
+  X,
+  CalendarClock,
+  ArrowLeft,
+  Download,
+  ShieldCheck,
+  Camera,
+} from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Header } from "@/components/veggie/Header";
@@ -10,21 +22,28 @@ import { LiveTrackingMap } from "@/components/veggie/LiveTrackingMap";
 import { useOrders, type OrderStatus } from "@/lib/store";
 import { useOrderRealtime } from "@/lib/order-realtime";
 import { formatINR, getProduct, formatWeight } from "@/lib/veggie-data";
-import { SLOTS, nextDays, isSlotAvailable, seatsAvailable, canEditOrCancel, minutesUntil, slotCutoff } from "@/lib/scheduling";
+import {
+  SLOTS,
+  nextDays,
+  isSlotAvailable,
+  seatsAvailable,
+  canEditOrCancel,
+  minutesUntil,
+  slotCutoff,
+} from "@/lib/scheduling";
 
 export const Route = createFileRoute("/track/$id")({
   component: TrackDetail,
   head: ({ params }) => ({
-    meta: [
-      { title: `Order ${params.id} · VeggieDoor` },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: [{ title: `Order ${params.id} · VeggieDoor` }, { name: "robots", content: "noindex" }],
   }),
   notFoundComponent: () => (
     <div className="min-h-screen grid place-items-center p-6 text-center">
       <div>
         <h1 className="font-serif text-3xl">Order not found</h1>
-        <Link to="/track" className="mt-4 inline-block text-primary underline">Your orders</Link>
+        <Link to="/track" className="mt-4 inline-block text-primary underline">
+          Your orders
+        </Link>
       </div>
     </div>
   ),
@@ -65,9 +84,16 @@ function TrackDetail() {
     void load();
     const ch = supabase
       .channel(`order-track-${id}`)
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "orders", filter: `id=eq.${id}` }, () => void load())
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "orders", filter: `id=eq.${id}` },
+        () => void load(),
+      )
       .subscribe();
-    return () => { cancelled = true; void supabase.removeChannel(ch); };
+    return () => {
+      cancelled = true;
+      void supabase.removeChannel(ch);
+    };
   }, [id]);
 
   const order = useOrders((s) => s.orders.find((o) => o.id === id));
@@ -91,7 +117,13 @@ function TrackDetail() {
 
   // Simulated live progression for instant orders so the tracker actually moves.
   useEffect(() => {
-    if (!order || order.delivery.mode !== "instant" || order.status === "delivered" || order.status === "cancelled") return;
+    if (
+      !order ||
+      order.delivery.mode !== "instant" ||
+      order.status === "delivered" ||
+      order.status === "cancelled"
+    )
+      return;
     const t = setTimeout(() => {
       const idx = FLOW.findIndex((f) => f.key === order.status);
       const next = FLOW[Math.min(FLOW.length - 1, idx + 1)];
@@ -103,7 +135,10 @@ function TrackDetail() {
   if (!order) throw notFound();
 
   const currentIdx = FLOW.findIndex((f) => f.key === order.status);
-  const canEdit = order.delivery.mode === "scheduled" && canEditOrCancel(order.delivery.cutoffAt) && order.status === "confirmed";
+  const canEdit =
+    order.delivery.mode === "scheduled" &&
+    canEditOrCancel(order.delivery.cutoffAt) &&
+    order.status === "confirmed";
 
   function commitReschedule() {
     const slot = SLOTS.find((s) => s.id === slotId);
@@ -112,7 +147,9 @@ function TrackDetail() {
     // Update cutoff to the new slot.
     useOrders.setState((st) => ({
       orders: st.orders.map((o) =>
-        o.id === order!.id ? { ...o, delivery: { ...o.delivery, cutoffAt: slotCutoff(dateISO, slot) } } : o,
+        o.id === order!.id
+          ? { ...o, delivery: { ...o.delivery, cutoffAt: slotCutoff(dateISO, slot) } }
+          : o,
       ),
     }));
     toast.success("Delivery rescheduled");
@@ -125,7 +162,10 @@ function TrackDetail() {
       <Header />
       <main className="mx-auto max-w-5xl px-4 sm:px-6 py-10">
         <div className="flex items-center justify-between gap-3">
-          <Link to="/track" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+          <Link
+            to="/track"
+            className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+          >
             <ArrowLeft className="size-4" /> All orders
           </Link>
           <button
@@ -144,11 +184,16 @@ function TrackDetail() {
         </div>
         <header className="mt-4 mb-8">
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Live tracking</p>
-          <h1 className="mt-2 font-serif text-5xl md:text-6xl font-normal tracking-[-0.02em]">Order #{order.id}</h1>
+          <h1 className="mt-2 font-serif text-5xl md:text-6xl font-normal tracking-[-0.02em]">
+            Order #{order.id}
+          </h1>
         </header>
 
         <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
-          <div className="rounded-[2rem] overflow-hidden border border-border/70 bg-card" style={{ boxShadow: "var(--shadow-card)" }}>
+          <div
+            className="rounded-[2rem] overflow-hidden border border-border/70 bg-card"
+            style={{ boxShadow: "var(--shadow-card)" }}
+          >
             <div className="p-3 sm:p-4">
               <LiveTrackingMap
                 status={order.status}
@@ -164,31 +209,57 @@ function TrackDetail() {
               />
             </div>
             <div className="p-6">
-              <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Delivery milestones</p>
+              <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                Delivery milestones
+              </p>
               <ol className="space-y-5" aria-label="Delivery milestones">
                 {FLOW.map((s, i) => {
                   const done = i < currentIdx || order.status === "delivered";
-                  const active = i === currentIdx && order.status !== "delivered" && order.status !== "cancelled";
+                  const active =
+                    i === currentIdx &&
+                    order.status !== "delivered" &&
+                    order.status !== "cancelled";
                   const stampMs = order.statusHistory?.[s.key];
                   const stamp = stampMs
-                    ? new Date(stampMs).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+                    ? new Date(stampMs).toLocaleTimeString([], {
+                        hour: "numeric",
+                        minute: "2-digit",
+                      })
                     : null;
                   // Simple ETA hint for upcoming milestones: even split of remaining ETA.
                   const remaining = FLOW.length - 1 - currentIdx;
-                  const perStage = remaining > 0 ? Math.max(1, Math.round((order.delivery.etaMinutes ?? 30) / remaining)) : 0;
+                  const perStage =
+                    remaining > 0
+                      ? Math.max(1, Math.round((order.delivery.etaMinutes ?? 30) / remaining))
+                      : 0;
                   const stagesAhead = i - currentIdx;
-                  const etaHint = !done && !active && stagesAhead > 0
-                    ? `in ~${perStage * stagesAhead} min`
-                    : null;
+                  const etaHint =
+                    !done && !active && stagesAhead > 0
+                      ? `in ~${perStage * stagesAhead} min`
+                      : null;
                   return (
                     <li key={s.key} className="flex items-start gap-4">
-                      <span className={`mt-0.5 grid size-6 place-items-center rounded-full ${done || active ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
-                        {done ? <CheckCircle2 className="size-4" /> : <Circle className={`size-3 ${active ? "animate-pulse fill-primary text-primary" : ""}`} />}
+                      <span
+                        className={`mt-0.5 grid size-6 place-items-center rounded-full ${done || active ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}
+                      >
+                        {done ? (
+                          <CheckCircle2 className="size-4" />
+                        ) : (
+                          <Circle
+                            className={`size-3 ${active ? "animate-pulse fill-primary text-primary" : ""}`}
+                          />
+                        )}
                       </span>
                       <div className="flex-1 flex items-center justify-between gap-3">
-                        <p className={`text-sm font-semibold ${done || active ? "text-foreground" : "text-muted-foreground"}`}>
+                        <p
+                          className={`text-sm font-semibold ${done || active ? "text-foreground" : "text-muted-foreground"}`}
+                        >
                           {s.label}
-                          {active && <span className="ml-2 text-[10px] font-bold uppercase tracking-widest text-primary">Now</span>}
+                          {active && (
+                            <span className="ml-2 text-[10px] font-bold uppercase tracking-widest text-primary">
+                              Now
+                            </span>
+                          )}
                         </p>
                         <span className="text-[11px] tabular-nums text-muted-foreground">
                           {stamp ?? etaHint ?? "—"}
@@ -199,12 +270,17 @@ function TrackDetail() {
                 })}
                 {order.status === "cancelled" && (
                   <li className="flex items-start gap-4">
-                    <span className="mt-0.5 grid size-6 place-items-center rounded-full bg-destructive text-destructive-foreground"><X className="size-3.5" /></span>
+                    <span className="mt-0.5 grid size-6 place-items-center rounded-full bg-destructive text-destructive-foreground">
+                      <X className="size-3.5" />
+                    </span>
                     <div className="flex-1 flex items-center justify-between">
                       <p className="text-sm font-semibold text-destructive">Order cancelled</p>
                       <span className="text-[11px] tabular-nums text-muted-foreground">
                         {order.statusHistory?.cancelled
-                          ? new Date(order.statusHistory.cancelled).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+                          ? new Date(order.statusHistory.cancelled).toLocaleTimeString([], {
+                              hour: "numeric",
+                              minute: "2-digit",
+                            })
                           : ""}
                       </span>
                     </div>
@@ -215,35 +291,62 @@ function TrackDetail() {
           </div>
 
           <aside className="space-y-4">
-            {serverMeta?.delivery_otp && serverMeta.status === "out_for_delivery" && !serverMeta.otp_verified_at && (
-              <div className="rounded-3xl border border-primary/40 bg-primary/5 p-5">
-                <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-primary">
-                  <ShieldCheck className="size-3.5" /> Share this OTP at handover
-                </p>
-                <p className="mt-3 font-mono text-3xl tracking-[0.4em] text-foreground">{serverMeta.delivery_otp}</p>
-                <p className="mt-2 text-[11px] text-muted-foreground">Your rider will ask for this 6-digit code to confirm delivery.</p>
-              </div>
-            )}
-            {serverMeta && (serverMeta.status === "delivered" || serverMeta.otp_verified_at || serverMeta.proof_photo_url) && (
-              <div className="rounded-3xl border border-primary/40 bg-primary/5 p-5">
-                <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-primary">
-                  <CheckCircle2 className="size-3.5" /> Delivered
-                </p>
-                {serverMeta.otp_verified_at && (
-                  <p className="mt-2 text-xs text-muted-foreground">Verified at {new Date(serverMeta.otp_verified_at).toLocaleString()}{serverMeta.delivered_by ? ` · by ${serverMeta.delivered_by}` : ""}.</p>
-                )}
-                {serverMeta.proof_photo_url && (
-                  <a href={serverMeta.proof_photo_url} target="_blank" rel="noreferrer" className="mt-3 block overflow-hidden rounded-xl border border-border">
-                    <img src={serverMeta.proof_photo_url} alt="Proof of delivery" className="h-40 w-full object-cover" />
-                    <span className="flex items-center justify-center gap-1 bg-background/80 py-1 text-[11px] font-semibold"><Camera className="size-3" /> Proof of delivery</span>
-                  </a>
-                )}
-              </div>
-            )}
+            {serverMeta?.delivery_otp &&
+              serverMeta.status === "out_for_delivery" &&
+              !serverMeta.otp_verified_at && (
+                <div className="rounded-3xl border border-primary/40 bg-primary/5 p-5">
+                  <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-primary">
+                    <ShieldCheck className="size-3.5" /> Share this OTP at handover
+                  </p>
+                  <p className="mt-3 font-mono text-3xl tracking-[0.4em] text-foreground">
+                    {serverMeta.delivery_otp}
+                  </p>
+                  <p className="mt-2 text-[11px] text-muted-foreground">
+                    Your rider will ask for this 6-digit code to confirm delivery.
+                  </p>
+                </div>
+              )}
+            {serverMeta &&
+              (serverMeta.status === "delivered" ||
+                serverMeta.otp_verified_at ||
+                serverMeta.proof_photo_url) && (
+                <div className="rounded-3xl border border-primary/40 bg-primary/5 p-5">
+                  <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-primary">
+                    <CheckCircle2 className="size-3.5" /> Delivered
+                  </p>
+                  {serverMeta.otp_verified_at && (
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      Verified at {new Date(serverMeta.otp_verified_at).toLocaleString()}
+                      {serverMeta.delivered_by ? ` · by ${serverMeta.delivered_by}` : ""}.
+                    </p>
+                  )}
+                  {serverMeta.proof_photo_url && (
+                    <a
+                      href={serverMeta.proof_photo_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mt-3 block overflow-hidden rounded-xl border border-border"
+                    >
+                      <img
+                        src={serverMeta.proof_photo_url}
+                        alt="Proof of delivery"
+                        className="h-40 w-full object-cover"
+                      />
+                      <span className="flex items-center justify-center gap-1 bg-background/80 py-1 text-[11px] font-semibold">
+                        <Camera className="size-3" /> Proof of delivery
+                      </span>
+                    </a>
+                  )}
+                </div>
+              )}
             <div className="rounded-3xl border border-border/70 bg-card p-5">
-              <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Your rider</p>
+              <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                Your rider
+              </p>
               <div className="mt-3 flex items-center gap-3">
-                <div className="grid size-12 place-items-center rounded-full bg-primary/10 text-primary font-serif text-xl">A</div>
+                <div className="grid size-12 place-items-center rounded-full bg-primary/10 text-primary font-serif text-xl">
+                  A
+                </div>
                 <div>
                   <p className="font-semibold text-foreground">{RIDER.name}</p>
                   <p className="text-xs text-muted-foreground">4.98 ★ · 2,140 deliveries</p>
@@ -306,15 +409,23 @@ function TrackDetail() {
                 </p>
               )}
               {order.delivery.cutoffAt && canEdit && (
-                <p className="mt-2 text-xs text-muted-foreground">Editable for {minutesUntil(order.delivery.cutoffAt)} more min</p>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Editable for {minutesUntil(order.delivery.cutoffAt)} more min
+                </p>
               )}
               {canEdit && (
                 <div className="mt-4 flex gap-2">
-                  <button onClick={() => setEditing((v) => !v)} className="flex-1 rounded-full bg-primary/10 py-2 text-xs font-semibold text-primary hover:bg-primary hover:text-primary-foreground transition-colors inline-flex items-center justify-center gap-1">
+                  <button
+                    onClick={() => setEditing((v) => !v)}
+                    className="flex-1 rounded-full bg-primary/10 py-2 text-xs font-semibold text-primary hover:bg-primary hover:text-primary-foreground transition-colors inline-flex items-center justify-center gap-1"
+                  >
                     <CalendarClock className="size-3.5" /> Reschedule
                   </button>
                   <button
-                    onClick={() => { cancel(order.id); toast.success("Order cancelled"); }}
+                    onClick={() => {
+                      cancel(order.id);
+                      toast.success("Order cancelled");
+                    }}
                     className="flex-1 rounded-full border border-destructive/30 py-2 text-xs font-semibold text-destructive hover:bg-destructive hover:text-destructive-foreground transition-colors"
                   >
                     Cancel
@@ -325,7 +436,14 @@ function TrackDetail() {
                 <div className="mt-4 space-y-3 rounded-2xl border border-border/60 bg-background p-3">
                   <div className="grid grid-cols-5 gap-1.5">
                     {days.map((d) => (
-                      <button key={d.iso} onClick={() => { setDateISO(d.iso); setSlotId(null); }} className={`rounded-xl px-1 py-2 text-center text-[10px] ${dateISO === d.iso ? "bg-primary text-primary-foreground" : "bg-card border border-border"}`}>
+                      <button
+                        key={d.iso}
+                        onClick={() => {
+                          setDateISO(d.iso);
+                          setSlotId(null);
+                        }}
+                        className={`rounded-xl px-1 py-2 text-center text-[10px] ${dateISO === d.iso ? "bg-primary text-primary-foreground" : "bg-card border border-border"}`}
+                      >
                         <div className="font-semibold">{d.label}</div>
                       </button>
                     ))}
@@ -341,13 +459,17 @@ function TrackDetail() {
                           disabled={!avail}
                           onClick={() => setSlotId(s.id)}
                           className={`rounded-xl px-2 py-1.5 text-left text-[11px] ${
-                            !avail ? "bg-muted/40 text-muted-foreground/50 line-through" :
-                            sel ? "bg-primary text-primary-foreground" :
-                            "bg-card border border-border"
+                            !avail
+                              ? "bg-muted/40 text-muted-foreground/50 line-through"
+                              : sel
+                                ? "bg-primary text-primary-foreground"
+                                : "bg-card border border-border"
                           }`}
                         >
                           {s.label}
-                          {avail && seats < 5 && !sel && <span className="block text-amber-600">{seats} left</span>}
+                          {avail && seats < 5 && !sel && (
+                            <span className="block text-amber-600">{seats} left</span>
+                          )}
                         </button>
                       );
                     })}
@@ -364,21 +486,33 @@ function TrackDetail() {
             </div>
 
             <div className="rounded-3xl border border-border/70 bg-card p-5">
-              <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Basket</p>
+              <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                Basket
+              </p>
               <ul className="mt-3 space-y-2">
                 {order.items.map((i) => {
                   const p = getProduct(i.slug);
                   if (!p) return null;
                   return (
-                    <li key={`${i.slug}-${i.weightGrams}`} className="flex items-center justify-between text-sm">
-                      <span className="truncate text-foreground">{p.name} <span className="text-muted-foreground">· {formatWeight(i.weightGrams)} × {i.qty}</span></span>
+                    <li
+                      key={`${i.slug}-${i.weightGrams}`}
+                      className="flex items-center justify-between text-sm"
+                    >
+                      <span className="truncate text-foreground">
+                        {p.name}{" "}
+                        <span className="text-muted-foreground">
+                          · {formatWeight(i.weightGrams)} × {i.qty}
+                        </span>
+                      </span>
                     </li>
                   );
                 })}
               </ul>
               <div className="mt-4 flex justify-between border-t border-border/60 pt-3 text-sm">
                 <span className="text-muted-foreground">Total</span>
-                <span className="font-serif text-xl text-primary">{formatINR(order.totals.total)}</span>
+                <span className="font-serif text-xl text-primary">
+                  {formatINR(order.totals.total)}
+                </span>
               </div>
             </div>
           </aside>

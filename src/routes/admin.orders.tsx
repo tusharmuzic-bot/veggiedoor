@@ -19,10 +19,23 @@ type Order = {
   delivery_type: string;
   payment_status: string;
   created_at: string;
-  address_snapshot: Record<string, string> & { name?: string; recipient_name?: string; phone?: string };
+  address_snapshot: Record<string, string> & {
+    name?: string;
+    recipient_name?: string;
+    phone?: string;
+  };
 };
 
-const STATUSES = ["pending", "confirmed", "preparing", "packed", "out_for_delivery", "delivered", "cancelled", "refunded"] as const;
+const STATUSES = [
+  "pending",
+  "confirmed",
+  "preparing",
+  "packed",
+  "out_for_delivery",
+  "delivered",
+  "cancelled",
+  "refunded",
+] as const;
 
 function AdminOrders() {
   const qc = useQueryClient();
@@ -32,7 +45,11 @@ function AdminOrders() {
   const q = useQuery({
     queryKey: ["admin-orders", filter],
     queryFn: async () => {
-      let query = supabase.from("orders").select("*").order("created_at", { ascending: false }).limit(200);
+      let query = supabase
+        .from("orders")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(200);
       if (filter !== "all") query = query.eq("status", filter);
       const { data, error } = await query;
       if (error) throw error;
@@ -45,7 +62,10 @@ function AdminOrders() {
       const { error } = await supabase.from("orders").update({ status }).eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin-orders"] }); toast.success("Status updated"); },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-orders"] });
+      toast.success("Status updated");
+    },
     onError: (e: Error) => toast.error(e.message),
   });
 
@@ -54,7 +74,11 @@ function AdminOrders() {
     const term = search.trim().toLowerCase();
     if (!term) return list;
     return list.filter((o) => {
-      const name = (o.address_snapshot?.name || o.address_snapshot?.recipient_name || "").toLowerCase();
+      const name = (
+        o.address_snapshot?.name ||
+        o.address_snapshot?.recipient_name ||
+        ""
+      ).toLowerCase();
       const phone = (o.address_snapshot?.phone || "").toLowerCase();
       return (
         o.order_number?.toLowerCase().includes(term) ||
@@ -92,7 +116,9 @@ function AdminOrders() {
       </div>
 
       {q.isLoading ? (
-        <div className="grid place-items-center rounded-3xl border border-border/60 bg-card p-16"><Loader2 className="size-5 animate-spin text-muted-foreground" /></div>
+        <div className="grid place-items-center rounded-3xl border border-border/60 bg-card p-16">
+          <Loader2 className="size-5 animate-spin text-muted-foreground" />
+        </div>
       ) : q.data?.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-border bg-card p-12 text-center text-muted-foreground">
           <ClipboardList className="mx-auto size-8 text-primary" />
@@ -117,16 +143,25 @@ function AdminOrders() {
                 <tr key={o.id}>
                   <td className="px-4 py-3">
                     <p className="font-semibold text-foreground">{o.order_number}</p>
-                    <p className="text-xs text-muted-foreground">{new Date(o.created_at).toLocaleString()}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {new Date(o.created_at).toLocaleString()}
+                    </p>
                   </td>
                   <td className="px-4 py-3 text-muted-foreground">
                     {o.address_snapshot?.name || o.address_snapshot?.recipient_name || "—"}
-                    <p className="text-xs">{o.address_snapshot?.phone}{o.address_snapshot?.city ? ` · ${o.address_snapshot.city}` : ""}</p>
+                    <p className="text-xs">
+                      {o.address_snapshot?.phone}
+                      {o.address_snapshot?.city ? ` · ${o.address_snapshot.city}` : ""}
+                    </p>
                   </td>
                   <td className="px-4 py-3 capitalize text-muted-foreground">{o.delivery_type}</td>
-                  <td className="px-4 py-3 tabular-nums text-foreground">{formatINR(Number(o.total))}</td>
+                  <td className="px-4 py-3 tabular-nums text-foreground">
+                    {formatINR(Number(o.total))}
+                  </td>
                   <td className="px-4 py-3">
-                    <span className={`rounded-full px-2 py-0.5 text-xs font-semibold capitalize ${o.payment_status === "paid" ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-xs font-semibold capitalize ${o.payment_status === "paid" ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}
+                    >
                       {paymentLabel(o)}
                     </span>
                   </td>
@@ -136,7 +171,11 @@ function AdminOrders() {
                       onChange={(e) => setStatus.mutate({ id: o.id, status: e.target.value })}
                       className="rounded-full border border-border bg-background px-3 py-1.5 text-xs font-semibold capitalize"
                     >
-                      {STATUSES.map((s) => <option key={s} value={s}>{s.replace(/_/g, " ")}</option>)}
+                      {STATUSES.map((s) => (
+                        <option key={s} value={s}>
+                          {s.replace(/_/g, " ")}
+                        </option>
+                      ))}
                     </select>
                   </td>
                   <td className="px-4 py-3 text-right">

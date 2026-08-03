@@ -26,11 +26,18 @@ const KEY = "veggiedoor.dismissed-ann";
 
 function loadDismissed(): Set<string> {
   if (typeof window === "undefined") return new Set();
-  try { return new Set(JSON.parse(sessionStorage.getItem(KEY) || "[]")); }
-  catch { return new Set(); }
+  try {
+    return new Set(JSON.parse(sessionStorage.getItem(KEY) || "[]"));
+  } catch {
+    return new Set();
+  }
 }
 function saveDismissed(s: Set<string>) {
-  try { sessionStorage.setItem(KEY, JSON.stringify(Array.from(s))); } catch { /* quota */ }
+  try {
+    sessionStorage.setItem(KEY, JSON.stringify(Array.from(s)));
+  } catch {
+    /* quota */
+  }
 }
 
 export function AnnouncementBar() {
@@ -46,7 +53,8 @@ export function AnnouncementBar() {
 
   useEffect(() => {
     let alive = true;
-    void supabase.from("announcement_bar" as never)
+    void supabase
+      .from("announcement_bar" as never)
       .select("*")
       .eq("active", true)
       .order("priority", { ascending: false })
@@ -54,14 +62,24 @@ export function AnnouncementBar() {
       .then(({ data }: { data: unknown }) => {
         if (alive && Array.isArray(data)) setRows(data as Row[]);
       });
-    const ch = supabase.channel("announcement_bar")
+    const ch = supabase
+      .channel("announcement_bar")
       .on("postgres_changes", { event: "*", schema: "public", table: "announcement_bar" }, () => {
-        void supabase.from("announcement_bar" as never)
-          .select("*").eq("active", true).order("priority", { ascending: false }).limit(10)
-          .then(({ data }: { data: unknown }) => { if (Array.isArray(data)) setRows(data as Row[]); });
+        void supabase
+          .from("announcement_bar" as never)
+          .select("*")
+          .eq("active", true)
+          .order("priority", { ascending: false })
+          .limit(10)
+          .then(({ data }: { data: unknown }) => {
+            if (Array.isArray(data)) setRows(data as Row[]);
+          });
       })
       .subscribe();
-    return () => { alive = false; supabase.removeChannel(ch); };
+    return () => {
+      alive = false;
+      supabase.removeChannel(ch);
+    };
   }, []);
 
   const active = useMemo(() => {
@@ -97,17 +115,25 @@ export function AnnouncementBar() {
     >
       <Megaphone className="size-3.5 shrink-0 opacity-80" />
       <span className="text-center">{active.message}</span>
-      {active.cta_link && active.cta_label && (
-        isExternal ? (
-          <a href={active.cta_link} target="_blank" rel="noreferrer" className="shrink-0 underline underline-offset-2 font-semibold">
+      {active.cta_link &&
+        active.cta_label &&
+        (isExternal ? (
+          <a
+            href={active.cta_link}
+            target="_blank"
+            rel="noreferrer"
+            className="shrink-0 underline underline-offset-2 font-semibold"
+          >
             {active.cta_label}
           </a>
         ) : (
-          <Link to={active.cta_link} className="shrink-0 underline underline-offset-2 font-semibold">
+          <Link
+            to={active.cta_link}
+            className="shrink-0 underline underline-offset-2 font-semibold"
+          >
             {active.cta_label}
           </Link>
-        )
-      )}
+        ))}
       <button
         onClick={dismiss}
         aria-label="Dismiss announcement"

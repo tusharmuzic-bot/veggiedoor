@@ -30,10 +30,17 @@ const REALERT_WINDOW_MS = 6 * 60 * 60 * 1000;
 /** Map a report's mechanism + message to a triage severity. */
 export function classifySeverity(mechanism: string | undefined, message: string): Severity {
   const m = (mechanism ?? "").toLowerCase();
-  if (m === "server_exception" || m === "ssr" || m === "server_fn" || m === "react_error_boundary") {
+  if (
+    m === "server_exception" ||
+    m === "ssr" ||
+    m === "server_fn" ||
+    m === "react_error_boundary"
+  ) {
     return "critical";
   }
-  if (/chunkloaderror|out of memory|maximum update depth|minified react error #185/i.test(message)) {
+  if (
+    /chunkloaderror|out of memory|maximum update depth|minified react error #185/i.test(message)
+  ) {
     return "critical";
   }
   if (m === "onerror" || m === "unhandledrejection") return "error";
@@ -45,6 +52,9 @@ export function meetsThreshold(severity: Severity, min: Severity): boolean {
   return SEVERITY_ORDER[severity] >= SEVERITY_ORDER[min];
 }
 
+// The admin client is a Supabase query builder; typing it fully here would
+// pull the generated Database types into a server-only module for no gain.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AdminClient = { from: (t: string) => any };
 
 async function loadConfig(supabaseAdmin: AdminClient): Promise<AlertConfig> {

@@ -39,7 +39,13 @@ const listeners = new Set<(s: PrefsSyncStatus) => void>();
 
 function setStatus(next: PrefsSyncStatus) {
   currentStatus = next;
-  listeners.forEach((l) => { try { l(next); } catch { /* noop */ } });
+  listeners.forEach((l) => {
+    try {
+      l(next);
+    } catch {
+      /* noop */
+    }
+  });
 }
 
 export function getPrefsSyncStatus(): PrefsSyncStatus {
@@ -49,7 +55,9 @@ export function getPrefsSyncStatus(): PrefsSyncStatus {
 export function subscribePrefsSyncStatus(fn: (s: PrefsSyncStatus) => void): () => void {
   listeners.add(fn);
   fn(currentStatus);
-  return () => { listeners.delete(fn); };
+  return () => {
+    listeners.delete(fn);
+  };
 }
 
 /** User-initiated retry — resets the breaker/backoff and flushes now. */
@@ -57,7 +65,10 @@ export function retryPrefsSyncNow(): void {
   failureCount = 0;
   nextAttemptAt = 0;
   breakerOpenUntil = 0;
-  if (pushTimer) { clearTimeout(pushTimer); pushTimer = null; }
+  if (pushTimer) {
+    clearTimeout(pushTimer);
+    pushTimer = null;
+  }
   setStatus({ state: "idle" });
   void push();
 }
@@ -89,7 +100,11 @@ async function push(): Promise<void> {
     // A backoff window is still open — remember there's pending work
     // and let the scheduled retry pick it up.
     pendingWhileBackoff = true;
-    if (!pushTimer) pushTimer = setTimeout(() => { pushTimer = null; void push(); }, nextAttemptAt - now);
+    if (!pushTimer)
+      pushTimer = setTimeout(() => {
+        pushTimer = null;
+        void push();
+      }, nextAttemptAt - now);
     return;
   }
   const snap = snapshot();
@@ -121,7 +136,10 @@ async function push(): Promise<void> {
       nextAttemptAt = Date.now() + wait;
       pendingWhileBackoff = true;
       if (pushTimer) clearTimeout(pushTimer);
-      pushTimer = setTimeout(() => { pushTimer = null; void push(); }, wait);
+      pushTimer = setTimeout(() => {
+        pushTimer = null;
+        void push();
+      }, wait);
       setStatus({ state: "backing_off", retryAt: nextAttemptAt, attempts: failureCount });
     }
     // Non-429 errors (offline/unauth) — silently drop; next real change reschedules.
@@ -135,7 +153,9 @@ async function push(): Promise<void> {
 function schedulePush(): void {
   if (applyingRemote || !currentUserId) return;
   if (pushTimer) clearTimeout(pushTimer);
-  pushTimer = setTimeout(() => { void push(); }, DEBOUNCE_MS);
+  pushTimer = setTimeout(() => {
+    void push();
+  }, DEBOUNCE_MS);
 }
 
 function applyRemote(snap: Snapshot | undefined): void {
@@ -174,7 +194,11 @@ export function initPrefsSync(): () => void {
   });
 
   const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
-    if (event === "SIGNED_OUT") { currentUserId = null; lastPushed = ""; return; }
+    if (event === "SIGNED_OUT") {
+      currentUserId = null;
+      lastPushed = "";
+      return;
+    }
     if (event !== "SIGNED_IN" && event !== "USER_UPDATED" && event !== "INITIAL_SESSION") return;
     const nextId = session?.user?.id ?? null;
     if (nextId && nextId !== currentUserId) {
@@ -207,5 +231,7 @@ function subscribeStores(fn: () => void): () => void {
     if (e.key === "veggiedoor.sfx.v1" || e.key === "veggiedoor.admin.notif-prefs.v1") fn();
   };
   window.addEventListener("storage", onStorage);
-  return () => { window.removeEventListener("storage", onStorage); };
+  return () => {
+    window.removeEventListener("storage", onStorage);
+  };
 }

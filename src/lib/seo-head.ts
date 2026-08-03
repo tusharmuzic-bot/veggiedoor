@@ -19,7 +19,14 @@ export function absUrl(pathOrUrl: string): string {
   return `${SITE_URL}${pathOrUrl.startsWith("/") ? "" : "/"}${pathOrUrl}`;
 }
 
-export function seoHead({ path, title, description, image, type = "website", robots }: SeoHeadInput) {
+export function seoHead({
+  path,
+  title,
+  description,
+  image,
+  type = "website",
+  robots,
+}: SeoHeadInput) {
   const url = absUrl(path);
   const meta: Array<Record<string, string>> = [
     { title },

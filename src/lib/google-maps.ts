@@ -52,7 +52,8 @@ export function loadGoogleMaps(): Promise<GMaps | null> {
     // Surface Google's own auth-failure callback (invalid key, referrer
     // block, quota) so callers can render a specific hint instead of a
     // generic failure.
-    const originalAuthFailure = (window as unknown as { gm_authFailure?: () => void }).gm_authFailure;
+    const originalAuthFailure = (window as unknown as { gm_authFailure?: () => void })
+      .gm_authFailure;
     (window as unknown as { gm_authFailure?: () => void }).gm_authFailure = () => {
       lastError =
         "Google Maps rejected this key for the current domain (referrer or billing restriction).";

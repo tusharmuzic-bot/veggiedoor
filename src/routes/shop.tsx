@@ -52,9 +52,7 @@ function ShopPage() {
   const [organicOnly, setOrganicOnly] = useState(false);
 
   const list = useMemo(() => {
-    let out = query.trim()
-      ? searchProductsRanked(query, 100).map((h) => h.product)
-      : [...PRODUCTS];
+    let out = query.trim() ? searchProductsRanked(query, 100).map((h) => h.product) : [...PRODUCTS];
     if (category) out = out.filter((p) => p.category === category);
     if (organicOnly) out = out.filter((p) => p.organic);
     switch (sort) {

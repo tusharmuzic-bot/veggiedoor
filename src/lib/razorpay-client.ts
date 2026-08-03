@@ -17,7 +17,10 @@ type CheckoutOptions = {
   theme: { color: string };
 };
 
-type RazorpayInstance = { open: () => void; on: (event: string, callback: (error: { error?: { description?: string } }) => void) => void };
+type RazorpayInstance = {
+  open: () => void;
+  on: (event: string, callback: (error: { error?: { description?: string } }) => void) => void;
+};
 
 declare global {
   interface Window {
@@ -28,10 +31,16 @@ declare global {
 async function loadRazorpay(): Promise<void> {
   if (window.Razorpay) return;
   await new Promise<void>((resolve, reject) => {
-    const existing = document.querySelector<HTMLScriptElement>('script[src="https://checkout.razorpay.com/v1/checkout.js"]');
+    const existing = document.querySelector<HTMLScriptElement>(
+      'script[src="https://checkout.razorpay.com/v1/checkout.js"]',
+    );
     if (existing) {
       existing.addEventListener("load", () => resolve(), { once: true });
-      existing.addEventListener("error", () => reject(new Error("Could not load Razorpay checkout")), { once: true });
+      existing.addEventListener(
+        "error",
+        () => reject(new Error("Could not load Razorpay checkout")),
+        { once: true },
+      );
       return;
     }
     const script = document.createElement("script");
@@ -44,7 +53,9 @@ async function loadRazorpay(): Promise<void> {
   if (!window.Razorpay) throw new Error("Razorpay checkout is unavailable");
 }
 
-export async function openRazorpayCheckout(options: Omit<CheckoutOptions, "handler" | "modal" | "theme">): Promise<RazorpaySuccess> {
+export async function openRazorpayCheckout(
+  options: Omit<CheckoutOptions, "handler" | "modal" | "theme">,
+): Promise<RazorpaySuccess> {
   await loadRazorpay();
   const Razorpay = window.Razorpay;
   if (!Razorpay) throw new Error("Razorpay checkout is unavailable");
@@ -56,7 +67,11 @@ export async function openRazorpayCheckout(options: Omit<CheckoutOptions, "handl
         finished = true;
         resolve(response);
       },
-      modal: { ondismiss: () => { if (!finished) reject(new Error("Payment was cancelled")); } },
+      modal: {
+        ondismiss: () => {
+          if (!finished) reject(new Error("Payment was cancelled"));
+        },
+      },
       theme: { color: "#16794b" },
     });
     checkout.on("payment.failed", (event) => {

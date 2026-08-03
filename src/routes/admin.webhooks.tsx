@@ -6,12 +6,25 @@ import { retryWebhookDelivery, runPaymentReconciliation } from "@/lib/payment-op
 import { getPaymentConfigStatus, sendWebhookSelfTest } from "@/lib/payment-config.functions";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { AlertTriangle, CheckCircle2, RefreshCw, ShieldAlert, Loader2, Webhook, Timer, Send, BellRing, Download } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  RefreshCw,
+  ShieldAlert,
+  Loader2,
+  Webhook,
+  Timer,
+  Send,
+  BellRing,
+  Download,
+} from "lucide-react";
 import { deliveriesToCsv, downloadCsv, type CsvDelivery } from "@/lib/webhook-csv";
 
 export const Route = createFileRoute("/admin/webhooks")({
   component: WebhookStatusPage,
-  head: () => ({ meta: [{ title: "Webhook status · Admin" }, { name: "robots", content: "noindex, nofollow" }] }),
+  head: () => ({
+    meta: [{ title: "Webhook status · Admin" }, { name: "robots", content: "noindex, nofollow" }],
+  }),
 });
 
 type Delivery = {
@@ -44,7 +57,11 @@ const STATUS_META: Record<string, { tone: string; icon: typeof CheckCircle2; lab
   duplicate: { tone: "text-slate-600 bg-slate-500/10", icon: CheckCircle2, label: "Duplicate" },
   ignored: { tone: "text-slate-600 bg-slate-500/10", icon: CheckCircle2, label: "Ignored" },
   rejected: { tone: "text-red-600 bg-red-500/10", icon: AlertTriangle, label: "Failed" },
-  invalid_signature: { tone: "text-red-600 bg-red-500/10", icon: ShieldAlert, label: "Bad signature" },
+  invalid_signature: {
+    tone: "text-red-600 bg-red-500/10",
+    icon: ShieldAlert,
+    label: "Bad signature",
+  },
   received: { tone: "text-amber-600 bg-amber-500/10", icon: Timer, label: "Received" },
 };
 
@@ -63,7 +80,9 @@ function WebhookStatusPage() {
     queryFn: async (): Promise<Delivery[]> => {
       let q = adminSupabase
         .from("webhook_deliveries")
-        .select("id, event_id, event_type, order_id, payment_id, signature_valid, status, reason, attempts, received_at, processed_at, payload")
+        .select(
+          "id, event_id, event_type, order_id, payment_id, signature_valid, status, reason, attempts, received_at, processed_at, payload",
+        )
         .order("received_at", { ascending: false })
         .limit(100);
       if (filter === "failed") q = q.in("status", ["rejected", "invalid_signature", "received"]);
@@ -98,7 +117,9 @@ function WebhookStatusPage() {
     mutationFn: () => sendWebhookSelfTest({ data: undefined }),
     onSuccess: (r) => {
       if (r.signatureVerified) {
-        toast.success(`Signature verified · HTTP ${r.httpStatus} · ${r.deliveryStatus ?? "processed"}`);
+        toast.success(
+          `Signature verified · HTTP ${r.httpStatus} · ${r.deliveryStatus ?? "processed"}`,
+        );
       } else {
         toast.error(r.reason ?? `Signature verification failed (HTTP ${r.httpStatus})`);
       }
@@ -121,7 +142,9 @@ function WebhookStatusPage() {
   const sweep = useMutation({
     mutationFn: () => runPaymentReconciliation({ data: undefined }),
     onSuccess: (r) => {
-      toast.success(`Reconciled ${r.checked} order${r.checked === 1 ? "" : "s"} · ${r.changed} corrected`);
+      toast.success(
+        `Reconciled ${r.checked} order${r.checked === 1 ? "" : "s"} · ${r.changed} corrected`,
+      );
       qc.invalidateQueries({ queryKey: ["admin", "reconciliation-runs"] });
       qc.invalidateQueries({ queryKey: ["admin", "webhook-deliveries"] });
     },
@@ -132,22 +155,28 @@ function WebhookStatusPage() {
     const rows = deliveries.data ?? [];
     return {
       total: rows.length,
-      failed: rows.filter(r => r.status === "rejected" || r.status === "invalid_signature").length,
-      badSignature: rows.filter(r => !r.signature_valid).length,
+      failed: rows.filter((r) => r.status === "rejected" || r.status === "invalid_signature")
+        .length,
+      badSignature: rows.filter((r) => !r.signature_valid).length,
       lastAt: rows[0]?.received_at ?? null,
     };
   }, [deliveries.data]);
 
   function exportCsv(scope: "shown" | "failed") {
-    const rows = (deliveries.data ?? []).filter(d =>
-      scope === "shown" ? true : d.status === "rejected" || d.status === "invalid_signature" || !d.signature_valid,
+    const rows = (deliveries.data ?? []).filter((d) =>
+      scope === "shown"
+        ? true
+        : d.status === "rejected" || d.status === "invalid_signature" || !d.signature_valid,
     );
     if (rows.length === 0) {
       toast.error("There is nothing to export yet");
       return;
     }
     const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
-    downloadCsv(`webhook-deliveries-${scope}-${stamp}.csv`, deliveriesToCsv(rows as unknown as CsvDelivery[]));
+    downloadCsv(
+      `webhook-deliveries-${scope}-${stamp}.csv`,
+      deliveriesToCsv(rows as unknown as CsvDelivery[]),
+    );
     toast.success(`Exported ${rows.length} delivery record${rows.length === 1 ? "" : "s"}`);
   }
 
@@ -155,8 +184,12 @@ function WebhookStatusPage() {
     <div className="space-y-6" data-testid="admin-webhooks">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold"><Webhook className="size-6" /> Webhook status</h1>
-          <p className="text-sm text-muted-foreground">Razorpay deliveries, signature verification and payment reconciliation.</p>
+          <h1 className="flex items-center gap-2 text-2xl font-bold">
+            <Webhook className="size-6" /> Webhook status
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Razorpay deliveries, signature verification and payment reconciliation.
+          </p>
         </div>
         <div className="flex gap-2">
           <button
@@ -164,7 +197,12 @@ function WebhookStatusPage() {
             disabled={selfTest.isPending}
             className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-sm font-semibold hover:bg-muted disabled:opacity-60"
           >
-            {selfTest.isPending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />} Send signed test
+            {selfTest.isPending ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Send className="size-4" />
+            )}{" "}
+            Send signed test
           </button>
           <button
             onClick={() => deliveries.refetch()}
@@ -190,7 +228,12 @@ function WebhookStatusPage() {
             disabled={sweep.isPending}
             className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-60"
           >
-            {sweep.isPending ? <Loader2 className="size-4 animate-spin" /> : <Timer className="size-4" />} Run reconciliation
+            {sweep.isPending ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Timer className="size-4" />
+            )}{" "}
+            Run reconciliation
           </button>
         </div>
       </div>
@@ -198,16 +241,33 @@ function WebhookStatusPage() {
       {config.data?.stale && (
         <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4" role="alert">
           <p className="flex items-center gap-2 text-sm font-semibold text-amber-700">
-            <BellRing className="size-4" /> No webhook delivery in the last {config.data.alerts.window_minutes} minutes
+            <BellRing className="size-4" /> No webhook delivery in the last{" "}
+            {config.data.alerts.window_minutes} minutes
           </p>
           <p className="mt-1 text-sm text-amber-800">
-            Last delivery: {config.data.lastDelivery.at ? when(config.data.lastDelivery.at) : "never"} · Failures: {config.data.counts.failed} ·
-            Signature failures: {config.data.counts.signatureFailures}
+            Last delivery:{" "}
+            {config.data.lastDelivery.at ? when(config.data.lastDelivery.at) : "never"} · Failures:{" "}
+            {config.data.counts.failed} · Signature failures: {config.data.counts.signatureFailures}
           </p>
           <div className="mt-2 flex flex-wrap gap-3 text-sm font-semibold">
-            <button onClick={() => setFilter("failed")} className="text-amber-900 underline-offset-4 hover:underline">See failing deliveries</button>
-            <button onClick={() => selfTest.mutate()} className="text-amber-900 underline-offset-4 hover:underline">Send signed test</button>
-            <Link to="/admin/payments-config" className="text-amber-900 underline-offset-4 hover:underline">Payment configuration →</Link>
+            <button
+              onClick={() => setFilter("failed")}
+              className="text-amber-900 underline-offset-4 hover:underline"
+            >
+              See failing deliveries
+            </button>
+            <button
+              onClick={() => selfTest.mutate()}
+              className="text-amber-900 underline-offset-4 hover:underline"
+            >
+              Send signed test
+            </button>
+            <Link
+              to="/admin/payments-config"
+              className="text-amber-900 underline-offset-4 hover:underline"
+            >
+              Payment configuration →
+            </Link>
           </div>
         </div>
       )}
@@ -218,7 +278,7 @@ function WebhookStatusPage() {
           { label: "Failed", value: stats.failed },
           { label: "Signature failures", value: stats.badSignature },
           { label: "Last delivery", value: stats.lastAt ? when(stats.lastAt) : "none yet" },
-        ].map(card => (
+        ].map((card) => (
           <div key={card.label} className="rounded-2xl border border-border/60 bg-card p-4">
             <p className="text-xs uppercase tracking-wide text-muted-foreground">{card.label}</p>
             <p className="mt-1 truncate text-lg font-bold">{card.value}</p>
@@ -227,7 +287,7 @@ function WebhookStatusPage() {
       </div>
 
       <div className="flex gap-2">
-        {(["all", "failed"] as const).map(f => (
+        {(["all", "failed"] as const).map((f) => (
           <button
             key={f}
             onClick={() => setFilter(f)}
@@ -245,23 +305,30 @@ function WebhookStatusPage() {
           <p className="p-6 text-sm text-destructive">{(deliveries.error as Error).message}</p>
         ) : (deliveries.data ?? []).length === 0 ? (
           <p className="p-6 text-sm text-muted-foreground">
-            No webhook deliveries recorded yet. Point Razorpay at <code>/api/public/razorpay-webhook</code> and events will appear here.
+            No webhook deliveries recorded yet. Point Razorpay at{" "}
+            <code>/api/public/razorpay-webhook</code> and events will appear here.
           </p>
         ) : (
           <ul className="divide-y divide-border/60">
-            {(deliveries.data ?? []).map(d => {
+            {(deliveries.data ?? []).map((d) => {
               const meta = STATUS_META[d.status] ?? STATUS_META.received;
               const Icon = meta.icon;
               const canRetry = d.signature_valid && d.status !== "processed";
               return (
                 <li key={d.id} className="p-4">
                   <div className="flex flex-wrap items-center gap-3">
-                    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${meta.tone}`}>
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${meta.tone}`}
+                    >
                       <Icon className="size-3.5" /> {meta.label}
                     </span>
-                    <span className="font-mono text-sm font-semibold">{d.event_type ?? "unknown"}</span>
+                    <span className="font-mono text-sm font-semibold">
+                      {d.event_type ?? "unknown"}
+                    </span>
                     <span className="text-xs text-muted-foreground">{when(d.received_at)}</span>
-                    {d.attempts > 1 && <span className="text-xs text-muted-foreground">· {d.attempts} attempts</span>}
+                    {d.attempts > 1 && (
+                      <span className="text-xs text-muted-foreground">· {d.attempts} attempts</span>
+                    )}
                     <div className="ml-auto flex items-center gap-2">
                       <button
                         onClick={() => setExpanded(expanded === d.id ? null : d.id)}
@@ -275,7 +342,12 @@ function WebhookStatusPage() {
                           disabled={retry.isPending}
                           className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-60"
                         >
-                          {retry.isPending ? <Loader2 className="size-3 animate-spin" /> : <RefreshCw className="size-3" />} Retry
+                          {retry.isPending ? (
+                            <Loader2 className="size-3 animate-spin" />
+                          ) : (
+                            <RefreshCw className="size-3" />
+                          )}{" "}
+                          Retry
                         </button>
                       )}
                     </div>
@@ -299,13 +371,18 @@ function WebhookStatusPage() {
       <div className="rounded-2xl border border-border/60 bg-card p-4">
         <h2 className="text-lg font-bold">Reconciliation runs</h2>
         <p className="text-sm text-muted-foreground">
-          Each run re-reads Razorpay for unsettled orders from the last 72 hours and corrects the database.
+          Each run re-reads Razorpay for unsettled orders from the last 72 hours and corrects the
+          database.
         </p>
         <ul className="mt-3 divide-y divide-border/60 text-sm">
-          {(runs.data ?? []).length === 0 && <li className="py-3 text-muted-foreground">No runs recorded yet.</li>}
-          {(runs.data ?? []).map(r => (
+          {(runs.data ?? []).length === 0 && (
+            <li className="py-3 text-muted-foreground">No runs recorded yet.</li>
+          )}
+          {(runs.data ?? []).map((r) => (
             <li key={r.id} className="flex flex-wrap items-center gap-3 py-2">
-              <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold uppercase">{r.source}</span>
+              <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold uppercase">
+                {r.source}
+              </span>
               <span>{when(r.created_at)}</span>
               <span className="text-muted-foreground">
                 checked {r.checked} · corrected {r.changed} · failed {r.failed}

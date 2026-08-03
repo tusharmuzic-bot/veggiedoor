@@ -96,7 +96,10 @@ function LoadingSvgIcon() {
       {lines.map(([x1, y1, x2, y2], i) => (
         <line
           key={i}
-          x1={x1} y1={y1} x2={x2} y2={y2}
+          x1={x1}
+          y1={y1}
+          x2={x2}
+          y2={y2}
           stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -183,7 +186,7 @@ export function GooeySearch({
         } else {
           await new Promise<void>((r) => setTimeout(r, 300));
           data = items.filter((item) =>
-            item.toLowerCase().includes(debouncedQuery.trim().toLowerCase())
+            item.toLowerCase().includes(debouncedQuery.trim().toLowerCase()),
           );
         }
         if (!cancelled) setResults(data.slice(0, maxResults));
@@ -192,7 +195,9 @@ export function GooeySearch({
       }
     };
     run();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [debouncedQuery, items, onSearch, maxResults]);
 
   const btnPadding = isUnsupported ? "5px 10px" : "10px 20px";
@@ -209,7 +214,10 @@ export function GooeySearch({
         .gooey-search-input::placeholder { color: var(--background); opacity: 0.55; }
       `}</style>
 
-      <svg aria-hidden="true" style={{ position: "absolute", width: 0, height: 0, overflow: "hidden" }}>
+      <svg
+        aria-hidden="true"
+        style={{ position: "absolute", width: 0, height: 0, overflow: "hidden" }}
+      >
         <defs>
           <filter id={filterId}>
             <feGaussianBlur in="SourceGraphic" stdDeviation="5" result="blur" />

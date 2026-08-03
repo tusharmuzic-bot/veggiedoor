@@ -1,11 +1,28 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Home, Search, Heart, ShoppingBasket, User, Store, Package, LayoutGrid, type LucideIcon } from "lucide-react";
+import {
+  Home,
+  Search,
+  Heart,
+  ShoppingBasket,
+  User,
+  Store,
+  Package,
+  LayoutGrid,
+  type LucideIcon,
+} from "lucide-react";
 import { useCart, useWishlist } from "@/lib/store";
 import { useEffect, useState } from "react";
 import { useNavMenu } from "@/lib/use-site-bundle";
 
 const ICON_MAP: Record<string, LucideIcon> = {
-  Home, Search, Heart, ShoppingBasket, User, Store, Package, LayoutGrid,
+  Home,
+  Search,
+  Heart,
+  ShoppingBasket,
+  User,
+  Store,
+  Package,
+  LayoutGrid,
 };
 
 export function MobileBottomNav() {
@@ -20,9 +37,15 @@ export function MobileBottomNav() {
     icon: ICON_MAP[m.icon ?? ""] ?? Home,
     label: m.label,
     badge:
-      m.href === "/cart" ? (mounted ? cartCount : 0)
-      : m.href === "/wishlist" ? (mounted ? wishCount : 0)
-      : undefined,
+      m.href === "/cart"
+        ? mounted
+          ? cartCount
+          : 0
+        : m.href === "/wishlist"
+          ? mounted
+            ? wishCount
+            : 0
+          : undefined,
   }));
 
   return (

@@ -13,12 +13,21 @@ function ago(ts: number | null): string {
 export function SyncHealthWidget() {
   const h = useSyncHealth();
   const tone =
-    h.status === "subscribed" ? "bg-emerald-500"
-    : h.status === "errored" ? "bg-red-500"
-    : h.status === "connecting" ? "bg-amber-500 animate-pulse"
-    : "bg-slate-400";
+    h.status === "subscribed"
+      ? "bg-emerald-500"
+      : h.status === "errored"
+        ? "bg-red-500"
+        : h.status === "connecting"
+          ? "bg-amber-500 animate-pulse"
+          : "bg-slate-400";
   const label =
-    h.status === "subscribed" ? "Live" : h.status === "errored" ? "Error" : h.status === "connecting" ? "Connecting" : "Idle";
+    h.status === "subscribed"
+      ? "Live"
+      : h.status === "errored"
+        ? "Error"
+        : h.status === "connecting"
+          ? "Connecting"
+          : "Idle";
 
   return (
     <Link
@@ -33,7 +42,9 @@ export function SyncHealthWidget() {
           <span className={`size-2 rounded-full ${tone}`} />
           <span className="text-sm font-semibold">CMS Sync: {label}</span>
           {h.errorCount > 0 && (
-            <span className="rounded-full bg-red-500/10 px-2 py-0.5 text-[10px] font-bold text-red-600">{h.errorCount} err</span>
+            <span className="rounded-full bg-red-500/10 px-2 py-0.5 text-[10px] font-bold text-red-600">
+              {h.errorCount} err
+            </span>
           )}
         </div>
         <p className="mt-0.5 truncate text-xs text-muted-foreground">

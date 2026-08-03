@@ -43,11 +43,17 @@ function patch(id: string, next: Partial<MediaJob>): void {
 
 function subscribe(fn: Listener): () => void {
   listeners.add(fn);
-  return () => { listeners.delete(fn); };
+  return () => {
+    listeners.delete(fn);
+  };
 }
 
 export function useMediaJobs(): MediaJob[] {
-  return useSyncExternalStore(subscribe, () => jobs, () => jobs);
+  return useSyncExternalStore(
+    subscribe,
+    () => jobs,
+    () => jobs,
+  );
 }
 
 export function dismissJob(id: string): void {
@@ -67,29 +73,46 @@ function runJob(id: string): void {
   patch(id, { status: "running", progress: 0, error: undefined });
   void (async () => {
     try {
-      await run(
-        (p) => {
-          if (controller.signal.aborted) return;
-          patch(id, { progress: Math.max(0, Math.min(1, p)) });
-        },
-        controller.signal,
-      );
+      await run((p) => {
+        if (controller.signal.aborted) return;
+        patch(id, { progress: Math.max(0, Math.min(1, p)) });
+      }, controller.signal);
       if (controller.signal.aborted) {
         patch(id, { status: "cancelled", error: "Cancelled" });
-        notify({ kind: "info", title: "Media job cancelled", detail: labelOf(id), source: "media-job" });
+        notify({
+          kind: "info",
+          title: "Media job cancelled",
+          detail: labelOf(id),
+          source: "media-job",
+        });
         return;
       }
       patch(id, { status: "done", progress: 1 });
-      notify({ kind: "success", title: "Media job complete", detail: labelOf(id), source: "media-job" });
+      notify({
+        kind: "success",
+        title: "Media job complete",
+        detail: labelOf(id),
+        source: "media-job",
+      });
       setTimeout(() => dismissJob(id), 4000);
     } catch (e) {
       if (controller.signal.aborted) {
         patch(id, { status: "cancelled", error: "Cancelled" });
-        notify({ kind: "info", title: "Media job cancelled", detail: labelOf(id), source: "media-job" });
+        notify({
+          kind: "info",
+          title: "Media job cancelled",
+          detail: labelOf(id),
+          source: "media-job",
+        });
       } else {
         const err = e instanceof Error ? e.message : "Job failed";
         patch(id, { status: "error", error: err });
-        notify({ kind: "error", title: "Media job failed", detail: `${labelOf(id)} — ${err}`, source: "media-job" });
+        notify({
+          kind: "error",
+          title: "Media job failed",
+          detail: `${labelOf(id)} — ${err}`,
+          source: "media-job",
+        });
       }
     }
   })();
@@ -105,7 +128,10 @@ function labelOf(id: string): string {
  * the admin dismisses or retries them.
  */
 export function enqueueMediaJob(label: string, run: JobRunner): string {
-  const id = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `job-${Date.now()}-${Math.random()}`;
+  const id =
+    typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? crypto.randomUUID()
+      : `job-${Date.now()}-${Math.random()}`;
   jobs = [...jobs, { id, label, status: "queued", progress: 0, startedAt: Date.now() }];
   runners.set(id, run);
   emit();

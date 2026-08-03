@@ -30,9 +30,22 @@ export const PAYMENT_PROVIDERS: ProviderSpec[] = [
     live: true,
     description: "Currently powers checkout, refunds and webhook settlement.",
     fields: [
-      { key: "key_id", label: "Key ID", secret: false, required: true, placeholder: "rzp_live_…", hint: "Must start with rzp_test_ or rzp_live_" },
+      {
+        key: "key_id",
+        label: "Key ID",
+        secret: false,
+        required: true,
+        placeholder: "rzp_live_…",
+        hint: "Must start with rzp_test_ or rzp_live_",
+      },
       { key: "key_secret", label: "Key secret", secret: true, required: true },
-      { key: "webhook_secret", label: "Webhook secret", secret: true, required: true, hint: "Verifies the HMAC on every delivery" },
+      {
+        key: "webhook_secret",
+        label: "Webhook secret",
+        secret: true,
+        required: true,
+        hint: "Verifies the HMAC on every delivery",
+      },
     ],
   },
   {
@@ -44,7 +57,12 @@ export const PAYMENT_PROVIDERS: ProviderSpec[] = [
       { key: "merchant_id", label: "Merchant ID", secret: false, required: true },
       { key: "salt_key", label: "Salt key", secret: true, required: true },
       { key: "salt_index", label: "Salt index", secret: false, placeholder: "1" },
-      { key: "environment", label: "Environment", secret: false, placeholder: "sandbox or production" },
+      {
+        key: "environment",
+        label: "Environment",
+        secret: false,
+        placeholder: "sandbox or production",
+      },
     ],
   },
   {
@@ -55,7 +73,12 @@ export const PAYMENT_PROVIDERS: ProviderSpec[] = [
     fields: [
       { key: "api_key", label: "API key", secret: false, required: true },
       { key: "auth_token", label: "Auth token", secret: true, required: true },
-      { key: "private_salt", label: "Private salt", secret: true, hint: "Used to verify webhook MACs" },
+      {
+        key: "private_salt",
+        label: "Private salt",
+        secret: true,
+        hint: "Used to verify webhook MACs",
+      },
     ],
   },
   {
@@ -76,8 +99,19 @@ export const PAYMENT_PROVIDERS: ProviderSpec[] = [
     description: "Stripe keys for international cards.",
     fields: [
       { key: "publishable_key", label: "Publishable key", secret: false, placeholder: "pk_live_…" },
-      { key: "secret_key", label: "Secret key", secret: true, required: true, placeholder: "sk_live_…" },
-      { key: "webhook_secret", label: "Webhook signing secret", secret: true, placeholder: "whsec_…" },
+      {
+        key: "secret_key",
+        label: "Secret key",
+        secret: true,
+        required: true,
+        placeholder: "sk_live_…",
+      },
+      {
+        key: "webhook_secret",
+        label: "Webhook signing secret",
+        secret: true,
+        placeholder: "whsec_…",
+      },
     ],
   },
 ];
@@ -86,7 +120,12 @@ export function getProviderSpec(id: string): ProviderSpec | undefined {
   return PAYMENT_PROVIDERS.find((p) => p.id === id);
 }
 
-export type ProviderFieldStatus = { key: string; configured: boolean; masked: string | null; source: "cms" | "env" | "none" };
+export type ProviderFieldStatus = {
+  key: string;
+  configured: boolean;
+  masked: string | null;
+  source: "cms" | "env" | "none";
+};
 export type ProviderStatus = {
   id: string;
   configured: boolean;

@@ -15,14 +15,17 @@
 import { test, expect, request } from "@playwright/test";
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL ?? process.env.SUPABASE_URL;
-const SUPABASE_ANON = process.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? process.env.SUPABASE_PUBLISHABLE_KEY;
+const SUPABASE_ANON =
+  process.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? process.env.SUPABASE_PUBLISHABLE_KEY;
 
 test.describe("Order lifecycle & OTP", () => {
   test("track page renders milestones section", async ({ page }) => {
     // Use a synthetic id — the client-side store creates a placeholder that
     // renders the shell even without a real DB row.
     await page.goto("/track");
-    await expect(page.getByRole("heading", { name: /Your orders|Live tracking|Track/i })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /Your orders|Live tracking|Track/i }),
+    ).toBeVisible();
   });
 
   test("OTP verify RPC rejects unauthenticated callers", async () => {

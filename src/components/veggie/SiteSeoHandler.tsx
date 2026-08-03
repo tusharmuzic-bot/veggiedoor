@@ -53,12 +53,16 @@ export function SiteSeoHandler() {
       const base = (settings.seo_canonical_base?.trim() || "").replace(/\/$/, "");
 
       const title = seo?.title || defTitle;
-      const finalTitle = title && suffix && !title.includes(suffix) ? `${title} — ${suffix}` : title;
+      const finalTitle =
+        title && suffix && !title.includes(suffix) ? `${title} — ${suffix}` : title;
       const description = seo?.description || defDesc;
       const ogImage = seo?.og_image_url || defImg;
       const canonical = seo?.canonical_url || (base ? `${base}${path}` : null);
 
-      if (!seo && !defTitle && !defDesc && !defImg && !base) { removeInjected(); return; }
+      if (!seo && !defTitle && !defDesc && !defImg && !base) {
+        removeInjected();
+        return;
+      }
 
       if (finalTitle) document.title = finalTitle;
       setMeta("name", "description", description);
@@ -74,13 +78,19 @@ export function SiteSeoHandler() {
       setCanonical(canonical);
       setSchema(seo?.schema_json);
     });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [
-    path, nav,
+    path,
+    nav,
     useDrafts,
-    settings.seo_default_title, settings.seo_title_suffix,
-    settings.seo_default_description, settings.seo_default_og_image,
-    settings.seo_default_twitter_card, settings.seo_canonical_base,
+    settings.seo_default_title,
+    settings.seo_title_suffix,
+    settings.seo_default_description,
+    settings.seo_default_og_image,
+    settings.seo_default_twitter_card,
+    settings.seo_canonical_base,
   ]);
 
   // Ack settings propagation when the settings bundle actually changes.
@@ -94,7 +104,7 @@ export function SiteSeoHandler() {
 const MARK = "data-veggiedoor-seo";
 
 function removeInjected() {
-  document.querySelectorAll(`[${MARK}]`).forEach(el => el.remove());
+  document.querySelectorAll(`[${MARK}]`).forEach((el) => el.remove());
 }
 
 function setMeta(attr: "name" | "property", key: string, value: string | null | undefined) {
@@ -122,10 +132,11 @@ function setCanonical(href: string | null | undefined) {
 }
 
 function setSchema(schema: unknown) {
-  document.querySelectorAll(`script[${MARK}="schema"]`).forEach(el => el.remove());
+  document.querySelectorAll(`script[${MARK}="schema"]`).forEach((el) => el.remove());
   if (!schema) return;
   if (!isRenderableJsonLd(schema)) {
-    if (typeof console !== "undefined") console.warn("[SiteSeoHandler] skipping invalid JSON-LD", schema);
+    if (typeof console !== "undefined")
+      console.warn("[SiteSeoHandler] skipping invalid JSON-LD", schema);
     return;
   }
   const s = document.createElement("script");

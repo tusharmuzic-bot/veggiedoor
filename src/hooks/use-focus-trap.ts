@@ -23,9 +23,9 @@ export function useFocusTrap(
         return;
       }
       if (e.key !== "Tab") return;
-      const nodes = Array.from(
-        container!.querySelectorAll<HTMLElement>(FOCUSABLE),
-      ).filter((el) => !el.hasAttribute("disabled") && el.tabIndex !== -1);
+      const nodes = Array.from(container!.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+        (el) => !el.hasAttribute("disabled") && el.tabIndex !== -1,
+      );
       if (nodes.length === 0) {
         e.preventDefault();
         return;

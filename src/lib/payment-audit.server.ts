@@ -22,7 +22,9 @@ export type PaymentEventInput = {
 /** Single-line JSON log so deliveries are greppable in server logs. */
 export function paymentLog(event: string, fields: Record<string, unknown>): void {
   try {
-    console.log(JSON.stringify({ scope: "payments", event, at: new Date().toISOString(), ...fields }));
+    console.log(
+      JSON.stringify({ scope: "payments", event, at: new Date().toISOString(), ...fields }),
+    );
   } catch {
     console.log(`[payments] ${event}`);
   }
@@ -64,14 +66,20 @@ export const PAYMENT_METRICS = {
   reconciliationMismatch: "reconciliation.mismatch",
 } as const;
 
-export async function incrementPaymentMetric(metric: string, orderId?: string | null): Promise<void> {
+export async function incrementPaymentMetric(
+  metric: string,
+  orderId?: string | null,
+): Promise<void> {
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    await supabaseAdmin.rpc("increment_payment_metric" as never, {
-      _metric: metric,
-      _order_id: orderId ?? null,
-      _delta: 1,
-    } as never);
+    await supabaseAdmin.rpc(
+      "increment_payment_metric" as never,
+      {
+        _metric: metric,
+        _order_id: orderId ?? null,
+        _delta: 1,
+      } as never,
+    );
   } catch (e) {
     paymentLog("metric_write_failed", { metric, order_id: orderId ?? null, error: String(e) });
   }

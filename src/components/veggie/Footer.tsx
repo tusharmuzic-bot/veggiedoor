@@ -1,12 +1,25 @@
 import { Link } from "@tanstack/react-router";
-import { Mail, MapPin, Phone, Instagram, Twitter, Facebook, Youtube, type LucideIcon } from "lucide-react";
+import {
+  Mail,
+  MapPin,
+  Phone,
+  Instagram,
+  Twitter,
+  Facebook,
+  Youtube,
+  type LucideIcon,
+} from "lucide-react";
 import { Logo } from "./Logo";
 import { useNavMenu, useSiteContent } from "@/lib/use-site-bundle";
 import { useSiteSettings } from "@/lib/use-site-bundle";
 import { socialUrl, telHref, type SocialPlatform } from "@/lib/social-url";
 
 const SOCIAL_ICONS: Record<string, LucideIcon> = {
-  Instagram, Twitter, Facebook, Youtube, YouTube: Youtube,
+  Instagram,
+  Twitter,
+  Facebook,
+  Youtube,
+  YouTube: Youtube,
 };
 
 type FooterContent = {
@@ -29,17 +42,38 @@ export function Footer() {
   // Prefer values from Website Settings when present, then fall back to
   // the legacy site_content.footer block so existing setups keep working.
   const brandName = settings.brand_name || "VeggieDoor";
-  const copyright = settings.copyright || `© ${new Date().getFullYear()} ${brandName}. All rights reserved.`;
+  const copyright =
+    settings.copyright || `© ${new Date().getFullYear()} ${brandName}. All rights reserved.`;
   const tagline = settings.footer_tagline || footer.tagline;
   const email = settings.support_email || footer.email;
   const partnershipsEmail = settings.partnerships_email || footer.partnerships_email;
   const phone = settings.support_phone || footer.phone;
   const region = settings.address || footer.region;
   const socials = [
-    { label: "Instagram", platform: "instagram" as SocialPlatform, icon: "Instagram", raw: settings.instagram },
-    { label: "Facebook", platform: "facebook" as SocialPlatform, icon: "Facebook", raw: settings.facebook },
-    { label: "Twitter", platform: "twitter" as SocialPlatform, icon: "Twitter", raw: settings.twitter },
-    { label: "YouTube", platform: "youtube" as SocialPlatform, icon: "Youtube", raw: settings.youtube },
+    {
+      label: "Instagram",
+      platform: "instagram" as SocialPlatform,
+      icon: "Instagram",
+      raw: settings.instagram,
+    },
+    {
+      label: "Facebook",
+      platform: "facebook" as SocialPlatform,
+      icon: "Facebook",
+      raw: settings.facebook,
+    },
+    {
+      label: "Twitter",
+      platform: "twitter" as SocialPlatform,
+      icon: "Twitter",
+      raw: settings.twitter,
+    },
+    {
+      label: "YouTube",
+      platform: "youtube" as SocialPlatform,
+      icon: "Youtube",
+      raw: settings.youtube,
+    },
   ]
     .map((s) => ({ label: s.label, icon: s.icon, href: socialUrl(s.platform, s.raw) }))
     .filter((s): s is { label: string; icon: string; href: string } => !!s.href);
@@ -69,23 +103,39 @@ export function Footer() {
             )}
             <div className="mt-6 space-y-3 text-sm">
               {email && (
-                <a href={`mailto:${email}`} className="flex items-center gap-3 text-foreground/80 hover:text-primary transition-colors">
-                  <Mail className="size-4 text-primary" /><span>{email}</span>
+                <a
+                  href={`mailto:${email}`}
+                  className="flex items-center gap-3 text-foreground/80 hover:text-primary transition-colors"
+                >
+                  <Mail className="size-4 text-primary" />
+                  <span>{email}</span>
                 </a>
               )}
               {partnershipsEmail && (
-                <a href={`mailto:${partnershipsEmail}`} className="flex items-center gap-3 text-foreground/80 hover:text-primary transition-colors">
-                  <Mail className="size-4 text-primary" /><span>{partnershipsEmail}</span>
+                <a
+                  href={`mailto:${partnershipsEmail}`}
+                  className="flex items-center gap-3 text-foreground/80 hover:text-primary transition-colors"
+                >
+                  <Mail className="size-4 text-primary" />
+                  <span>{partnershipsEmail}</span>
                 </a>
               )}
               {phone && (
-                <a href={telHref(phone) ?? footer.phone_href ?? "#"} className="flex items-center gap-3 text-foreground/80 hover:text-primary transition-colors">
-                  <Phone className="size-4 text-primary" /><span>{phone}</span>
+                <a
+                  href={telHref(phone) ?? footer.phone_href ?? "#"}
+                  className="flex items-center gap-3 text-foreground/80 hover:text-primary transition-colors"
+                >
+                  <Phone className="size-4 text-primary" />
+                  <span>{phone}</span>
                 </a>
               )}
               {region && (
-                <Link to="/delivery-areas" className="flex items-start gap-3 text-foreground/80 hover:text-primary transition-colors">
-                  <MapPin className="size-4 text-primary mt-0.5" /><span>{region}</span>
+                <Link
+                  to="/delivery-areas"
+                  className="flex items-start gap-3 text-foreground/80 hover:text-primary transition-colors"
+                >
+                  <MapPin className="size-4 text-primary mt-0.5" />
+                  <span>{region}</span>
                 </Link>
               )}
             </div>
@@ -93,7 +143,9 @@ export function Footer() {
 
           {columns.map((col) => (
             <div key={col.title} className="md:col-span-2">
-              <h4 className="text-xs font-bold uppercase tracking-[0.2em] text-foreground mb-4">{col.title}</h4>
+              <h4 className="text-xs font-bold uppercase tracking-[0.2em] text-foreground mb-4">
+                {col.title}
+              </h4>
               <ul className="space-y-3 text-sm text-muted-foreground">
                 {col.items.map((l) => (
                   <li key={l.id}>
@@ -107,7 +159,10 @@ export function Footer() {
                         {l.label}
                       </a>
                     ) : (
-                      <Link to={l.href} className="hover:text-primary transition-colors focus-visible:text-primary">
+                      <Link
+                        to={l.href}
+                        className="hover:text-primary transition-colors focus-visible:text-primary"
+                      >
                         {l.label}
                       </Link>
                     )}

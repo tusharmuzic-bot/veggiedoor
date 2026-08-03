@@ -42,7 +42,12 @@ function isBoolLike(v: string): boolean {
 function isUrlLike(v: string): boolean {
   const s = v.trim();
   if (!s) return true;
-  try { new URL(s); return true; } catch { return /^\//.test(s); }
+  try {
+    new URL(s);
+    return true;
+  } catch {
+    return /^\//.test(s);
+  }
 }
 
 export function validateRows(
@@ -91,7 +96,10 @@ export function validateRows(
 }
 
 /** Build a CSV that mirrors the source plus an `_error` column. */
-export function buildErrorReport(rows: Record<string, string>[], failed: { index: number; message: string }[]): string {
+export function buildErrorReport(
+  rows: Record<string, string>[],
+  failed: { index: number; message: string }[],
+): string {
   if (!rows.length) return "";
   const headers = Object.keys(rows[0]);
   const errMap = new Map(failed.map((f) => [f.index, f.message]));

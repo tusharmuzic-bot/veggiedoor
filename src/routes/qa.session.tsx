@@ -51,7 +51,9 @@ function QaSessionPage() {
     setBusy(true);
     setStatus(null);
     const { error } = await supabase.auth.signInWithPassword({ email, password });
-    setStatus(error ? `Sign-in failed: ${error.message}` : "Signed in. Session stored in this browser.");
+    setStatus(
+      error ? `Sign-in failed: ${error.message}` : "Signed in. Session stored in this browser.",
+    );
     setBusy(false);
   }
 
@@ -67,7 +69,8 @@ function QaSessionPage() {
       };
       const access_token = parsed.access_token ?? parsed.currentSession?.access_token;
       const refresh_token = parsed.refresh_token ?? parsed.currentSession?.refresh_token;
-      if (!access_token || !refresh_token) throw new Error("JSON needs access_token and refresh_token");
+      if (!access_token || !refresh_token)
+        throw new Error("JSON needs access_token and refresh_token");
       const { error } = await supabase.auth.setSession({ access_token, refresh_token });
       setStatus(error ? `Injection failed: ${error.message}` : "Session injected.");
     } catch (err) {
@@ -115,7 +118,11 @@ function QaSessionPage() {
           </dd>
         </dl>
         <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" onClick={signOut} className="rounded-md border border-border px-3 py-2 text-sm">
+          <button
+            type="button"
+            onClick={signOut}
+            className="rounded-md border border-border px-3 py-2 text-sm"
+          >
             Sign out
           </button>
           <button
@@ -134,7 +141,10 @@ function QaSessionPage() {
         </div>
       </section>
 
-      <form onSubmit={signInWithPassword} className="mt-6 space-y-3 rounded-xl border border-border p-4">
+      <form
+        onSubmit={signInWithPassword}
+        className="mt-6 space-y-3 rounded-xl border border-border p-4"
+      >
         <h2 className="text-sm font-semibold">Sign in with a test account</h2>
         <input
           type="email"

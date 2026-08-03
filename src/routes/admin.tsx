@@ -3,15 +3,55 @@ import { supabase } from "@/integrations/supabase/client";
 import { adminSupabase } from "@/integrations/supabase/admin-client";
 import { verifyAdminCookie, type AdminGatePhase } from "@/lib/admin-session.functions";
 import {
-  Package, LayoutGrid, ClipboardList, LayoutDashboard, Users, Ticket, Mail,
-  Image as ImageIcon, Settings, Activity, Menu, X, LogOut, Home,
-  FileText, ChefHat, UserCog, Search, Eye, Upload, Stethoscope, Video, Layers,
-  ChevronLeft, ChevronRight, Bell, Webhook, KeyRound, Radio, ShieldCheck, Rows3, AlertTriangle, RefreshCw, Loader2, Mail as MailIcon, Lock, Heart, Bug,
+  Package,
+  LayoutGrid,
+  ClipboardList,
+  LayoutDashboard,
+  Users,
+  Ticket,
+  Mail,
+  Image as ImageIcon,
+  Settings,
+  Activity,
+  Menu,
+  X,
+  LogOut,
+  Home,
+  FileText,
+  ChefHat,
+  UserCog,
+  Search,
+  Eye,
+  Upload,
+  Stethoscope,
+  Video,
+  Layers,
+  ChevronLeft,
+  ChevronRight,
+  Bell,
+  Webhook,
+  KeyRound,
+  Radio,
+  ShieldCheck,
+  Rows3,
+  AlertTriangle,
+  RefreshCw,
+  Loader2,
+  Mail as MailIcon,
+  Lock,
+  Heart,
+  Bug,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createContext, useContext } from "react";
 import { toast } from "sonner";
-import { fetchUserRolesStrict, hasAdminAccess, canAccess, type AdminSection, type AppRole } from "@/lib/admin-permissions";
+import {
+  fetchUserRolesStrict,
+  hasAdminAccess,
+  canAccess,
+  type AdminSection,
+  type AppRole,
+} from "@/lib/admin-permissions";
 import { MediaJobsPanel } from "@/components/admin/MediaJobsPanel";
 import { NotificationBell } from "@/components/admin/NotificationBell";
 import { AdminNotificationProvider } from "@/components/admin/AdminNotificationProvider";
@@ -32,7 +72,9 @@ export const Route = createFileRoute("/admin")({
   },
   component: AdminGate,
   errorComponent: AdminErrorBoundary,
-  head: () => ({ meta: [{ title: "Admin CMS · VeggieDoor" }, { name: "robots", content: "noindex, nofollow" }] }),
+  head: () => ({
+    meta: [{ title: "Admin CMS · VeggieDoor" }, { name: "robots", content: "noindex, nofollow" }],
+  }),
 });
 
 function adminErrorMessage(error: unknown): string {
@@ -79,7 +121,13 @@ function AdminErrorBoundary({ error, reset }: { error: unknown; reset: () => voi
   );
 }
 
-type NavItem = { to: string; label: string; icon: typeof LayoutDashboard; exact?: boolean; section: AdminSection };
+type NavItem = {
+  to: string;
+  label: string;
+  icon: typeof LayoutDashboard;
+  exact?: boolean;
+  section: AdminSection;
+};
 const NAV: readonly NavItem[] = [
   { to: "/admin", exact: true, label: "Dashboard", icon: LayoutDashboard, section: "dashboard" },
   { to: "/admin/products", label: "Products", icon: Package, section: "products" },
@@ -105,13 +153,21 @@ const NAV: readonly NavItem[] = [
   { to: "/admin/diagnostics", label: "Diagnostics", icon: Stethoscope, section: "diagnostics" },
   { to: "/admin/sync-health", label: "Sync Health", icon: Radio, section: "sync" },
   { to: "/admin/webhooks", label: "Webhook Status", icon: Webhook, section: "payments" },
-  { to: "/admin/payments-config", label: "Payment Config", icon: KeyRound, section: "payments_config" },
+  {
+    to: "/admin/payments-config",
+    label: "Payment Config",
+    icon: KeyRound,
+    section: "payments_config",
+  },
   { to: "/admin/errors", label: "Error Tracking", icon: Bug, section: "errors" },
   { to: "/admin/security-audit", label: "Security Audit", icon: ShieldCheck, section: "security" },
 ];
 
-const SECTION_ORDER: AdminSection[] = NAV.map(n => n.section);
-const PATH_FOR_SECTION = Object.fromEntries(NAV.map(n => [n.section, n.to])) as Record<AdminSection, string>;
+const SECTION_ORDER: AdminSection[] = NAV.map((n) => n.section);
+const PATH_FOR_SECTION = Object.fromEntries(NAV.map((n) => [n.section, n.to])) as Record<
+  AdminSection,
+  string
+>;
 
 function sectionForPath(pathname: string): AdminSection | null {
   // Find the most specific (longest) matching nav prefix.
@@ -150,10 +206,14 @@ function AdminLayout() {
   const path = loc.pathname;
   const gate = useAdminGateCtx();
   const roles = gate.roles;
-  const items = NAV.filter(t => canAccess(roles, t.section));
-  const label = roles.includes("super_admin") ? "Super Admin" : roles.includes("admin") ? "Admin" : roles[0] ?? "Staff";
+  const items = NAV.filter((t) => canAccess(roles, t.section));
+  const label = roles.includes("super_admin")
+    ? "Super Admin"
+    : roles.includes("admin")
+      ? "Admin"
+      : (roles[0] ?? "Staff");
 
-  const active = (t: NavItem) => t.exact ? path === t.to : path.startsWith(t.to);
+  const active = (t: NavItem) => (t.exact ? path === t.to : path.startsWith(t.to));
 
   const signOut = async () => {
     // Sign out ONLY the admin session. The customer session (stored under a
@@ -173,8 +233,12 @@ function AdminLayout() {
   return (
     <div className="min-h-screen bg-muted/30" data-admin-shell>
       {/* Sidebar */}
-      <aside className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-border/60 bg-card transition-all duration-200 lg:translate-x-0 ${asideWidth} ${open ? "translate-x-0" : "-translate-x-full"}`}>
-        <div className={`flex items-center gap-2 border-b border-border/60 py-3 ${collapsed ? "px-2 justify-center" : "px-4"}`}>
+      <aside
+        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-border/60 bg-card transition-all duration-200 lg:translate-x-0 ${asideWidth} ${open ? "translate-x-0" : "-translate-x-full"}`}
+      >
+        <div
+          className={`flex items-center gap-2 border-b border-border/60 py-3 ${collapsed ? "px-2 justify-center" : "px-4"}`}
+        >
           {!collapsed && <Logo className="h-9 w-auto" />}
           {!collapsed && (
             <span className="ml-1 rounded-full bg-primary/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.18em] text-primary">
@@ -189,7 +253,10 @@ function AdminLayout() {
           >
             {collapsed ? <ChevronRight className="size-4" /> : <ChevronLeft className="size-4" />}
           </button>
-          <button onClick={() => setOpen(false)} className="ml-auto grid size-8 place-items-center rounded-full hover:bg-muted lg:hidden">
+          <button
+            onClick={() => setOpen(false)}
+            className="ml-auto grid size-8 place-items-center rounded-full hover:bg-muted lg:hidden"
+          >
             <X className="size-4" />
           </button>
         </div>
@@ -203,7 +270,9 @@ function AdminLayout() {
               className={`mb-0.5 flex items-center gap-3 rounded-xl py-2.5 text-sm font-semibold transition-colors ${
                 collapsed ? "justify-center px-2" : "px-3"
               } ${
-                active(t) ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                active(t)
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:text-foreground hover:bg-muted"
               }`}
             >
               <t.icon className="size-4" /> {!collapsed && t.label}
@@ -236,20 +305,25 @@ function AdminLayout() {
           </button>
         </div>
       </aside>
-      {open && <div className="fixed inset-0 z-30 bg-black/40 lg:hidden" onClick={() => setOpen(false)} />}
+      {open && (
+        <div className="fixed inset-0 z-30 bg-black/40 lg:hidden" onClick={() => setOpen(false)} />
+      )}
 
       {/* Main */}
       <div className={`transition-all duration-200 ${mainOffset}`}>
         <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-border/60 bg-card/90 px-4 py-3 backdrop-blur lg:px-8">
-          <button onClick={() => setOpen(true)} className="grid size-9 place-items-center rounded-full hover:bg-muted lg:hidden">
+          <button
+            onClick={() => setOpen(true)}
+            className="grid size-9 place-items-center rounded-full hover:bg-muted lg:hidden"
+          >
             <Menu className="size-4" />
           </button>
-          <p className="text-sm text-muted-foreground">
-            {items.find(active)?.label ?? "Admin"}
-          </p>
+          <p className="text-sm text-muted-foreground">{items.find(active)?.label ?? "Admin"}</p>
           <div className="ml-auto flex items-center gap-3">
             <NotificationBell />
-            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{label.replace(/_/g, " ")}</span>
+            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              {label.replace(/_/g, " ")}
+            </span>
           </div>
         </header>
         <main className="px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
@@ -279,9 +353,7 @@ function useAdminGateCtx(): GateCtx {
 // the storefront's customer session, we snapshot the shared client's current
 // session (customer) into memory, then push the admin session into the shared
 // client. On admin sign-out we restore the snapshot.
-let _customerSnapshot:
-  | { access_token: string; refresh_token: string }
-  | null = null;
+let _customerSnapshot: { access_token: string; refresh_token: string } | null = null;
 let _bridgedAdminAccess: string | null = null;
 
 async function bridgeAdminSession() {
@@ -340,7 +412,9 @@ async function mintAdminCookie(): Promise<void> {
 async function clearAdminCookie(): Promise<void> {
   try {
     await fetch("/api/admin-session", { method: "DELETE", credentials: "same-origin" });
-  } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
 }
 
 function AdminGate() {
@@ -349,10 +423,13 @@ function AdminGate() {
   // correct screen (login / denied / ok) instead of a loading spinner
   // that leaks no admin data but adds a flash.
   const seed: "loading" | "signed_out" | "denied" | "ok" =
-    initial?.phase === "ok" ? "ok"
-    : initial?.phase === "denied" ? "denied"
-    : initial?.phase === "login" ? "signed_out"
-    : "loading";
+    initial?.phase === "ok"
+      ? "ok"
+      : initial?.phase === "denied"
+        ? "denied"
+        : initial?.phase === "login"
+          ? "signed_out"
+          : "loading";
   const [status, setStatus] = useState<"loading" | "signed_out" | "denied" | "ok">(seed);
   const [roles, setRoles] = useState<AppRole[]>([]);
   const [email, setEmail] = useState<string | null>(null);
@@ -361,7 +438,12 @@ function AdminGate() {
     setStatus("loading");
     const { data } = await adminSupabase.auth.getUser();
     const user = data.user;
-    if (!user) { setEmail(null); setRoles([]); setStatus("signed_out"); return; }
+    if (!user) {
+      setEmail(null);
+      setRoles([]);
+      setStatus("signed_out");
+      return;
+    }
     setEmail(user.email ?? null);
     try {
       const r = await fetchUserRolesStrict(user.id, adminSupabase);
@@ -389,7 +471,9 @@ function AdminGate() {
     const { data: sub } = adminSupabase.auth.onAuthStateChange((event) => {
       if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") refresh();
     });
-    return () => { sub.subscription.unsubscribe(); };
+    return () => {
+      sub.subscription.unsubscribe();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -418,11 +502,19 @@ function AdminLoginScreen({ onSuccess }: { onSuccess: () => void }) {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    setBusy(true); setErr(null);
+    setBusy(true);
+    setErr(null);
     // Sign in on the ADMIN client only. This does not create a session on
     // the shared customer client's localStorage key.
-    const { data, error } = await adminSupabase.auth.signInWithPassword({ email: email.trim(), password });
-    if (error || !data.user) { setErr(error?.message ?? "Sign-in failed"); setBusy(false); return; }
+    const { data, error } = await adminSupabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    });
+    if (error || !data.user) {
+      setErr(error?.message ?? "Sign-in failed");
+      setBusy(false);
+      return;
+    }
     try {
       const roles = await fetchUserRolesStrict(data.user.id, adminSupabase);
       if (!hasAdminAccess(roles)) {
@@ -439,7 +531,11 @@ function AdminLoginScreen({ onSuccess }: { onSuccess: () => void }) {
     }
     if (!remember) {
       // Best-effort: clear persisted session marker so browser close ends session.
-      try { window.sessionStorage.setItem("veggiedoor-admin-no-remember", "1"); } catch { /* ignore */ }
+      try {
+        window.sessionStorage.setItem("veggiedoor-admin-no-remember", "1");
+      } catch {
+        /* ignore */
+      }
     }
     toast.success("Welcome back");
     setBusy(false);
@@ -447,7 +543,10 @@ function AdminLoginScreen({ onSuccess }: { onSuccess: () => void }) {
   }
 
   return (
-    <div className="min-h-screen grid place-items-center bg-gradient-to-br from-muted/40 to-background p-6" data-admin-login>
+    <div
+      className="min-h-screen grid place-items-center bg-gradient-to-br from-muted/40 to-background p-6"
+      data-admin-login
+    >
       <div className="w-full max-w-md rounded-3xl border border-border/60 bg-card p-8 shadow-2xl">
         <div className="flex flex-col items-center text-center">
           <Logo className="h-10 w-auto" />
@@ -455,27 +554,39 @@ function AdminLoginScreen({ onSuccess }: { onSuccess: () => void }) {
             Admin CMS
           </span>
           <h1 className="mt-4 text-2xl font-bold">Sign in to VeggieDoor Admin</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Restricted to authorized administrators.</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Restricted to authorized administrators.
+          </p>
         </div>
 
         <form onSubmit={submit} className="mt-6 flex flex-col gap-3">
-          <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Email</label>
+          <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Email
+          </label>
           <div className="relative">
             <MailIcon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <input
-              type="email" required autoComplete="email"
-              value={email} onChange={(e) => setEmail(e.target.value)}
+              type="email"
+              required
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               className="w-full rounded-xl border border-border/60 bg-background px-9 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
               placeholder="admin@veggiedoor.com"
             />
           </div>
 
-          <label className="mt-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Password</label>
+          <label className="mt-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Password
+          </label>
           <div className="relative">
             <Lock className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <input
-              type="password" required autoComplete="current-password"
-              value={password} onChange={(e) => setPassword(e.target.value)}
+              type="password"
+              required
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
               className="w-full rounded-xl border border-border/60 bg-background px-9 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
               placeholder="••••••••"
             />
@@ -483,10 +594,17 @@ function AdminLoginScreen({ onSuccess }: { onSuccess: () => void }) {
 
           <div className="mt-1 flex items-center justify-between text-xs">
             <label className="inline-flex items-center gap-2 text-muted-foreground">
-              <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="accent-primary" />
+              <input
+                type="checkbox"
+                checked={remember}
+                onChange={(e) => setRemember(e.target.checked)}
+                className="accent-primary"
+              />
               Remember me
             </label>
-            <span className="text-muted-foreground/70">Forgot password? Contact a super admin.</span>
+            <span className="text-muted-foreground/70">
+              Forgot password? Contact a super admin.
+            </span>
           </div>
 
           {err && (
@@ -496,23 +614,37 @@ function AdminLoginScreen({ onSuccess }: { onSuccess: () => void }) {
           )}
 
           <button
-            type="submit" disabled={busy}
+            type="submit"
+            disabled={busy}
             className="mt-3 inline-flex items-center justify-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-60"
           >
-            {busy ? <Loader2 className="size-4 animate-spin" /> : <ShieldCheck className="size-4" />}
+            {busy ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <ShieldCheck className="size-4" />
+            )}
             {busy ? "Signing in…" : "Sign in to Admin"}
           </button>
         </form>
 
         <p className="mt-6 text-center text-[11px] text-muted-foreground">
-          Not an administrator? <Link to="/" className="font-semibold text-primary hover:underline">Return to VeggieDoor</Link>
+          Not an administrator?{" "}
+          <Link to="/" className="font-semibold text-primary hover:underline">
+            Return to VeggieDoor
+          </Link>
         </p>
       </div>
     </div>
   );
 }
 
-function AccessDeniedScreen({ email, onSignedOut }: { email: string | null; onSignedOut: () => void }) {
+function AccessDeniedScreen({
+  email,
+  onSignedOut,
+}: {
+  email: string | null;
+  onSignedOut: () => void;
+}) {
   const signOut = async () => {
     await adminSupabase.auth.signOut();
     await clearAdminCookie();
@@ -527,14 +659,21 @@ function AccessDeniedScreen({ email, onSignedOut }: { email: string | null; onSi
         </div>
         <h1 className="text-2xl font-bold">Admin access required</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          You're signed in as <span className="font-semibold text-foreground">{email ?? "unknown"}</span>,
-          but this account doesn't have admin permissions.
+          You're signed in as{" "}
+          <span className="font-semibold text-foreground">{email ?? "unknown"}</span>, but this
+          account doesn't have admin permissions.
         </p>
         <div className="mt-6 flex flex-col gap-2">
-          <button onClick={signOut} className="w-full rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90">
+          <button
+            onClick={signOut}
+            className="w-full rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90"
+          >
             Sign in with another account
           </button>
-          <Link to="/" className="w-full rounded-full border border-border px-4 py-2.5 text-sm font-semibold hover:bg-muted">
+          <Link
+            to="/"
+            className="w-full rounded-full border border-border px-4 py-2.5 text-sm font-semibold hover:bg-muted"
+          >
             Back to storefront
           </Link>
         </div>

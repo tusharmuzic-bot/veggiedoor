@@ -1,7 +1,16 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { LogOut, Package, Heart, Gift, ChevronRight, ShieldCheck, Radar, MapPin } from "lucide-react";
+import {
+  LogOut,
+  Package,
+  Heart,
+  Gift,
+  ChevronRight,
+  ShieldCheck,
+  Radar,
+  MapPin,
+} from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useWishlist } from "@/lib/store";
@@ -10,11 +19,19 @@ import { AccountShell, GlassPanel, SectionHeading } from "@/components/veggie/Ac
 
 export const Route = createFileRoute("/_authenticated/account/")({
   component: AccountPage,
-  head: () => ({ meta: [{ title: "Your account · VeggieDoor" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({
+    meta: [{ title: "Your account · VeggieDoor" }, { name: "robots", content: "noindex" }],
+  }),
 });
 
 type Profile = { display_name: string | null; avatar_url: string | null; phone: string | null };
-type OrderRow = { id: string; order_number: string | null; total: number; status: string; created_at: string };
+type OrderRow = {
+  id: string;
+  order_number: string | null;
+  total: number;
+  status: string;
+  created_at: string;
+};
 
 const ACTIVE = new Set(["pending", "confirmed", "preparing", "packed", "out_for_delivery"]);
 
@@ -52,8 +69,16 @@ function AccountPage() {
       .from("reward_ledger")
       .select("points")
       .eq("user_id", user.id)
-      .then(({ data }) => alive && setRewards(((data ?? []) as { points: number }[]).reduce((s, r) => s + (r.points ?? 0), 0)));
-    return () => { alive = false; };
+      .then(
+        ({ data }) =>
+          alive &&
+          setRewards(
+            ((data ?? []) as { points: number }[]).reduce((s, r) => s + (r.points ?? 0), 0),
+          ),
+      );
+    return () => {
+      alive = false;
+    };
   }, [user.id]);
 
   async function handleSignOut() {
@@ -68,12 +93,19 @@ function AccountPage() {
   const displayName = profile?.display_name ?? user.email?.split("@")[0] ?? "there";
 
   return (
-    <AccountShell title={`Welcome back, ${displayName}`} description="Everything about your VeggieDoor account in one place.">
+    <AccountShell
+      title={`Welcome back, ${displayName}`}
+      description="Everything about your VeggieDoor account in one place."
+    >
       {/* Top summary */}
       <div className="grid gap-4 md:grid-cols-4">
         <GlassPanel className="md:col-span-2 flex items-center gap-4">
           {profile?.avatar_url ? (
-            <img src={profile.avatar_url} alt="" className="size-16 rounded-full object-cover ring-2 ring-primary/20" />
+            <img
+              src={profile.avatar_url}
+              alt=""
+              className="size-16 rounded-full object-cover ring-2 ring-primary/20"
+            />
           ) : (
             <div className="grid size-16 place-items-center rounded-full bg-primary/10 text-primary text-xl font-serif">
               {displayName.charAt(0).toUpperCase()}
@@ -84,29 +116,69 @@ function AccountPage() {
             <p className="text-sm text-muted-foreground truncate">{user.email}</p>
             {profile?.phone && <p className="text-xs text-muted-foreground">{profile.phone}</p>}
           </div>
-          <Link to="/account/profile" className="rounded-full border border-border/60 bg-card px-3 py-1.5 text-xs font-semibold hover:bg-muted">Edit</Link>
+          <Link
+            to="/account/profile"
+            className="rounded-full border border-border/60 bg-card px-3 py-1.5 text-xs font-semibold hover:bg-muted"
+          >
+            Edit
+          </Link>
         </GlassPanel>
 
-        <StatCard icon={Package} label="Total orders" value={totalOrders.toString()} to="/account/orders" />
-        <StatCard icon={Gift} label="Reward points" value={`${rewards} · ${formatINR(rewards)}`} to="/account/rewards" />
+        <StatCard
+          icon={Package}
+          label="Total orders"
+          value={totalOrders.toString()}
+          to="/account/orders"
+        />
+        <StatCard
+          icon={Gift}
+          label="Reward points"
+          value={`${rewards} · ${formatINR(rewards)}`}
+          to="/account/rewards"
+        />
       </div>
 
       {/* Active orders */}
       <div className="mt-8">
-        <SectionHeading title="Active orders" action={<Link to="/account/track" className="text-xs font-semibold text-primary hover:underline">Live tracking →</Link>} />
+        <SectionHeading
+          title="Active orders"
+          action={
+            <Link
+              to="/account/track"
+              className="text-xs font-semibold text-primary hover:underline"
+            >
+              Live tracking →
+            </Link>
+          }
+        />
         {active.length === 0 ? (
           <GlassPanel className="text-center text-sm text-muted-foreground">
             <Radar className="mx-auto mb-2 size-6 text-primary" />
-            No orders in progress. <Link to="/shop" search={{ q: undefined, category: undefined, mode: "instant" }} className="font-semibold text-primary hover:underline">Start shopping →</Link>
+            No orders in progress.{" "}
+            <Link
+              to="/shop"
+              search={{ q: undefined, category: undefined, mode: "instant" }}
+              className="font-semibold text-primary hover:underline"
+            >
+              Start shopping →
+            </Link>
           </GlassPanel>
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2">
             {active.map((o) => (
               <li key={o.id}>
-                <Link to="/account/orders/$id" params={{ id: o.id }} className="flex items-center gap-3 rounded-2xl border border-border/60 bg-card/60 p-4 hover:bg-muted/40 transition">
+                <Link
+                  to="/account/orders/$id"
+                  params={{ id: o.id }}
+                  className="flex items-center gap-3 rounded-2xl border border-border/60 bg-card/60 p-4 hover:bg-muted/40 transition"
+                >
                   <div className="min-w-0 flex-1">
-                    <p className="font-semibold text-foreground truncate">#{o.order_number ?? o.id.slice(0, 8)}</p>
-                    <p className="text-xs text-muted-foreground capitalize">{o.status.replace(/_/g, " ")} · {formatINR(o.total)}</p>
+                    <p className="font-semibold text-foreground truncate">
+                      #{o.order_number ?? o.id.slice(0, 8)}
+                    </p>
+                    <p className="text-xs text-muted-foreground capitalize">
+                      {o.status.replace(/_/g, " ")} · {formatINR(o.total)}
+                    </p>
                   </div>
                   <ChevronRight className="size-4 text-muted-foreground" />
                 </Link>
@@ -118,19 +190,41 @@ function AccountPage() {
 
       {/* Recent orders */}
       <div className="mt-8">
-        <SectionHeading title="Recent orders" action={<Link to="/account/orders" className="text-xs font-semibold text-primary hover:underline">View all →</Link>} />
+        <SectionHeading
+          title="Recent orders"
+          action={
+            <Link
+              to="/account/orders"
+              className="text-xs font-semibold text-primary hover:underline"
+            >
+              View all →
+            </Link>
+          }
+        />
         {orders.length === 0 ? (
-          <GlassPanel className="text-center text-sm text-muted-foreground">No orders yet.</GlassPanel>
+          <GlassPanel className="text-center text-sm text-muted-foreground">
+            No orders yet.
+          </GlassPanel>
         ) : (
           <ul className="divide-y divide-border/60 rounded-2xl border border-border/60 bg-card/60">
             {orders.slice(0, 5).map((o) => (
               <li key={o.id}>
-                <Link to="/account/orders/$id" params={{ id: o.id }} className="flex items-center gap-3 p-4 hover:bg-muted/40">
+                <Link
+                  to="/account/orders/$id"
+                  params={{ id: o.id }}
+                  className="flex items-center gap-3 p-4 hover:bg-muted/40"
+                >
                   <div className="min-w-0 flex-1">
-                    <p className="font-medium text-foreground truncate">#{o.order_number ?? o.id.slice(0, 8)}</p>
-                    <p className="text-xs text-muted-foreground">{new Date(o.created_at).toLocaleDateString("en-IN")} · {formatINR(o.total)}</p>
+                    <p className="font-medium text-foreground truncate">
+                      #{o.order_number ?? o.id.slice(0, 8)}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {new Date(o.created_at).toLocaleDateString("en-IN")} · {formatINR(o.total)}
+                    </p>
                   </div>
-                  <span className="rounded-full bg-muted px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider capitalize text-muted-foreground">{o.status.replace(/_/g, " ")}</span>
+                  <span className="rounded-full bg-muted px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider capitalize text-muted-foreground">
+                    {o.status.replace(/_/g, " ")}
+                  </span>
                 </Link>
               </li>
             ))}
@@ -143,12 +237,20 @@ function AccountPage() {
         <QuickLink icon={Heart} label="Wishlist" hint={`${wishCount} items`} to="/wishlist" />
         <QuickLink icon={MapPin} label="Addresses" hint="Manage delivery" to="/account/addresses" />
         <QuickLink icon={Gift} label="Coupons" hint="Save more" to="/account/rewards" />
-        <QuickLink icon={ShieldCheck} label="Security" hint="Password & data" to="/account/security" />
+        <QuickLink
+          icon={ShieldCheck}
+          label="Security"
+          hint="Password & data"
+          to="/account/security"
+        />
       </div>
 
       {/* Footer actions */}
       <div className="mt-10 flex flex-wrap items-center justify-end gap-3 rounded-2xl border border-border/60 bg-card/60 p-4">
-        <button onClick={handleSignOut} className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card px-4 py-2 text-sm font-semibold hover:bg-muted">
+        <button
+          onClick={handleSignOut}
+          className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card px-4 py-2 text-sm font-semibold hover:bg-muted"
+        >
           <LogOut className="size-4" /> Sign out
         </button>
       </div>
@@ -156,9 +258,22 @@ function AccountPage() {
   );
 }
 
-function StatCard({ icon: Icon, label, value, to }: { icon: React.ComponentType<{ className?: string }>; label: string; value: string; to: string }) {
+function StatCard({
+  icon: Icon,
+  label,
+  value,
+  to,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  value: string;
+  to: string;
+}) {
   return (
-    <Link to={to} className="group rounded-2xl border border-border/60 bg-card/60 p-4 backdrop-blur hover:bg-muted/40 transition">
+    <Link
+      to={to}
+      className="group rounded-2xl border border-border/60 bg-card/60 p-4 backdrop-blur hover:bg-muted/40 transition"
+    >
       <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-muted-foreground">
         <Icon className="size-4 text-primary" /> {label}
       </div>
@@ -167,10 +282,25 @@ function StatCard({ icon: Icon, label, value, to }: { icon: React.ComponentType<
   );
 }
 
-function QuickLink({ icon: Icon, label, hint, to }: { icon: React.ComponentType<{ className?: string }>; label: string; hint: string; to: string }) {
+function QuickLink({
+  icon: Icon,
+  label,
+  hint,
+  to,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  hint: string;
+  to: string;
+}) {
   return (
-    <Link to={to} className="group flex items-center gap-3 rounded-2xl border border-border/60 bg-card/60 p-4 hover:bg-muted/40 transition">
-      <div className="grid size-10 place-items-center rounded-full bg-primary/10 text-primary"><Icon className="size-5" /></div>
+    <Link
+      to={to}
+      className="group flex items-center gap-3 rounded-2xl border border-border/60 bg-card/60 p-4 hover:bg-muted/40 transition"
+    >
+      <div className="grid size-10 place-items-center rounded-full bg-primary/10 text-primary">
+        <Icon className="size-5" />
+      </div>
       <div className="min-w-0 flex-1">
         <p className="font-semibold text-foreground">{label}</p>
         <p className="text-xs text-muted-foreground">{hint}</p>
@@ -179,4 +309,3 @@ function QuickLink({ icon: Icon, label, hint, to }: { icon: React.ComponentType<
     </Link>
   );
 }
-

@@ -14,7 +14,9 @@ type Props = Omit<ImgHTMLAttributes<HTMLImageElement>, "onError"> & {
 };
 
 export function SmartImage({ src, fallbackSrc, ...rest }: Props) {
-  const [current, setCurrent] = useState<string | undefined>(typeof src === "string" ? src : undefined);
+  const [current, setCurrent] = useState<string | undefined>(
+    typeof src === "string" ? src : undefined,
+  );
   const triedSigned = useRef(false);
   const triedFallback = useRef(false);
 
@@ -33,7 +35,9 @@ export function SmartImage({ src, fallbackSrc, ...rest }: Props) {
           const signed = await resolveSignedUrl(parsed.bucket, parsed.path);
           setCurrent(signed);
           return;
-        } catch { /* fall through */ }
+        } catch {
+          /* fall through */
+        }
       }
     }
     if (!triedFallback.current && fallbackSrc) {

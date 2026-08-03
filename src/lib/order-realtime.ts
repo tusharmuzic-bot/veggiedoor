@@ -46,9 +46,15 @@ export function broadcastRiderProgress(id: string, t: number, etaMinutes?: numbe
 
 export function subscribeRiderProgress(id: string, cb: (p: RiderProgressPayload) => void) {
   let set = riderListeners.get(id);
-  if (!set) { set = new Set(); riderListeners.set(id, set); }
+  if (!set) {
+    set = new Set();
+    riderListeners.set(id, set);
+  }
   set.add(cb);
-  return () => { set!.delete(cb); if (set!.size === 0) riderListeners.delete(id); };
+  return () => {
+    set!.delete(cb);
+    if (set!.size === 0) riderListeners.delete(id);
+  };
 }
 
 const channels = new Map<string, ReturnType<typeof supabase.channel>>();
@@ -151,14 +157,20 @@ export function useOrderRealtime(id: string | undefined) {
     if (isUuid) {
       poll = setInterval(async () => {
         try {
-          const { data } = await sb.from("orders").select("status,updated_at").eq("id", id).maybeSingle();
+          const { data } = await sb
+            .from("orders")
+            .select("status,updated_at")
+            .eq("id", id)
+            .maybeSingle();
           if (data?.status) {
             const cur = useOrders.getState().orders.find((o) => o.id === id);
             if (cur && cur.status !== data.status) {
               applyPatch(id, { status: data.status as OrderStatus });
             }
           }
-        } catch { /* offline, ignore */ }
+        } catch {
+          /* offline, ignore */
+        }
       }, 20_000);
     }
 

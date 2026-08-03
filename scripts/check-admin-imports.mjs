@@ -38,7 +38,9 @@ function* walk(dir) {
 }
 
 const scanTargets = [
-  ...[...walk(join(ROOT, "src/routes"))].filter((p) => /\/admin(?:\.|\/)/.test(p) || /\/admin\.tsx$/.test(p)),
+  ...[...walk(join(ROOT, "src/routes"))].filter(
+    (p) => /\/admin(?:\.|\/)/.test(p) || /\/admin\.tsx$/.test(p),
+  ),
   ...[...walk(join(ROOT, "src/components/admin"))],
 ];
 
@@ -47,7 +49,9 @@ for (const file of scanTargets) {
   const src = readFileSync(file, "utf8");
   for (const spec of FORBIDDEN) {
     // Match: from "spec"  or  import("spec")  or  from 'spec'
-    const re = new RegExp(`(?:from\\s+|import\\()\\s*["']${spec.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\$&")}["']`);
+    const re = new RegExp(
+      `(?:from\\s+|import\\()\\s*["']${spec.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\$&")}["']`,
+    );
     if (re.test(src)) {
       violations.push({ file: relative(ROOT, file), spec });
     }
@@ -57,7 +61,9 @@ for (const file of scanTargets) {
 if (violations.length) {
   console.error("\n\u2717 Admin isolation lint failed: admin code imports storefront chrome.\n");
   for (const v of violations) console.error(`  ${v.file}  \u2192  ${v.spec}`);
-  console.error("\nAdmin routes and components must not import @/components/veggie/*. Move shared primitives to a chrome-agnostic module.\n");
+  console.error(
+    "\nAdmin routes and components must not import @/components/veggie/*. Move shared primitives to a chrome-agnostic module.\n",
+  );
   process.exit(1);
 }
 

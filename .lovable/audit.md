@@ -5,18 +5,18 @@ Every "P1" is addressed in Phase 0/1; "P2"/"P3" are queued for later phases.
 
 ## Routes present
 
-| Path | Status | Notes |
-| --- | --- | --- |
-| `/` | ✅ works | Hero, categories, bestsellers, seasonal, testimonials, FAQ |
-| `/category/$slug` | ✅ works | Filter chips, sort, price/organic filters |
-| `/product/$slug` | ✅ works | Gallery, weight selector, AI nutrition assistant |
-| `/cart` | ✅ works | Full-page cart mirror of drawer |
-| `/checkout` | ⚠️ prototype | Multi-step OK; payment is simulated (no Stripe) |
-| `/track` | ⚠️ prototype | Lists local orders; no real tracking |
-| `/track/$id` | ⚠️ prototype | Timer-driven status changes, not real |
-| `/wishlist` | ✅ works | localStorage-backed |
-| `/auth` | ❌ non-functional | UI only — Google/Apple buttons and email form did nothing |
-| `/sitemap.xml` | ✅ works | Dynamic sitemap |
+| Path              | Status            | Notes                                                      |
+| ----------------- | ----------------- | ---------------------------------------------------------- |
+| `/`               | ✅ works          | Hero, categories, bestsellers, seasonal, testimonials, FAQ |
+| `/category/$slug` | ✅ works          | Filter chips, sort, price/organic filters                  |
+| `/product/$slug`  | ✅ works          | Gallery, weight selector, AI nutrition assistant           |
+| `/cart`           | ✅ works          | Full-page cart mirror of drawer                            |
+| `/checkout`       | ⚠️ prototype      | Multi-step OK; payment is simulated (no Stripe)            |
+| `/track`          | ⚠️ prototype      | Lists local orders; no real tracking                       |
+| `/track/$id`      | ⚠️ prototype      | Timer-driven status changes, not real                      |
+| `/wishlist`       | ✅ works          | localStorage-backed                                        |
+| `/auth`           | ❌ non-functional | UI only — Google/Apple buttons and email form did nothing  |
+| `/sitemap.xml`    | ✅ works          | Dynamic sitemap                                            |
 
 ## P1 — fixed this turn
 
@@ -32,7 +32,7 @@ Every "P1" is addressed in Phase 0/1; "P2"/"P3" are queued for later phases.
 - **Catalog is a hardcoded TS array** (`src/lib/veggie-data.ts`). No admin can add/edit products, adjust stock, price, or images. → Phase 2 migrates it to Postgres.
 - **Orders live in `localStorage`** — invisible to admin, lost when a customer clears their browser, no receipts. → Phase 2/3 moves to `orders` table + realtime.
 - **Wishlist/cart local-only** — abandoned when devices change. → Phase 2 moves to signed-in user tables with localStorage fallback for guests.
-- **`/track` and `/track/$id`** show *my* orders from this browser only. Not a real fulfillment system.
+- **`/track` and `/track/$id`** show _my_ orders from this browser only. Not a real fulfillment system.
 - **Checkout Razorpay handler is `setTimeout(900ms)` then success.** Phase 3 wires real Stripe (Lovable's built-in) via checkout session.
 
 ## P3 — for Phase 6+ (admin, legal, marketing)

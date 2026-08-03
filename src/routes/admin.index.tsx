@@ -3,13 +3,42 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatINR } from "@/lib/veggie-data";
-import { Package, ClipboardList, Users, IndianRupee, TrendingUp, AlertTriangle, ShoppingBag, Clock } from "lucide-react";
-import { AreaChart, Area, BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid } from "recharts";
+import {
+  Package,
+  ClipboardList,
+  Users,
+  IndianRupee,
+  TrendingUp,
+  AlertTriangle,
+  ShoppingBag,
+  Clock,
+} from "lucide-react";
+import {
+  AreaChart,
+  Area,
+  BarChart,
+  Bar,
+  LineChart,
+  Line,
+  PieChart,
+  Pie,
+  Cell,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+} from "recharts";
 import { SyncHealthWidget } from "@/components/admin/SyncHealthWidget";
 
 export const Route = createFileRoute("/admin/")({
   component: AdminDashboard,
-  head: () => ({ meta: [{ title: "Dashboard · VeggieDoor Admin" }, { name: "robots", content: "noindex, nofollow" }] }),
+  head: () => ({
+    meta: [
+      { title: "Dashboard · VeggieDoor Admin" },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+  }),
 });
 
 function AdminDashboard() {
@@ -22,7 +51,9 @@ function AdminDashboard() {
         qc.invalidateQueries({ queryKey: ["admin-dashboard-stats"] });
       })
       .subscribe();
-    return () => { void supabase.removeChannel(ch); };
+    return () => {
+      void supabase.removeChannel(ch);
+    };
   }, [qc]);
   const q = useQuery({
     queryKey: ["admin-dashboard-stats"],
@@ -34,23 +65,43 @@ function AdminDashboard() {
       const startYear = new Date(now.getFullYear(), 0, 1).toISOString();
 
       const [orders, products, customers, lowStock, recent] = await Promise.all([
-        supabase.from("orders").select("id, total, status, delivery_type, payment_status, created_at, items:order_items(product_id, product_name, quantity, line_total)"),
+        supabase
+          .from("orders")
+          .select(
+            "id, total, status, delivery_type, payment_status, created_at, items:order_items(product_id, product_name, quantity, line_total)",
+          ),
         supabase.from("products").select("id, stock, is_active"),
         supabase.from("profiles").select("id"),
-        supabase.from("products").select("id, name, stock").lt("stock", 10).eq("is_active", true).order("stock").limit(6),
-        supabase.from("orders").select("id, order_number, total, status, created_at, address_snapshot").order("created_at", { ascending: false }).limit(6),
+        supabase
+          .from("products")
+          .select("id, name, stock")
+          .lt("stock", 10)
+          .eq("is_active", true)
+          .order("stock")
+          .limit(6),
+        supabase
+          .from("orders")
+          .select("id, order_number, total, status, created_at, address_snapshot")
+          .order("created_at", { ascending: false })
+          .limit(6),
       ]);
-      const visits = await supabase.from("site_visits" as never).select("visited_at, session_id").gte("visited_at", startWeek);
+      const visits = await supabase
+        .from("site_visits" as never)
+        .select("visited_at, session_id")
+        .gte("visited_at", startWeek);
 
       const os = orders.data ?? [];
-      const rev = (from: string) => os.filter(o => o.created_at >= from && o.payment_status !== "refunded").reduce((s, o) => s + Number(o.total || 0), 0);
+      const rev = (from: string) =>
+        os
+          .filter((o) => o.created_at >= from && o.payment_status !== "refunded")
+          .reduce((s, o) => s + Number(o.total || 0), 0);
 
       // 14-day revenue & orders trend
       const days: { day: string; revenue: number; orders: number }[] = [];
       for (let i = 13; i >= 0; i--) {
         const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
         const key = d.toISOString().slice(0, 10);
-        const dayOrders = os.filter(o => o.created_at.slice(0, 10) === key);
+        const dayOrders = os.filter((o) => o.created_at.slice(0, 10) === key);
         days.push({
           day: d.toLocaleDateString("en-IN", { day: "numeric", month: "short" }),
           revenue: dayOrders.reduce((s, o) => s + Number(o.total || 0), 0),
@@ -59,23 +110,49 @@ function AdminDashboard() {
       }
 
       const statusPie = [
-        { name: "Pending", value: os.filter(o => o.status === "pending").length, color: "hsl(38 92% 50%)" },
-        { name: "Confirmed", value: os.filter(o => o.status === "confirmed").length, color: "hsl(217 91% 60%)" },
-        { name: "Delivered", value: os.filter(o => o.status === "delivered").length, color: "hsl(142 71% 45%)" },
-        { name: "Cancelled", value: os.filter(o => o.status === "cancelled").length, color: "hsl(0 84% 60%)" },
-      ].filter(s => s.value > 0);
+        {
+          name: "Pending",
+          value: os.filter((o) => o.status === "pending").length,
+          color: "hsl(38 92% 50%)",
+        },
+        {
+          name: "Confirmed",
+          value: os.filter((o) => o.status === "confirmed").length,
+          color: "hsl(217 91% 60%)",
+        },
+        {
+          name: "Delivered",
+          value: os.filter((o) => o.status === "delivered").length,
+          color: "hsl(142 71% 45%)",
+        },
+        {
+          name: "Cancelled",
+          value: os.filter((o) => o.status === "cancelled").length,
+          color: "hsl(0 84% 60%)",
+        },
+      ].filter((s) => s.value > 0);
 
       // Top products
       const productAgg = new Map<string, { name: string; qty: number; revenue: number }>();
       for (const o of os) {
-        for (const it of (o as unknown as { items?: { product_name: string; quantity: number; line_total: number }[] }).items ?? []) {
-          const cur = productAgg.get(it.product_name) ?? { name: it.product_name, qty: 0, revenue: 0 };
+        for (const it of (
+          o as unknown as {
+            items?: { product_name: string; quantity: number; line_total: number }[];
+          }
+        ).items ?? []) {
+          const cur = productAgg.get(it.product_name) ?? {
+            name: it.product_name,
+            qty: 0,
+            revenue: 0,
+          };
           cur.qty += Number(it.quantity || 0);
           cur.revenue += Number(it.line_total || 0);
           productAgg.set(it.product_name, cur);
         }
       }
-      const topProducts = [...productAgg.values()].sort((a, b) => b.revenue - a.revenue).slice(0, 6);
+      const topProducts = [...productAgg.values()]
+        .sort((a, b) => b.revenue - a.revenue)
+        .slice(0, 6);
 
       // Visitors (last 7 days)
       const vs = (visits.data ?? []) as { visited_at: string; session_id: string | null }[];
@@ -83,36 +160,42 @@ function AdminDashboard() {
       for (let i = 6; i >= 0; i--) {
         const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
         const key = d.toISOString().slice(0, 10);
-        const daily = vs.filter(v => v.visited_at.slice(0, 10) === key);
+        const daily = vs.filter((v) => v.visited_at.slice(0, 10) === key);
         visitorDays.push({
           day: d.toLocaleDateString("en-IN", { weekday: "short" }),
           visits: daily.length,
-          sessions: new Set(daily.map(v => v.session_id).filter(Boolean)).size,
+          sessions: new Set(daily.map((v) => v.session_id).filter(Boolean)).size,
         });
       }
-      const totalSessions = new Set(vs.map(v => v.session_id).filter(Boolean)).size;
-      const weekOrders = os.filter(o => o.created_at >= startWeek).length;
+      const totalSessions = new Set(vs.map((v) => v.session_id).filter(Boolean)).size;
+      const weekOrders = os.filter((o) => o.created_at >= startWeek).length;
       const conversion = totalSessions > 0 ? (weekOrders / totalSessions) * 100 : 0;
 
       return {
-        todayOrders: os.filter(o => o.created_at >= startDay).length,
+        todayOrders: os.filter((o) => o.created_at >= startDay).length,
         totalOrders: os.length,
-        pending: os.filter(o => o.status === "pending").length,
-        confirmed: os.filter(o => o.status === "confirmed").length,
-        delivered: os.filter(o => o.status === "delivered").length,
-        cancelled: os.filter(o => o.status === "cancelled").length,
-        scheduled: os.filter(o => o.delivery_type === "scheduled").length,
-        instant: os.filter(o => o.delivery_type === "instant").length,
+        pending: os.filter((o) => o.status === "pending").length,
+        confirmed: os.filter((o) => o.status === "confirmed").length,
+        delivered: os.filter((o) => o.status === "delivered").length,
+        cancelled: os.filter((o) => o.status === "cancelled").length,
+        scheduled: os.filter((o) => o.delivery_type === "scheduled").length,
+        instant: os.filter((o) => o.delivery_type === "instant").length,
         revToday: rev(startDay),
         revWeek: rev(startWeek),
         revMonth: rev(startMonth),
         revYear: rev(startYear),
         totalProducts: products.data?.length ?? 0,
-        activeProducts: products.data?.filter(p => p.is_active).length ?? 0,
+        activeProducts: products.data?.filter((p) => p.is_active).length ?? 0,
         customers: customers.data?.length ?? 0,
         lowStock: lowStock.data ?? [],
         recent: recent.data ?? [],
-        days, statusPie, topProducts, visitorDays, totalSessions, weekOrders, conversion,
+        days,
+        statusPie,
+        topProducts,
+        visitorDays,
+        totalSessions,
+        weekOrders,
+        conversion,
       };
     },
   });
@@ -122,8 +205,12 @@ function AdminDashboard() {
   return (
     <div>
       <div className="mb-6">
-        <h1 className="font-serif text-3xl md:text-4xl font-normal tracking-[-0.02em]">Dashboard</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Live business snapshot — everything you need to run VeggieDoor.</p>
+        <h1 className="font-serif text-3xl md:text-4xl font-normal tracking-[-0.02em]">
+          Dashboard
+        </h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Live business snapshot — everything you need to run VeggieDoor.
+        </p>
       </div>
 
       <div className="mb-4">
@@ -131,20 +218,46 @@ function AdminDashboard() {
       </div>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat icon={IndianRupee} label="Revenue today" value={s ? formatINR(s.revToday) : "—"} sub={s ? `${s.todayOrders} orders` : ""} accent />
+        <Stat
+          icon={IndianRupee}
+          label="Revenue today"
+          value={s ? formatINR(s.revToday) : "—"}
+          sub={s ? `${s.todayOrders} orders` : ""}
+          accent
+        />
         <Stat icon={TrendingUp} label="Revenue this week" value={s ? formatINR(s.revWeek) : "—"} />
         <Stat icon={TrendingUp} label="This month" value={s ? formatINR(s.revMonth) : "—"} />
         <Stat icon={TrendingUp} label="This year" value={s ? formatINR(s.revYear) : "—"} />
 
         <Stat icon={ClipboardList} label="Total orders" value={s ? String(s.totalOrders) : "—"} />
-        <Stat icon={Clock} label="Pending" value={s ? String(s.pending + s.confirmed) : "—"} sub="Needs action" />
+        <Stat
+          icon={Clock}
+          label="Pending"
+          value={s ? String(s.pending + s.confirmed) : "—"}
+          sub="Needs action"
+        />
         <Stat icon={ShoppingBag} label="Delivered" value={s ? String(s.delivered) : "—"} />
         <Stat icon={AlertTriangle} label="Cancelled" value={s ? String(s.cancelled) : "—"} />
 
-        <Stat icon={Package} label="Products" value={s ? `${s.activeProducts}/${s.totalProducts}` : "—"} sub="active / total" />
+        <Stat
+          icon={Package}
+          label="Products"
+          value={s ? `${s.activeProducts}/${s.totalProducts}` : "—"}
+          sub="active / total"
+        />
         <Stat icon={Users} label="Customers" value={s ? String(s.customers) : "—"} />
-        <Stat icon={Clock} label="Scheduled" value={s ? String(s.scheduled) : "—"} sub="deliveries" />
-        <Stat icon={ShoppingBag} label="Instant" value={s ? String(s.instant) : "—"} sub="deliveries" />
+        <Stat
+          icon={Clock}
+          label="Scheduled"
+          value={s ? String(s.scheduled) : "—"}
+          sub="deliveries"
+        />
+        <Stat
+          icon={ShoppingBag}
+          label="Instant"
+          value={s ? String(s.instant) : "—"}
+          sub="deliveries"
+        />
       </div>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
@@ -165,8 +278,20 @@ function AdminDashboard() {
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                 <XAxis dataKey="day" stroke="hsl(var(--muted-foreground))" fontSize={12} />
                 <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
-                <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 12 }} />
-                <Area type="monotone" dataKey="revenue" stroke="hsl(var(--primary))" fill="url(#rev)" strokeWidth={2} />
+                <Tooltip
+                  contentStyle={{
+                    background: "hsl(var(--card))",
+                    border: "1px solid hsl(var(--border))",
+                    borderRadius: 12,
+                  }}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="revenue"
+                  stroke="hsl(var(--primary))"
+                  fill="url(#rev)"
+                  strokeWidth={2}
+                />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -175,8 +300,16 @@ function AdminDashboard() {
         <section className="rounded-3xl border border-border/60 bg-card p-5">
           <h2 className="mb-3 font-serif text-xl">Visitors (7 days)</h2>
           <div className="mb-3 flex items-baseline gap-4 text-sm">
-            <div><span className="font-serif text-2xl tabular-nums">{s?.totalSessions ?? 0}</span> <span className="text-muted-foreground">sessions</span></div>
-            <div><span className="font-serif text-2xl tabular-nums">{s?.conversion.toFixed(1) ?? "0.0"}%</span> <span className="text-muted-foreground">conversion</span></div>
+            <div>
+              <span className="font-serif text-2xl tabular-nums">{s?.totalSessions ?? 0}</span>{" "}
+              <span className="text-muted-foreground">sessions</span>
+            </div>
+            <div>
+              <span className="font-serif text-2xl tabular-nums">
+                {s?.conversion.toFixed(1) ?? "0.0"}%
+              </span>{" "}
+              <span className="text-muted-foreground">conversion</span>
+            </div>
           </div>
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
@@ -184,9 +317,25 @@ function AdminDashboard() {
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                 <XAxis dataKey="day" stroke="hsl(var(--muted-foreground))" fontSize={12} />
                 <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
-                <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 12 }} />
-                <Line type="monotone" dataKey="visits" stroke="hsl(var(--primary))" strokeWidth={2} />
-                <Line type="monotone" dataKey="sessions" stroke="hsl(217 91% 60%)" strokeWidth={2} />
+                <Tooltip
+                  contentStyle={{
+                    background: "hsl(var(--card))",
+                    border: "1px solid hsl(var(--border))",
+                    borderRadius: 12,
+                  }}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="visits"
+                  stroke="hsl(var(--primary))"
+                  strokeWidth={2}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="sessions"
+                  stroke="hsl(217 91% 60%)"
+                  strokeWidth={2}
+                />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -197,16 +346,34 @@ function AdminDashboard() {
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
-                <Pie data={s?.statusPie ?? []} dataKey="value" nameKey="name" innerRadius={50} outerRadius={80} paddingAngle={2}>
-                  {(s?.statusPie ?? []).map((e, i) => <Cell key={i} fill={e.color} />)}
+                <Pie
+                  data={s?.statusPie ?? []}
+                  dataKey="value"
+                  nameKey="name"
+                  innerRadius={50}
+                  outerRadius={80}
+                  paddingAngle={2}
+                >
+                  {(s?.statusPie ?? []).map((e, i) => (
+                    <Cell key={i} fill={e.color} />
+                  ))}
                 </Pie>
-                <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 12 }} />
+                <Tooltip
+                  contentStyle={{
+                    background: "hsl(var(--card))",
+                    border: "1px solid hsl(var(--border))",
+                    borderRadius: 12,
+                  }}
+                />
               </PieChart>
             </ResponsiveContainer>
           </div>
           <div className="mt-2 flex flex-wrap justify-center gap-3 text-xs">
-            {(s?.statusPie ?? []).map(p => (
-              <span key={p.name} className="flex items-center gap-1.5"><span className="size-2 rounded-full" style={{ background: p.color }} /> {p.name} ({p.value})</span>
+            {(s?.statusPie ?? []).map((p) => (
+              <span key={p.name} className="flex items-center gap-1.5">
+                <span className="size-2 rounded-full" style={{ background: p.color }} /> {p.name} (
+                {p.value})
+              </span>
             ))}
           </div>
         </section>
@@ -217,9 +384,23 @@ function AdminDashboard() {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={s?.topProducts ?? []}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis dataKey="name" stroke="hsl(var(--muted-foreground))" fontSize={11} interval={0} angle={-15} textAnchor="end" height={60} />
+                <XAxis
+                  dataKey="name"
+                  stroke="hsl(var(--muted-foreground))"
+                  fontSize={11}
+                  interval={0}
+                  angle={-15}
+                  textAnchor="end"
+                  height={60}
+                />
                 <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
-                <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 12 }} />
+                <Tooltip
+                  contentStyle={{
+                    background: "hsl(var(--card))",
+                    border: "1px solid hsl(var(--border))",
+                    borderRadius: 12,
+                  }}
+                />
                 <Bar dataKey="revenue" fill="hsl(var(--primary))" radius={[8, 8, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
@@ -238,11 +419,15 @@ function AdminDashboard() {
                   <li key={o.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
                     <div className="min-w-0">
                       <p className="truncate font-semibold">{o.order_number}</p>
-                      <p className="truncate text-xs text-muted-foreground">{addr?.recipient_name ?? "—"} · {new Date(o.created_at).toLocaleString()}</p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {addr?.recipient_name ?? "—"} · {new Date(o.created_at).toLocaleString()}
+                      </p>
                     </div>
                     <div className="text-right">
                       <p className="tabular-nums font-semibold">{formatINR(Number(o.total))}</p>
-                      <p className="text-xs capitalize text-muted-foreground">{o.status.replace(/_/g, " ")}</p>
+                      <p className="text-xs capitalize text-muted-foreground">
+                        {o.status.replace(/_/g, " ")}
+                      </p>
                     </div>
                   </li>
                 );
@@ -252,7 +437,9 @@ function AdminDashboard() {
         </section>
 
         <section className="rounded-3xl border border-border/60 bg-card p-5">
-          <h2 className="mb-3 flex items-center gap-2 font-serif text-xl"><AlertTriangle className="size-4 text-amber-500" /> Low stock</h2>
+          <h2 className="mb-3 flex items-center gap-2 font-serif text-xl">
+            <AlertTriangle className="size-4 text-amber-500" /> Low stock
+          </h2>
           {s?.lowStock.length === 0 ? (
             <p className="text-sm text-muted-foreground">All products well stocked.</p>
           ) : (
@@ -260,7 +447,9 @@ function AdminDashboard() {
               {s?.lowStock.map((p) => (
                 <li key={p.id} className="flex items-center justify-between py-2.5 text-sm">
                   <span className="font-semibold">{p.name}</span>
-                  <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-bold text-amber-600 tabular-nums">{p.stock} left</span>
+                  <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-bold text-amber-600 tabular-nums">
+                    {p.stock} left
+                  </span>
                 </li>
               ))}
             </ul>
@@ -271,9 +460,23 @@ function AdminDashboard() {
   );
 }
 
-function Stat({ icon: Icon, label, value, sub, accent }: { icon: typeof Package; label: string; value: string; sub?: string; accent?: boolean }) {
+function Stat({
+  icon: Icon,
+  label,
+  value,
+  sub,
+  accent,
+}: {
+  icon: typeof Package;
+  label: string;
+  value: string;
+  sub?: string;
+  accent?: boolean;
+}) {
   return (
-    <div className={`rounded-2xl border p-4 ${accent ? "border-primary/40 bg-primary/5" : "border-border/60 bg-card"}`}>
+    <div
+      className={`rounded-2xl border p-4 ${accent ? "border-primary/40 bg-primary/5" : "border-border/60 bg-card"}`}
+    >
       <div className="flex items-center justify-between">
         <span className="text-xs font-semibold uppercase text-muted-foreground">{label}</span>
         <Icon className={`size-4 ${accent ? "text-primary" : "text-muted-foreground"}`} />

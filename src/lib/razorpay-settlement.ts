@@ -42,11 +42,16 @@ export function isPaid(order: OrderPaymentView): boolean {
 /** Customer-facing payment label. */
 export function paymentLabel(order: OrderPaymentView): string {
   switch (order.payment_status) {
-    case "paid": return "Payment confirmed";
-    case "authorized": return "Payment processing";
-    case "failed": return "Payment failed";
-    case "refunded": return "Refunded";
-    default: return "Payment pending";
+    case "paid":
+      return "Payment confirmed";
+    case "authorized":
+      return "Payment processing";
+    case "failed":
+      return "Payment failed";
+    case "refunded":
+      return "Refunded";
+    default:
+      return "Payment pending";
   }
 }
 

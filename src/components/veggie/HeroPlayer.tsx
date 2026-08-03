@@ -15,7 +15,14 @@ import { useIsMobile } from "@/hooks/use-mobile";
  * Client-only: dynamic import of hls.js keeps SSR + non-video visitors free
  * of the ~130 KB payload.
  */
-export function HeroPlayer({ src, mobileSrc, webmSrc, hlsUrl, poster, className }: {
+export function HeroPlayer({
+  src,
+  mobileSrc,
+  webmSrc,
+  hlsUrl,
+  poster,
+  className,
+}: {
   src?: string;
   mobileSrc?: string;
   webmSrc?: string;
@@ -42,7 +49,10 @@ export function HeroPlayer({ src, mobileSrc, webmSrc, hlsUrl, poster, className 
   useEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
-    if (typeof IntersectionObserver === "undefined") { setActive(true); return; }
+    if (typeof IntersectionObserver === "undefined") {
+      setActive(true);
+      return;
+    }
     const io = new IntersectionObserver(
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) {
@@ -115,14 +125,22 @@ export function HeroPlayer({ src, mobileSrc, webmSrc, hlsUrl, poster, className 
         logStreamIssue("Hero HLS library failed to load", { hlsUrl, reason: String(e) });
       }
     })();
-    return () => { cancelled = true; hls?.destroy(); };
+    return () => {
+      cancelled = true;
+      hls?.destroy();
+    };
   }, [hlsUrl, active, src]);
 
   const toggplePlay = () => {
     const v = ref.current;
     if (!v) return;
-    if (v.paused) { void v.play().catch(() => {}); setPlaying(true); }
-    else { v.pause(); setPlaying(false); }
+    if (v.paused) {
+      void v.play().catch(() => {});
+      setPlaying(true);
+    } else {
+      v.pause();
+      setPlaying(false);
+    }
   };
 
   const toggleMute = () => {
@@ -140,7 +158,12 @@ export function HeroPlayer({ src, mobileSrc, webmSrc, hlsUrl, poster, className 
     return (
       <div className="relative h-full w-full">
         {poster ? (
-          <img src={poster} alt="" aria-hidden className={className ?? "h-full w-full object-cover object-center"} />
+          <img
+            src={poster}
+            alt=""
+            aria-hidden
+            className={className ?? "h-full w-full object-cover object-center"}
+          />
         ) : (
           <div className={`bg-muted ${className ?? "h-full w-full"}`} />
         )}
@@ -178,19 +201,26 @@ export function HeroPlayer({ src, mobileSrc, webmSrc, hlsUrl, poster, className 
           setFailed(true);
         }}
         onLoadedData={() => setStarted(true)}
-        onPlaying={() => { setStarted(true); setPlaying(true); }}
+        onPlaying={() => {
+          setStarted(true);
+          setPlaying(true);
+        }}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         className={className ?? "h-full w-full object-cover object-center"}
       >
-        {active && !hlsUrl && mobileSrc ? <source src={mobileSrc} media="(max-width: 768px)" type="video/mp4" /> : null}
+        {active && !hlsUrl && mobileSrc ? (
+          <source src={mobileSrc} media="(max-width: 768px)" type="video/mp4" />
+        ) : null}
         {active && !hlsUrl && src ? <source src={src} type="video/mp4" /> : null}
         {/* VP9/WebM fallback for browsers without H.264 support. */}
         {active && !hlsUrl && webmSrc ? <source src={webmSrc} type="video/webm" /> : null}
       </video>
 
       {/* Lightweight controls — no native chrome, keeps the cinematic look */}
-      <div className={`pointer-events-none absolute bottom-3 right-3 flex gap-2 ${controlsVisible}`}>
+      <div
+        className={`pointer-events-none absolute bottom-3 right-3 flex gap-2 ${controlsVisible}`}
+      >
         <button
           type="button"
           onClick={toggplePlay}
@@ -199,14 +229,16 @@ export function HeroPlayer({ src, mobileSrc, webmSrc, hlsUrl, poster, className 
         >
           {playing ? <Pause className="size-4" /> : <Play className="size-4" />}
         </button>
-        {isMobile ? null : <button
-          type="button"
-          onClick={toggleMute}
-          aria-label={muted ? "Unmute hero video" : "Mute hero video"}
-          className="pointer-events-auto grid size-9 place-items-center rounded-full bg-background/70 text-foreground backdrop-blur transition-colors hover:bg-background focus-visible:ring-2 focus-visible:ring-primary/50"
-        >
-          {muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
-        </button>}
+        {isMobile ? null : (
+          <button
+            type="button"
+            onClick={toggleMute}
+            aria-label={muted ? "Unmute hero video" : "Mute hero video"}
+            className="pointer-events-auto grid size-9 place-items-center rounded-full bg-background/70 text-foreground backdrop-blur transition-colors hover:bg-background focus-visible:ring-2 focus-visible:ring-primary/50"
+          >
+            {muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
+          </button>
+        )}
       </div>
     </div>
   );

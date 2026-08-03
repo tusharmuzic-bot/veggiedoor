@@ -4,8 +4,15 @@
 // (veggiedoor.com/www.x.com/...), so the link never opens.
 
 export type SocialPlatform =
-  | "instagram" | "facebook" | "twitter" | "youtube"
-  | "linkedin" | "threads" | "pinterest" | "telegram" | "snapchat";
+  | "instagram"
+  | "facebook"
+  | "twitter"
+  | "youtube"
+  | "linkedin"
+  | "threads"
+  | "pinterest"
+  | "telegram"
+  | "snapchat";
 
 const BASE: Record<SocialPlatform, string> = {
   instagram: "https://instagram.com/",
@@ -25,7 +32,8 @@ export function socialUrl(platform: SocialPlatform, raw?: string | null): string
   if (!value) return null;
   if (/^https?:\/\//i.test(value)) return value;
   // Domain-looking value missing the protocol: "www.x.com/veggiedoor"
-  if (/^(www\.)?[a-z0-9-]+\.[a-z]{2,}(\/|$)/i.test(value)) return `https://${value.replace(/^\/+/, "")}`;
+  if (/^(www\.)?[a-z0-9-]+\.[a-z]{2,}(\/|$)/i.test(value))
+    return `https://${value.replace(/^\/+/, "")}`;
   // Bare handle: "@veggiedoor" or "veggiedoor"
   return BASE[platform] + value.replace(/^@+/, "").replace(/^\/+/, "");
 }

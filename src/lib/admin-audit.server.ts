@@ -4,7 +4,13 @@
  * `admin_activity_log` with the verified admin user id and a timestamp.
  * Never throws — auditing must not block the action it records.
  */
-export type AuditJson = string | number | boolean | null | AuditJson[] | { [key: string]: AuditJson };
+export type AuditJson =
+  | string
+  | number
+  | boolean
+  | null
+  | AuditJson[]
+  | { [key: string]: AuditJson };
 
 export type AdminAuditEntry = {
   actorId: string | null;

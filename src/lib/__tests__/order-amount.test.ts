@@ -8,7 +8,11 @@ const perGram = pricingSpecFromDbRow({ pricing_mode: "per_gram", price_per_gram:
 const perUnit = pricingSpecFromDbRow({ pricing_mode: "per_unit", price_per_unit_each: 45 });
 const variants = pricingSpecFromDbRow({
   pricing_mode: "variants",
-  weight_variants: [{ grams: 250, price: 40 }, { grams: 500, price: 75 }, { grams: 1000, price: 140 }],
+  weight_variants: [
+    { grams: 250, price: 40 },
+    { grams: 500, price: 75 },
+    { grams: 1000, price: 140 },
+  ],
 });
 
 describe("Razorpay amount audit across pricing modes", () => {
@@ -23,7 +27,12 @@ describe("Razorpay amount audit across pricing modes", () => {
       null,
     );
 
-    expect(audit.lines.map((l) => l.pricingMode)).toEqual(["per_kg", "per_gram", "per_unit", "variants"]);
+    expect(audit.lines.map((l) => l.pricingMode)).toEqual([
+      "per_kg",
+      "per_gram",
+      "per_unit",
+      "variants",
+    ]);
     expect(audit.lines.map((l) => l.unitPrice)).toEqual([60, 100, 45, 75]);
     expect(audit.lines.map((l) => l.lineTotal)).toEqual([120, 100, 135, 75]);
     for (const line of audit.lines) expect(line.lineTotal).toBeGreaterThan(0);
@@ -42,13 +51,19 @@ describe("Razorpay amount audit across pricing modes", () => {
   });
 
   it("interpolates an unlisted variant weight instead of falling back to zero", () => {
-    const audit = buildAmountAudit([{ slug: "spinach", spec: variants, weightGrams: 750, qty: 1 }], null);
+    const audit = buildAmountAudit(
+      [{ slug: "spinach", spec: variants, weightGrams: 750, qty: 1 }],
+      null,
+    );
     expect(audit.lines[0].unitPrice).toBe(105);
     expect(audit.amountPaise).toBeGreaterThan(0);
   });
 
   it("keeps coupon and fee math consistent with the paise amount", () => {
-    const audit = buildAmountAudit([{ slug: "tomato", spec: perKg, weightGrams: 1000, qty: 6 }], "FRESH10");
+    const audit = buildAmountAudit(
+      [{ slug: "tomato", spec: perKg, weightGrams: 1000, qty: 6 }],
+      "FRESH10",
+    );
     const t = audit.totals;
     expect(t.couponCode).toBe("FRESH10");
     expect(t.total).toBe(t.subtotal + t.delivery + t.platformFee + t.taxes - t.discount);
@@ -63,11 +78,17 @@ describe("Razorpay amount audit across pricing modes", () => {
   });
 
   it("classifies gateway failures into actionable reasons", () => {
-    expect(classifyPaymentError(new Error("INVALID_AMOUNT: no valid payable total")).code).toBe("invalid_amount");
+    expect(classifyPaymentError(new Error("INVALID_AMOUNT: no valid payable total")).code).toBe(
+      "invalid_amount",
+    );
     expect(classifyPaymentError(new Error("Razorpay is not configured")).code).toBe("missing_key");
-    expect(classifyPaymentError(new Error("Razorpay payment does not match this order")).code).toBe("order_mismatch");
+    expect(classifyPaymentError(new Error("Razorpay payment does not match this order")).code).toBe(
+      "order_mismatch",
+    );
     expect(classifyPaymentError(new Error("Order is already paid")).code).toBe("already_paid");
-    expect(classifyPaymentError({ message: "Could not load Razorpay checkout" }).code).toBe("gateway_unavailable");
+    expect(classifyPaymentError({ message: "Could not load Razorpay checkout" }).code).toBe(
+      "gateway_unavailable",
+    );
     expect(classifyPaymentError("boom").code).toBe("unknown");
   });
 });

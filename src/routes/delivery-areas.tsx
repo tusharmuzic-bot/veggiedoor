@@ -47,7 +47,9 @@ function DeliveryAreasPage() {
   );
 
   const mapQuery = useMemo(() => {
-    const inService = checked.filter((c) => c.match).map((c) => `${c.match!.name} Jammu ${c.pincode}`);
+    const inService = checked
+      .filter((c) => c.match)
+      .map((c) => `${c.match!.name} Jammu ${c.pincode}`);
     if (inService.length === 0) return "Jammu,India";
     return inService.join("|");
   }, [checked]);
@@ -86,18 +88,26 @@ function DeliveryAreasPage() {
 
         <div className="md:col-span-2 rounded-3xl border border-border/60 bg-card/60 backdrop-blur p-6">
           <label className="block">
-            <span className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">Check pincodes</span>
+            <span className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+              Check pincodes
+            </span>
             <div className="mt-2 flex items-center gap-2 rounded-xl border border-border/70 bg-background px-3">
               <Search className="size-4 text-muted-foreground" />
               <input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === ",") { e.preventDefault(); handleCheck(); }
+                  if (e.key === "Enter" || e.key === ",") {
+                    e.preventDefault();
+                    handleCheck();
+                  }
                 }}
                 onPaste={(e) => {
                   const text = e.clipboardData.getData("text");
-                  if (/\d{6}/.test(text)) { e.preventDefault(); addPins(text); }
+                  if (/\d{6}/.test(text)) {
+                    e.preventDefault();
+                    addPins(text);
+                  }
                 }}
                 placeholder="180004, 180012, 180015…"
                 inputMode="numeric"
@@ -134,7 +144,9 @@ function DeliveryAreasPage() {
                       <XCircle className="size-4 text-destructive shrink-0" />
                     )}
                     <div className="min-w-0">
-                      <div className="text-sm font-semibold text-foreground tabular-nums">{pincode}</div>
+                      <div className="text-sm font-semibold text-foreground tabular-nums">
+                        {pincode}
+                      </div>
                       <div className="text-[11px] text-muted-foreground truncate">
                         {match ? `${match.name} · ${match.window}` : "Not in coverage yet"}
                       </div>
@@ -159,11 +171,17 @@ function DeliveryAreasPage() {
           )}
 
           <div className="mt-5 pt-4 border-t border-border/50">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-muted-foreground mb-2">Or browse coverage</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-muted-foreground mb-2">
+              Or browse coverage
+            </p>
             <div className="max-h-[240px] overflow-y-auto pr-1 divide-y divide-border/50">
               {filtered.length === 0 && (
                 <p className="py-6 text-sm text-muted-foreground">
-                  We're not there yet — email <a href="mailto:help@veggiedoor.com" className="text-primary hover:underline">help@veggiedoor.com</a> and we'll add your area.
+                  We're not there yet — email{" "}
+                  <a href="mailto:help@veggiedoor.com" className="text-primary hover:underline">
+                    help@veggiedoor.com
+                  </a>{" "}
+                  and we'll add your area.
                 </p>
               )}
               {filtered.map((a) => (
@@ -190,13 +208,20 @@ function DeliveryAreasPage() {
       <section className="rounded-3xl border border-border/60 bg-gradient-to-br from-primary/10 via-card/60 to-accent-warm/10 p-8 md:p-10 text-center">
         <h2 className="font-serif text-3xl font-bold text-foreground">Don't see your area?</h2>
         <p className="mt-2 text-muted-foreground max-w-xl mx-auto">
-          We're expanding fast across the Jammu region. Drop us your pincode and we'll notify you the day we go live.
+          We're expanding fast across the Jammu region. Drop us your pincode and we'll notify you
+          the day we go live.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <a href="mailto:help@veggiedoor.com?subject=Request%20delivery%20in%20my%20area" className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-colors">
+          <a
+            href="mailto:help@veggiedoor.com?subject=Request%20delivery%20in%20my%20area"
+            className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-colors"
+          >
             Request my area
           </a>
-          <Link to="/contact" className="inline-flex items-center gap-2 rounded-full border border-border/70 bg-background/60 px-5 py-3 text-sm font-semibold text-foreground hover:bg-accent transition-colors">
+          <Link
+            to="/contact"
+            className="inline-flex items-center gap-2 rounded-full border border-border/70 bg-background/60 px-5 py-3 text-sm font-semibold text-foreground hover:bg-accent transition-colors"
+          >
             Contact us
           </Link>
         </div>

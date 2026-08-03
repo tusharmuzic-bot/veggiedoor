@@ -2,7 +2,18 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
 import Papa from "papaparse";
-import { Upload, Download, FileSpreadsheet, Loader2, CheckCircle2, AlertTriangle, Package, LayoutGrid, ShieldAlert, CalendarClock } from "lucide-react";
+import {
+  Upload,
+  Download,
+  FileSpreadsheet,
+  Loader2,
+  CheckCircle2,
+  AlertTriangle,
+  Package,
+  LayoutGrid,
+  ShieldAlert,
+  CalendarClock,
+} from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { validateRows, buildErrorReport, downloadCsv, type CsvMode } from "@/lib/csv-validation";
@@ -17,7 +28,9 @@ import { canPerform } from "@/lib/admin-permissions";
 
 export const Route = createFileRoute("/admin/import")({
   component: BulkImport,
-  head: () => ({ meta: [{ title: "Bulk import · Admin" }, { name: "robots", content: "noindex, nofollow" }] }),
+  head: () => ({
+    meta: [{ title: "Bulk import · Admin" }, { name: "robots", content: "noindex, nofollow" }],
+  }),
 });
 
 type Mode = CsvMode;
@@ -58,7 +71,10 @@ function BulkImport() {
   });
 
   const catBySlug = new Map((categories ?? []).map((c) => [c.slug, c.id]));
-  const knownCategorySlugs = useMemo(() => new Set((categories ?? []).map((c) => c.slug)), [categories]);
+  const knownCategorySlugs = useMemo(
+    () => new Set((categories ?? []).map((c) => c.slug)),
+    [categories],
+  );
 
   const validation = useMemo(
     () => (rows.length ? validateRows(rows, mode, { knownCategorySlugs }) : []),
@@ -71,7 +87,7 @@ function BulkImport() {
   const buildPayload = (r: Record<string, string>): Record<string, unknown> => {
     if (mode === "products") {
       const catSlug = str(r.category_slug);
-      const category_id = catSlug ? catBySlug.get(catSlug) ?? null : null;
+      const category_id = catSlug ? (catBySlug.get(catSlug) ?? null) : null;
       return {
         slug: str(r.slug),
         name: str(r.name),
@@ -156,7 +172,9 @@ function BulkImport() {
   const downloadPreValidationReport = () => {
     const failed = validationErrors.map((v) => ({
       index: v.index,
-      message: Object.entries(v.errors).map(([k, m]) => `${k}: ${m}`).join(" | "),
+      message: Object.entries(v.errors)
+        .map(([k, m]) => `${k}: ${m}`)
+        .join(" | "),
     }));
     const csv = buildErrorReport(rows, failed);
     downloadCsv(`${mode}-validation-errors.csv`, csv);
@@ -189,7 +207,10 @@ function BulkImport() {
     if (!v) return undefined;
     const s = String(v).trim();
     if (!s) return undefined;
-    return s.split(/[|;,]/).map((x) => x.trim()).filter(Boolean);
+    return s
+      .split(/[|;,]/)
+      .map((x) => x.trim())
+      .filter(Boolean);
   };
   const str = (v: unknown): string | undefined => {
     if (v === undefined || v === null) return undefined;
@@ -199,7 +220,10 @@ function BulkImport() {
 
   const runImport = async () => {
     if (!rows.length) return;
-    if (!allowCommit) { toast.error("You don't have permission to commit imports."); return; }
+    if (!allowCommit) {
+      toast.error("You don't have permission to commit imports.");
+      return;
+    }
     setRunning(true);
     const out: RowResult[] = [];
     for (let i = 0; i < rows.length; i++) {
@@ -210,10 +234,13 @@ function BulkImport() {
           const name = str(r.name);
           if (!slug || !name) throw new Error("slug and name are required");
           const catSlug = str(r.category_slug);
-          if (catSlug && !catBySlug.get(catSlug)) throw new Error(`Unknown category_slug: ${catSlug}`);
+          if (catSlug && !catBySlug.get(catSlug))
+            throw new Error(`Unknown category_slug: ${catSlug}`);
           const payload = buildPayload(r) as Record<string, unknown>;
           if (payload.is_active) payload.published_at = new Date().toISOString();
-          const { error } = await supabase.from("products").upsert(payload as never, { onConflict: "slug" });
+          const { error } = await supabase
+            .from("products")
+            .upsert(payload as never, { onConflict: "slug" });
           if (error) throw error;
           out.push({ row: i + 1, status: "ok", slug });
         } else {
@@ -221,12 +248,18 @@ function BulkImport() {
           const name = str(r.name);
           if (!slug || !name) throw new Error("slug and name are required");
           const payload = buildPayload(r);
-          const { error } = await supabase.from("categories").upsert(payload as never, { onConflict: "slug" });
+          const { error } = await supabase
+            .from("categories")
+            .upsert(payload as never, { onConflict: "slug" });
           if (error) throw error;
           out.push({ row: i + 1, status: "ok", slug });
         }
       } catch (e) {
-        out.push({ row: i + 1, status: "error", message: e instanceof Error ? e.message : "Failed" });
+        out.push({
+          row: i + 1,
+          status: "error",
+          message: e instanceof Error ? e.message : "Failed",
+        });
       }
       // Refresh state periodically so users see progress.
       if (i % 10 === 0) setResults([...out]);
@@ -237,7 +270,10 @@ function BulkImport() {
     if (err === 0) toast.success(`Imported ${ok} row(s)`);
     else toast.warning(`${ok} ok · ${err} failed`);
     // Persist a history run + audit trail.
-    const failedRows = out.filter((r) => r.status === "error").map((r) => rows[r.row - 1]).filter(Boolean);
+    const failedRows = out
+      .filter((r) => r.status === "error")
+      .map((r) => rows[r.row - 1])
+      .filter(Boolean);
     const user = (await supabase.auth.getUser()).data.user;
     await supabase.from("import_runs" as never).insert({
       actor_id: user?.id ?? null,
@@ -251,7 +287,9 @@ function BulkImport() {
     } as never);
     await logAdminAction("import.run", mode, null, { total: out.length, ok, err, file: fileName });
     qc.invalidateQueries({ queryKey: ["import-runs"] });
-    qc.invalidateQueries({ queryKey: mode === "products" ? ["admin-products"] : ["admin-categories"] });
+    qc.invalidateQueries({
+      queryKey: mode === "products" ? ["admin-products"] : ["admin-categories"],
+    });
     qc.invalidateQueries({ queryKey: ["public-catalog"] });
     setRunning(false);
     setPlanOpen(false);
@@ -259,15 +297,25 @@ function BulkImport() {
 
   const scheduleRun = () => {
     if (!canImport) return;
-    if (!allowSchedule) { toast.error("You don't have permission to schedule imports."); return; }
-    if (!scheduleAt) { toast.error("Pick a date and time first."); return; }
+    if (!allowSchedule) {
+      toast.error("You don't have permission to schedule imports.");
+      return;
+    }
+    if (!scheduleAt) {
+      toast.error("Pick a date and time first.");
+      return;
+    }
     const runAt = new Date(scheduleAt).getTime();
     if (!Number.isFinite(runAt) || runAt <= Date.now() + 30_000) {
       toast.error("Schedule at least 30 seconds in the future.");
       return;
     }
     scheduleImport({ mode, rows, fileName, runAt });
-    void logAdminAction("import.schedule", mode, null, { runAt: new Date(runAt).toISOString(), rows: rows.length, file: fileName });
+    void logAdminAction("import.schedule", mode, null, {
+      runAt: new Date(runAt).toISOString(),
+      rows: rows.length,
+      file: fileName,
+    });
     toast.success(`Import scheduled for ${new Date(runAt).toLocaleString()}`);
     setScheduleAt("");
   };
@@ -277,15 +325,26 @@ function BulkImport() {
       <div className="mb-6">
         <h1 className="font-serif text-3xl md:text-4xl">Bulk import</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Upload a CSV to create or update products and categories in one shot. Rows with existing <code>slug</code> are updated in place.
+          Upload a CSV to create or update products and categories in one shot. Rows with existing{" "}
+          <code>slug</code> are updated in place.
         </p>
       </div>
 
       <div className="mb-5 inline-flex rounded-full border border-border bg-card p-1">
-        {([["products", "Products", Package], ["categories", "Categories", LayoutGrid]] as const).map(([k, l, I]) => (
+        {(
+          [
+            ["products", "Products", Package],
+            ["categories", "Categories", LayoutGrid],
+          ] as const
+        ).map(([k, l, I]) => (
           <button
             key={k}
-            onClick={() => { setMode(k); setRows([]); setResults([]); setFileName(null); }}
+            onClick={() => {
+              setMode(k);
+              setRows([]);
+              setResults([]);
+              setFileName(null);
+            }}
             className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-semibold ${mode === k ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
           >
             <I className="size-4" /> {l}
@@ -297,25 +356,44 @@ function BulkImport() {
         <div className="rounded-3xl border border-border/60 bg-card p-6">
           <h3 className="mb-1 font-serif text-xl">1. Get the template</h3>
           <p className="mb-3 text-sm text-muted-foreground">
-            Fill in the sample CSV. Arrays (gallery, tags) use <code>|</code> or <code>,</code> separators.
-            Booleans accept true/false/yes/no/1/0. Products link to categories via <code>category_slug</code>.
+            Fill in the sample CSV. Arrays (gallery, tags) use <code>|</code> or <code>,</code>{" "}
+            separators. Booleans accept true/false/yes/no/1/0. Products link to categories via{" "}
+            <code>category_slug</code>.
           </p>
-          <button onClick={downloadTemplate} className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-sm font-semibold hover:bg-muted">
+          <button
+            onClick={downloadTemplate}
+            className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-sm font-semibold hover:bg-muted"
+          >
             <Download className="size-4" /> Download {mode} template
           </button>
 
           <div className="my-5 h-px bg-border/60" />
 
           <h3 className="mb-1 font-serif text-xl">2. Upload your CSV</h3>
-          <p className="mb-3 text-sm text-muted-foreground">Excel? Save as CSV first (File → Save as → CSV UTF-8).</p>
-          <input ref={inputRef} type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => { if (e.target.files?.[0]) parseFile(e.target.files[0]); e.target.value = ""; }} />
+          <p className="mb-3 text-sm text-muted-foreground">
+            Excel? Save as CSV first (File → Save as → CSV UTF-8).
+          </p>
+          <input
+            ref={inputRef}
+            type="file"
+            accept=".csv,text/csv"
+            className="hidden"
+            onChange={(e) => {
+              if (e.target.files?.[0]) parseFile(e.target.files[0]);
+              e.target.value = "";
+            }}
+          />
           <div className="flex flex-wrap items-center gap-2">
-            <button onClick={() => inputRef.current?.click()} className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90">
+            <button
+              onClick={() => inputRef.current?.click()}
+              className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90"
+            >
               <Upload className="size-4" /> Choose CSV
             </button>
             {fileName && (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-xs">
-                <FileSpreadsheet className="size-3.5" /> {fileName} · {rows.length} row{rows.length === 1 ? "" : "s"}
+                <FileSpreadsheet className="size-3.5" /> {fileName} · {rows.length} row
+                {rows.length === 1 ? "" : "s"}
               </span>
             )}
           </div>
@@ -329,16 +407,30 @@ function BulkImport() {
               onClick={runDryRun}
               className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-5 py-2.5 text-sm font-semibold text-primary hover:bg-primary/20 disabled:opacity-50"
             >
-              {planLoading ? <Loader2 className="size-4 animate-spin" /> : <FileSpreadsheet className="size-4" />}
+              {planLoading ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <FileSpreadsheet className="size-4" />
+              )}
               Dry run &amp; preview
             </button>
             <button
               disabled={!canImport || running || !allowCommit}
               onClick={runImport}
               className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50"
-              title={!allowCommit ? "You don't have permission to commit imports" : !canImport && rows.length ? "Fix validation errors first" : undefined}
+              title={
+                !allowCommit
+                  ? "You don't have permission to commit imports"
+                  : !canImport && rows.length
+                    ? "Fix validation errors first"
+                    : undefined
+              }
             >
-              {running ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle2 className="size-4" />}
+              {running ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <CheckCircle2 className="size-4" />
+              )}
               {running ? "Importing…" : `Import ${rows.length} row${rows.length === 1 ? "" : "s"}`}
             </button>
             {validationErrors.length > 0 && (
@@ -356,7 +448,8 @@ function BulkImport() {
                 <CalendarClock className="size-3.5" /> Schedule for later
               </p>
               <p className="mb-2 text-xs text-muted-foreground">
-                Queue this commit to run at a later time. Stays active while you have the admin open — closing the browser cancels pending runs.
+                Queue this commit to run at a later time. Stays active while you have the admin open
+                — closing the browser cancels pending runs.
               </p>
               <div className="flex flex-wrap items-center gap-2">
                 <input
@@ -378,15 +471,21 @@ function BulkImport() {
           {validationErrors.length > 0 && (
             <div className="mt-4 rounded-2xl border border-amber-500/40 bg-amber-500/5 p-3 text-xs text-amber-900">
               <p className="mb-2 inline-flex items-center gap-1.5 font-semibold uppercase tracking-wider">
-                <ShieldAlert className="size-3.5" /> {validationErrors.length} row{validationErrors.length === 1 ? "" : "s"} need fixes
+                <ShieldAlert className="size-3.5" /> {validationErrors.length} row
+                {validationErrors.length === 1 ? "" : "s"} need fixes
               </p>
               <ul className="max-h-40 space-y-1 overflow-y-auto pl-2">
                 {validationErrors.slice(0, 20).map((v) => (
                   <li key={v.index}>
-                    <span className="font-mono">Row {v.index + 2}</span> — {Object.entries(v.errors).map(([k, m]) => `${k}: ${m}`).join("; ")}
+                    <span className="font-mono">Row {v.index + 2}</span> —{" "}
+                    {Object.entries(v.errors)
+                      .map(([k, m]) => `${k}: ${m}`)
+                      .join("; ")}
                   </li>
                 ))}
-                {validationErrors.length > 20 && <li>…and {validationErrors.length - 20} more (download the report).</li>}
+                {validationErrors.length > 20 && (
+                  <li>…and {validationErrors.length - 20} more (download the report).</li>
+                )}
               </ul>
             </div>
           )}
@@ -395,30 +494,42 @@ function BulkImport() {
         <div className="rounded-3xl border border-border/60 bg-card p-6">
           <h3 className="mb-3 font-serif text-xl">Preview & results</h3>
           {rows.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Choose a CSV to see a preview of the first rows and column mapping.</p>
+            <p className="text-sm text-muted-foreground">
+              Choose a CSV to see a preview of the first rows and column mapping.
+            </p>
           ) : (
             <div className="overflow-auto rounded-2xl border border-border/60">
               <table className="w-full text-xs">
                 <thead className="bg-muted/60 text-muted-foreground">
                   <tr>
                     <th className="px-2 py-1.5 text-left">#</th>
-                    {Object.keys(rows[0]).slice(0, 6).map((k) => (
-                      <th key={k} className="px-2 py-1.5 text-left">{k}</th>
-                    ))}
+                    {Object.keys(rows[0])
+                      .slice(0, 6)
+                      .map((k) => (
+                        <th key={k} className="px-2 py-1.5 text-left">
+                          {k}
+                        </th>
+                      ))}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/60">
                   {rows.slice(0, 8).map((r, i) => (
                     <tr key={i}>
                       <td className="px-2 py-1 text-muted-foreground">{i + 1}</td>
-                      {Object.keys(rows[0]).slice(0, 6).map((k) => (
-                        <td key={k} className="max-w-[16ch] truncate px-2 py-1">{r[k] ?? ""}</td>
-                      ))}
+                      {Object.keys(rows[0])
+                        .slice(0, 6)
+                        .map((k) => (
+                          <td key={k} className="max-w-[16ch] truncate px-2 py-1">
+                            {r[k] ?? ""}
+                          </td>
+                        ))}
                     </tr>
                   ))}
                 </tbody>
               </table>
-              {rows.length > 8 && <p className="p-2 text-[11px] text-muted-foreground">…and {rows.length - 8} more</p>}
+              {rows.length > 8 && (
+                <p className="p-2 text-[11px] text-muted-foreground">…and {rows.length - 8} more</p>
+              )}
             </div>
           )}
 
@@ -426,7 +537,11 @@ function BulkImport() {
             <div className="mt-4 max-h-80 overflow-y-auto rounded-2xl border border-border/60">
               <table className="w-full text-xs">
                 <thead className="bg-muted/60 text-muted-foreground">
-                  <tr><th className="px-2 py-1.5 text-left">Row</th><th className="px-2 py-1.5 text-left">Slug</th><th className="px-2 py-1.5 text-left">Status</th></tr>
+                  <tr>
+                    <th className="px-2 py-1.5 text-left">Row</th>
+                    <th className="px-2 py-1.5 text-left">Slug</th>
+                    <th className="px-2 py-1.5 text-left">Status</th>
+                  </tr>
                 </thead>
                 <tbody className="divide-y divide-border/60">
                   {results.map((r) => (
@@ -435,9 +550,16 @@ function BulkImport() {
                       <td className="px-2 py-1 font-mono">{r.slug ?? "—"}</td>
                       <td className="px-2 py-1">
                         {r.status === "ok" ? (
-                          <span className="inline-flex items-center gap-1 text-primary"><CheckCircle2 className="size-3" /> ok</span>
+                          <span className="inline-flex items-center gap-1 text-primary">
+                            <CheckCircle2 className="size-3" /> ok
+                          </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-destructive" title={r.message}><AlertTriangle className="size-3" /> {r.message}</span>
+                          <span
+                            className="inline-flex items-center gap-1 text-destructive"
+                            title={r.message}
+                          >
+                            <AlertTriangle className="size-3" /> {r.message}
+                          </span>
                         )}
                       </td>
                     </tr>

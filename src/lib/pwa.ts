@@ -53,7 +53,9 @@ async function unregisterAppSW() {
 
 import { trackPwa } from "./pwa-analytics";
 
-export function registerVeggieSW(handler: UpdateHandler): ((reload?: boolean) => Promise<void>) | null {
+export function registerVeggieSW(
+  handler: UpdateHandler,
+): ((reload?: boolean) => Promise<void>) | null {
   if (isPreviewOrDev()) {
     void unregisterAppSW();
     return null;

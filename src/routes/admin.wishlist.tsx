@@ -9,7 +9,11 @@ export const Route = createFileRoute("/admin/wishlist")({
 });
 
 type WishRow = { id: string; user_id: string; product_slug: string; created_at: string };
-type OrderItemRow = { order_id: string; product_slug: string; orders: { user_id: string | null } | null };
+type OrderItemRow = {
+  order_id: string;
+  product_slug: string;
+  orders: { user_id: string | null } | null;
+};
 
 function AdminWishlist() {
   const q = useQuery({
@@ -73,7 +77,9 @@ function AdminWishlist() {
   // Recent activity window
   const now = Date.now();
   const dayAdds = wishes.filter((w) => now - new Date(w.created_at).getTime() < 86400_000).length;
-  const weekAdds = wishes.filter((w) => now - new Date(w.created_at).getTime() < 7 * 86400_000).length;
+  const weekAdds = wishes.filter(
+    (w) => now - new Date(w.created_at).getTime() < 7 * 86400_000,
+  ).length;
 
   const topProducts = Array.from(byProduct.entries())
     .map(([slug, g]) => ({
@@ -91,22 +97,45 @@ function AdminWishlist() {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-serif text-2xl">Wishlist analytics</h2>
         <p className="text-xs text-muted-foreground">
-          Live from <code className="rounded bg-muted px-1">wishlist_items</code>. Conversion = wishlist item later purchased by the same customer.
+          Live from <code className="rounded bg-muted px-1">wishlist_items</code>. Conversion =
+          wishlist item later purchased by the same customer.
         </p>
       </div>
 
       <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat icon={Heart} label="Items saved" value={totalAdds.toLocaleString("en-IN")} hint={`${dayAdds} today · ${weekAdds} this week`} />
-        <Stat icon={Users} label="Customers with wishlist" value={uniqueUsers.toLocaleString("en-IN")} hint="Unique users" />
-        <Stat icon={ShoppingBag} label="Wishlist → basket" value={totalConverted.toLocaleString("en-IN")} hint={`${conversionPct}% conversion`} />
-        <Stat icon={TrendingUp} label="Unique products saved" value={byProduct.size.toLocaleString("en-IN")} hint="Distinct SKUs" />
+        <Stat
+          icon={Heart}
+          label="Items saved"
+          value={totalAdds.toLocaleString("en-IN")}
+          hint={`${dayAdds} today · ${weekAdds} this week`}
+        />
+        <Stat
+          icon={Users}
+          label="Customers with wishlist"
+          value={uniqueUsers.toLocaleString("en-IN")}
+          hint="Unique users"
+        />
+        <Stat
+          icon={ShoppingBag}
+          label="Wishlist → basket"
+          value={totalConverted.toLocaleString("en-IN")}
+          hint={`${conversionPct}% conversion`}
+        />
+        <Stat
+          icon={TrendingUp}
+          label="Unique products saved"
+          value={byProduct.size.toLocaleString("en-IN")}
+          hint="Distinct SKUs"
+        />
       </div>
 
       {topProducts.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-border bg-card p-12 text-center text-muted-foreground">
           <Package className="mx-auto size-8 text-primary" />
           <p className="mt-2">No wishlist activity yet.</p>
-          <p className="text-xs">Once customers start saving items, top products and conversion will appear here.</p>
+          <p className="text-xs">
+            Once customers start saving items, top products and conversion will appear here.
+          </p>
         </div>
       ) : (
         <div className="overflow-hidden rounded-3xl border border-border/60 bg-card">
@@ -129,7 +158,9 @@ function AdminWishlist() {
                   <td className="px-4 py-3 tabular-nums">{p.adds}</td>
                   <td className="px-4 py-3 tabular-nums">{p.converted}</td>
                   <td className="px-4 py-3 tabular-nums">
-                    <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${p.rate >= 25 ? "bg-primary/10 text-primary" : p.rate > 0 ? "bg-amber-500/10 text-amber-600" : "bg-muted text-muted-foreground"}`}>
+                    <span
+                      className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${p.rate >= 25 ? "bg-primary/10 text-primary" : p.rate > 0 ? "bg-amber-500/10 text-amber-600" : "bg-muted text-muted-foreground"}`}
+                    >
                       {p.rate}%
                     </span>
                   </td>
@@ -141,13 +172,25 @@ function AdminWishlist() {
       )}
 
       <p className="mt-4 text-xs text-muted-foreground">
-        Note: add/remove/share events are not currently logged — this view shows the live wishlist state and the "wishlist → order" conversion. To track add/remove/share as time-series events, we'd need a dedicated events table.
+        Note: add/remove/share events are not currently logged — this view shows the live wishlist
+        state and the "wishlist → order" conversion. To track add/remove/share as time-series
+        events, we'd need a dedicated events table.
       </p>
     </section>
   );
 }
 
-function Stat({ icon: Icon, label, value, hint }: { icon: React.ComponentType<{ className?: string }>; label: string; value: string; hint: string }) {
+function Stat({
+  icon: Icon,
+  label,
+  value,
+  hint,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  value: string;
+  hint: string;
+}) {
   return (
     <div className="rounded-2xl border border-border/60 bg-card p-4">
       <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-muted-foreground">

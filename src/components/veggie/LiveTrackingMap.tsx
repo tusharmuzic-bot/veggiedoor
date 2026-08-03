@@ -54,7 +54,14 @@ type Props = {
  * cubic-bezier route so the rider glides between stages without external
  * map tiles (fast, offline-safe, matches brand tokens in dark mode).
  */
-export function LiveTrackingMap({ status, etaMinutes, destinationLabel, destination, createdAt, orderId }: Props) {
+export function LiveTrackingMap({
+  status,
+  etaMinutes,
+  destinationLabel,
+  destination,
+  createdAt,
+  orderId,
+}: Props) {
   const target = STAGE_PROGRESS[status] ?? 0;
   const [t, setT] = useState(target);
   const [showLegend, setShowLegend] = useState(false);
@@ -241,7 +248,10 @@ export function LiveTrackingMap({ status, etaMinutes, destinationLabel, destinat
             origin: FARM_HUB,
             destination,
             travelMode: maps.TravelMode.DRIVING,
-            drivingOptions: { departureTime: new Date(), trafficModel: maps.TrafficModel.BEST_GUESS },
+            drivingOptions: {
+              departureTime: new Date(),
+              trafficModel: maps.TrafficModel.BEST_GUESS,
+            },
           },
           (res, status) => {
             if (status !== "OK" || !res?.routes?.[0]) return;
@@ -250,13 +260,15 @@ export function LiveTrackingMap({ status, etaMinutes, destinationLabel, destinat
             line.setPath(path);
             const cum: number[] = [0];
             for (let i = 1; i < path.length; i++) {
-              cum.push(cum[i - 1] + maps.geometry.spherical.computeDistanceBetween(path[i - 1], path[i]));
+              cum.push(
+                cum[i - 1] + maps.geometry.spherical.computeDistanceBetween(path[i - 1], path[i]),
+              );
             }
             mapObjs.current.routePath = path;
             mapObjs.current.cumLens = cum;
             mapObjs.current.routeLen = cum[cum.length - 1];
             setRouteMode("route");
-          }
+          },
         );
       } catch {
         setRouteMode("straight");
@@ -314,77 +326,95 @@ export function LiveTrackingMap({ status, etaMinutes, destinationLabel, destinat
 
       {/* Illustrative SVG fallback (hidden when a real map is rendered) */}
       {!useReal && (
-      <svg className="absolute inset-0 h-full w-full text-primary/25" viewBox="0 0 400 220" preserveAspectRatio="none" aria-hidden>
-        <defs>
-          <pattern id="streets" width="28" height="28" patternUnits="userSpaceOnUse">
-            <path d="M 28 0 L 0 0 0 28" fill="none" stroke="currentColor" strokeWidth="0.4" />
-          </pattern>
-          <linearGradient id="route" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="var(--color-primary)" stopOpacity="0.35" />
-            <stop offset="100%" stopColor="var(--color-primary)" stopOpacity="0.9" />
-          </linearGradient>
-          <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
-            <feGaussianBlur stdDeviation="2.5" result="b" />
-            <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
-          </filter>
-        </defs>
-        <rect width="400" height="220" fill="url(#streets)" />
+        <svg
+          className="absolute inset-0 h-full w-full text-primary/25"
+          viewBox="0 0 400 220"
+          preserveAspectRatio="none"
+          aria-hidden
+        >
+          <defs>
+            <pattern id="streets" width="28" height="28" patternUnits="userSpaceOnUse">
+              <path d="M 28 0 L 0 0 0 28" fill="none" stroke="currentColor" strokeWidth="0.4" />
+            </pattern>
+            <linearGradient id="route" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="var(--color-primary)" stopOpacity="0.35" />
+              <stop offset="100%" stopColor="var(--color-primary)" stopOpacity="0.9" />
+            </linearGradient>
+            <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur stdDeviation="2.5" result="b" />
+              <feMerge>
+                <feMergeNode in="b" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
+          <rect width="400" height="220" fill="url(#streets)" />
 
-        {/* A couple of larger "avenues" for visual richness */}
-        <path d="M0 140 L400 90" stroke="currentColor" strokeWidth="1.2" opacity="0.45" />
-        <path d="M80 0 L120 220" stroke="currentColor" strokeWidth="1.2" opacity="0.35" />
-        <path d="M280 0 L320 220" stroke="currentColor" strokeWidth="1.2" opacity="0.35" />
+          {/* A couple of larger "avenues" for visual richness */}
+          <path d="M0 140 L400 90" stroke="currentColor" strokeWidth="1.2" opacity="0.45" />
+          <path d="M80 0 L120 220" stroke="currentColor" strokeWidth="1.2" opacity="0.35" />
+          <path d="M280 0 L320 220" stroke="currentColor" strokeWidth="1.2" opacity="0.35" />
 
-        {/* Full route (dim) */}
-        <path
-          d={`M ${ROUTE.p0[0]} ${ROUTE.p0[1]} C ${ROUTE.c1[0]} ${ROUTE.c1[1]}, ${ROUTE.c2[0]} ${ROUTE.c2[1]}, ${ROUTE.p1[0]} ${ROUTE.p1[1]}`}
-          fill="none"
-          stroke="var(--color-primary)"
-          strokeOpacity="0.2"
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeDasharray="1 6"
-        />
+          {/* Full route (dim) */}
+          <path
+            d={`M ${ROUTE.p0[0]} ${ROUTE.p0[1]} C ${ROUTE.c1[0]} ${ROUTE.c1[1]}, ${ROUTE.c2[0]} ${ROUTE.c2[1]}, ${ROUTE.p1[0]} ${ROUTE.p1[1]}`}
+            fill="none"
+            stroke="var(--color-primary)"
+            strokeOpacity="0.2"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeDasharray="1 6"
+          />
 
-        {/* Traveled portion (bright) — uses stroke-dasharray on total length */}
-        <path
-          d={`M ${ROUTE.p0[0]} ${ROUTE.p0[1]} C ${ROUTE.c1[0]} ${ROUTE.c1[1]}, ${ROUTE.c2[0]} ${ROUTE.c2[1]}, ${ROUTE.p1[0]} ${ROUTE.p1[1]}`}
-          fill="none"
-          stroke="url(#route)"
-          strokeWidth="3.5"
-          strokeLinecap="round"
-          pathLength={1}
-          strokeDasharray={`${t} 1`}
-          filter="url(#glow)"
-        />
+          {/* Traveled portion (bright) — uses stroke-dasharray on total length */}
+          <path
+            d={`M ${ROUTE.p0[0]} ${ROUTE.p0[1]} C ${ROUTE.c1[0]} ${ROUTE.c1[1]}, ${ROUTE.c2[0]} ${ROUTE.c2[1]}, ${ROUTE.p1[0]} ${ROUTE.p1[1]}`}
+            fill="none"
+            stroke="url(#route)"
+            strokeWidth="3.5"
+            strokeLinecap="round"
+            pathLength={1}
+            strokeDasharray={`${t} 1`}
+            filter="url(#glow)"
+          />
 
-        {/* Warehouse pin */}
-        <g transform={`translate(${ROUTE.p0[0]} ${ROUTE.p0[1]})`}>
-          <circle r="10" fill="var(--color-primary)" opacity="0.18" />
-          <circle r="5" fill="var(--color-primary)" />
-        </g>
-
-        {/* Home pin with pulsing halo */}
-        <g transform={`translate(${ROUTE.p1[0]} ${ROUTE.p1[1]})`}>
-          <circle r="12" fill="var(--color-primary)" opacity="0.15">
-            <animate attributeName="r" values="10;18;10" dur="2.4s" repeatCount="indefinite" />
-            <animate attributeName="opacity" values="0.25;0;0.25" dur="2.4s" repeatCount="indefinite" />
-          </circle>
-          <circle r="6" fill="var(--color-primary)" />
-        </g>
-
-        {/* Rider marker */}
-        <g transform={`translate(${rider.x} ${rider.y})`}>
-          <circle r="14" fill="var(--color-primary)" opacity="0.18">
-            <animate attributeName="r" values="12;20;12" dur="1.6s" repeatCount="indefinite" />
-            <animate attributeName="opacity" values="0.3;0;0.3" dur="1.6s" repeatCount="indefinite" />
-          </circle>
-          <g transform={`rotate(${rider.angle})`}>
-            <circle r="9" fill="var(--color-primary)" />
-            <path d="M -3 0 L 4 -3 L 4 3 Z" fill="var(--color-primary-foreground, #fff)" />
+          {/* Warehouse pin */}
+          <g transform={`translate(${ROUTE.p0[0]} ${ROUTE.p0[1]})`}>
+            <circle r="10" fill="var(--color-primary)" opacity="0.18" />
+            <circle r="5" fill="var(--color-primary)" />
           </g>
-        </g>
-      </svg>
+
+          {/* Home pin with pulsing halo */}
+          <g transform={`translate(${ROUTE.p1[0]} ${ROUTE.p1[1]})`}>
+            <circle r="12" fill="var(--color-primary)" opacity="0.15">
+              <animate attributeName="r" values="10;18;10" dur="2.4s" repeatCount="indefinite" />
+              <animate
+                attributeName="opacity"
+                values="0.25;0;0.25"
+                dur="2.4s"
+                repeatCount="indefinite"
+              />
+            </circle>
+            <circle r="6" fill="var(--color-primary)" />
+          </g>
+
+          {/* Rider marker */}
+          <g transform={`translate(${rider.x} ${rider.y})`}>
+            <circle r="14" fill="var(--color-primary)" opacity="0.18">
+              <animate attributeName="r" values="12;20;12" dur="1.6s" repeatCount="indefinite" />
+              <animate
+                attributeName="opacity"
+                values="0.3;0;0.3"
+                dur="1.6s"
+                repeatCount="indefinite"
+              />
+            </circle>
+            <g transform={`rotate(${rider.angle})`}>
+              <circle r="9" fill="var(--color-primary)" />
+              <path d="M -3 0 L 4 -3 L 4 3 Z" fill="var(--color-primary-foreground, #fff)" />
+            </g>
+          </g>
+        </svg>
       )}
 
       {/* Endpoint labels */}
@@ -401,7 +431,10 @@ export function LiveTrackingMap({ status, etaMinutes, destinationLabel, destinat
           <button
             type="button"
             aria-label="Zoom in"
-            onClick={() => { const m = mapObjs.current.map; if (m) m.setZoom((m.getZoom() ?? 12) + 1); }}
+            onClick={() => {
+              const m = mapObjs.current.map;
+              if (m) m.setZoom((m.getZoom() ?? 12) + 1);
+            }}
             className="grid size-8 place-items-center rounded-full bg-background/95 text-foreground shadow-sm hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <Plus className="size-3.5" />
@@ -409,7 +442,10 @@ export function LiveTrackingMap({ status, etaMinutes, destinationLabel, destinat
           <button
             type="button"
             aria-label="Zoom out"
-            onClick={() => { const m = mapObjs.current.map; if (m) m.setZoom((m.getZoom() ?? 12) - 1); }}
+            onClick={() => {
+              const m = mapObjs.current.map;
+              if (m) m.setZoom((m.getZoom() ?? 12) - 1);
+            }}
             className="grid size-8 place-items-center rounded-full bg-background/95 text-foreground shadow-sm hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <Minus className="size-3.5" />
@@ -454,9 +490,16 @@ export function LiveTrackingMap({ status, etaMinutes, destinationLabel, destinat
           className="absolute right-3 top-28 w-52 rounded-2xl border border-border/70 bg-background/95 p-3 text-[11px] shadow-lg backdrop-blur"
         >
           <ul className="space-y-1.5">
-            <li className="flex items-center gap-2"><span className="inline-block size-2.5 rounded-full bg-primary" /> Farm hub (origin)</li>
-            <li className="flex items-center gap-2"><span className="inline-block size-2.5 rounded-full border-2 border-primary" /> Delivery address</li>
-            <li className="flex items-center gap-2"><span className="inline-block h-1 w-6 rounded-full bg-primary" /> Route</li>
+            <li className="flex items-center gap-2">
+              <span className="inline-block size-2.5 rounded-full bg-primary" /> Farm hub (origin)
+            </li>
+            <li className="flex items-center gap-2">
+              <span className="inline-block size-2.5 rounded-full border-2 border-primary" />{" "}
+              Delivery address
+            </li>
+            <li className="flex items-center gap-2">
+              <span className="inline-block h-1 w-6 rounded-full bg-primary" /> Route
+            </li>
             <li className="flex items-center gap-2">
               <span className="relative inline-flex size-2.5">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-70" />

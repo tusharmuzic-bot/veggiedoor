@@ -39,11 +39,16 @@ export function initPerfMonitoring(): void {
   if (typeof window === "undefined" || started) return;
   started = true;
 
-  const bag = (window.__veggiePerf = { entries: [], mark: (n, v = performance.now(), d) => record(n, v, d) });
+  const bag = (window.__veggiePerf = {
+    entries: [],
+    mark: (n, v = performance.now(), d) => record(n, v, d),
+  });
 
   // Navigation + hydration timing — reported once on load.
   const reportNav = () => {
-    const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+    const nav = performance.getEntriesByType("navigation")[0] as
+      | PerformanceNavigationTiming
+      | undefined;
     if (nav) {
       record("route.ttfb", nav.responseStart - nav.startTime);
       record("route.domContentLoaded", nav.domContentLoadedEventEnd - nav.startTime);

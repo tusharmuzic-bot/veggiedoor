@@ -3,7 +3,11 @@
 // sound/notification changes may be delayed and can trigger a retry.
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
-import { subscribePrefsSyncStatus, retryPrefsSyncNow, type PrefsSyncStatus } from "@/lib/prefs-sync";
+import {
+  subscribePrefsSyncStatus,
+  retryPrefsSyncNow,
+  type PrefsSyncStatus,
+} from "@/lib/prefs-sync";
 
 const TOAST_ID = "prefs-sync-status";
 
@@ -11,7 +15,10 @@ function message(s: PrefsSyncStatus): string {
   if (s.state === "breaker_open") {
     return "Preference sync paused after repeated rate limits. Your device still remembers your choices; they'll sync when you retry.";
   }
-  const secs = Math.max(1, Math.ceil((s.state === "backing_off" ? s.retryAt - Date.now() : 0) / 1000));
+  const secs = Math.max(
+    1,
+    Math.ceil((s.state === "backing_off" ? s.retryAt - Date.now() : 0) / 1000),
+  );
   return `Preference sync is being rate-limited — retrying in ~${secs}s.`;
 }
 

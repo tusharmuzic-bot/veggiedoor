@@ -1,6 +1,15 @@
 import { seoHead } from "@/lib/seo-head";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Mail, MessageSquare, Package, RefreshCcw, CreditCard, Truck, Leaf, ChevronDown } from "lucide-react";
+import {
+  Mail,
+  MessageSquare,
+  Package,
+  RefreshCcw,
+  CreditCard,
+  Truck,
+  Leaf,
+  ChevronDown,
+} from "lucide-react";
 import { useState } from "react";
 import { PageShell } from "@/components/veggie/PageShell";
 
@@ -16,12 +25,28 @@ export const Route = createFileRoute("/help")({
 });
 
 const topics = [
-  { Icon: Package, title: "Orders", desc: "Placing, editing and cancelling orders before dispatch." },
+  {
+    Icon: Package,
+    title: "Orders",
+    desc: "Placing, editing and cancelling orders before dispatch.",
+  },
   { Icon: Truck, title: "Delivery", desc: "Same-day slots, scheduled windows and live tracking." },
-  { Icon: RefreshCcw, title: "Returns & Refunds", desc: "Damaged, missing or off-spec items — resolved same day." },
+  {
+    Icon: RefreshCcw,
+    title: "Returns & Refunds",
+    desc: "Damaged, missing or off-spec items — resolved same day.",
+  },
   { Icon: CreditCard, title: "Payments", desc: "UPI, cards, wallets and refund timelines." },
-  { Icon: Leaf, title: "Freshness Guarantee", desc: "Our farm-to-door standard and what to do if we miss it." },
-  { Icon: MessageSquare, title: "Account & Privacy", desc: "Login, address book and managing your data." },
+  {
+    Icon: Leaf,
+    title: "Freshness Guarantee",
+    desc: "Our farm-to-door standard and what to do if we miss it.",
+  },
+  {
+    Icon: MessageSquare,
+    title: "Account & Privacy",
+    desc: "Login, address book and managing your data.",
+  },
 ];
 
 const faqs = [
@@ -50,10 +75,17 @@ const faqs = [
 function HelpPage() {
   const [open, setOpen] = useState<number | null>(0);
   return (
-    <PageShell eyebrow="Support" title="How can we help?" description="Answers, guides and a real human at the other end of the email.">
+    <PageShell
+      eyebrow="Support"
+      title="How can we help?"
+      description="Answers, guides and a real human at the other end of the email."
+    >
       <section className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
         {topics.map(({ Icon, title, desc }) => (
-          <div key={title} className="group rounded-2xl border border-border/60 bg-card/60 p-6 backdrop-blur transition hover:-translate-y-1 hover:shadow-[var(--shadow-soft)]">
+          <div
+            key={title}
+            className="group rounded-2xl border border-border/60 bg-card/60 p-6 backdrop-blur transition hover:-translate-y-1 hover:shadow-[var(--shadow-soft)]"
+          >
             <div className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary">
               <Icon className="size-5" />
             </div>
@@ -78,9 +110,13 @@ function HelpPage() {
               >
                 <div className="flex-1">
                   <div className="font-semibold text-foreground">{f.q}</div>
-                  {isOpen && <p className="mt-2 text-sm text-muted-foreground leading-relaxed">{f.a}</p>}
+                  {isOpen && (
+                    <p className="mt-2 text-sm text-muted-foreground leading-relaxed">{f.a}</p>
+                  )}
                 </div>
-                <ChevronDown className={`size-5 shrink-0 text-muted-foreground transition-transform ${isOpen ? "rotate-180" : ""}`} />
+                <ChevronDown
+                  className={`size-5 shrink-0 text-muted-foreground transition-transform ${isOpen ? "rotate-180" : ""}`}
+                />
               </button>
             );
           })}
@@ -91,13 +127,21 @@ function HelpPage() {
         <div className="flex flex-col md:flex-row md:items-center gap-6 justify-between">
           <div>
             <h2 className="font-serif text-3xl font-bold text-foreground">Still need help?</h2>
-            <p className="mt-2 text-muted-foreground">Our support team replies within 2 hours, 7 AM to 10 PM IST.</p>
+            <p className="mt-2 text-muted-foreground">
+              Our support team replies within 2 hours, 7 AM to 10 PM IST.
+            </p>
           </div>
           <div className="flex flex-wrap gap-3">
-            <a href="mailto:help@veggiedoor.com" className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-colors">
+            <a
+              href="mailto:help@veggiedoor.com"
+              className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-colors"
+            >
               <Mail className="size-4" /> help@veggiedoor.com
             </a>
-            <Link to="/contact" className="inline-flex items-center gap-2 rounded-full border border-border/70 bg-background/60 px-5 py-3 text-sm font-semibold text-foreground hover:bg-accent transition-colors">
+            <Link
+              to="/contact"
+              className="inline-flex items-center gap-2 rounded-full border border-border/70 bg-background/60 px-5 py-3 text-sm font-semibold text-foreground hover:bg-accent transition-colors"
+            >
               Contact form
             </Link>
           </div>

@@ -79,23 +79,44 @@ export function LogoMark({ className }: { className?: string }) {
         </linearGradient>
       </defs>
 
-      <g fill="currentColor" fontFamily="'Fraunces','Instrument Serif',ui-serif,Georgia,serif" fontWeight="800">
-        <text x="4" y="54" fontSize="58" letterSpacing="1">VEGGIE</text>
-        <text x="26" y="120" fontSize="58" letterSpacing="1">D</text>
-        <text x="152" y="120" fontSize="58" letterSpacing="1">O</text>
-        <text x="252" y="120" fontSize="58" letterSpacing="1">R</text>
+      <g
+        fill="currentColor"
+        fontFamily="'Fraunces','Instrument Serif',ui-serif,Georgia,serif"
+        fontWeight="800"
+      >
+        <text x="4" y="54" fontSize="58" letterSpacing="1">
+          VEGGIE
+        </text>
+        <text x="26" y="120" fontSize="58" letterSpacing="1">
+          D
+        </text>
+        <text x="152" y="120" fontSize="58" letterSpacing="1">
+          O
+        </text>
+        <text x="252" y="120" fontSize="58" letterSpacing="1">
+          R
+        </text>
       </g>
 
       <g transform="translate(86 70)">
         <circle cx="26" cy="30" r="26" fill="url(#vd-tomato)" />
         <ellipse cx="18" cy="20" rx="8" ry="5" fill="#ffffff" opacity="0.35" />
-        <path d="M14 8 C20 2, 32 2, 38 8 C34 12, 30 10, 26 14 C22 10, 18 12, 14 8 Z" fill="url(#vd-leaf)" />
+        <path
+          d="M14 8 C20 2, 32 2, 38 8 C34 12, 30 10, 26 14 C22 10, 18 12, 14 8 Z"
+          fill="url(#vd-leaf)"
+        />
         <path d="M26 3 L26 12" stroke="#2f6b2a" strokeWidth="2" strokeLinecap="round" />
       </g>
 
       <g transform="translate(212 54)">
         <path d="M18 20 L26 78 C26 82, 22 84, 18 78 L10 20 Z" fill="url(#vd-carrot)" />
-        <path d="M14 32 L20 34 M13 46 L21 48 M14 60 L20 62" stroke="#a4530f" strokeWidth="1.2" strokeLinecap="round" opacity="0.55" />
+        <path
+          d="M14 32 L20 34 M13 46 L21 48 M14 60 L20 62"
+          stroke="#a4530f"
+          strokeWidth="1.2"
+          strokeLinecap="round"
+          opacity="0.55"
+        />
         <path d="M18 18 C10 6, 22 -2, 20 12 C28 2, 30 12, 22 18 Z" fill="url(#vd-leaf)" />
         <path d="M18 18 L18 6" stroke="#2f6b2a" strokeWidth="1.6" strokeLinecap="round" />
       </g>

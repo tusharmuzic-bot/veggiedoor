@@ -6,20 +6,46 @@ import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
-  User, Package, Heart, MapPin, CreditCard, Gift, Bell, BellRing, Shield,
-  Settings, Sparkles, LifeBuoy, UserPlus, Radar, LayoutDashboard, LogOut, ChevronRight, X,
+  User,
+  Package,
+  Heart,
+  MapPin,
+  CreditCard,
+  Gift,
+  Bell,
+  BellRing,
+  Shield,
+  Settings,
+  Sparkles,
+  LifeBuoy,
+  UserPlus,
+  Radar,
+  LayoutDashboard,
+  LogOut,
+  ChevronRight,
+  X,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { User as SbUser } from "@supabase/supabase-js";
 
-type Item = { label: string; to: string; icon: React.ComponentType<{ className?: string }>; hint?: string };
+type Item = {
+  label: string;
+  to: string;
+  icon: React.ComponentType<{ className?: string }>;
+  hint?: string;
+};
 type Group = { title: string; items: Item[] };
 
 const GROUPS: Group[] = [
   {
     title: "Account",
     items: [
-      { label: "Overview", to: "/account", icon: LayoutDashboard, hint: "Snapshot of your account" },
+      {
+        label: "Overview",
+        to: "/account",
+        icon: LayoutDashboard,
+        hint: "Snapshot of your account",
+      },
       { label: "My profile", to: "/account/profile", icon: User, hint: "Name, photo, contact" },
     ],
   },
@@ -52,13 +78,23 @@ const GROUPS: Group[] = [
     title: "Settings",
     items: [
       { label: "Security & privacy", to: "/account/security", icon: Shield },
-      { label: "Account settings", to: "/account/settings", icon: Settings, hint: "Theme, language, region" },
+      {
+        label: "Account settings",
+        to: "/account/settings",
+        icon: Settings,
+        hint: "Theme, language, region",
+      },
     ],
   },
   {
     title: "Support",
     items: [
-      { label: "Help & support", to: "/account/support", icon: LifeBuoy, hint: "Tickets, FAQs, contact" },
+      {
+        label: "Help & support",
+        to: "/account/support",
+        icon: LifeBuoy,
+        hint: "Tickets, FAQs, contact",
+      },
     ],
   },
 ];
@@ -75,7 +111,10 @@ export function ProfileMenu({ user }: { user: SbUser }) {
       if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
     }
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") { setOpen(false); setMobileOpen(false); }
+      if (e.key === "Escape") {
+        setOpen(false);
+        setMobileOpen(false);
+      }
     }
     window.addEventListener("mousedown", onDown);
     window.addEventListener("keydown", onKey);
@@ -86,7 +125,8 @@ export function ProfileMenu({ user }: { user: SbUser }) {
   }, []);
 
   async function signOut() {
-    setOpen(false); setMobileOpen(false);
+    setOpen(false);
+    setMobileOpen(false);
     await qc.cancelQueries();
     qc.clear();
     await supabase.auth.signOut();
@@ -94,13 +134,21 @@ export function ProfileMenu({ user }: { user: SbUser }) {
     navigate({ to: "/", replace: true });
   }
 
-  const displayName = (user.user_metadata?.display_name as string | undefined)
-    ?? user.email?.split("@")[0] ?? "there";
+  const displayName =
+    (user.user_metadata?.display_name as string | undefined) ??
+    user.email?.split("@")[0] ??
+    "there";
   const initial = (displayName ?? "V").toString().charAt(0).toUpperCase();
   const avatarUrl = user.user_metadata?.avatar_url as string | undefined;
   const groups = GROUPS;
 
-  const AvatarButton = ({ onClick, ariaExpanded }: { onClick: () => void; ariaExpanded: boolean }) => (
+  const AvatarButton = ({
+    onClick,
+    ariaExpanded,
+  }: {
+    onClick: () => void;
+    ariaExpanded: boolean;
+  }) => (
     <button
       onClick={onClick}
       aria-label="Account menu"
@@ -119,13 +167,24 @@ export function ProfileMenu({ user }: { user: SbUser }) {
   const Header = () => (
     <div className="flex items-center gap-3 border-b border-border/60 px-4 py-3.5 bg-gradient-to-br from-primary/5 to-transparent">
       <div className="grid size-11 place-items-center rounded-full bg-primary/15 text-primary overflow-hidden">
-        {avatarUrl ? <img src={avatarUrl} alt="" className="size-11 rounded-full object-cover" /> : <span className="text-sm font-bold">{initial}</span>}
+        {avatarUrl ? (
+          <img src={avatarUrl} alt="" className="size-11 rounded-full object-cover" />
+        ) : (
+          <span className="text-sm font-bold">{initial}</span>
+        )}
       </div>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold text-foreground truncate">{displayName}</p>
         <p className="text-xs text-muted-foreground truncate">{user.email}</p>
       </div>
-      <Link to="/account/profile" onClick={() => { setOpen(false); setMobileOpen(false); }} className="text-[10px] font-bold uppercase tracking-wider text-primary hover:underline">
+      <Link
+        to="/account/profile"
+        onClick={() => {
+          setOpen(false);
+          setMobileOpen(false);
+        }}
+        className="text-[10px] font-bold uppercase tracking-wider text-primary hover:underline"
+      >
         Edit
       </Link>
     </div>
@@ -135,7 +194,9 @@ export function ProfileMenu({ user }: { user: SbUser }) {
     <div className="grid gap-x-4 gap-y-2 p-2 sm:grid-cols-2">
       {groups.map((g) => (
         <div key={g.title} className="p-1.5">
-          <p className="px-2 pb-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70">{g.title}</p>
+          <p className="px-2 pb-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70">
+            {g.title}
+          </p>
           <ul className="space-y-0.5">
             {g.items.map((it) => (
               <li key={it.to}>
@@ -147,7 +208,9 @@ export function ProfileMenu({ user }: { user: SbUser }) {
                   <it.icon className="size-4 shrink-0 text-primary/80" />
                   <span className="flex-1 truncate">
                     <span className="font-medium text-foreground">{it.label}</span>
-                    {it.hint && <span className="ml-1 text-[11px] text-muted-foreground/80">· {it.hint}</span>}
+                    {it.hint && (
+                      <span className="ml-1 text-[11px] text-muted-foreground/80">· {it.hint}</span>
+                    )}
                   </span>
                   <ChevronRight className="size-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
                 </Link>
@@ -187,8 +250,14 @@ export function ProfileMenu({ user }: { user: SbUser }) {
         {mobileOpen && (
           <div className="fixed inset-0 z-[80] flex flex-col bg-background/95 backdrop-blur-md">
             <div className="flex items-center justify-between border-b border-border/60 px-4 py-3">
-              <p className="text-sm font-bold uppercase tracking-widest text-primary">Your account</p>
-              <button onClick={() => setMobileOpen(false)} aria-label="Close" className="grid size-10 place-items-center rounded-full hover:bg-muted">
+              <p className="text-sm font-bold uppercase tracking-widest text-primary">
+                Your account
+              </p>
+              <button
+                onClick={() => setMobileOpen(false)}
+                aria-label="Close"
+                className="grid size-10 place-items-center rounded-full hover:bg-muted"
+              >
                 <X className="size-5" />
               </button>
             </div>

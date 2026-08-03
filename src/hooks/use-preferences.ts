@@ -65,7 +65,9 @@ export function useUserPreferences() {
       if (!user?.id) throw new Error("Not signed in");
       const { error } = await supabase
         .from("user_preferences")
-        .upsert({ user_id: user.id, ...(patch as Record<string, unknown>) } as never, { onConflict: "user_id" });
+        .upsert({ user_id: user.id, ...(patch as Record<string, unknown>) } as never, {
+          onConflict: "user_id",
+        });
       if (error) throw error;
     },
     onMutate: async (patch) => {

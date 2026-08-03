@@ -151,17 +151,19 @@ function FlowProgress({
 }: {
   flow: FlowState;
   method: "razorpay" | "cod";
-  live?: { paymentStatus: string | null; checkedAt: number | null; polling: boolean; refresh: () => void };
+  live?: {
+    paymentStatus: string | null;
+    checkedAt: number | null;
+    polling: boolean;
+    refresh: () => void;
+  };
   errorInfo?: PaymentErrorInfo | null;
 }) {
   if (flow.stage === "idle") return null;
   const steps = method === "cod" ? FLOW_STEPS.filter((s) => s.key !== "gateway") : FLOW_STEPS;
   const activeIndex = steps.findIndex((s) => s.key === flow.stage);
   return (
-    <div
-      aria-live="polite"
-      className="mb-4 rounded-2xl border border-border/70 bg-card/80 p-4"
-    >
+    <div aria-live="polite" className="mb-4 rounded-2xl border border-border/70 bg-card/80 p-4">
       <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Order status</p>
       <ol className="mt-3 space-y-2">
         {steps.map((s, i) => {
@@ -192,17 +194,23 @@ function FlowProgress({
       </ol>
       {flow.orderId && (
         <p className="mt-3 text-xs text-muted-foreground">
-          Order saved · reference <span className="font-mono">{flow.orderId.slice(0, 8)}</span> — retrying will reuse
-          this order, not create a new one.
+          Order saved · reference <span className="font-mono">{flow.orderId.slice(0, 8)}</span> —
+          retrying will reuse this order, not create a new one.
         </p>
       )}
       {flow.error && !errorInfo && (
-        <p role="alert" className="mt-3 rounded-xl bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive">
+        <p
+          role="alert"
+          className="mt-3 rounded-xl bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
+        >
           {flow.error}
         </p>
       )}
       {errorInfo && (
-        <div role="alert" className="mt-3 space-y-1 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+        <div
+          role="alert"
+          className="mt-3 space-y-1 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+        >
           <p className="text-sm font-bold">{errorInfo.title}</p>
           <p className="font-medium">{errorInfo.detail}</p>
           <p className="text-destructive/80">{errorInfo.action}</p>
@@ -217,8 +225,13 @@ function FlowProgress({
       {live && flow.orderId && flow.stage !== "done" && (
         <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
           <span>
-            Live payment check: <span className="font-semibold text-foreground">{live.paymentStatus ?? "checking…"}</span>
-            {live.checkedAt ? ` · updated ${new Date(live.checkedAt).toLocaleTimeString("en-IN")}` : ""}
+            Live payment check:{" "}
+            <span className="font-semibold text-foreground">
+              {live.paymentStatus ?? "checking…"}
+            </span>
+            {live.checkedAt
+              ? ` · updated ${new Date(live.checkedAt).toLocaleTimeString("en-IN")}`
+              : ""}
           </span>
           <button
             type="button"
@@ -290,7 +303,8 @@ function CheckoutPage() {
   // (and Razorpay) for the settled state so success/failure shows up without
   // a page refresh — even if the popup was closed or the webhook was late.
   const livePollEnabled =
-    !!flow.orderId && (flow.stage === "gateway" || flow.stage === "confirming" || flow.stage === "failed");
+    !!flow.orderId &&
+    (flow.stage === "gateway" || flow.stage === "confirming" || flow.stage === "failed");
   const live = usePaymentPoll(flow.orderId, livePollEnabled);
   const livePaid = live.paymentStatus === "paid";
   useEffect(() => {
@@ -573,7 +587,10 @@ function CheckoutPage() {
         payment,
         items: items.map((i) => [i.slug, i.weightGrams, i.qty]),
       });
-      const reusable = draftOrder.current && draftOrder.current.signature === signature ? draftOrder.current.id : null;
+      const reusable =
+        draftOrder.current && draftOrder.current.signature === signature
+          ? draftOrder.current.id
+          : null;
       const slugs = Array.from(new Set(items.map((i) => i.slug)));
       const { data: prodRows, error: prodErr } = await supabase
         .from("products")
@@ -586,70 +603,70 @@ function CheckoutPage() {
       if (reusable) {
         orderRow = { id: reusable };
       } else {
-      const { data: inserted, error: orderErr } = await supabase
-        .from("orders")
-        .insert({
-          user_id: user.id,
-          address_snapshot: address as never,
-          delivery_type: mode,
-          scheduled_at:
-            mode === "scheduled" && selectedSlot
-              ? new Date(slotCutoff(dateISO, selectedSlot)).toISOString()
-              : null,
-          payment_method:
-            payment === "cod"
-              ? "cod"
-              : selectedMethod
-                ? `razorpay · ${describeMethod(selectedMethod)}`
-                : "razorpay",
-          // The DB trigger forces pending/pending for customer inserts; the
-          // server-side confirmation below promotes the row once verified.
-          payment_status: "pending",
-          status: "pending",
-          notes: selectedSlot?.label ?? null,
-          discount: authoritative.discount,
-          platform_fee: authoritative.platformFee,
-          taxes: authoritative.taxes,
-          coupon_code: authoritative.couponCode ?? null,
-          transaction_id: null,
-          estimated_delivery_at:
-            mode === "instant"
-              ? new Date(Date.now() + 35 * 60 * 1000).toISOString()
-              : mode === "scheduled" && selectedSlot
+        const { data: inserted, error: orderErr } = await supabase
+          .from("orders")
+          .insert({
+            user_id: user.id,
+            address_snapshot: address as never,
+            delivery_type: mode,
+            scheduled_at:
+              mode === "scheduled" && selectedSlot
                 ? new Date(slotCutoff(dateISO, selectedSlot)).toISOString()
                 : null,
-        })
-        .select("id")
-        .single();
-      if (orderErr) throw orderErr;
-      orderRow = inserted as { id: string };
+            payment_method:
+              payment === "cod"
+                ? "cod"
+                : selectedMethod
+                  ? `razorpay · ${describeMethod(selectedMethod)}`
+                  : "razorpay",
+            // The DB trigger forces pending/pending for customer inserts; the
+            // server-side confirmation below promotes the row once verified.
+            payment_status: "pending",
+            status: "pending",
+            notes: selectedSlot?.label ?? null,
+            discount: authoritative.discount,
+            platform_fee: authoritative.platformFee,
+            taxes: authoritative.taxes,
+            coupon_code: authoritative.couponCode ?? null,
+            transaction_id: null,
+            estimated_delivery_at:
+              mode === "instant"
+                ? new Date(Date.now() + 35 * 60 * 1000).toISOString()
+                : mode === "scheduled" && selectedSlot
+                  ? new Date(slotCutoff(dateISO, selectedSlot)).toISOString()
+                  : null,
+          })
+          .select("id")
+          .single();
+        if (orderErr) throw orderErr;
+        orderRow = inserted as { id: string };
       }
       dbOrderId = orderRow.id;
       draftOrder.current = { id: orderRow.id, signature };
       setFlow((f) => ({ ...f, orderId: orderRow.id }));
 
       if (!reusable) {
-      const rows = items
-        .map((i) => {
-          const p = bySlug.get(i.slug);
-          const local = getProduct(i.slug);
-          if (!p) return null;
-          return {
-            order_id: orderRow.id,
-            product_id: p.id,
-            product_slug: p.slug,
-            product_name: p.name,
-            image_url: p.image_url ?? local?.image ?? null,
-            weight_grams: i.weightGrams,
-            quantity: i.qty,
-            unit_price: 0, // recomputed by DB trigger from products
-            line_total: 0,
-          };
-        })
-        .filter(Boolean) as Array<Record<string, unknown>>;
-      if (rows.length === 0) throw new Error("None of the items are available in the catalog");
-      const { error: itemsErr } = await supabase.from("order_items").insert(rows as never);
-      if (itemsErr) throw itemsErr;
+        const rows = items
+          .map((i) => {
+            const p = bySlug.get(i.slug);
+            const local = getProduct(i.slug);
+            if (!p) return null;
+            return {
+              order_id: orderRow.id,
+              product_id: p.id,
+              product_slug: p.slug,
+              product_name: p.name,
+              image_url: p.image_url ?? local?.image ?? null,
+              weight_grams: i.weightGrams,
+              quantity: i.qty,
+              unit_price: 0, // recomputed by DB trigger from products
+              line_total: 0,
+            };
+          })
+          .filter(Boolean) as Array<Record<string, unknown>>;
+        if (rows.length === 0) throw new Error("None of the items are available in the catalog");
+        const { error: itemsErr } = await supabase.from("order_items").insert(rows as never);
+        if (itemsErr) throw itemsErr;
       }
 
       let razorpayVerification: {
@@ -902,47 +919,56 @@ function CheckoutPage() {
 
             {step < 4 && (
               <>
-              {step === 3 && <div className="mt-6"><FlowProgress flow={flow} method={payment} live={livePollEnabled ? live : undefined} errorInfo={errorInfo} /></div>}
-              <div className="mt-6 flex items-center justify-between gap-3">
-                <button
-                  onClick={() => setStep((s) => Math.max(0, s - 1) as Step)}
-                  disabled={step === 0}
-                  className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-5 py-3 text-sm font-semibold text-muted-foreground hover:text-foreground disabled:opacity-40"
-                >
-                  <ArrowLeft className="size-4" /> Back
-                </button>
-                {step < 3 ? (
-                  <button
-                    onClick={() => canNext() && setStep((s) => Math.min(3, s + 1) as Step)}
-                    disabled={!canNext()}
-                    className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)] disabled:opacity-40"
-                  >
-                    Continue <ArrowRight className="size-4" />
-                  </button>
-                ) : (
-                  <button
-                    onClick={submitOrder}
-                    disabled={placing || !!adjustment}
-                    className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)] disabled:opacity-60"
-                  >
-                    {placing ? (
-                      <>
-                        <Loader2 className="size-4 animate-spin" /> Confirming
-                      </>
-                    ) : adjustment ? (
-                      <>Review updated total</>
-                    ) : flow.stage === "failed" ? (
-                      <>
-                        Retry payment · {formatINR(total)} <ArrowRight className="size-4" />
-                      </>
-                    ) : (
-                      <>
-                        Place order · {formatINR(total)} <ArrowRight className="size-4" />
-                      </>
-                    )}
-                  </button>
+                {step === 3 && (
+                  <div className="mt-6">
+                    <FlowProgress
+                      flow={flow}
+                      method={payment}
+                      live={livePollEnabled ? live : undefined}
+                      errorInfo={errorInfo}
+                    />
+                  </div>
                 )}
-              </div>
+                <div className="mt-6 flex items-center justify-between gap-3">
+                  <button
+                    onClick={() => setStep((s) => Math.max(0, s - 1) as Step)}
+                    disabled={step === 0}
+                    className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-5 py-3 text-sm font-semibold text-muted-foreground hover:text-foreground disabled:opacity-40"
+                  >
+                    <ArrowLeft className="size-4" /> Back
+                  </button>
+                  {step < 3 ? (
+                    <button
+                      onClick={() => canNext() && setStep((s) => Math.min(3, s + 1) as Step)}
+                      disabled={!canNext()}
+                      className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)] disabled:opacity-40"
+                    >
+                      Continue <ArrowRight className="size-4" />
+                    </button>
+                  ) : (
+                    <button
+                      onClick={submitOrder}
+                      disabled={placing || !!adjustment}
+                      className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)] disabled:opacity-60"
+                    >
+                      {placing ? (
+                        <>
+                          <Loader2 className="size-4 animate-spin" /> Confirming
+                        </>
+                      ) : adjustment ? (
+                        <>Review updated total</>
+                      ) : flow.stage === "failed" ? (
+                        <>
+                          Retry payment · {formatINR(total)} <ArrowRight className="size-4" />
+                        </>
+                      ) : (
+                        <>
+                          Place order · {formatINR(total)} <ArrowRight className="size-4" />
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
               </>
             )}
           </section>
@@ -1525,8 +1551,7 @@ function ActiveGatewayIndicator() {
     >
       <ShieldCheck className="size-4" />
       <span>
-        Payments processed by{" "}
-        <span className="font-semibold text-foreground">{data.name}</span>
+        Payments processed by <span className="font-semibold text-foreground">{data.name}</span>
       </span>
       <span
         className={`rounded-full px-2 py-0.5 font-bold uppercase tracking-[0.14em] ${
@@ -1808,7 +1833,9 @@ function ServerAdjustmentNotice({
 
 function ConfirmationInner({ order, onTrack }: { order: Order; onTrack: () => void }) {
   const isCod = order.payment.method === "cod";
-  const [settled, setSettled] = useState<{ payment_status: string | null; status: string } | null>(null);
+  const [settled, setSettled] = useState<{ payment_status: string | null; status: string } | null>(
+    null,
+  );
   const [checking, setChecking] = useState(!isCod);
 
   // The success headline must reflect the persisted, server-verified row —
@@ -1826,7 +1853,11 @@ function ConfirmationInner({ order, onTrack }: { order: Order; onTrack: () => vo
         .eq("id", order.id)
         .maybeSingle();
       if (!alive) return;
-      if (data) setSettled({ payment_status: data.payment_status as string | null, status: String(data.status) });
+      if (data)
+        setSettled({
+          payment_status: data.payment_status as string | null,
+          status: String(data.status),
+        });
       const done = data?.payment_status === "paid" || data?.payment_status === "failed";
       if (done || attempts >= 8) {
         setChecking(false);
@@ -1835,7 +1866,10 @@ function ConfirmationInner({ order, onTrack }: { order: Order; onTrack: () => vo
       timer = setTimeout(poll, 2000);
     };
     void poll();
-    return () => { alive = false; clearTimeout(timer); };
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
   }, [isCod, order.id]);
 
   const paid = settled?.payment_status === "paid";
@@ -1858,9 +1892,17 @@ function ConfirmationInner({ order, onTrack }: { order: Order; onTrack: () => vo
         transition={{ type: "spring", stiffness: 200, damping: 14 }}
         className={`mx-auto grid size-20 place-items-center rounded-full shadow-[var(--shadow-soft)] ${failed ? "bg-destructive text-destructive-foreground" : isCod || paid ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}
       >
-        {isCod || paid ? <Check className="size-10" /> : failed ? <AlertTriangle className="size-10" /> : <Loader2 className="size-10 animate-spin" />}
+        {isCod || paid ? (
+          <Check className="size-10" />
+        ) : failed ? (
+          <AlertTriangle className="size-10" />
+        ) : (
+          <Loader2 className="size-10 animate-spin" />
+        )}
       </motion.div>
-      <h2 aria-live="polite" className="mt-6 font-serif text-4xl font-normal tracking-[-0.02em]">{headline}</h2>
+      <h2 aria-live="polite" className="mt-6 font-serif text-4xl font-normal tracking-[-0.02em]">
+        {headline}
+      </h2>
       <p className="mt-2 text-muted-foreground">
         {failed
           ? "Your bank declined the payment. Nothing has been charged — you can retry from Your Orders."

@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2, Play, ShieldCheck, ShieldAlert, MapPin, KeyRound } from "lucide-react";
-import { loadGoogleMaps, isGoogleMapsConfigured, getGoogleMapsError, resetGoogleMapsLoader } from "@/lib/google-maps";
+import {
+  loadGoogleMaps,
+  isGoogleMapsConfigured,
+  getGoogleMapsError,
+  resetGoogleMapsLoader,
+} from "@/lib/google-maps";
 import { useServerFn } from "@tanstack/react-start";
 import { geocodeAddress } from "@/lib/geocode.functions";
 
@@ -38,7 +43,9 @@ export function MapsDiagnostics() {
   // in a ref so `run` stays stable and the mount-effect doesn't loop
   // (would otherwise trigger React error #185: max update depth exceeded).
   const geocodeRef = useRef(geocode);
-  useEffect(() => { geocodeRef.current = geocode; }, [geocode]);
+  useEffect(() => {
+    geocodeRef.current = geocode;
+  }, [geocode]);
 
   const set = useCallback((key: string, status: Status, detail?: string) => {
     setSteps((prev) => prev.map((s) => (s.key === key ? { ...s, status, detail } : s)));
@@ -53,7 +60,8 @@ export function MapsDiagnostics() {
     // 1. Key present?
     set("key", "running");
     if (!isGoogleMapsConfigured()) {
-      const detail = "Google Maps browser key is not configured for this environment. Reconnect the Google Maps Platform integration, then reload this page.";
+      const detail =
+        "Google Maps browser key is not configured for this environment. Reconnect the Google Maps Platform integration, then reload this page.";
       set("key", "fail", detail);
       setFatal("missing-key");
       console.warn("[maps-diagnostics] browser key missing");
@@ -95,7 +103,11 @@ export function MapsDiagnostics() {
       });
       const count = suggestions?.length ?? 0;
       if (count === 0) {
-        set("autocomplete", "fail", "API responded but returned 0 suggestions — check that Places API (New) is enabled.");
+        set(
+          "autocomplete",
+          "fail",
+          "API responded but returned 0 suggestions — check that Places API (New) is enabled.",
+        );
       } else {
         set("autocomplete", "ok", `${count} suggestion${count === 1 ? "" : "s"} returned.`);
       }
@@ -134,7 +146,11 @@ export function MapsDiagnostics() {
       const ms = Math.round(performance.now() - t0);
       if (!hit) {
         console.warn("[maps-diagnostics] geocode returned null", { ms });
-        set("geocode", "fail", "Server responded but returned no result. The server-side Google Maps key may be missing, restricted, or the gateway connection is inactive.");
+        set(
+          "geocode",
+          "fail",
+          "Server responded but returned no result. The server-side Google Maps key may be missing, restricted, or the gateway connection is inactive.",
+        );
       } else {
         console.info("[maps-diagnostics] geocode ok", { ms, formatted: hit.formatted });
         set("geocode", "ok", `Resolved → ${hit.formatted} (${ms}ms)`);
@@ -156,8 +172,10 @@ export function MapsDiagnostics() {
   }, [set]);
 
   // Run once on mount so admins see the current state without clicking.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { run(); }, []);
+
+  useEffect(() => {
+    run();
+  }, []);
 
   const overall = steps.every((s) => s.status === "ok")
     ? "ok"
@@ -177,8 +195,8 @@ export function MapsDiagnostics() {
             <h2 className="font-serif text-2xl">Google Maps isn&apos;t configured</h2>
             <p className="mt-1 text-sm text-muted-foreground">
               The browser API key for Google Maps Platform hasn&apos;t been supplied to this
-              environment, so autocomplete, map previews, and geocoding are all inactive.
-              This won&apos;t affect the rest of the admin panel.
+              environment, so autocomplete, map previews, and geocoding are all inactive. This
+              won&apos;t affect the rest of the admin panel.
             </p>
             <ol className="mt-3 list-inside list-decimal space-y-1 text-xs text-muted-foreground">
               <li>Open Lovable Cloud → Integrations and connect Google Maps Platform.</li>
@@ -198,20 +216,29 @@ export function MapsDiagnostics() {
   }
 
   return (
-    <section data-testid="maps-diagnostics" className="rounded-3xl border border-border/60 bg-card p-5">
+    <section
+      data-testid="maps-diagnostics"
+      className="rounded-3xl border border-border/60 bg-card p-5"
+    >
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            {overall === "ok" ? <ShieldCheck className="size-5 text-primary" />
-              : overall === "fail" ? <ShieldAlert className="size-5 text-destructive" />
-              : <Loader2 className="size-5 animate-spin text-muted-foreground" />}
+            {overall === "ok" ? (
+              <ShieldCheck className="size-5 text-primary" />
+            ) : overall === "fail" ? (
+              <ShieldAlert className="size-5 text-destructive" />
+            ) : (
+              <Loader2 className="size-5 animate-spin text-muted-foreground" />
+            )}
             <h2 className="font-serif text-2xl">Google Maps diagnostics</h2>
             <span
               data-testid="maps-diagnostics-status"
               className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
-                overall === "ok" ? "bg-primary/10 text-primary"
-                  : overall === "fail" ? "bg-destructive/10 text-destructive"
-                  : "bg-muted text-muted-foreground"
+                overall === "ok"
+                  ? "bg-primary/10 text-primary"
+                  : overall === "fail"
+                    ? "bg-destructive/10 text-destructive"
+                    : "bg-muted text-muted-foreground"
               }`}
             >
               {overall === "ok" ? "healthy" : overall === "fail" ? "issue" : "checking"}
@@ -226,7 +253,8 @@ export function MapsDiagnostics() {
           disabled={running}
           className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
         >
-          {running ? <Loader2 className="size-4 animate-spin" /> : <Play className="size-4" />} Run checks
+          {running ? <Loader2 className="size-4 animate-spin" /> : <Play className="size-4" />} Run
+          checks
         </button>
       </div>
 
@@ -234,10 +262,15 @@ export function MapsDiagnostics() {
         {steps.map((s) => (
           <li key={s.key} className="flex items-start gap-3 px-4 py-3">
             <span className="mt-0.5">
-              {s.status === "ok" ? <ShieldCheck className="size-4 text-primary" />
-                : s.status === "fail" ? <ShieldAlert className="size-4 text-destructive" />
-                : s.status === "running" ? <Loader2 className="size-4 animate-spin text-muted-foreground" />
-                : <KeyRound className="size-4 text-muted-foreground/50" />}
+              {s.status === "ok" ? (
+                <ShieldCheck className="size-4 text-primary" />
+              ) : s.status === "fail" ? (
+                <ShieldAlert className="size-4 text-destructive" />
+              ) : s.status === "running" ? (
+                <Loader2 className="size-4 animate-spin text-muted-foreground" />
+              ) : (
+                <KeyRound className="size-4 text-muted-foreground/50" />
+              )}
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold">{s.label}</p>
@@ -258,7 +291,11 @@ export function MapsDiagnostics() {
         <p className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
           <MapPin className="size-3" /> Live map preview
         </p>
-        <div ref={mapDivRef} data-testid="maps-diagnostics-map" className="h-56 w-full overflow-hidden rounded-xl border border-border/40 bg-muted" />
+        <div
+          ref={mapDivRef}
+          data-testid="maps-diagnostics-map"
+          className="h-56 w-full overflow-hidden rounded-xl border border-border/40 bg-muted"
+        />
       </div>
     </section>
   );

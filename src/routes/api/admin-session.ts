@@ -58,11 +58,16 @@ export const Route = createFileRoute("/api/admin-session")({
     handlers: {
       POST: async ({ request }) => {
         let body: { access_token?: string } = {};
-        try { body = await request.json(); } catch { /* noop */ }
+        try {
+          body = await request.json();
+        } catch {
+          /* noop */
+        }
         const token = typeof body.access_token === "string" ? body.access_token.trim() : "";
         if (!token || token.split(".").length !== 3) {
           return new Response(JSON.stringify({ ok: false, reason: "bad_token" }), {
-            status: 400, headers: { "content-type": "application/json" },
+            status: 400,
+            headers: { "content-type": "application/json" },
           });
         }
 
@@ -70,7 +75,8 @@ export const Route = createFileRoute("/api/admin-session")({
         const { data: userData, error: userErr } = await client.auth.getUser(token);
         if (userErr || !userData?.user) {
           return new Response(JSON.stringify({ ok: false, reason: "invalid_token" }), {
-            status: 401, headers: { "content-type": "application/json" },
+            status: 401,
+            headers: { "content-type": "application/json" },
           });
         }
 
@@ -83,7 +89,8 @@ export const Route = createFileRoute("/api/admin-session")({
         const isAdmin = Boolean(adm.data) || Boolean(sup.data);
         if (!isAdmin) {
           return new Response(JSON.stringify({ ok: false, reason: "forbidden" }), {
-            status: 403, headers: { "content-type": "application/json" },
+            status: 403,
+            headers: { "content-type": "application/json" },
           });
         }
 
@@ -97,10 +104,16 @@ export const Route = createFileRoute("/api/admin-session")({
         });
       },
       DELETE: async () => {
-        const headers = new Headers({ "content-type": "application/json", "cache-control": "no-store" });
+        const headers = new Headers({
+          "content-type": "application/json",
+          "cache-control": "no-store",
+        });
         headers.append("set-cookie", buildCookie("", 0));
         // Also expire any cookie left over from the old Path=/admin scope.
-        headers.append("set-cookie", `${ADMIN_COOKIE_NAME}=; Path=/admin; Max-Age=0; HttpOnly; SameSite=Lax`);
+        headers.append(
+          "set-cookie",
+          `${ADMIN_COOKIE_NAME}=; Path=/admin; Max-Age=0; HttpOnly; SameSite=Lax`,
+        );
         return new Response(JSON.stringify({ ok: true }), { status: 200, headers });
       },
     },

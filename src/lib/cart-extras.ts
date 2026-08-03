@@ -2,13 +2,7 @@
 // page and the checkout flow so totals stay consistent end-to-end.
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
-import {
-  COUPONS,
-  PLATFORM_FEE,
-  TAX_RATE,
-  computeTotals,
-  type OrderTotals,
-} from "@/lib/pricing";
+import { COUPONS, PLATFORM_FEE, TAX_RATE, computeTotals, type OrderTotals } from "@/lib/pricing";
 
 // Re-export so existing importers (`@/lib/cart-extras`) keep working.
 export { COUPONS, PLATFORM_FEE, TAX_RATE, computeTotals };

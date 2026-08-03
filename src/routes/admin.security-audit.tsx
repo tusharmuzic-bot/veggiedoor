@@ -20,17 +20,17 @@ export const Route = createFileRoute("/admin/security-audit")({
 // surfaces are added — new prefixes automatically appear here without a code
 // change to the audit view itself.
 const SECURITY_PREFIXES = [
-  "security.",   // reserved for scanner/finding lifecycle
-  "policy.",     // RLS policy edits recorded from the app
-  "rls.",        // legacy alias
-  "role.",       // role grant/revoke via /admin/roles
+  "security.", // reserved for scanner/finding lifecycle
+  "policy.", // RLS policy edits recorded from the app
+  "rls.", // legacy alias
+  "role.", // role grant/revoke via /admin/roles
   "roles.",
   "user_roles.",
-  "auth.",       // auth-config toggles
-  "grant.",      // GRANT/REVOKE recorded from the app
-  "function.",   // SECURITY DEFINER function edits
-  "secret.",     // secret rotations, add/remove
-  "webhook.",    // signing-secret changes
+  "auth.", // auth-config toggles
+  "grant.", // GRANT/REVOKE recorded from the app
+  "function.", // SECURITY DEFINER function edits
+  "secret.", // secret rotations, add/remove
+  "webhook.", // signing-secret changes
 ] as const;
 
 type AuditRow = {
@@ -45,17 +45,24 @@ type AuditRow = {
   created_at: string;
 };
 
-function entityLink(entity: string | null, entity_id: string | null): { href: string; label: string } | null {
+function entityLink(
+  entity: string | null,
+  entity_id: string | null,
+): { href: string; label: string } | null {
   if (!entity) return null;
   const kind = entity.toLowerCase();
   if (kind === "user_roles" || kind === "role" || kind === "roles") {
     return { href: "/admin/roles", label: "Roles & Access" };
   }
   if (kind === "products" || kind === "product") {
-    return { href: entity_id ? `/admin/products?id=${encodeURIComponent(entity_id)}` : "/admin/products", label: "Products" };
+    return {
+      href: entity_id ? `/admin/products?id=${encodeURIComponent(entity_id)}` : "/admin/products",
+      label: "Products",
+    };
   }
   if (kind === "categories") return { href: "/admin/categories", label: "Categories" };
-  if (kind === "site_settings" || kind === "settings") return { href: "/admin/settings", label: "Settings" };
+  if (kind === "site_settings" || kind === "settings")
+    return { href: "/admin/settings", label: "Settings" };
   if (kind === "policy" || kind === "rls" || kind.startsWith("public.")) {
     // Deep link to sync/diagnostics so admins can inspect current DB state.
     return { href: "/admin/diagnostics", label: `Diagnostics · ${entity}` };
@@ -90,7 +97,8 @@ function SecurityAudit() {
     const t = needle.trim().toLowerCase();
     if (!t) return q.data ?? [];
     return (q.data ?? []).filter((r) => {
-      const hay = `${r.action} ${r.entity ?? ""} ${r.entity_id ?? ""} ${r.actor_email ?? ""} ${JSON.stringify(r.metadata ?? {})}`.toLowerCase();
+      const hay =
+        `${r.action} ${r.entity ?? ""} ${r.entity_id ?? ""} ${r.actor_email ?? ""} ${JSON.stringify(r.metadata ?? {})}`.toLowerCase();
       return hay.includes(t);
     });
   }, [q.data, needle]);
@@ -104,17 +112,23 @@ function SecurityAudit() {
             Security Audit
           </h1>
           <p className="mt-1 text-sm text-muted-foreground max-w-2xl">
-            Chronological log of security-relevant admin actions — RLS/policy edits,
-            role grants, auth settings, and function/secret changes. Rows come from
+            Chronological log of security-relevant admin actions — RLS/policy edits, role grants,
+            auth settings, and function/secret changes. Rows come from
             <code className="mx-1 rounded bg-muted px-1 py-0.5 text-xs">admin_activity_log</code>
             with an <code className="rounded bg-muted px-1 py-0.5 text-xs">action</code> prefix in
-            <code className="mx-1 rounded bg-muted px-1 py-0.5 text-xs">{SECURITY_PREFIXES.join(", ")}</code>.
+            <code className="mx-1 rounded bg-muted px-1 py-0.5 text-xs">
+              {SECURITY_PREFIXES.join(", ")}
+            </code>
+            .
           </p>
         </div>
       </header>
 
       <div className="relative max-w-md">
-        <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" aria-hidden />
+        <Search
+          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"
+          aria-hidden
+        />
         <input
           type="search"
           value={needle}
@@ -133,8 +147,8 @@ function SecurityAudit() {
       ) : filtered.length === 0 ? (
         <div className="rounded-lg border border-dashed p-8 text-center">
           <p className="text-sm text-muted-foreground">
-            No security-related audit entries yet. Actions logged from admin surfaces (role
-            grants, policy edits, secret rotations) will appear here.
+            No security-related audit entries yet. Actions logged from admin surfaces (role grants,
+            policy edits, secret rotations) will appear here.
           </p>
         </div>
       ) : (
@@ -156,18 +170,26 @@ function SecurityAudit() {
                 return (
                   <tr key={r.id} className="border-t align-top hover:bg-muted/30">
                     <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">
-                      <div title={when.toISOString()}>{formatDistanceToNow(when, { addSuffix: true })}</div>
+                      <div title={when.toISOString()}>
+                        {formatDistanceToNow(when, { addSuffix: true })}
+                      </div>
                       <div className="text-xs opacity-70">{when.toLocaleString()}</div>
                     </td>
                     <td className="px-3 py-2">
                       <div className="font-medium">{r.actor_email ?? "system"}</div>
-                      {r.actor_id && <div className="text-xs text-muted-foreground font-mono">{r.actor_id.slice(0, 8)}…</div>}
+                      {r.actor_id && (
+                        <div className="text-xs text-muted-foreground font-mono">
+                          {r.actor_id.slice(0, 8)}…
+                        </div>
+                      )}
                     </td>
                     <td className="px-3 py-2">
                       <code className="rounded bg-muted px-1.5 py-0.5 text-xs">{r.action}</code>
                       {r.metadata && Object.keys(r.metadata).length > 0 && (
                         <details className="mt-1 text-xs">
-                          <summary className="cursor-pointer text-muted-foreground">metadata</summary>
+                          <summary className="cursor-pointer text-muted-foreground">
+                            metadata
+                          </summary>
                           <pre className="mt-1 max-w-md whitespace-pre-wrap break-words rounded bg-muted p-2 text-[11px]">
                             {JSON.stringify(r.metadata, null, 2)}
                           </pre>
@@ -179,7 +201,9 @@ function SecurityAudit() {
                         <div>
                           <div className="font-medium">{r.entity}</div>
                           {r.entity_id && (
-                            <div className="text-xs text-muted-foreground font-mono">{r.entity_id}</div>
+                            <div className="text-xs text-muted-foreground font-mono">
+                              {r.entity_id}
+                            </div>
                           )}
                         </div>
                       ) : (
@@ -207,11 +231,11 @@ function SecurityAudit() {
       )}
 
       <p className="text-xs text-muted-foreground">
-        Note: schema-level RLS/policy changes shipped via database migrations are recorded in
-        the migration history — this view lists application-triggered security actions.
-        Wrap any new sensitive admin surface with{" "}
-        <code className="rounded bg-muted px-1 py-0.5">logAdminAction("security.…", …)</code>{" "}
-        to have it appear here.
+        Note: schema-level RLS/policy changes shipped via database migrations are recorded in the
+        migration history — this view lists application-triggered security actions. Wrap any new
+        sensitive admin surface with{" "}
+        <code className="rounded bg-muted px-1 py-0.5">logAdminAction("security.…", …)</code> to
+        have it appear here.
       </p>
     </div>
   );

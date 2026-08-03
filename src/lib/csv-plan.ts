@@ -39,7 +39,8 @@ function stringifyForDiff(v: unknown): string {
 }
 
 function eq(a: unknown, b: unknown): boolean {
-  if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((x, i) => x === b[i]);
+  if (Array.isArray(a) && Array.isArray(b))
+    return a.length === b.length && a.every((x, i) => x === b[i]);
   return String(normalize(a) ?? "") === String(normalize(b) ?? "");
 }
 
@@ -53,9 +54,14 @@ export async function buildPlan(
 ): Promise<Plan> {
   const slugs = payloadRows.map((r) => String(r.payload.slug ?? "")).filter(Boolean);
   const table = mode;
-  const { data: existing } = await supabase.from(table).select("*").in("slug", slugs.length ? slugs : ["__none__"]);
+  const { data: existing } = await supabase
+    .from(table)
+    .select("*")
+    .in("slug", slugs.length ? slugs : ["__none__"]);
   const bySlug = new Map<string, Record<string, unknown>>();
-  (existing ?? []).forEach((row) => bySlug.set(String((row as Record<string, unknown>).slug), row as Record<string, unknown>));
+  (existing ?? []).forEach((row) =>
+    bySlug.set(String((row as Record<string, unknown>).slug), row as Record<string, unknown>),
+  );
 
   const rows: PlanRow[] = payloadRows.map(({ index, payload }) => {
     const slug = String(payload.slug ?? "");

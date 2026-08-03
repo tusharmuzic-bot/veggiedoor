@@ -9,16 +9,25 @@ import { AccountShell, GlassPanel, SectionHeading } from "@/components/veggie/Ac
 
 export const Route = createFileRoute("/_authenticated/account/security")({
   component: SecurityPage,
-  head: () => ({ meta: [{ title: "Security & privacy · VeggieDoor" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({
+    meta: [{ title: "Security & privacy · VeggieDoor" }, { name: "robots", content: "noindex" }],
+  }),
 });
 
-type SecEvent = { id: string; kind: string; created_at: string; user_agent: string | null; metadata?: Record<string, unknown> | null };
+type SecEvent = {
+  id: string;
+  kind: string;
+  created_at: string;
+  user_agent: string | null;
+  metadata?: Record<string, unknown> | null;
+};
 
 function SecurityPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const [pw, setPw] = useState(""); const [pw2, setPw2] = useState("");
+  const [pw, setPw] = useState("");
+  const [pw2, setPw2] = useState("");
   const [newEmail, setNewEmail] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [events, setEvents] = useState<SecEvent[]>([]);
@@ -30,14 +39,21 @@ function SecurityPage() {
   useEffect(() => {
     if (!user) return;
     (async () => {
-      const { data } = await supabase.from("security_events").select("id, kind, created_at, user_agent, metadata").eq("user_id", user.id).order("created_at", { ascending: false }).limit(500);
+      const { data } = await supabase
+        .from("security_events")
+        .select("id, kind, created_at, user_agent, metadata")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(500);
       setEvents((data ?? []) as typeof events);
     })();
   }, [user]);
 
   async function logSec(kind: string, meta: Record<string, unknown> = {}) {
     if (!user) return;
-    await supabase.from("security_events").insert({ user_id: user.id, kind, user_agent: navigator.userAgent, metadata: meta } as never);
+    await supabase
+      .from("security_events")
+      .insert({ user_id: user.id, kind, user_agent: navigator.userAgent, metadata: meta } as never);
   }
 
   async function changePassword() {
@@ -47,7 +63,8 @@ function SecurityPage() {
     const { error } = await supabase.auth.updateUser({ password: pw });
     setBusy(null);
     if (error) return toast.error("Could not update password", { description: error.message });
-    setPw(""); setPw2("");
+    setPw("");
+    setPw2("");
     await logSec("password_changed");
     toast.success("Password updated");
   }
@@ -67,7 +84,8 @@ function SecurityPage() {
     if (!confirm("Sign out on all devices?")) return;
     setBusy("logout");
     await logSec("global_signout");
-    await qc.cancelQueries(); qc.clear();
+    await qc.cancelQueries();
+    qc.clear();
     await supabase.auth.signOut({ scope: "global" });
     setBusy(null);
     toast.success("Signed out on all devices");
@@ -90,31 +108,52 @@ function SecurityPage() {
         supabase.from("reward_ledger").select("*").eq("user_id", user.id),
         supabase.from("user_preferences").select("*").eq("user_id", user.id).maybeSingle(),
       ]);
-      const bundle = { exported_at: new Date().toISOString(), user: { id: user.id, email: user.email }, profile: profile.data, orders: orders.data, addresses: addresses.data, rewards: rewards.data, preferences: prefs.data };
+      const bundle = {
+        exported_at: new Date().toISOString(),
+        user: { id: user.id, email: user.email },
+        profile: profile.data,
+        orders: orders.data,
+        addresses: addresses.data,
+        rewards: rewards.data,
+        preferences: prefs.data,
+      };
       const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
-      const a = document.createElement("a"); a.href = url; a.download = `veggiedoor-export-${Date.now()}.json`; a.click();
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `veggiedoor-export-${Date.now()}.json`;
+      a.click();
       URL.revokeObjectURL(url);
       await logSec("data_exported");
       toast.success("Your data has been downloaded");
-    } catch (e) { toast.error("Export failed", { description: (e as Error).message }); }
-    finally { setBusy(null); }
+    } catch (e) {
+      toast.error("Export failed", { description: (e as Error).message });
+    } finally {
+      setBusy(null);
+    }
   }
 
   async function requestDeletion() {
     if (!user) return;
-    const reason = prompt("This will schedule account deletion in 30 days. You can cancel by contacting support.\n\nReason (optional):");
+    const reason = prompt(
+      "This will schedule account deletion in 30 days. You can cancel by contacting support.\n\nReason (optional):",
+    );
     if (reason === null) return;
     setBusy("delete");
     // status must match account_deletion_requests_status_check: pending|cancelled|completed
-    const { error } = await supabase.from("account_deletion_requests").insert({ user_id: user.id, reason, status: "pending" } as never);
+    const { error } = await supabase
+      .from("account_deletion_requests")
+      .insert({ user_id: user.id, reason, status: "pending" } as never);
     setBusy(null);
     if (error) return toast.error("Could not submit", { description: error.message });
     await logSec("deletion_requested");
     toast.success("Deletion request submitted");
   }
 
-  const kinds = useMemo(() => ["all", ...Array.from(new Set(events.map((e) => e.kind))).sort()], [events]);
+  const kinds = useMemo(
+    () => ["all", ...Array.from(new Set(events.map((e) => e.kind))).sort()],
+    [events],
+  );
   // Timezone-safe local-midnight parser so an ISO "YYYY-MM-DD" from a
   // <input type="date"> maps to the user's calendar day, not UTC midnight.
   // Without this, users east of UTC see rows from the "day before" leak in
@@ -141,7 +180,10 @@ function SecurityPage() {
   }, [events, kindFilter, fromDate, toDate]);
 
   function exportAudit() {
-    if (filteredEvents.length === 0) { toast.error("No events match the current filter"); return; }
+    if (filteredEvents.length === 0) {
+      toast.error("No events match the current filter");
+      return;
+    }
     let blob: Blob;
     let ext: string;
     if (exportFmt === "json") {
@@ -154,7 +196,10 @@ function SecurityPage() {
         return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
       };
       const rows = [header.join(",")];
-      for (const e of filteredEvents) rows.push([e.id, e.kind, e.created_at, e.user_agent ?? "", e.metadata ?? ""].map(esc).join(","));
+      for (const e of filteredEvents)
+        rows.push(
+          [e.id, e.kind, e.created_at, e.user_agent ?? "", e.metadata ?? ""].map(esc).join(","),
+        );
       blob = new Blob(["\uFEFF" + rows.join("\n")], { type: "text/csv;charset=utf-8" });
       ext = "csv";
     }
@@ -162,52 +207,121 @@ function SecurityPage() {
     const a = document.createElement("a");
     a.href = url;
     a.download = `veggiedoor-security-audit-${new Date().toISOString().slice(0, 10)}.${ext}`;
-    document.body.appendChild(a); a.click(); a.remove();
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    void logSec("audit_exported", { count: filteredEvents.length, format: exportFmt, kind: kindFilter, from: fromDate || null, to: toDate || null });
-    toast.success(`Exported ${filteredEvents.length} event${filteredEvents.length === 1 ? "" : "s"}`);
+    void logSec("audit_exported", {
+      count: filteredEvents.length,
+      format: exportFmt,
+      kind: kindFilter,
+      from: fromDate || null,
+      to: toDate || null,
+    });
+    toast.success(
+      `Exported ${filteredEvents.length} event${filteredEvents.length === 1 ? "" : "s"}`,
+    );
   }
 
-  const inp = "w-full rounded-xl border border-border/60 bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40";
+  const inp =
+    "w-full rounded-xl border border-border/60 bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40";
 
   return (
-    <AccountShell title="Security & privacy" description="Protect your account and control your data.">
+    <AccountShell
+      title="Security & privacy"
+      description="Protect your account and control your data."
+    >
       <div className="grid gap-6 lg:grid-cols-2">
         <GlassPanel>
           <SectionHeading title="Change password" />
           <div className="space-y-2">
-            <input type="password" placeholder="New password (min 8)" value={pw} onChange={(e) => setPw(e.target.value)} className={inp} />
-            <input type="password" placeholder="Confirm new password" value={pw2} onChange={(e) => setPw2(e.target.value)} className={inp} />
-            <button onClick={changePassword} disabled={busy === "pw"} className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60">
-              {busy === "pw" ? <Loader2 className="size-4 animate-spin" /> : <Lock className="size-4" />} Update password
+            <input
+              type="password"
+              placeholder="New password (min 8)"
+              value={pw}
+              onChange={(e) => setPw(e.target.value)}
+              className={inp}
+            />
+            <input
+              type="password"
+              placeholder="Confirm new password"
+              value={pw2}
+              onChange={(e) => setPw2(e.target.value)}
+              className={inp}
+            />
+            <button
+              onClick={changePassword}
+              disabled={busy === "pw"}
+              className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60"
+            >
+              {busy === "pw" ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <Lock className="size-4" />
+              )}{" "}
+              Update password
             </button>
           </div>
         </GlassPanel>
 
         <GlassPanel>
           <SectionHeading title="Change email" />
-          <p className="mb-2 text-xs text-muted-foreground">Currently: <span className="font-semibold text-foreground">{user?.email}</span></p>
+          <p className="mb-2 text-xs text-muted-foreground">
+            Currently: <span className="font-semibold text-foreground">{user?.email}</span>
+          </p>
           <div className="space-y-2">
-            <input type="email" placeholder="new@example.com" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} className={inp} />
-            <button onClick={changeEmail} disabled={busy === "email"} className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60">
-              {busy === "email" ? <Loader2 className="size-4 animate-spin" /> : <Mail className="size-4" />} Send confirmation
+            <input
+              type="email"
+              placeholder="new@example.com"
+              value={newEmail}
+              onChange={(e) => setNewEmail(e.target.value)}
+              className={inp}
+            />
+            <button
+              onClick={changeEmail}
+              disabled={busy === "email"}
+              className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60"
+            >
+              {busy === "email" ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <Mail className="size-4" />
+              )}{" "}
+              Send confirmation
             </button>
           </div>
         </GlassPanel>
 
         <GlassPanel>
           <SectionHeading title="Active sessions" />
-          <p className="text-sm text-muted-foreground mb-3">Sign out of every device, including this one.</p>
-          <button onClick={signOutEverywhere} disabled={busy === "logout"} className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card px-4 py-2 text-sm font-semibold hover:bg-muted disabled:opacity-60">
+          <p className="text-sm text-muted-foreground mb-3">
+            Sign out of every device, including this one.
+          </p>
+          <button
+            onClick={signOutEverywhere}
+            disabled={busy === "logout"}
+            className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card px-4 py-2 text-sm font-semibold hover:bg-muted disabled:opacity-60"
+          >
             <LogOut className="size-4" /> Sign out everywhere
           </button>
         </GlassPanel>
 
         <GlassPanel>
           <SectionHeading title="Your data" />
-          <p className="text-sm text-muted-foreground mb-3">Download a JSON copy of everything we store about you.</p>
-          <button onClick={exportData} disabled={busy === "export"} className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card px-4 py-2 text-sm font-semibold hover:bg-muted disabled:opacity-60">
-            {busy === "export" ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />} Export my data
+          <p className="text-sm text-muted-foreground mb-3">
+            Download a JSON copy of everything we store about you.
+          </p>
+          <button
+            onClick={exportData}
+            disabled={busy === "export"}
+            className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card px-4 py-2 text-sm font-semibold hover:bg-muted disabled:opacity-60"
+          >
+            {busy === "export" ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Download className="size-4" />
+            )}{" "}
+            Export my data
           </button>
         </GlassPanel>
 
@@ -216,8 +330,15 @@ function SecurityPage() {
           <div className="flex items-start gap-3">
             <ShieldAlert className="size-5 text-destructive shrink-0 mt-0.5" />
             <div className="min-w-0 flex-1">
-              <p className="text-sm text-foreground">Requests are queued for 30 days so you can change your mind. All personal data will be removed after that.</p>
-              <button onClick={requestDeletion} disabled={busy === "delete"} className="mt-3 inline-flex items-center gap-2 rounded-full bg-destructive px-4 py-2 text-sm font-semibold text-destructive-foreground hover:bg-destructive/90 disabled:opacity-60">
+              <p className="text-sm text-foreground">
+                Requests are queued for 30 days so you can change your mind. All personal data will
+                be removed after that.
+              </p>
+              <button
+                onClick={requestDeletion}
+                disabled={busy === "delete"}
+                className="mt-3 inline-flex items-center gap-2 rounded-full bg-destructive px-4 py-2 text-sm font-semibold text-destructive-foreground hover:bg-destructive/90 disabled:opacity-60"
+              >
                 <Trash2 className="size-4" /> Request deletion
               </button>
             </div>
@@ -229,40 +350,73 @@ function SecurityPage() {
           <div className="mb-3 grid gap-2 sm:grid-cols-4">
             <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Event type
-              <select value={kindFilter} onChange={(e) => setKindFilter(e.target.value)} className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm font-normal normal-case tracking-normal text-foreground">
-                {kinds.map((k) => <option key={k} value={k}>{k === "all" ? "All types" : k.replace(/_/g, " ")}</option>)}
+              <select
+                value={kindFilter}
+                onChange={(e) => setKindFilter(e.target.value)}
+                className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm font-normal normal-case tracking-normal text-foreground"
+              >
+                {kinds.map((k) => (
+                  <option key={k} value={k}>
+                    {k === "all" ? "All types" : k.replace(/_/g, " ")}
+                  </option>
+                ))}
               </select>
             </label>
             <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               From
-              <input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm font-normal normal-case tracking-normal text-foreground" />
+              <input
+                type="date"
+                value={fromDate}
+                onChange={(e) => setFromDate(e.target.value)}
+                className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm font-normal normal-case tracking-normal text-foreground"
+              />
             </label>
             <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               To
-              <input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm font-normal normal-case tracking-normal text-foreground" />
+              <input
+                type="date"
+                value={toDate}
+                onChange={(e) => setToDate(e.target.value)}
+                className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm font-normal normal-case tracking-normal text-foreground"
+              />
             </label>
             <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Format
               <div className="mt-1 flex gap-2">
-                <select value={exportFmt} onChange={(e) => setExportFmt(e.target.value as "json" | "csv")} className="flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm font-normal normal-case tracking-normal text-foreground">
+                <select
+                  value={exportFmt}
+                  onChange={(e) => setExportFmt(e.target.value as "json" | "csv")}
+                  className="flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm font-normal normal-case tracking-normal text-foreground"
+                >
                   <option value="csv">CSV</option>
                   <option value="json">JSON</option>
                 </select>
-                <button onClick={exportAudit} aria-label="Export audit log" className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 text-xs font-semibold hover:bg-muted">
+                <button
+                  onClick={exportAudit}
+                  aria-label="Export audit log"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 text-xs font-semibold hover:bg-muted"
+                >
                   <FileDown className="size-3.5" /> Export
                 </button>
               </div>
             </label>
           </div>
-          <p className="mb-2 text-xs text-muted-foreground">{filteredEvents.length} of {events.length} event{events.length === 1 ? "" : "s"}</p>
+          <p className="mb-2 text-xs text-muted-foreground">
+            {filteredEvents.length} of {events.length} event{events.length === 1 ? "" : "s"}
+          </p>
           {filteredEvents.length === 0 ? (
             <p className="text-sm text-muted-foreground">No events logged yet.</p>
           ) : (
             <ul className="divide-y divide-border/60 text-sm">
               {filteredEvents.map((e) => (
                 <li key={e.id} className="py-2.5">
-                  <p className="font-medium text-foreground capitalize">{e.kind.replace(/_/g, " ")}</p>
-                  <p className="text-xs text-muted-foreground">{new Date(e.created_at).toLocaleString("en-IN")} · {e.user_agent?.slice(0, 60) ?? "unknown device"}</p>
+                  <p className="font-medium text-foreground capitalize">
+                    {e.kind.replace(/_/g, " ")}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {new Date(e.created_at).toLocaleString("en-IN")} ·{" "}
+                    {e.user_agent?.slice(0, 60) ?? "unknown device"}
+                  </p>
                 </li>
               ))}
             </ul>

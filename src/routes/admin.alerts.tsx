@@ -10,14 +10,28 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
-  Bell, Search, Trash2, Check, CheckCheck, Filter, Loader2, Inbox,
-  ShoppingBag, XCircle, RotateCcw, PackageMinus, MessageSquare, AlertTriangle,
+  Bell,
+  Search,
+  Trash2,
+  Check,
+  CheckCheck,
+  Filter,
+  Loader2,
+  Inbox,
+  ShoppingBag,
+  XCircle,
+  RotateCcw,
+  PackageMinus,
+  MessageSquare,
+  AlertTriangle,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/admin/alerts")({
   component: AdminAlerts,
-  head: () => ({ meta: [{ title: "Alerts Inbox · Admin" }, { name: "robots", content: "noindex, nofollow" }] }),
+  head: () => ({
+    meta: [{ title: "Alerts Inbox · Admin" }, { name: "robots", content: "noindex, nofollow" }],
+  }),
 });
 
 type Alert = {
@@ -74,11 +88,17 @@ function AdminAlerts() {
   useEffect(() => {
     const ch = supabase
       .channel("admin-alerts-live")
-      .on("postgres_changes", { event: "*", schema: "public", table: "admin_notifications" }, () => {
-        qc.invalidateQueries({ queryKey: ["admin-alerts"] });
-      })
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "admin_notifications" },
+        () => {
+          qc.invalidateQueries({ queryKey: ["admin-alerts"] });
+        },
+      )
       .subscribe();
-    return () => { void supabase.removeChannel(ch); };
+    return () => {
+      void supabase.removeChannel(ch);
+    };
   }, [qc]);
 
   const filtered = useMemo(() => {
@@ -121,10 +141,16 @@ function AdminAlerts() {
 
   const clearRead = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.from("admin_notifications").delete().not("read_at", "is", null);
+      const { error } = await supabase
+        .from("admin_notifications")
+        .delete()
+        .not("read_at", "is", null);
       if (error) throw error;
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin-alerts"] }); toast.success("Cleared read alerts"); },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-alerts"] });
+      toast.success("Cleared read alerts");
+    },
     onError: (e: Error) => toast.error(e.message),
   });
 
@@ -139,7 +165,9 @@ function AdminAlerts() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
-            onClick={() => markRead.mutate((q.data ?? []).filter((a) => !a.read_at).map((a) => a.id))}
+            onClick={() =>
+              markRead.mutate((q.data ?? []).filter((a) => !a.read_at).map((a) => a.id))
+            }
             disabled={unreadCount === 0 || markRead.isPending}
             className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-semibold hover:bg-muted/40 disabled:opacity-50"
           >
@@ -166,7 +194,11 @@ function AdminAlerts() {
           />
         </div>
         <label className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-semibold">
-          <input type="checkbox" checked={unreadOnly} onChange={(e) => setUnreadOnly(e.target.checked)} />
+          <input
+            type="checkbox"
+            checked={unreadOnly}
+            onChange={(e) => setUnreadOnly(e.target.checked)}
+          />
           Unread only
         </label>
       </div>
@@ -202,13 +234,16 @@ function AdminAlerts() {
           {filtered.map((a) => {
             const Ic = KIND_ICON[a.kind] ?? Bell;
             const unread = !a.read_at;
-            const linkTo = a.entity === "orders" && a.entity_id ? `/admin/orders/${a.entity_id}` : null;
+            const linkTo =
+              a.entity === "orders" && a.entity_id ? `/admin/orders/${a.entity_id}` : null;
             return (
               <li
                 key={a.id}
                 className={`flex items-start gap-3 rounded-2xl border p-4 transition-colors ${unread ? "border-primary/40 bg-primary/5" : "border-border/60 bg-card"}`}
               >
-                <span className={`grid size-9 place-items-center rounded-full ${unread ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
+                <span
+                  className={`grid size-9 place-items-center rounded-full ${unread ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}
+                >
                   <Ic className="size-4" />
                 </span>
                 <div className="flex-1 min-w-0">
@@ -217,10 +252,16 @@ function AdminAlerts() {
                     <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
                       {a.kind.replace(/_/g, " ")}
                     </span>
-                    {unread && <span className="rounded-full bg-primary/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-primary">New</span>}
+                    {unread && (
+                      <span className="rounded-full bg-primary/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-primary">
+                        New
+                      </span>
+                    )}
                   </div>
                   {a.body && <p className="mt-1 text-sm text-muted-foreground">{a.body}</p>}
-                  <p className="mt-1 text-[11px] text-muted-foreground">{new Date(a.created_at).toLocaleString()}</p>
+                  <p className="mt-1 text-[11px] text-muted-foreground">
+                    {new Date(a.created_at).toLocaleString()}
+                  </p>
                 </div>
                 <div className="flex flex-col items-end gap-1">
                   {linkTo && (

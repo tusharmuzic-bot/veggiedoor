@@ -2,12 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Minus, Plus, Sparkles, Truck, AlertTriangle } from "lucide-react";
 import type { Product } from "@/lib/veggie-data";
-import {
-  formatINR,
-  formatWeight,
-  priceForGrams,
-  savingsAt,
-} from "@/lib/veggie-data";
+import { formatINR, formatWeight, priceForGrams, savingsAt } from "@/lib/veggie-data";
 
 /**
  * Premium quantity selector shared between the product detail page,
@@ -41,9 +36,7 @@ export function QuantitySelector({
   const step = Math.max(1, product.stepG);
   const price = useMemo(() => priceForGrams(product, grams), [product, grams]);
   const saved = useMemo(() => savingsAt(product, grams), [product, grams]);
-  const perKg = product.pricePerKg
-    ? Math.round((price / Math.max(1, grams)) * 1000)
-    : null;
+  const perKg = product.pricePerKg ? Math.round((price / Math.max(1, grams)) * 1000) : null;
 
   // Live delivery ETA reacts to weight: heavier orders bump the promise a bit
   // so shoppers see instant → morning as the slider grows.
@@ -126,7 +119,9 @@ export function QuantitySelector({
       )}
 
       {!perUnitMode && product.allowCustomQty && (
-        <div className={`rounded-2xl border border-border/70 bg-card/60 p-4 ${outOfStock ? "opacity-60" : ""}`}>
+        <div
+          className={`rounded-2xl border border-border/70 bg-card/60 p-4 ${outOfStock ? "opacity-60" : ""}`}
+        >
           <div className="flex items-center justify-between gap-3">
             <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
               {variantsMode ? "Or pick a custom amount" : "Choose quantity"}
@@ -188,7 +183,10 @@ export function QuantitySelector({
           </div>
           <div className="mt-1 flex items-center justify-between text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
             <span>Min {formatWeight(min)}</span>
-            <span>Max {formatWeight(max)}{stockLimited ? " (stock)" : ""}</span>
+            <span>
+              Max {formatWeight(max)}
+              {stockLimited ? " (stock)" : ""}
+            </span>
           </div>
 
           <div className="mt-3 flex items-center justify-between gap-3">
@@ -235,9 +233,7 @@ export function QuantitySelector({
 
       {perUnitMode && (
         <div className="rounded-2xl border border-border/70 bg-card/60 p-4 flex items-center justify-between">
-          <p className="text-sm text-muted-foreground">
-            Sold per {product.unitLabel ?? "unit"}
-          </p>
+          <p className="text-sm text-muted-foreground">Sold per {product.unitLabel ?? "unit"}</p>
           <p className="font-serif text-2xl text-primary tabular-nums">{formatINR(price)}</p>
         </div>
       )}
@@ -251,7 +247,8 @@ export function QuantitySelector({
         >
           <Truck className="size-3.5" />
           <span>
-            Delivered <strong className="font-semibold">{eta.label}</strong> · packed fresh for your order size
+            Delivered <strong className="font-semibold">{eta.label}</strong> · packed fresh for your
+            order size
           </span>
         </motion.div>
       )}

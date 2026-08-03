@@ -10,7 +10,11 @@ export type RazorpayCredentials = {
   keyId: string | null;
   keySecret: string | null;
   webhookSecret: string | null;
-  source: { keyId: "cms" | "env" | "none"; keySecret: "cms" | "env" | "none"; webhookSecret: "cms" | "env" | "none" };
+  source: {
+    keyId: "cms" | "env" | "none";
+    keySecret: "cms" | "env" | "none";
+    webhookSecret: "cms" | "env" | "none";
+  };
 };
 
 type StoredCredentials = { key_id?: string; key_secret?: string; webhook_secret?: string };
@@ -23,15 +27,25 @@ async function loadStored(): Promise<StoredCredentials> {
     const { getProviderValues } = await import("@/lib/payment-credentials.server");
     const fromStore = (await getProviderValues("razorpay")) as StoredCredentials;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data } = await supabaseAdmin.from("site_settings").select("value").eq("key", SETTINGS_KEY).maybeSingle();
+    const { data } = await supabaseAdmin
+      .from("site_settings")
+      .select("value")
+      .eq("key", SETTINGS_KEY)
+      .maybeSingle();
     const legacy = (data?.value ?? {}) as StoredCredentials;
-    return { ...legacy, ...Object.fromEntries(Object.entries(fromStore).filter(([, v]) => !!v)) } as StoredCredentials;
+    return {
+      ...legacy,
+      ...Object.fromEntries(Object.entries(fromStore).filter(([, v]) => !!v)),
+    } as StoredCredentials;
   } catch {
     return {};
   }
 }
 
-function pick(stored: string | undefined, env: string | undefined): [string | null, "cms" | "env" | "none"] {
+function pick(
+  stored: string | undefined,
+  env: string | undefined,
+): [string | null, "cms" | "env" | "none"] {
   const s = stored?.trim();
   if (s) return [s, "cms"];
   const e = env?.trim();
@@ -43,7 +57,10 @@ export async function getRazorpayCredentials(): Promise<RazorpayCredentials> {
   const stored = await loadStored();
   const [keyId, keyIdSource] = pick(stored.key_id, process.env.RAZORPAY_KEY_ID);
   const [keySecret, keySecretSource] = pick(stored.key_secret, process.env.RAZORPAY_KEY_SECRET);
-  const [webhookSecret, webhookSource] = pick(stored.webhook_secret, process.env.RAZORPAY_WEBHOOK_SECRET);
+  const [webhookSecret, webhookSource] = pick(
+    stored.webhook_secret,
+    process.env.RAZORPAY_WEBHOOK_SECRET,
+  );
   return {
     keyId,
     keySecret,
@@ -73,13 +90,19 @@ export async function getRazorpayWebhookSecret(): Promise<string | null> {
   return (await getRazorpayCredentials()).webhookSecret;
 }
 
-export type SaveCredentialsInput = { key_id?: string | null; key_secret?: string | null; webhook_secret?: string | null };
+export type SaveCredentialsInput = {
+  key_id?: string | null;
+  key_secret?: string | null;
+  webhook_secret?: string | null;
+};
 
 /**
  * Saves credentials entered in the admin panel. Blank fields keep the existing
  * stored value; the literal string "__clear__" removes it (falling back to env).
  */
-export async function saveRazorpayCredentials(input: SaveCredentialsInput): Promise<StoredCredentials> {
+export async function saveRazorpayCredentials(
+  input: SaveCredentialsInput,
+): Promise<StoredCredentials> {
   const current = await loadStored();
   const next: StoredCredentials = { ...current };
   const apply = (field: keyof StoredCredentials, value: string | null | undefined) => {
@@ -96,7 +119,9 @@ export async function saveRazorpayCredentials(input: SaveCredentialsInput): Prom
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   await supabaseAdmin
     .from("site_settings")
-    .upsert({ key: SETTINGS_KEY, value: next as never, is_public: false } as never, { onConflict: "key" });
+    .upsert({ key: SETTINGS_KEY, value: next as never, is_public: false } as never, {
+      onConflict: "key",
+    });
   return next;
 }
 

@@ -60,7 +60,9 @@ async function waitFor(fn, { timeoutMs = 10_000, everyMs = 500, label }) {
     }
     await new Promise((r) => setTimeout(r, everyMs));
   }
-  throw new Error(`Timed out after ${timeoutMs}ms waiting for: ${label}. Last: ${JSON.stringify(last)}`);
+  throw new Error(
+    `Timed out after ${timeoutMs}ms waiting for: ${label}. Last: ${JSON.stringify(last)}`,
+  );
 }
 
 async function placeOrderViaUi() {
@@ -83,20 +85,32 @@ async function placeOrderViaUi() {
 
     console.log("→ open /shop and add a product");
     await page.goto(`${E2E_BASE_URL}/shop`, { waitUntil: "domcontentloaded" });
-    await page.getByRole("button", { name: /add to cart/i }).first().click({ timeout: 15_000 });
+    await page
+      .getByRole("button", { name: /add to cart/i })
+      .first()
+      .click({ timeout: 15_000 });
 
     console.log("→ open /cart");
     await page.goto(`${E2E_BASE_URL}/cart`, { waitUntil: "domcontentloaded" });
-    await page.getByRole("link", { name: /checkout/i }).first().click({ timeout: 15_000 });
+    await page
+      .getByRole("link", { name: /checkout/i })
+      .first()
+      .click({ timeout: 15_000 });
 
     console.log("→ complete checkout wizard");
     // Steps: address → delivery → payment → review → confirmation. Buttons are
     // labelled "Continue"/"Place order". Clicking whichever primary CTA is
     // present advances the wizard until the confirmation screen appears.
     for (let step = 0; step < 6; step++) {
-      const placed = await page.getByText(/order confirmed|order placed|confirmation/i).first().isVisible().catch(() => false);
+      const placed = await page
+        .getByText(/order confirmed|order placed|confirmation/i)
+        .first()
+        .isVisible()
+        .catch(() => false);
       if (placed) break;
-      const cta = page.getByRole("button", { name: /place order|continue|review|pay|next/i }).first();
+      const cta = page
+        .getByRole("button", { name: /place order|continue|review|pay|next/i })
+        .first();
       if (!(await cta.isVisible().catch(() => false))) break;
       await cta.click().catch(() => {});
       await page.waitForTimeout(500);
@@ -107,7 +121,11 @@ async function placeOrderViaUi() {
       for (let i = 0; i < window.localStorage.length; i++) {
         const key = window.localStorage.key(i);
         if (key && key.startsWith("sb-") && key.endsWith("-auth-token")) {
-          try { return JSON.parse(window.localStorage.getItem(key)).user.id; } catch { /* noop */ }
+          try {
+            return JSON.parse(window.localStorage.getItem(key)).user.id;
+          } catch {
+            /* noop */
+          }
         }
       }
       return null;
@@ -123,45 +141,66 @@ async function placeOrderViaUi() {
 
 async function verifyInCms(userId, since) {
   console.log("→ signing into Data API as customer to read own order");
-  const { data: authData, error: authErr } = await supabase.auth.signInWithPassword({ email: E2E_EMAIL, password: E2E_PASSWORD });
+  const { data: authData, error: authErr } = await supabase.auth.signInWithPassword({
+    email: E2E_EMAIL,
+    password: E2E_PASSWORD,
+  });
   if (authErr) throw new Error(`Data API sign-in failed: ${authErr.message}`);
-  if (authData.user?.id !== userId) console.warn("! browser and Data API user ids differ", { browser: userId, api: authData.user?.id });
+  if (authData.user?.id !== userId)
+    console.warn("! browser and Data API user ids differ", {
+      browser: userId,
+      api: authData.user?.id,
+    });
 
-  const order = await waitFor(async () => {
-    const { data, error } = await supabase
-      .from("orders")
-      .select("id, status, total, created_at")
-      .eq("user_id", userId)
-      .gte("created_at", since)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    if (error) return null;
-    return data ?? null;
-  }, { timeoutMs: 10_000, everyMs: 500, label: "orders row for user" });
+  const order = await waitFor(
+    async () => {
+      const { data, error } = await supabase
+        .from("orders")
+        .select("id, status, total, created_at")
+        .eq("user_id", userId)
+        .gte("created_at", since)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error) return null;
+      return data ?? null;
+    },
+    { timeoutMs: 10_000, everyMs: 500, label: "orders row for user" },
+  );
   console.log("✓ order row visible in Data API within 10s:", order);
 
-  const items = await waitFor(async () => {
-    const { data, error } = await supabase
-      .from("order_items")
-      .select("product_slug, product_name, quantity, weight_grams, unit_price, line_total")
-      .eq("order_id", order.id);
-    if (error) return null;
-    return data && data.length > 0 ? data : null;
-  }, { timeoutMs: 10_000, everyMs: 500, label: "order_items rows" });
+  const items = await waitFor(
+    async () => {
+      const { data, error } = await supabase
+        .from("order_items")
+        .select("product_slug, product_name, quantity, weight_grams, unit_price, line_total")
+        .eq("order_id", order.id);
+      if (error) return null;
+      return data && data.length > 0 ? data : null;
+    },
+    { timeoutMs: 10_000, everyMs: 500, label: "order_items rows" },
+  );
   console.log(`✓ ${items.length} line item(s) visible:`);
-  for (const i of items) console.log("   -", i.product_slug, `${i.quantity}× ${i.weight_grams}g`, `= ₹${i.line_total}`);
+  for (const i of items)
+    console.log("   -", i.product_slug, `${i.quantity}× ${i.weight_grams}g`, `= ₹${i.line_total}`);
 
   // Optional: also verify an admin session sees the same order (mirrors CMS).
   if (E2E_ADMIN_EMAIL && E2E_ADMIN_PASSWORD) {
     console.log("→ verifying admin CMS view sees the order");
     await supabase.auth.signOut();
-    const { error: adminErr } = await supabase.auth.signInWithPassword({ email: E2E_ADMIN_EMAIL, password: E2E_ADMIN_PASSWORD });
+    const { error: adminErr } = await supabase.auth.signInWithPassword({
+      email: E2E_ADMIN_EMAIL,
+      password: E2E_ADMIN_PASSWORD,
+    });
     if (adminErr) throw new Error(`Admin sign-in failed: ${adminErr.message}`);
     const { data: adminView, error: adminReadErr } = await supabase
-      .from("orders").select("id, user_id, total, status").eq("id", order.id).maybeSingle();
+      .from("orders")
+      .select("id, user_id, total, status")
+      .eq("id", order.id)
+      .maybeSingle();
     if (adminReadErr) throw adminReadErr;
-    if (!adminView) throw new Error("Admin cannot read the order — RLS misconfigured for admin role");
+    if (!adminView)
+      throw new Error("Admin cannot read the order — RLS misconfigured for admin role");
     console.log("✓ admin CMS row:", adminView);
   }
   await supabase.auth.signOut();

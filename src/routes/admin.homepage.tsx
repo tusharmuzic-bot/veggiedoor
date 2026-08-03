@@ -5,10 +5,20 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { GripVertical, Loader2, Save, Eye, EyeOff } from "lucide-react";
 import {
-  DndContext, PointerSensor, KeyboardSensor, useSensor, useSensors, closestCenter, type DragEndEvent,
+  DndContext,
+  PointerSensor,
+  KeyboardSensor,
+  useSensor,
+  useSensors,
+  closestCenter,
+  type DragEndEvent,
 } from "@dnd-kit/core";
 import {
-  SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy,
+  SortableContext,
+  arrayMove,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { logAdminAction } from "@/lib/admin-audit";
@@ -17,7 +27,12 @@ import { broadcastCmsChange } from "@/lib/realtime-cache";
 
 export const Route = createFileRoute("/admin/homepage")({
   component: HomepageAdmin,
-  head: () => ({ meta: [{ title: "Homepage sections · Admin" }, { name: "robots", content: "noindex, nofollow" }] }),
+  head: () => ({
+    meta: [
+      { title: "Homepage sections · Admin" },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+  }),
 });
 
 type Section = {
@@ -46,7 +61,12 @@ function HomepageAdmin() {
   const [items, setItems] = useState<Section[]>([]);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
-  useEffect(() => { if (data) { setItems(data); setDirty(false); } }, [data]);
+  useEffect(() => {
+    if (data) {
+      setItems(data);
+      setDirty(false);
+    }
+  }, [data]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -76,7 +96,8 @@ function HomepageAdmin() {
       // Send one update per row (Supabase can't upsert without full row).
       for (const u of updates) {
         const orig = before.find((b) => b.id === u.id);
-        if (orig && orig.display_order === u.display_order && orig.is_active === u.is_active) continue;
+        if (orig && orig.display_order === u.display_order && orig.is_active === u.is_active)
+          continue;
         const { error } = await supabase
           .from("homepage_sections" as never)
           .update({ display_order: u.display_order, is_active: u.is_active } as never)
@@ -87,7 +108,12 @@ function HomepageAdmin() {
       qc.invalidateQueries({ queryKey: ["site-bundle"] });
       qc.invalidateQueries({ queryKey: ["admin-homepage-sections"] });
       await logAdminAction("homepage.reorder", "homepage_sections", null, {
-        before: before.map((b) => ({ id: b.id, key: b.key, display_order: b.display_order, is_active: b.is_active })),
+        before: before.map((b) => ({
+          id: b.id,
+          key: b.key,
+          display_order: b.display_order,
+          is_active: b.is_active,
+        })),
         after: updates,
       });
       void markSaved("homepage_sections", "*");
@@ -105,7 +131,9 @@ function HomepageAdmin() {
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="font-serif text-2xl">Homepage sections</h2>
-          <p className="mt-1 text-xs text-muted-foreground">Drag to reorder. The storefront renders strictly in this order.</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Drag to reorder. The storefront renders strictly in this order.
+          </p>
         </div>
         <button
           onClick={save}
@@ -125,7 +153,9 @@ function HomepageAdmin() {
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
           <SortableContext items={items.map((s) => s.id)} strategy={verticalListSortingStrategy}>
             <ul className="space-y-2">
-              {items.map((s, idx) => <Row key={s.id} section={s} index={idx} onToggle={() => toggleActive(s.id)} />)}
+              {items.map((s, idx) => (
+                <Row key={s.id} section={s} index={idx} onToggle={() => toggleActive(s.id)} />
+              ))}
             </ul>
           </SortableContext>
         </DndContext>
@@ -134,9 +164,23 @@ function HomepageAdmin() {
   );
 }
 
-function Row({ section, index, onToggle }: { section: Section; index: number; onToggle: () => void }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: section.id });
-  const style = { transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.6 : 1 };
+function Row({
+  section,
+  index,
+  onToggle,
+}: {
+  section: Section;
+  index: number;
+  onToggle: () => void;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: section.id,
+  });
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.6 : 1,
+  };
   return (
     <li
       ref={setNodeRef}
@@ -151,7 +195,9 @@ function Row({ section, index, onToggle }: { section: Section; index: number; on
       >
         <GripVertical className="size-4" />
       </button>
-      <div className="flex size-9 items-center justify-center rounded-full bg-muted text-xs font-bold">{index + 1}</div>
+      <div className="flex size-9 items-center justify-center rounded-full bg-muted text-xs font-bold">
+        {index + 1}
+      </div>
       <div className="min-w-0 flex-1">
         <p className="truncate font-semibold">{section.title || section.key}</p>
         <p className="truncate text-xs text-muted-foreground">

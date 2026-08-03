@@ -34,38 +34,68 @@ const listeners = new Set<() => void>();
 // entry within the window and bumps a `count` badge instead.
 const THROTTLE_MS = 4000;
 const lastEmit = new Map<string, number>();
-function throttleKey(source: string, title: string): string { return `${source}::${title}`; }
+function throttleKey(source: string, title: string): string {
+  return `${source}::${title}`;
+}
 
 function load(): AdminNotif[] {
   if (typeof window === "undefined") return [];
   try {
     const raw = sessionStorage.getItem(KEY);
     return raw ? (JSON.parse(raw) as AdminNotif[]) : [];
-  } catch { return []; }
+  } catch {
+    return [];
+  }
 }
 function persist(): void {
   if (typeof window === "undefined") return;
-  try { sessionStorage.setItem(KEY, JSON.stringify(items.slice(0, 50))); } catch { /* quota */ }
+  try {
+    sessionStorage.setItem(KEY, JSON.stringify(items.slice(0, 50)));
+  } catch {
+    /* quota */
+  }
 }
-function emit(): void { items = [...items]; persist(); listeners.forEach((l) => l()); }
+function emit(): void {
+  items = [...items];
+  persist();
+  listeners.forEach((l) => l());
+}
 
 export function useAdminNotifications(): AdminNotif[] {
   return useSyncExternalStore(
-    (fn) => { listeners.add(fn); return () => { listeners.delete(fn); }; },
+    (fn) => {
+      listeners.add(fn);
+      return () => {
+        listeners.delete(fn);
+      };
+    },
     () => items,
     () => items,
   );
 }
 
-export function notify(input: Omit<AdminNotif, "id" | "createdAt" | "read"> & { silent?: boolean }): void {
-  const id = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `n-${Date.now()}-${Math.random()}`;
+export function notify(
+  input: Omit<AdminNotif, "id" | "createdAt" | "read"> & { silent?: boolean },
+): void {
+  const id =
+    typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? crypto.randomUUID()
+      : `n-${Date.now()}-${Math.random()}`;
   const now = Date.now();
   const key = throttleKey(input.source, input.title);
   const prev = lastEmit.get(key) ?? 0;
   const throttled = now - prev < THROTTLE_MS;
   lastEmit.set(key, now);
 
-  const n: AdminNotif = { id, createdAt: now, read: false, kind: input.kind, title: input.title, detail: input.detail, source: input.source };
+  const n: AdminNotif = {
+    id,
+    createdAt: now,
+    read: false,
+    kind: input.kind,
+    title: input.title,
+    detail: input.detail,
+    source: input.source,
+  };
   if (isChannelEnabled(n.source, "bell")) {
     if (throttled) {
       // Coalesce: bump the most recent matching entry with a repeat count.
@@ -73,7 +103,10 @@ export function notify(input: Omit<AdminNotif, "id" | "createdAt" | "read"> & { 
       if (idx >= 0) {
         const existing = items[idx];
         const count = (existing.count ?? 1) + 1;
-        items = [{ ...existing, count, detail: n.detail ?? existing.detail, createdAt: now, read: false }, ...items.filter((_, i) => i !== idx)];
+        items = [
+          { ...existing, count, detail: n.detail ?? existing.detail, createdAt: now, read: false },
+          ...items.filter((_, i) => i !== idx),
+        ];
         emit();
       } else {
         items = [n, ...items].slice(0, 50);
@@ -92,15 +125,30 @@ export function notify(input: Omit<AdminNotif, "id" | "createdAt" | "read"> & { 
   if (throttled) return;
   if (!isChannelEnabled(n.source, "toast")) return;
   const msg = input.detail ? { description: input.detail } : undefined;
-  if (input.kind === "success") { toast.success(input.title, msg); playSfx("success"); }
-  else if (input.kind === "error") { toast.error(input.title, msg); playSfx("error"); }
-  else if (input.kind === "warning") { toast.warning(input.title, msg); playSfx("notify"); }
-  else { toast(input.title, msg); playSfx("notify"); }
+  if (input.kind === "success") {
+    toast.success(input.title, msg);
+    playSfx("success");
+  } else if (input.kind === "error") {
+    toast.error(input.title, msg);
+    playSfx("error");
+  } else if (input.kind === "warning") {
+    toast.warning(input.title, msg);
+    playSfx("notify");
+  } else {
+    toast(input.title, msg);
+    playSfx("notify");
+  }
 }
 
 export function markAllRead(): void {
   items = items.map((i) => (i.read ? i : { ...i, read: true }));
   emit();
 }
-export function clearNotifications(): void { items = []; emit(); }
-export function dismissNotification(id: string): void { items = items.filter((i) => i.id !== id); emit(); }
+export function clearNotifications(): void {
+  items = [];
+  emit();
+}
+export function dismissNotification(id: string): void {
+  items = items.filter((i) => i.id !== id);
+  emit();
+}

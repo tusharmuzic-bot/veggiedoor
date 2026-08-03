@@ -67,7 +67,11 @@ export function usePaymentPoll(
           .eq("id", orderId)
           .maybeSingle();
         if (error) throw new Error(error.message);
-        let row = data as { status: string; payment_status: string; transaction_id: string | null } | null;
+        let row = data as {
+          status: string;
+          payment_status: string;
+          transaction_id: string | null;
+        } | null;
         const unsettled = !row || !SETTLED.has(row.payment_status);
         if (unsettled && (forceGateway || tick.current % gatewayEvery === 0)) {
           try {
@@ -91,7 +95,12 @@ export function usePaymentPoll(
         });
         if (row && SETTLED.has(row.payment_status)) settledRef.current = true;
       } catch (e) {
-        setState((s) => ({ ...s, polling: false, checkedAt: Date.now(), error: (e as Error).message }));
+        setState((s) => ({
+          ...s,
+          polling: false,
+          checkedAt: Date.now(),
+          error: (e as Error).message,
+        }));
       } finally {
         tick.current += 1;
         busy.current = false;
@@ -157,7 +166,16 @@ export function usePaymentPoll(
       window.removeEventListener("focus", resume);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [orderId, enabled, baseIntervalMs, maxIntervalMs, backoffFactor, maxDurationMs, check, stopWhenSettled]);
+  }, [
+    orderId,
+    enabled,
+    baseIntervalMs,
+    maxIntervalMs,
+    backoffFactor,
+    maxDurationMs,
+    check,
+    stopWhenSettled,
+  ]);
 
   useEffect(() => {
     if (!orderId || !enabled) return;
@@ -167,7 +185,11 @@ export function usePaymentPoll(
         "postgres_changes",
         { event: "UPDATE", schema: "public", table: "orders", filter: `id=eq.${orderId}` },
         (payload) => {
-          const row = payload.new as { status?: string; payment_status?: string; transaction_id?: string | null };
+          const row = payload.new as {
+            status?: string;
+            payment_status?: string;
+            transaction_id?: string | null;
+          };
           if (row.payment_status && SETTLED.has(row.payment_status)) settledRef.current = true;
           setState((s) => ({
             ...s,

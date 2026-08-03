@@ -14,7 +14,9 @@ for (const path of ADMIN_PATHS) {
   test(`no storefront chrome on ${path}`, async ({ page }) => {
     await page.goto(path, { waitUntil: "domcontentloaded" });
     // Give client hydration a moment; admin uses ssr:false-style boot.
-    await page.waitForLoadState("networkidle").catch(() => { /* best-effort */ });
+    await page.waitForLoadState("networkidle").catch(() => {
+      /* best-effort */
+    });
 
     // Absence: no storefront chrome markers.
     await expect(page.locator("[data-storefront-chrome]")).toHaveCount(0);

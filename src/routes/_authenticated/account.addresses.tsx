@@ -14,7 +14,9 @@ import { AddressMapPicker } from "@/components/veggie/AddressMapPicker";
 
 export const Route = createFileRoute("/_authenticated/account/addresses")({
   component: AddressesPage,
-  head: () => ({ meta: [{ title: "Address book · VeggieDoor" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({
+    meta: [{ title: "Address book · VeggieDoor" }, { name: "robots", content: "noindex" }],
+  }),
 });
 
 type Address = {
@@ -179,7 +181,9 @@ function AddressesPage() {
     onSuccess: (result) => {
       qc.invalidateQueries({ queryKey: ["addresses", user.id] });
       setEditing(null);
-      toast.success(result === "queued" ? "Address queued — will save when back online" : "Address saved");
+      toast.success(
+        result === "queued" ? "Address queued — will save when back online" : "Address saved",
+      );
     },
     onError: async (e: Error, form) => {
       if (isOfflineError(e)) {
@@ -244,13 +248,18 @@ function AddressesPage() {
       <main className="mx-auto max-w-5xl px-4 sm:px-6 py-8 md:py-12">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <Link to="/account" className="text-xs font-semibold uppercase tracking-[0.2em] text-primary hover:underline">
+            <Link
+              to="/account"
+              className="text-xs font-semibold uppercase tracking-[0.2em] text-primary hover:underline"
+            >
               ← Account
             </Link>
             <h1 className="mt-1 font-serif text-4xl md:text-5xl font-normal tracking-[-0.02em] text-foreground">
               Address book
             </h1>
-            <p className="mt-2 text-sm text-muted-foreground">Save homes, offices and drop points for one-tap checkout.</p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Save homes, offices and drop points for one-tap checkout.
+            </p>
           </div>
           <button
             onClick={() => setEditing({ ...EMPTY, is_default: addresses.length === 0 })}
@@ -268,7 +277,9 @@ function AddressesPage() {
           <div className="rounded-3xl border border-dashed border-border bg-card p-12 text-center">
             <MapPin className="mx-auto size-8 text-primary" />
             <p className="mt-3 font-serif text-2xl text-foreground">No addresses yet</p>
-            <p className="mt-1 text-sm text-muted-foreground">Add your first delivery address to speed up checkout.</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Add your first delivery address to speed up checkout.
+            </p>
           </div>
         ) : (
           <div className="grid gap-4 md:grid-cols-2">
@@ -280,10 +291,16 @@ function AddressesPage() {
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-2">
                     <span className="grid size-9 place-items-center rounded-full bg-primary/10 text-primary">
-                      {a.label?.toLowerCase() === "work" ? <Briefcase className="size-4" /> : <Home className="size-4" />}
+                      {a.label?.toLowerCase() === "work" ? (
+                        <Briefcase className="size-4" />
+                      ) : (
+                        <Home className="size-4" />
+                      )}
                     </span>
                     <div>
-                      <p className="text-sm font-semibold text-foreground">{prettyLabel(a.label)}</p>
+                      <p className="text-sm font-semibold text-foreground">
+                        {prettyLabel(a.label)}
+                      </p>
                       <p className="text-xs text-muted-foreground">{a.recipient_name}</p>
                     </div>
                   </div>
@@ -302,7 +319,14 @@ function AddressesPage() {
                 <p className="mt-1 text-xs text-muted-foreground">{a.phone}</p>
                 <div className="mt-4 flex flex-wrap gap-2">
                   <button
-                    onClick={() => setEditing({ ...a, line2: a.line2 ?? "", landmark: a.landmark ?? "", instructions: a.instructions ?? "" })}
+                    onClick={() =>
+                      setEditing({
+                        ...a,
+                        line2: a.line2 ?? "",
+                        landmark: a.landmark ?? "",
+                        instructions: a.instructions ?? "",
+                      })
+                    }
                     className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted"
                   >
                     <Pencil className="size-3" /> Edit
@@ -373,7 +397,8 @@ function AddressDialog({
   const formValid = phoneValid && pincodeValid && nameValid && line1Valid && cityValid;
 
   const errorMessages: string[] = [];
-  if (value.recipient_name.length > 0 && !nameValid) errorMessages.push("Recipient name is required.");
+  if (value.recipient_name.length > 0 && !nameValid)
+    errorMessages.push("Recipient name is required.");
   if (value.phone.length > 0 && !phoneValid) errorMessages.push("Phone must be 10 digits.");
   if (value.line1.length > 0 && !line1Valid) errorMessages.push("Address line 1 is required.");
   if (value.city.length > 0 && !cityValid) errorMessages.push("City is required.");
@@ -399,7 +424,11 @@ function AddressDialog({
           <h2 id={titleId} className="font-serif text-2xl text-foreground">
             {value.id ? "Edit address" : "New address"}
           </h2>
-          <button onClick={onClose} aria-label="Close" className="grid min-h-11 min-w-11 place-items-center rounded-full hover:bg-muted">
+          <button
+            onClick={onClose}
+            aria-label="Close"
+            className="grid min-h-11 min-w-11 place-items-center rounded-full hover:bg-muted"
+          >
             <X className="size-4" />
           </button>
         </div>
@@ -412,12 +441,7 @@ function AddressDialog({
         >
           {/* Screen-reader summary of validation errors. Polite live region so
               typing doesn't spam AT, but errors are announced as they change. */}
-          <div
-            id={errorSummaryId}
-            aria-live="polite"
-            aria-atomic="true"
-            className="sr-only"
-          >
+          <div id={errorSummaryId} aria-live="polite" aria-atomic="true" className="sr-only">
             {errorMessages.length > 0
               ? `Please fix ${errorMessages.length} error${errorMessages.length > 1 ? "s" : ""}: ${errorMessages.join(" ")}`
               : ""}
@@ -479,7 +503,9 @@ function AddressDialog({
               onChange={(v) => onChange({ ...value, recipient_name: v })}
               required
               autoComplete="name"
-              error={value.recipient_name.length > 0 && !nameValid ? "Enter a valid name" : undefined}
+              error={
+                value.recipient_name.length > 0 && !nameValid ? "Enter a valid name" : undefined
+              }
             />
             <Field
               label="Phone"
@@ -510,12 +536,35 @@ function AddressDialog({
             error={value.line1.length > 0 && !line1Valid ? "Add house / street" : undefined}
           />
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Apartment / floor" value={value.line2 || ""} onChange={(v) => onChange({ ...value, line2: v })} autoComplete="address-line2" />
-            <Field label="Landmark" value={value.landmark || ""} onChange={(v) => onChange({ ...value, landmark: v })} autoComplete="off" />
+            <Field
+              label="Apartment / floor"
+              value={value.line2 || ""}
+              onChange={(v) => onChange({ ...value, line2: v })}
+              autoComplete="address-line2"
+            />
+            <Field
+              label="Landmark"
+              value={value.landmark || ""}
+              onChange={(v) => onChange({ ...value, landmark: v })}
+              autoComplete="off"
+            />
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
-            <Field label="City" value={value.city} onChange={(v) => onChange({ ...value, city: v })} required autoComplete="address-level2" inputRef={cityRef} />
-            <Field label="State" value={value.state} onChange={(v) => onChange({ ...value, state: v })} required autoComplete="address-level1" />
+            <Field
+              label="City"
+              value={value.city}
+              onChange={(v) => onChange({ ...value, city: v })}
+              required
+              autoComplete="address-level2"
+              inputRef={cityRef}
+            />
+            <Field
+              label="State"
+              value={value.state}
+              onChange={(v) => onChange({ ...value, state: v })}
+              required
+              autoComplete="address-level1"
+            />
             <Field
               label="Pincode"
               value={value.pincode}
@@ -529,7 +578,12 @@ function AddressDialog({
               error={value.pincode.length > 0 && !pincodeValid ? "6 digits" : undefined}
             />
           </div>
-          <Field label="Delivery instructions" value={value.instructions || ""} onChange={(v) => onChange({ ...value, instructions: v })} autoComplete="off" />
+          <Field
+            label="Delivery instructions"
+            value={value.instructions || ""}
+            onChange={(v) => onChange({ ...value, instructions: v })}
+            autoComplete="off"
+          />
 
           <label className="flex items-center gap-2 text-sm text-foreground">
             <input
@@ -542,7 +596,11 @@ function AddressDialog({
           </label>
 
           <div className="sticky bottom-0 -mx-6 -mb-6 flex justify-end gap-2 border-t border-border/60 bg-card/95 px-6 py-4 backdrop-blur">
-            <button type="button" onClick={onClose} className="min-h-11 rounded-full border border-border px-5 py-2.5 text-sm font-semibold text-foreground hover:bg-muted">
+            <button
+              type="button"
+              onClick={onClose}
+              className="min-h-11 rounded-full border border-border px-5 py-2.5 text-sm font-semibold text-foreground hover:bg-muted"
+            >
               Cancel
             </button>
             <button
@@ -589,7 +647,9 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{label}</span>
+      <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        {label}
+      </span>
       <input
         ref={inputRef}
         value={value}

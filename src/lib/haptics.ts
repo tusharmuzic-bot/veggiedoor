@@ -19,8 +19,12 @@ const PATTERNS: Record<HapticKind, number | number[]> = {
 };
 
 const ESSENTIAL: Record<HapticKind, boolean> = {
-  tap: false, notify: false,
-  success: true, warning: true, error: true, celebrate: true,
+  tap: false,
+  notify: false,
+  success: true,
+  warning: true,
+  error: true,
+  celebrate: true,
 };
 
 // Admin-controlled global policy. Individual users cannot change this
@@ -40,12 +44,22 @@ const SETTINGS_KEY = "haptics";
 
 let settings: HapticSettings = DEFAULT_HAPTIC_SETTINGS;
 const listeners = new Set<() => void>();
-function emit(): void { settings = { ...settings }; listeners.forEach((l) => l()); }
+function emit(): void {
+  settings = { ...settings };
+  listeners.forEach((l) => l());
+}
 
-export function getHapticSettings(): HapticSettings { return settings; }
+export function getHapticSettings(): HapticSettings {
+  return settings;
+}
 export function useHapticSettings(): HapticSettings {
   return useSyncExternalStore(
-    (fn) => { listeners.add(fn); return () => { listeners.delete(fn); }; },
+    (fn) => {
+      listeners.add(fn);
+      return () => {
+        listeners.delete(fn);
+      };
+    },
     () => settings,
     () => settings,
   );
@@ -56,13 +70,19 @@ export async function loadHapticSettings(): Promise<void> {
   if (loaded || typeof window === "undefined") return;
   loaded = true;
   try {
-    const { data } = await supabase.from("site_settings" as never).select("value").eq("key", SETTINGS_KEY).maybeSingle();
+    const { data } = await supabase
+      .from("site_settings" as never)
+      .select("value")
+      .eq("key", SETTINGS_KEY)
+      .maybeSingle();
     const row = data as unknown as { value?: Partial<HapticSettings> } | null;
     if (row?.value) {
       settings = { ...DEFAULT_HAPTIC_SETTINGS, ...row.value };
       emit();
     }
-  } catch { /* ignore — fall back to defaults */ }
+  } catch {
+    /* ignore — fall back to defaults */
+  }
 }
 
 export async function saveHapticSettings(next: HapticSettings): Promise<void> {
@@ -70,7 +90,9 @@ export async function saveHapticSettings(next: HapticSettings): Promise<void> {
   emit();
   const { error } = await supabase
     .from("site_settings" as never)
-    .upsert({ key: SETTINGS_KEY, value: settings as never, is_public: true as never } as never, { onConflict: "key" });
+    .upsert({ key: SETTINGS_KEY, value: settings as never, is_public: true as never } as never, {
+      onConflict: "key",
+    });
   if (error) throw error;
 }
 
@@ -90,5 +112,9 @@ export function vibrate(kind: HapticKind, scope: HapticScope = "ui"): void {
   if (scope === "bell" && !settings.bell) return;
   if (scope === "order" && !settings.order) return;
   if (settings.intensity <= 0) return;
-  try { navigator.vibrate(scaledPattern(kind, settings.intensity)); } catch { /* unsupported */ }
+  try {
+    navigator.vibrate(scaledPattern(kind, settings.intensity));
+  } catch {
+    /* unsupported */
+  }
 }

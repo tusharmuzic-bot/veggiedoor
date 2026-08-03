@@ -30,9 +30,14 @@ export function setReduceMotion(v: ReduceMotionSetting) {
 function subscribe(cb: () => void) {
   const wrapped = () => cb();
   listeners.add(wrapped);
-  const onStorage = (e: StorageEvent) => { if (e.key === KEY || e.key === null) cb(); };
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === KEY || e.key === null) cb();
+  };
   window.addEventListener?.("storage", onStorage);
-  return () => { listeners.delete(wrapped); window.removeEventListener?.("storage", onStorage); };
+  return () => {
+    listeners.delete(wrapped);
+    window.removeEventListener?.("storage", onStorage);
+  };
 }
 
 export function useReduceMotion(): ReduceMotionSetting {

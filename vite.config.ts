@@ -31,9 +31,15 @@ export default defineConfig({
     resolve: {
       alias: {
         // React Email's htmlparser2 needs entities v4.5.0 — force it over any nested newer copy.
-        "entities/lib/decode.js": path.resolve(process.cwd(), "node_modules/entities/lib/decode.js"),
-        "entities/lib/encode.js": path.resolve(process.cwd(), "node_modules/entities/lib/encode.js"),
-        "entities": path.resolve(process.cwd(), "node_modules/entities"),
+        "entities/lib/decode.js": path.resolve(
+          process.cwd(),
+          "node_modules/entities/lib/decode.js",
+        ),
+        "entities/lib/encode.js": path.resolve(
+          process.cwd(),
+          "node_modules/entities/lib/encode.js",
+        ),
+        entities: path.resolve(process.cwd(), "node_modules/entities"),
       },
     },
   },
@@ -51,11 +57,7 @@ export default defineConfig({
         globPatterns: ["**/*.{js,css,html,svg,png,ico,webp,woff2}"],
         cleanupOutdatedCaches: true,
         navigateFallback: "/",
-        navigateFallbackDenylist: [
-          /^\/api\//,
-          /^\/~oauth/,
-          /^\/auth\//,
-        ],
+        navigateFallbackDenylist: [/^\/api\//, /^\/~oauth/, /^\/auth\//],
         runtimeCaching: [
           {
             urlPattern: ({ request }) => request.mode === "navigate",

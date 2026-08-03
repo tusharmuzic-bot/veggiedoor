@@ -10,7 +10,8 @@ import { test, expect, request as pwRequest } from "@playwright/test";
 
 const BASE = process.env.E2E_BASE_URL ?? "http://localhost:8080";
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL ?? process.env.SUPABASE_URL;
-const SUPABASE_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? process.env.SUPABASE_PUBLISHABLE_KEY;
+const SUPABASE_KEY =
+  process.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? process.env.SUPABASE_PUBLISHABLE_KEY;
 const AUTH = process.env.SUPABASE_TEST_JWT ?? SUPABASE_KEY;
 
 const PATH = "/";
@@ -46,15 +47,23 @@ async function upsertSeo() {
 
 async function deleteSeo(ctx: Awaited<ReturnType<typeof pwRequest.newContext>> | null) {
   if (!ctx || !SUPABASE_URL) return;
-  await ctx.delete(`${SUPABASE_URL}/rest/v1/page_seo?path=eq.${encodeURIComponent(PATH)}&title=eq.${encodeURIComponent(FIXTURE.title)}`);
+  await ctx.delete(
+    `${SUPABASE_URL}/rest/v1/page_seo?path=eq.${encodeURIComponent(PATH)}&title=eq.${encodeURIComponent(FIXTURE.title)}`,
+  );
   await ctx.dispose();
 }
 
 test.describe("CMS SEO → storefront sync", () => {
-  test("meta title, description, OG, canonical, JSON-LD reach the DOM within 10s and persist across refresh", async ({ page }) => {
+  test("meta title, description, OG, canonical, JSON-LD reach the DOM within 10s and persist across refresh", async ({
+    page,
+  }) => {
     const seed = await upsertSeo();
     if (!seed) test.skip(true, "Missing VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY.");
-    if (!seed!.ok) test.skip(true, `page_seo upsert refused (${seed!.status}) — grant anon upsert or set SUPABASE_TEST_JWT. Body: ${seed!.body.slice(0, 200)}`);
+    if (!seed!.ok)
+      test.skip(
+        true,
+        `page_seo upsert refused (${seed!.status}) — grant anon upsert or set SUPABASE_TEST_JWT. Body: ${seed!.body.slice(0, 200)}`,
+      );
 
     try {
       // 1. First visit — SiteSeoHandler mounts on client and injects tags.
@@ -66,13 +75,30 @@ test.describe("CMS SEO → storefront sync", () => {
         if (lastTitle === FIXTURE.title) break;
         await page.waitForTimeout(250);
       }
-      expect(lastTitle, "document.title should reflect CMS override within 10s").toBe(FIXTURE.title);
+      expect(lastTitle, "document.title should reflect CMS override within 10s").toBe(
+        FIXTURE.title,
+      );
 
-      await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", FIXTURE.description);
-      await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", FIXTURE.og_title);
-      await expect(page.locator('meta[property="og:description"]')).toHaveAttribute("content", FIXTURE.og_description);
-      await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", FIXTURE.og_image_url);
-      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", FIXTURE.canonical_url);
+      await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+        "content",
+        FIXTURE.description,
+      );
+      await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
+        "content",
+        FIXTURE.og_title,
+      );
+      await expect(page.locator('meta[property="og:description"]')).toHaveAttribute(
+        "content",
+        FIXTURE.og_description,
+      );
+      await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+        "content",
+        FIXTURE.og_image_url,
+      );
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+        "href",
+        FIXTURE.canonical_url,
+      );
 
       const jsonLd = await page.locator('script[type="application/ld+json"]').allTextContents();
       const hasSchema = jsonLd.some((s) => s.includes(`E2E ${STAMP}`));
@@ -85,7 +111,10 @@ test.describe("CMS SEO → storefront sync", () => {
         await page.waitForTimeout(250);
       }
       expect(await page.title(), "title persists after refresh").toBe(FIXTURE.title);
-      await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", FIXTURE.description);
+      await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+        "content",
+        FIXTURE.description,
+      );
     } finally {
       await deleteSeo(seed?.ctx ?? null);
     }

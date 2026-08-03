@@ -1,8 +1,31 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ShoppingBasket, Heart, User, Search, LogOut, LayoutDashboard, Package } from "lucide-react";
-import { Suspense, lazy, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import {
+  ShoppingBasket,
+  Heart,
+  User,
+  Search,
+  LogOut,
+  LayoutDashboard,
+  Package,
+} from "lucide-react";
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Sparkle, Plus, FileArrowDown } from "@phosphor-icons/react";
-import { searchProductsRanked, getProduct, BESTSELLERS, formatINR, basePriceINR } from "@/lib/veggie-data";
+import {
+  searchProductsRanked,
+  getProduct,
+  BESTSELLERS,
+  formatINR,
+  basePriceINR,
+} from "@/lib/veggie-data";
 import { CATEGORIES, PRODUCTS } from "@/lib/veggie-data";
 import { type SearchResult, type RecentQuery } from "./SearchModal";
 import { ThemeToggle } from "./ThemeToggle";
@@ -21,17 +44,30 @@ import { toast } from "sonner";
 function HeaderPrimaryNav() {
   const items = useNavMenu("header");
   return (
-    <nav aria-label="Primary" className="hidden md:flex gap-7 text-sm font-medium text-muted-foreground items-center">
+    <nav
+      aria-label="Primary"
+      className="hidden md:flex gap-7 text-sm font-medium text-muted-foreground items-center"
+    >
       {items.map((it) => {
         if (it.href === "/shop" || it.label.toLowerCase() === "shop") {
           return <MegaMenu key={it.id} />;
         }
         return it.href.startsWith("http") ? (
-          <a key={it.id} href={it.href} target={it.open_in_new_tab ? "_blank" : undefined} rel={it.open_in_new_tab ? "noreferrer" : undefined} className="hover:text-foreground transition-colors">
+          <a
+            key={it.id}
+            href={it.href}
+            target={it.open_in_new_tab ? "_blank" : undefined}
+            rel={it.open_in_new_tab ? "noreferrer" : undefined}
+            className="hover:text-foreground transition-colors"
+          >
             {it.label}
           </a>
         ) : (
-          <Link key={it.id} to={it.href} className="hover:text-foreground transition-colors focus-visible:text-foreground">
+          <Link
+            key={it.id}
+            to={it.href}
+            className="hover:text-foreground transition-colors focus-visible:text-foreground"
+          >
             {it.label}
           </Link>
         );
@@ -214,7 +250,10 @@ export function Header() {
   );
 
   return (
-    <header data-storefront-chrome="header" className="sticky top-0 z-50 border-b border-border/60 bg-background/70 backdrop-blur-xl">
+    <header
+      data-storefront-chrome="header"
+      className="sticky top-0 z-50 border-b border-border/60 bg-background/70 backdrop-blur-xl"
+    >
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
         <div className="flex items-center gap-8 min-w-0">
           <Logo />
@@ -228,11 +267,17 @@ export function Header() {
           >
             <Search className="size-3.5" />
             <span>Quick search</span>
-            <kbd className="ml-1 rounded-md border border-border/60 bg-background/70 px-1.5 py-0.5 text-[10px]">⌘K</kbd>
+            <kbd className="ml-1 rounded-md border border-border/60 bg-background/70 px-1.5 py-0.5 text-[10px]">
+              ⌘K
+            </kbd>
           </button>
           <ThemeToggle />
           {user && <NotificationBell />}
-          <Link to="/wishlist" aria-label="Wishlist" className="hidden sm:grid size-11 place-items-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus-visible:ring-2 focus-visible:ring-primary/40">
+          <Link
+            to="/wishlist"
+            aria-label="Wishlist"
+            className="hidden sm:grid size-11 place-items-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus-visible:ring-2 focus-visible:ring-primary/40"
+          >
             <Heart className="size-4" />
           </Link>
           {user ? (
@@ -266,52 +311,57 @@ export function Header() {
       {modalMounted && (
         <Suspense fallback={null}>
           <SearchModal
-        modal
-        open={modalOpen}
-        onOpenChange={handleSearchOpenChange}
-        isLoading={query.trim() !== deferredQuery.trim()}
-        placeholder="Search vegetables, fruits, herbs…"
-        onQueryChange={setQuery}
-        results={results}
-        fallbackResults={fallbackResults}
-        trendingQueries={trendingQueries}
-        persistHighlightKey="veggiedoor:search-modal-highlight"
-        categoryFilters={CATEGORIES.map((c) => ({
-          label: c.name,
-          slug: c.slug,
-          icon: <Sparkle className="h-3 w-3" />,
-        }))}
-        recent={recent}
-        onSelectRecent={(q) => setQuery(q)}
-        onClearRecent={clearRecent}
-        onSubmitQuery={(q) => {
-          if (goToProductByName(q)) {
-            pushRecent(q);
-            handleSearchOpenChange(false);
-          }
-        }}
-        onSelectResult={(r) => {
-          const slug = r.href?.replace(/^\/product\//, "");
-          const product = slug ? getProduct(slug) : undefined;
-          if (product) {
-            pushRecent(product.name);
-            handleSearchOpenChange(false);
-            navigate({ to: "/product/$slug", params: { slug: product.slug } });
-          }
-        }}
-        tags={[]}
-        quickActions={CATEGORIES.slice(0, 3).map((c) => ({
-          label: `Browse ${c.name}`,
-          icon: <Plus className="h-[15px] w-[15px]" />,
-          shortcut: c.slug[0]?.toUpperCase(),
-          onClick: () => {
-            handleSearchOpenChange(false);
-            navigate({ to: "/category/$slug", params: { slug: c.slug } });
-          },
-        }))}
-        files={[
-          { name: "Seasonal harvest guide", ext: ".pdf", icon: <FileArrowDown className="h-[15px] w-[15px]" />, verified: true },
-        ]}
+            modal
+            open={modalOpen}
+            onOpenChange={handleSearchOpenChange}
+            isLoading={query.trim() !== deferredQuery.trim()}
+            placeholder="Search vegetables, fruits, herbs…"
+            onQueryChange={setQuery}
+            results={results}
+            fallbackResults={fallbackResults}
+            trendingQueries={trendingQueries}
+            persistHighlightKey="veggiedoor:search-modal-highlight"
+            categoryFilters={CATEGORIES.map((c) => ({
+              label: c.name,
+              slug: c.slug,
+              icon: <Sparkle className="h-3 w-3" />,
+            }))}
+            recent={recent}
+            onSelectRecent={(q) => setQuery(q)}
+            onClearRecent={clearRecent}
+            onSubmitQuery={(q) => {
+              if (goToProductByName(q)) {
+                pushRecent(q);
+                handleSearchOpenChange(false);
+              }
+            }}
+            onSelectResult={(r) => {
+              const slug = r.href?.replace(/^\/product\//, "");
+              const product = slug ? getProduct(slug) : undefined;
+              if (product) {
+                pushRecent(product.name);
+                handleSearchOpenChange(false);
+                navigate({ to: "/product/$slug", params: { slug: product.slug } });
+              }
+            }}
+            tags={[]}
+            quickActions={CATEGORIES.slice(0, 3).map((c) => ({
+              label: `Browse ${c.name}`,
+              icon: <Plus className="h-[15px] w-[15px]" />,
+              shortcut: c.slug[0]?.toUpperCase(),
+              onClick: () => {
+                handleSearchOpenChange(false);
+                navigate({ to: "/category/$slug", params: { slug: c.slug } });
+              },
+            }))}
+            files={[
+              {
+                name: "Seasonal harvest guide",
+                ext: ".pdf",
+                icon: <FileArrowDown className="h-[15px] w-[15px]" />,
+                verified: true,
+              },
+            ]}
           />
         </Suspense>
       )}

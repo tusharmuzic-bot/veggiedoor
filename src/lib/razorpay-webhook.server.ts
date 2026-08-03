@@ -6,7 +6,12 @@
  * "Webhook Status" page can show exactly what arrived and replay failures.
  */
 import { settlementForPayment } from "@/lib/razorpay-settlement";
-import { PAYMENT_METRICS, incrementPaymentMetric, paymentLog, recordPaymentEvent } from "@/lib/payment-audit.server";
+import {
+  PAYMENT_METRICS,
+  incrementPaymentMetric,
+  paymentLog,
+  recordPaymentEvent,
+} from "@/lib/payment-audit.server";
 import { claimCapture } from "@/lib/payment-idempotency.server";
 
 export type RazorpayPayment = {
@@ -28,18 +33,25 @@ async function razorpayOrderReceipt(razorpayOrderId: string): Promise<string | n
   const { getRazorpayCredentials } = await import("@/lib/razorpay-credentials.server");
   const { keyId, keySecret } = await getRazorpayCredentials();
   if (!keyId || !keySecret) return null;
-  const resp = await fetch(`https://api.razorpay.com/v1/orders/${encodeURIComponent(razorpayOrderId)}`, {
-    headers: { Authorization: `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString("base64")}` },
-  });
+  const resp = await fetch(
+    `https://api.razorpay.com/v1/orders/${encodeURIComponent(razorpayOrderId)}`,
+    {
+      headers: {
+        Authorization: `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString("base64")}`,
+      },
+    },
+  );
   if (!resp.ok) return null;
-  const order = await resp.json() as { receipt?: string };
+  const order = (await resp.json()) as { receipt?: string };
   return order.receipt ?? null;
 }
 
 export async function settlePaymentEntity(payment: RazorpayPayment): Promise<WebhookOutcome> {
-  if (!payment.order_id) return { ok: false, status: "rejected", reason: "payment has no order_id" };
+  if (!payment.order_id)
+    return { ok: false, status: "rejected", reason: "payment has no order_id" };
   const orderId = await razorpayOrderReceipt(payment.order_id);
-  if (!orderId) return { ok: false, status: "rejected", reason: "could not resolve internal order" };
+  if (!orderId)
+    return { ok: false, status: "rejected", reason: "could not resolve internal order" };
 
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data: order, error } = await supabaseAdmin
@@ -47,7 +59,8 @@ export async function settlePaymentEntity(payment: RazorpayPayment): Promise<Web
     .select("id, total, status, payment_status, transaction_id")
     .eq("id", orderId)
     .maybeSingle();
-  if (error || !order) return { ok: false, status: "rejected", reason: "order not found", orderId: null };
+  if (error || !order)
+    return { ok: false, status: "rejected", reason: "order not found", orderId: null };
 
   const expected = Math.round(Number(order.total) * 100);
   if (payment.currency !== "INR" || payment.amount !== expected) {
@@ -81,11 +94,19 @@ export async function settlePaymentEntity(payment: RazorpayPayment): Promise<Web
       source: "webhook",
     });
     if (claim.duplicate && claim.conflictOrderId && claim.conflictOrderId !== order.id) {
-      return { ok: false, status: "rejected", reason: "payment already claimed by another order", orderId: order.id };
+      return {
+        ok: false,
+        status: "rejected",
+        reason: "payment already claimed by another order",
+        orderId: order.id,
+      };
     }
   }
 
-  const { error: upErr } = await supabaseAdmin.from("orders").update(patch as never).eq("id", order.id);
+  const { error: upErr } = await supabaseAdmin
+    .from("orders")
+    .update(patch as never)
+    .eq("id", order.id);
   if (upErr) {
     await incrementPaymentMetric(PAYMENT_METRICS.webhookRejected, order.id);
     return { ok: false, status: "rejected", reason: upErr.message, orderId: order.id };
@@ -155,14 +176,22 @@ export async function handleRazorpayDelivery(input: {
         .from("webhook_deliveries")
         .update({ attempts: Number(prior.attempts ?? 1) + 1 } as never)
         .eq("id", prior.id as string);
-      if (prior.status === "processed" || prior.status === "ignored" || prior.status === "duplicate") {
+      if (
+        prior.status === "processed" ||
+        prior.status === "ignored" ||
+        prior.status === "duplicate"
+      ) {
         paymentLog("webhook.duplicate", { event_id: input.eventId, event: eventType });
         return { httpStatus: 200, body: { ok: true, reason: "duplicate event ignored" } };
       }
     }
   }
 
-  paymentLog("webhook.received", { event: eventType, payment_id: entity?.id ?? null, event_id: input.eventId });
+  paymentLog("webhook.received", {
+    event: eventType,
+    payment_id: entity?.id ?? null,
+    event_id: input.eventId,
+  });
 
   if (!entity?.id) {
     await logDelivery({
@@ -179,7 +208,12 @@ export async function handleRazorpayDelivery(input: {
   }
 
   const result = await settlePaymentEntity(entity);
-  paymentLog("webhook.processed", { event: eventType, payment_id: entity.id, ok: result.ok, reason: result.reason ?? null });
+  paymentLog("webhook.processed", {
+    event: eventType,
+    payment_id: entity.id,
+    ok: result.ok,
+    reason: result.reason ?? null,
+  });
   await logDelivery({
     eventId: input.eventId,
     eventType,
@@ -190,7 +224,10 @@ export async function handleRazorpayDelivery(input: {
     reason: result.reason ?? null,
     payload: parsed,
   });
-  return { httpStatus: result.ok ? 200 : 422, body: { ok: result.ok, reason: result.reason ?? null } };
+  return {
+    httpStatus: result.ok ? 200 : 422,
+    body: { ok: result.ok, reason: result.reason ?? null },
+  };
 }
 
 async function logDelivery(input: {
@@ -225,7 +262,10 @@ async function logDelivery(input: {
         .eq("event_id", input.eventId)
         .maybeSingle();
       if (prior) {
-        await supabaseAdmin.from("webhook_deliveries").update(row as never).eq("id", prior.id as string);
+        await supabaseAdmin
+          .from("webhook_deliveries")
+          .update(row as never)
+          .eq("id", prior.id as string);
         return;
       }
     }
@@ -245,11 +285,16 @@ export async function replayDelivery(deliveryId: string): Promise<WebhookOutcome
     .maybeSingle();
   if (error || !row) return { ok: false, status: "rejected", reason: "Delivery not found" };
   if (!row.signature_valid) {
-    return { ok: false, status: "invalid_signature", reason: "Cannot replay an unverified delivery" };
+    return {
+      ok: false,
+      status: "invalid_signature",
+      reason: "Cannot replay an unverified delivery",
+    };
   }
   const payload = row.payload as { payload?: { payment?: { entity?: RazorpayPayment } } } | null;
   const entity = payload?.payload?.payment?.entity ?? null;
-  if (!entity?.id) return { ok: false, status: "rejected", reason: "Stored payload has no payment entity" };
+  if (!entity?.id)
+    return { ok: false, status: "rejected", reason: "Stored payload has no payment entity" };
 
   const result = await settlePaymentEntity(entity);
   await supabaseAdmin

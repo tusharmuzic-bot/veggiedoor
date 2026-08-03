@@ -1,9 +1,20 @@
 import { createServerFn } from "@tanstack/react-start";
-import type { PaymentConfigStatus, SelfTestResult, WebhookAlertConfig } from "@/lib/payment-config.server";
+import type {
+  PaymentConfigStatus,
+  SelfTestResult,
+  WebhookAlertConfig,
+} from "@/lib/payment-config.server";
 import type { AdminAuditRow } from "@/lib/admin-audit.server";
 import type { PaymentMode, PaymentProvidersStatus } from "@/lib/payment-providers";
 
-export type { PaymentConfigStatus, SelfTestResult, WebhookAlertConfig, AdminAuditRow, PaymentProvidersStatus, PaymentMode };
+export type {
+  PaymentConfigStatus,
+  SelfTestResult,
+  WebhookAlertConfig,
+  AdminAuditRow,
+  PaymentProvidersStatus,
+  PaymentMode,
+};
 
 export const getPaymentProvidersStatus = createServerFn({ method: "GET" }).handler(
   async (): Promise<PaymentProvidersStatus> => {
@@ -24,14 +35,20 @@ export const savePaymentProviderCredentials = createServerFn({ method: "POST" })
       if (typeof v === "string") values[k] = v;
     }
     const mode: PaymentMode | undefined =
-      (raw as { mode?: unknown }).mode === "live" ? "live" : (raw as { mode?: unknown }).mode === "test" ? "test" : undefined;
+      (raw as { mode?: unknown }).mode === "live"
+        ? "live"
+        : (raw as { mode?: unknown }).mode === "test"
+          ? "test"
+          : undefined;
     if (provider === "razorpay") {
       const keyId = (values.key_id ?? "").trim();
       if (keyId && keyId !== "__clear__" && !/^rzp_(test|live)_/.test(keyId)) {
         throw new Error("Key ID must start with rzp_test_ or rzp_live_");
       }
       if (mode && keyId && keyId !== "__clear__" && !keyId.startsWith(`rzp_${mode}_`)) {
-        throw new Error(`This Key ID is a ${keyId.startsWith("rzp_live_") ? "live" : "test"} key — switch the provider to that mode before saving it.`);
+        throw new Error(
+          `This Key ID is a ${keyId.startsWith("rzp_live_") ? "live" : "test"} key — switch the provider to that mode before saving it.`,
+        );
       }
     }
     return { provider, values, mode };
@@ -39,7 +56,8 @@ export const savePaymentProviderCredentials = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<PaymentProvidersStatus> => {
     const { assertAdminRequest } = await import("@/lib/admin-guard.server");
     const actorId = await assertAdminRequest();
-    const { saveProviderValues, getProvidersStatus } = await import("@/lib/payment-credentials.server");
+    const { saveProviderValues, getProvidersStatus } =
+      await import("@/lib/payment-credentials.server");
     const changed = await saveProviderValues(data.provider, data.values, data.mode);
     const { recordAdminAudit } = await import("@/lib/admin-audit.server");
     await recordAdminAudit({
@@ -65,7 +83,8 @@ export const setPaymentProviderMode = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<PaymentProvidersStatus> => {
     const { assertAdminRequest } = await import("@/lib/admin-guard.server");
     const actorId = await assertAdminRequest();
-    const { setProviderMode, getProvidersStatus } = await import("@/lib/payment-credentials.server");
+    const { setProviderMode, getProvidersStatus } =
+      await import("@/lib/payment-credentials.server");
     await setProviderMode(data.provider, data.mode);
     const { recordAdminAudit } = await import("@/lib/admin-audit.server");
     await recordAdminAudit({
@@ -81,16 +100,18 @@ export const setPaymentProviderMode = createServerFn({ method: "POST" })
 
 export const setActivePaymentProvider = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => {
-    const provider = typeof (input as { provider?: unknown })?.provider === "string"
-      ? String((input as { provider: string }).provider).trim()
-      : "";
+    const provider =
+      typeof (input as { provider?: unknown })?.provider === "string"
+        ? String((input as { provider: string }).provider).trim()
+        : "";
     if (!provider) throw new Error("A provider is required");
     return { provider };
   })
   .handler(async ({ data }): Promise<PaymentProvidersStatus> => {
     const { assertAdminRequest } = await import("@/lib/admin-guard.server");
     const actorId = await assertAdminRequest();
-    const { setActiveProvider, getProvidersStatus } = await import("@/lib/payment-credentials.server");
+    const { setActiveProvider, getProvidersStatus } =
+      await import("@/lib/payment-credentials.server");
     await setActiveProvider(data.provider);
     const { recordAdminAudit } = await import("@/lib/admin-audit.server");
     await recordAdminAudit({
@@ -104,35 +125,39 @@ export const setActivePaymentProvider = createServerFn({ method: "POST" })
     return getProvidersStatus();
   });
 
-export const getPaymentConfigStatus = createServerFn({ method: "GET" }).handler(async (): Promise<PaymentConfigStatus> => {
-  const { assertAdminRequest } = await import("@/lib/admin-guard.server");
-  await assertAdminRequest();
-  const { getConfigStatus } = await import("@/lib/payment-config.server");
-  return getConfigStatus();
-});
+export const getPaymentConfigStatus = createServerFn({ method: "GET" }).handler(
+  async (): Promise<PaymentConfigStatus> => {
+    const { assertAdminRequest } = await import("@/lib/admin-guard.server");
+    await assertAdminRequest();
+    const { getConfigStatus } = await import("@/lib/payment-config.server");
+    return getConfigStatus();
+  },
+);
 
-export const sendWebhookSelfTest = createServerFn({ method: "POST" }).handler(async (): Promise<SelfTestResult> => {
-  const { assertAdminRequest } = await import("@/lib/admin-guard.server");
-  const actorId = await assertAdminRequest();
-  const { sendSignedTestDelivery } = await import("@/lib/payment-config.server");
-  const result = await sendSignedTestDelivery();
-  const { recordAdminAudit } = await import("@/lib/admin-audit.server");
-  await recordAdminAudit({
-    actorId,
-    action: "webhook.self_test",
-    entity: "payment_config",
-    entityId: result.eventId,
-    route: "/admin/payments-config",
-    metadata: {
-      signature_verified: result.signatureVerified,
-      http_status: result.httpStatus,
-      delivery_status: result.deliveryStatus,
-      reason: result.reason,
-      endpoint: result.endpoint,
-    },
-  });
-  return result;
-});
+export const sendWebhookSelfTest = createServerFn({ method: "POST" }).handler(
+  async (): Promise<SelfTestResult> => {
+    const { assertAdminRequest } = await import("@/lib/admin-guard.server");
+    const actorId = await assertAdminRequest();
+    const { sendSignedTestDelivery } = await import("@/lib/payment-config.server");
+    const result = await sendSignedTestDelivery();
+    const { recordAdminAudit } = await import("@/lib/admin-audit.server");
+    await recordAdminAudit({
+      actorId,
+      action: "webhook.self_test",
+      entity: "payment_config",
+      entityId: result.eventId,
+      route: "/admin/payments-config",
+      metadata: {
+        signature_verified: result.signatureVerified,
+        http_status: result.httpStatus,
+        delivery_status: result.deliveryStatus,
+        reason: result.reason,
+        endpoint: result.endpoint,
+      },
+    });
+    return result;
+  },
+);
 
 export const updateWebhookAlertConfig = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => {
@@ -159,12 +184,14 @@ export const updateWebhookAlertConfig = createServerFn({ method: "POST" })
     return saved;
   });
 
-export const getPaymentAuditTrail = createServerFn({ method: "GET" }).handler(async (): Promise<AdminAuditRow[]> => {
-  const { assertAdminRequest } = await import("@/lib/admin-guard.server");
-  await assertAdminRequest();
-  const { listPaymentAudit } = await import("@/lib/admin-audit.server");
-  return listPaymentAudit(50);
-});
+export const getPaymentAuditTrail = createServerFn({ method: "GET" }).handler(
+  async (): Promise<AdminAuditRow[]> => {
+    const { assertAdminRequest } = await import("@/lib/admin-guard.server");
+    await assertAdminRequest();
+    const { listPaymentAudit } = await import("@/lib/admin-audit.server");
+    return listPaymentAudit(50);
+  },
+);
 
 export const saveRazorpayKeys = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => {
@@ -174,7 +201,11 @@ export const saveRazorpayKeys = createServerFn({ method: "POST" })
     if (keyId && keyId !== "__clear__" && !/^rzp_(test|live)_/.test(keyId)) {
       throw new Error("Key ID must start with rzp_test_ or rzp_live_");
     }
-    return { key_id: keyId, key_secret: text(raw.key_secret), webhook_secret: text(raw.webhook_secret) };
+    return {
+      key_id: keyId,
+      key_secret: text(raw.key_secret),
+      webhook_secret: text(raw.webhook_secret),
+    };
   })
   .handler(async ({ data }): Promise<PaymentConfigStatus> => {
     const { assertAdminRequest } = await import("@/lib/admin-guard.server");
@@ -191,8 +222,16 @@ export const saveRazorpayKeys = createServerFn({ method: "POST" })
       metadata: {
         // Never log values — only which fields were changed or cleared.
         key_id: data.key_id ? (data.key_id === "__clear__" ? "cleared" : "updated") : "unchanged",
-        key_secret: data.key_secret ? (data.key_secret === "__clear__" ? "cleared" : "updated") : "unchanged",
-        webhook_secret: data.webhook_secret ? (data.webhook_secret === "__clear__" ? "cleared" : "updated") : "unchanged",
+        key_secret: data.key_secret
+          ? data.key_secret === "__clear__"
+            ? "cleared"
+            : "updated"
+          : "unchanged",
+        webhook_secret: data.webhook_secret
+          ? data.webhook_secret === "__clear__"
+            ? "cleared"
+            : "updated"
+          : "unchanged",
       },
     });
     const { getConfigStatus } = await import("@/lib/payment-config.server");

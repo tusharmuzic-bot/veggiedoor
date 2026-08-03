@@ -6,10 +6,14 @@ const ChatInput = z.object({
   productName: z.string(),
   productContext: z.string(),
   weightGrams: z.number(),
-  messages: z.array(z.object({
-    role: z.enum(["user", "assistant"]),
-    content: z.string(),
-  })).max(20),
+  messages: z
+    .array(
+      z.object({
+        role: z.enum(["user", "assistant"]),
+        content: z.string(),
+      }),
+    )
+    .max(20),
 });
 
 export const nutritionChat = createServerFn({ method: "POST" })
@@ -41,17 +45,16 @@ export const nutritionChat = createServerFn({ method: "POST" })
       },
       body: JSON.stringify({
         model: "google/gemini-2.5-flash",
-        messages: [
-          { role: "system", content: system },
-          ...data.messages,
-        ],
+        messages: [{ role: "system", content: system }, ...data.messages],
       }),
     });
 
     if (!response.ok) {
       const text = await response.text().catch(() => "");
-      if (response.status === 429) throw new Error("Rate limit reached — please try again in a moment.");
-      if (response.status === 402) throw new Error("AI credits exhausted. Please add credits in your workspace.");
+      if (response.status === 429)
+        throw new Error("Rate limit reached — please try again in a moment.");
+      if (response.status === 402)
+        throw new Error("AI credits exhausted. Please add credits in your workspace.");
       throw new Error(`AI request failed: ${response.status} ${text.slice(0, 200)}`);
     }
     const json = await response.json();

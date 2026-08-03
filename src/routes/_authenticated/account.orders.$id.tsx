@@ -1,7 +1,16 @@
 import { createFileRoute, Link, useParams } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Loader2, ArrowLeft, Radar, LifeBuoy, RefreshCw, FileDown, XCircle, ShieldCheck } from "lucide-react";
+import {
+  Loader2,
+  ArrowLeft,
+  Radar,
+  LifeBuoy,
+  RefreshCw,
+  FileDown,
+  XCircle,
+  ShieldCheck,
+} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useCart } from "@/lib/store";
@@ -15,7 +24,9 @@ import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/account/orders/$id")({
   component: OrderDetail,
-  head: () => ({ meta: [{ title: "Order details · VeggieDoor" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({
+    meta: [{ title: "Order details · VeggieDoor" }, { name: "robots", content: "noindex" }],
+  }),
 });
 
 function OrderDetail() {
@@ -34,9 +45,18 @@ function OrderDetail() {
   useEffect(() => {
     if (!user || !id) return;
     (async () => {
-      const { data: o } = await supabase.from("orders").select("*").eq("id", id).eq("user_id", user.id).maybeSingle();
+      const { data: o } = await supabase
+        .from("orders")
+        .select("*")
+        .eq("id", id)
+        .eq("user_id", user.id)
+        .maybeSingle();
       const { data: it } = await supabase.from("order_items").select("*").eq("order_id", id);
-      const { data: ev } = await supabase.from("order_status_events").select("*").eq("order_id", id).order("created_at", { ascending: true });
+      const { data: ev } = await supabase
+        .from("order_status_events")
+        .select("*")
+        .eq("order_id", id)
+        .order("created_at", { ascending: true });
       setOrder(o as Record<string, unknown> | null);
       setItems((it ?? []) as Array<Record<string, unknown>>);
       setEvents((ev ?? []) as Array<Record<string, unknown>>);
@@ -44,8 +64,25 @@ function OrderDetail() {
     })();
   }, [id, user]);
 
-  if (loading) return <AccountShell title="Order"><div className="grid place-items-center py-20"><Loader2 className="size-6 animate-spin text-primary" /></div></AccountShell>;
-  if (!order) return <AccountShell title="Order not found"><GlassPanel>We couldn't find that order. <Link to="/account/orders" className="text-primary underline">Back to orders</Link></GlassPanel></AccountShell>;
+  if (loading)
+    return (
+      <AccountShell title="Order">
+        <div className="grid place-items-center py-20">
+          <Loader2 className="size-6 animate-spin text-primary" />
+        </div>
+      </AccountShell>
+    );
+  if (!order)
+    return (
+      <AccountShell title="Order not found">
+        <GlassPanel>
+          We couldn't find that order.{" "}
+          <Link to="/account/orders" className="text-primary underline">
+            Back to orders
+          </Link>
+        </GlassPanel>
+      </AccountShell>
+    );
 
   const total = Number(order.total ?? 0);
   const subtotal = Number(order.subtotal ?? 0);
@@ -57,7 +94,10 @@ function OrderDetail() {
     for (const it of items) {
       const slug = (it.product_slug as string | undefined) ?? "";
       const p = slug ? getProduct(slug) : null;
-      if (p) { addItem(slug, undefined, Number(it.quantity ?? 1)); added++; }
+      if (p) {
+        addItem(slug, undefined, Number(it.quantity ?? 1));
+        added++;
+      }
     }
     if (added === 0) {
       toast.error("Those products aren't available right now");
@@ -105,7 +145,12 @@ function OrderDetail() {
       const res = await recheck({ data: { orderId: order.id as string } });
       setAuditKey((k) => k + 1);
       if (res.changed) {
-        setOrder({ ...order, status: res.status, payment_status: res.payment_status, transaction_id: res.transaction_id });
+        setOrder({
+          ...order,
+          status: res.status,
+          payment_status: res.payment_status,
+          transaction_id: res.transaction_id,
+        });
         toast.success("Payment status updated", { description: res.reason });
       } else if (res.ok) {
         toast.success(res.reason);
@@ -120,9 +165,15 @@ function OrderDetail() {
   }
 
   return (
-    <AccountShell title={`Order ${order.order_number}`} description={`Placed ${new Date(order.created_at as string).toLocaleString("en-IN")}`}>
+    <AccountShell
+      title={`Order ${order.order_number}`}
+      description={`Placed ${new Date(order.created_at as string).toLocaleString("en-IN")}`}
+    >
       <div className="mb-4">
-        <Link to="/account/orders" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground">
+        <Link
+          to="/account/orders"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground"
+        >
           <ArrowLeft className="size-3.5" /> All orders
         </Link>
       </div>
@@ -130,20 +181,39 @@ function OrderDetail() {
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <div className="space-y-6">
           <GlassPanel>
-            <SectionHeading title="Items" action={<button onClick={reorder} className="inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary px-3 py-1.5 text-xs font-semibold hover:bg-primary/15"><RefreshCw className="size-3" /> Reorder all</button>} />
+            <SectionHeading
+              title="Items"
+              action={
+                <button
+                  onClick={reorder}
+                  className="inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary px-3 py-1.5 text-xs font-semibold hover:bg-primary/15"
+                >
+                  <RefreshCw className="size-3" /> Reorder all
+                </button>
+              }
+            />
             <ul className="divide-y divide-border/60">
               {items.map((it) => {
                 const slug = (it.product_slug as string | undefined) ?? "";
                 const p = slug ? getProduct(slug) : null;
-                const name = p?.name ?? (it.product_name as string | undefined) ?? (it.name as string | undefined) ?? "Item";
+                const name =
+                  p?.name ??
+                  (it.product_name as string | undefined) ??
+                  (it.name as string | undefined) ??
+                  "Item";
                 const image = p?.image ?? (it.image_url as string | undefined) ?? null;
                 const weight = it.weight_grams != null ? ` · ${Number(it.weight_grams)}g` : "";
                 return (
                   <li key={it.id as string} className="flex items-center gap-3 py-3">
-                    {image && <img src={image} alt="" className="size-14 rounded-xl object-cover" />}
+                    {image && (
+                      <img src={image} alt="" className="size-14 rounded-xl object-cover" />
+                    )}
                     <div className="min-w-0 flex-1">
                       <p className="font-medium text-foreground truncate">{name}</p>
-                      <p className="text-xs text-muted-foreground">Qty {String(it.quantity)}{weight} · {formatINR(Number(it.unit_price ?? 0))}</p>
+                      <p className="text-xs text-muted-foreground">
+                        Qty {String(it.quantity)}
+                        {weight} · {formatINR(Number(it.unit_price ?? 0))}
+                      </p>
                     </div>
                     <p className="text-sm font-semibold">{formatINR(Number(it.line_total ?? 0))}</p>
                   </li>
@@ -158,12 +228,20 @@ function OrderDetail() {
               {events.map((e) => (
                 <li key={e.id as string} className="relative">
                   <span className="absolute -left-[19px] top-1.5 grid size-3 place-items-center rounded-full bg-primary" />
-                  <p className="text-sm font-semibold text-foreground capitalize">{String(e.status).replace(/_/g, " ")}</p>
-                  <p className="text-xs text-muted-foreground">{new Date(e.created_at as string).toLocaleString("en-IN")}</p>
-                  {e.note ? <p className="text-xs text-muted-foreground/80 italic">{String(e.note)}</p> : null}
+                  <p className="text-sm font-semibold text-foreground capitalize">
+                    {String(e.status).replace(/_/g, " ")}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {new Date(e.created_at as string).toLocaleString("en-IN")}
+                  </p>
+                  {e.note ? (
+                    <p className="text-xs text-muted-foreground/80 italic">{String(e.note)}</p>
+                  ) : null}
                 </li>
               ))}
-              {events.length === 0 && <li className="text-sm text-muted-foreground">No status events yet.</li>}
+              {events.length === 0 && (
+                <li className="text-sm text-muted-foreground">No status events yet.</li>
+              )}
             </ol>
           </GlassPanel>
 
@@ -176,7 +254,12 @@ function OrderDetail() {
                   disabled={rechecking}
                   className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/15 disabled:opacity-60"
                 >
-                  {rechecking ? <Loader2 className="size-3 animate-spin" /> : <ShieldCheck className="size-3" />} Re-check payment
+                  {rechecking ? (
+                    <Loader2 className="size-3 animate-spin" />
+                  ) : (
+                    <ShieldCheck className="size-3" />
+                  )}{" "}
+                  Re-check payment
                 </button>
               }
             />
@@ -191,20 +274,59 @@ function OrderDetail() {
               {paymentLabel({ status, payment_status: paymentStatus })}
             </p>
             <dl className="space-y-1.5 text-sm">
-              <div className="flex justify-between"><dt className="text-muted-foreground">Subtotal</dt><dd>{formatINR(subtotal)}</dd></div>
-              <div className="flex justify-between"><dt className="text-muted-foreground">Delivery</dt><dd>{formatINR(fee)}</dd></div>
-              {discount > 0 && <div className="flex justify-between text-primary"><dt>Discount</dt><dd>−{formatINR(discount)}</dd></div>}
-              <div className="mt-2 border-t border-border/60 pt-2 flex justify-between font-semibold"><dt>Total</dt><dd>{formatINR(total)}</dd></div>
+              <div className="flex justify-between">
+                <dt className="text-muted-foreground">Subtotal</dt>
+                <dd>{formatINR(subtotal)}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-muted-foreground">Delivery</dt>
+                <dd>{formatINR(fee)}</dd>
+              </div>
+              {discount > 0 && (
+                <div className="flex justify-between text-primary">
+                  <dt>Discount</dt>
+                  <dd>−{formatINR(discount)}</dd>
+                </div>
+              )}
+              <div className="mt-2 border-t border-border/60 pt-2 flex justify-between font-semibold">
+                <dt>Total</dt>
+                <dd>{formatINR(total)}</dd>
+              </div>
             </dl>
             <div className="mt-4 grid gap-2">
-              <Link to="/track/$id" params={{ id }} className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground"><Radar className="size-3.5" /> Live tracking</Link>
-              <button onClick={downloadInvoice} className="inline-flex items-center justify-center gap-2 rounded-full border border-border/60 bg-card px-4 py-2 text-xs font-semibold hover:bg-muted"><FileDown className="size-3.5" /> Download invoice</button>
+              <Link
+                to="/track/$id"
+                params={{ id }}
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground"
+              >
+                <Radar className="size-3.5" /> Live tracking
+              </Link>
+              <button
+                onClick={downloadInvoice}
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-border/60 bg-card px-4 py-2 text-xs font-semibold hover:bg-muted"
+              >
+                <FileDown className="size-3.5" /> Download invoice
+              </button>
               {canCancel && (
-                <button onClick={cancelOrder} disabled={cancelling} className="inline-flex items-center justify-center gap-2 rounded-full bg-destructive/10 text-destructive px-4 py-2 text-xs font-semibold hover:bg-destructive/15 disabled:opacity-60">
-                  {cancelling ? <Loader2 className="size-3.5 animate-spin" /> : <XCircle className="size-3.5" />} Cancel order
+                <button
+                  onClick={cancelOrder}
+                  disabled={cancelling}
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-destructive/10 text-destructive px-4 py-2 text-xs font-semibold hover:bg-destructive/15 disabled:opacity-60"
+                >
+                  {cancelling ? (
+                    <Loader2 className="size-3.5 animate-spin" />
+                  ) : (
+                    <XCircle className="size-3.5" />
+                  )}{" "}
+                  Cancel order
                 </button>
               )}
-              <Link to="/account/support" className="inline-flex items-center justify-center gap-2 rounded-full bg-muted px-4 py-2 text-xs font-semibold hover:bg-muted/70"><LifeBuoy className="size-3.5" /> Get help with this order</Link>
+              <Link
+                to="/account/support"
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-muted px-4 py-2 text-xs font-semibold hover:bg-muted/70"
+              >
+                <LifeBuoy className="size-3.5" /> Get help with this order
+              </Link>
             </div>
           </GlassPanel>
         </aside>

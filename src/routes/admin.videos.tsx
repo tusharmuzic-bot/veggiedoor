@@ -2,22 +2,25 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Plus, Pencil, Trash2, X, Video as VideoIcon, Eye, EyeOff, Star, Loader2 } from "lucide-react";
+import {
+  Plus,
+  Pencil,
+  Trash2,
+  X,
+  Video as VideoIcon,
+  Eye,
+  EyeOff,
+  Star,
+  Loader2,
+} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { logAdminAction } from "@/lib/admin-audit";
-import {
-  parseYouTubeId,
-  youtubeThumbnail,
-  type DbVideo,
-} from "@/lib/videos.functions";
+import { parseYouTubeId, youtubeThumbnail, type DbVideo } from "@/lib/videos.functions";
 
 export const Route = createFileRoute("/admin/videos")({
   component: AdminVideos,
   head: () => ({
-    meta: [
-      { title: "Videos CMS · Admin" },
-      { name: "robots", content: "noindex, nofollow" },
-    ],
+    meta: [{ title: "Videos CMS · Admin" }, { name: "robots", content: "noindex, nofollow" }],
   }),
 });
 
@@ -61,7 +64,7 @@ function AdminVideos() {
         .select("*")
         .order("display_order", { ascending: true });
       if (error) throw error;
-      return ((data ?? []) as unknown) as DbVideo[];
+      return (data ?? []) as unknown as DbVideo[];
     },
   });
 
@@ -103,9 +106,10 @@ function AdminVideos() {
         provider: "youtube",
         video_id: id,
         video_url: `https://www.youtube.com/watch?v=${id}`,
-        thumbnail_url: (form.thumbnail_url && form.thumbnail_url.length > 0)
-          ? form.thumbnail_url
-          : youtubeThumbnail(id),
+        thumbnail_url:
+          form.thumbnail_url && form.thumbnail_url.length > 0
+            ? form.thumbnail_url
+            : youtubeThumbnail(id),
         duration_seconds: form.duration_seconds ?? null,
         display_order: form.display_order ?? 0,
         is_featured: !!form.is_featured,
@@ -120,7 +124,10 @@ function AdminVideos() {
       if (!payload.title) throw new Error("Title is required.");
 
       if (form.id) {
-        const { error } = await supabase.from("videos" as never).update(payload as never).eq("id", form.id);
+        const { error } = await supabase
+          .from("videos" as never)
+          .update(payload as never)
+          .eq("id", form.id);
         if (error) throw error;
         await logAdminAction("video.update", "videos", form.id, { slug: payload.slug });
       } else {
@@ -130,12 +137,9 @@ function AdminVideos() {
           .select("id")
           .single();
         if (error) throw error;
-        await logAdminAction(
-          "video.create",
-          "videos",
-          (data as { id: string })?.id ?? "",
-          { slug: payload.slug },
-        );
+        await logAdminAction("video.create", "videos", (data as { id: string })?.id ?? "", {
+          slug: payload.slug,
+        });
       }
     },
     onSuccess: () => {
@@ -181,7 +185,10 @@ function AdminVideos() {
 
   const remove = useMutation({
     mutationFn: async (v: DbVideo) => {
-      const { error } = await supabase.from("videos" as never).delete().eq("id", v.id);
+      const { error } = await supabase
+        .from("videos" as never)
+        .delete()
+        .eq("id", v.id);
       if (error) throw error;
       await logAdminAction("video.delete", "videos", v.id, { slug: v.slug });
     },
@@ -198,7 +205,9 @@ function AdminVideos() {
       <div className="mb-6 flex flex-wrap items-center gap-3">
         <div>
           <h1 className="font-serif text-3xl">Videos</h1>
-          <p className="text-sm text-muted-foreground">Curate the /videos gallery — supports YouTube embeds.</p>
+          <p className="text-sm text-muted-foreground">
+            Curate the /videos gallery — supports YouTube embeds.
+          </p>
         </div>
         <button
           onClick={() => setEditing(blank())}
@@ -210,20 +219,34 @@ function AdminVideos() {
 
       {/* Filters */}
       <div className="mb-4 flex flex-wrap items-center gap-2 text-xs">
-        <span className="font-semibold uppercase tracking-wider text-muted-foreground">Category</span>
-        <FilterChip active={filter === "all"} onClick={() => setFilter("all")}>All</FilterChip>
+        <span className="font-semibold uppercase tracking-wider text-muted-foreground">
+          Category
+        </span>
+        <FilterChip active={filter === "all"} onClick={() => setFilter("all")}>
+          All
+        </FilterChip>
         {categories.map((c) => (
-          <FilterChip key={c} active={filter === c} onClick={() => setFilter(c)}>{c}</FilterChip>
+          <FilterChip key={c} active={filter === c} onClick={() => setFilter(c)}>
+            {c}
+          </FilterChip>
         ))}
-        <span className="ml-4 font-semibold uppercase tracking-wider text-muted-foreground">Tag</span>
-        <FilterChip active={tagFilter === "all"} onClick={() => setTagFilter("all")}>All</FilterChip>
+        <span className="ml-4 font-semibold uppercase tracking-wider text-muted-foreground">
+          Tag
+        </span>
+        <FilterChip active={tagFilter === "all"} onClick={() => setTagFilter("all")}>
+          All
+        </FilterChip>
         {allTags.map((t) => (
-          <FilterChip key={t} active={tagFilter === t} onClick={() => setTagFilter(t)}>#{t}</FilterChip>
+          <FilterChip key={t} active={tagFilter === t} onClick={() => setTagFilter(t)}>
+            #{t}
+          </FilterChip>
         ))}
       </div>
 
       {videos.isLoading ? (
-        <div className="grid place-items-center py-16"><Loader2 className="size-6 animate-spin text-muted-foreground" /></div>
+        <div className="grid place-items-center py-16">
+          <Loader2 className="size-6 animate-spin text-muted-foreground" />
+        </div>
       ) : filtered.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border/60 bg-card/40 p-10 text-center">
           <VideoIcon className="mx-auto mb-2 size-8 text-muted-foreground" />
@@ -232,7 +255,10 @@ function AdminVideos() {
       ) : (
         <div className="space-y-3">
           {filtered.map((v) => (
-            <div key={v.id} className="flex items-center gap-4 rounded-2xl border border-border/60 bg-card p-4">
+            <div
+              key={v.id}
+              className="flex items-center gap-4 rounded-2xl border border-border/60 bg-card p-4"
+            >
               <img
                 src={v.thumbnail_url || youtubeThumbnail(v.video_id)}
                 alt=""
@@ -242,11 +268,15 @@ function AdminVideos() {
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <p className="truncate font-semibold">{v.title}</p>
-                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${v.is_published ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground"}`}>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${v.is_published ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground"}`}
+                  >
                     {v.is_published ? "Published" : "Draft"}
                   </span>
                   {v.is_featured && (
-                    <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-600">Featured</span>
+                    <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-600">
+                      Featured
+                    </span>
                   )}
                 </div>
                 <p className="mt-0.5 truncate text-xs text-muted-foreground">
@@ -255,7 +285,12 @@ function AdminVideos() {
                 {(v.tags ?? []).length > 0 && (
                   <div className="mt-1 flex flex-wrap gap-1">
                     {v.tags.map((t) => (
-                      <span key={t} className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">#{t}</span>
+                      <span
+                        key={t}
+                        className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground"
+                      >
+                        #{t}
+                      </span>
                     ))}
                   </div>
                 )}
@@ -265,14 +300,20 @@ function AdminVideos() {
                 title={v.is_featured ? "Unmark featured" : "Mark featured"}
                 className="grid size-9 place-items-center rounded-full hover:bg-muted"
               >
-                <Star className={`size-4 ${v.is_featured ? "fill-amber-500 text-amber-500" : "text-muted-foreground"}`} />
+                <Star
+                  className={`size-4 ${v.is_featured ? "fill-amber-500 text-amber-500" : "text-muted-foreground"}`}
+                />
               </button>
               <button
                 onClick={() => togglePublish.mutate(v)}
                 title={v.is_published ? "Unpublish" : "Publish"}
                 className="grid size-9 place-items-center rounded-full hover:bg-muted"
               >
-                {v.is_published ? <Eye className="size-4 text-primary" /> : <EyeOff className="size-4 text-muted-foreground" />}
+                {v.is_published ? (
+                  <Eye className="size-4 text-primary" />
+                ) : (
+                  <EyeOff className="size-4 text-muted-foreground" />
+                )}
               </button>
               <button
                 onClick={() => setEditing({ ...v, tagsInput: (v.tags ?? []).join(", ") })}
@@ -281,7 +322,9 @@ function AdminVideos() {
                 <Pencil className="mr-1 inline size-3" /> Edit
               </button>
               <button
-                onClick={() => { if (confirm(`Delete "${v.title}"?`)) remove.mutate(v); }}
+                onClick={() => {
+                  if (confirm(`Delete "${v.title}"?`)) remove.mutate(v);
+                }}
                 className="grid size-9 place-items-center rounded-full text-destructive hover:bg-destructive/10"
               >
                 <Trash2 className="size-4" />
@@ -296,12 +339,18 @@ function AdminVideos() {
           <div className="my-8 w-full max-w-3xl rounded-3xl border border-border bg-card p-6 shadow-2xl">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="font-serif text-2xl">{editing.id ? "Edit video" : "New video"}</h2>
-              <button onClick={() => setEditing(null)} className="grid size-9 place-items-center rounded-full hover:bg-muted">
+              <button
+                onClick={() => setEditing(null)}
+                className="grid size-9 place-items-center rounded-full hover:bg-muted"
+              >
                 <X className="size-4" />
               </button>
             </div>
             <form
-              onSubmit={(e) => { e.preventDefault(); save.mutate(editing); }}
+              onSubmit={(e) => {
+                e.preventDefault();
+                save.mutate(editing);
+              }}
               className="grid gap-4 md:grid-cols-2"
             >
               <Field label="Title *" className="md:col-span-2">
@@ -316,7 +365,15 @@ function AdminVideos() {
                 <input
                   required
                   value={editing.slug ?? ""}
-                  onChange={(e) => setEditing({ ...editing, slug: e.target.value.trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-") })}
+                  onChange={(e) =>
+                    setEditing({
+                      ...editing,
+                      slug: e.target.value
+                        .trim()
+                        .toLowerCase()
+                        .replace(/[^a-z0-9-]+/g, "-"),
+                    })
+                  }
                   className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
                 />
               </Field>
@@ -329,7 +386,9 @@ function AdminVideos() {
                   className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
                 />
                 <datalist id="video-categories">
-                  {categories.map((c) => <option key={c} value={c} />)}
+                  {categories.map((c) => (
+                    <option key={c} value={c} />
+                  ))}
                 </datalist>
               </Field>
               <Field label="YouTube URL or video ID *" className="md:col-span-2">
@@ -369,7 +428,9 @@ function AdminVideos() {
                 <input
                   type="number"
                   value={editing.display_order ?? 0}
-                  onChange={(e) => setEditing({ ...editing, display_order: Number(e.target.value) })}
+                  onChange={(e) =>
+                    setEditing({ ...editing, display_order: Number(e.target.value) })
+                  }
                   className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
                 />
               </Field>
@@ -377,7 +438,12 @@ function AdminVideos() {
                 <input
                   type="number"
                   value={editing.duration_seconds ?? ""}
-                  onChange={(e) => setEditing({ ...editing, duration_seconds: e.target.value ? Number(e.target.value) : null })}
+                  onChange={(e) =>
+                    setEditing({
+                      ...editing,
+                      duration_seconds: e.target.value ? Number(e.target.value) : null,
+                    })
+                  }
                   className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
                 />
               </Field>
@@ -391,7 +457,9 @@ function AdminVideos() {
               </Field>
 
               <div className="md:col-span-2 mt-2 rounded-2xl border border-border/60 bg-muted/30 p-4">
-                <p className="mb-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">SEO & Social</p>
+                <p className="mb-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                  SEO & Social
+                </p>
                 <div className="grid gap-3 md:grid-cols-2">
                   <Field label="SEO title">
                     <input
@@ -452,22 +520,42 @@ function AdminVideos() {
   );
 }
 
-function Field({ label, className, children }: { label: string; className?: string; children: React.ReactNode }) {
+function Field({
+  label,
+  className,
+  children,
+}: {
+  label: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
   return (
     <label className={`block text-xs ${className ?? ""}`}>
-      <span className="mb-1 block font-semibold uppercase tracking-wider text-muted-foreground">{label}</span>
+      <span className="mb-1 block font-semibold uppercase tracking-wider text-muted-foreground">
+        {label}
+      </span>
       {children}
     </label>
   );
 }
 
-function FilterChip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+function FilterChip({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
   return (
     <button
       type="button"
       onClick={onClick}
       className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
-        active ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-muted/80"
+        active
+          ? "bg-primary text-primary-foreground"
+          : "bg-muted text-muted-foreground hover:bg-muted/80"
       }`}
     >
       {children}

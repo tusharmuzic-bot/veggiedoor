@@ -59,10 +59,17 @@ export const Route = createFileRoute("/faq")({
     ],
   }),
   component: () => (
-    <PageShell eyebrow="Answers" title="Frequently asked" description="Short answers to the questions we hear most.">
+    <PageShell
+      eyebrow="Answers"
+      title="Frequently asked"
+      description="Short answers to the questions we hear most."
+    >
       <p className="text-muted-foreground">
         Our full FAQ, categorised by topic, lives in the{" "}
-        <Link to="/help" className="text-primary hover:underline">Help Center</Link>.
+        <Link to="/help" className="text-primary hover:underline">
+          Help Center
+        </Link>
+        .
       </p>
     </PageShell>
   ),

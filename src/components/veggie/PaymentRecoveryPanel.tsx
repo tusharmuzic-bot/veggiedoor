@@ -5,7 +5,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Loader2, RefreshCw, CreditCard, ExternalLink, Copy, Calculator } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { adminReconcileOrder, adminRetryOrderPayment, adminRecalculateOrder } from "@/lib/payment-ops.functions";
+import {
+  adminReconcileOrder,
+  adminRetryOrderPayment,
+  adminRecalculateOrder,
+} from "@/lib/payment-ops.functions";
 import { formatINR } from "@/lib/veggie-data";
 
 type LinkRow = {
@@ -53,7 +57,8 @@ export function PaymentRecoveryPanel({
     mutationFn: () => adminReconcileOrder({ data: { orderId } }),
     onSuccess: (r) => {
       setMessage(r.reason);
-      r.payment_status === "paid" ? toast.success(r.reason) : toast.message(r.reason);
+      if (r.payment_status === "paid") toast.success(r.reason);
+      else toast.message(r.reason);
       refresh();
     },
     onError: (e: Error) => toast.error(e.message),
@@ -63,7 +68,8 @@ export function PaymentRecoveryPanel({
     mutationFn: () => adminRetryOrderPayment({ data: { orderId } }),
     onSuccess: (r) => {
       setMessage(r.reason);
-      r.ok ? toast.success(r.reason) : toast.error(r.reason);
+      if (r.ok) toast.success(r.reason);
+      else toast.error(r.reason);
       refresh();
     },
     onError: (e: Error) => toast.error(e.message),
@@ -73,10 +79,14 @@ export function PaymentRecoveryPanel({
     mutationFn: () => adminRecalculateOrder({ data: { orderId } }),
     onSuccess: (r) => {
       const lines = r.lines
-        .map((l) => `${l.slug} · ${l.pricingMode} · ${l.weightGrams}g × ${l.qty} = ${formatINR(l.lineTotal)}`)
+        .map(
+          (l) =>
+            `${l.slug} · ${l.pricingMode} · ${l.weightGrams}g × ${l.qty} = ${formatINR(l.lineTotal)}`,
+        )
         .join("\n");
       setMessage(`${r.reason}${lines ? `\n${lines}` : ""}`);
-      r.ok ? toast.success(r.reason) : toast.error(r.reason);
+      if (r.ok) toast.success(r.reason);
+      else toast.error(r.reason);
       refresh();
     },
     onError: (e: Error) => toast.error(e.message),
@@ -105,7 +115,11 @@ export function PaymentRecoveryPanel({
           onClick={() => recheck.mutate()}
           className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-sm font-semibold disabled:opacity-60"
         >
-          {recheck.isPending ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
+          {recheck.isPending ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <RefreshCw className="size-4" />
+          )}
           Re-check with gateway
         </button>
         {!isCod && paymentStatus !== "paid" && (
@@ -115,7 +129,11 @@ export function PaymentRecoveryPanel({
             onClick={() => retry.mutate()}
             className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60"
           >
-            {retry.isPending ? <Loader2 className="size-4 animate-spin" /> : <CreditCard className="size-4" />}
+            {retry.isPending ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <CreditCard className="size-4" />
+            )}
             Retry payment
           </button>
         )}
@@ -126,14 +144,21 @@ export function PaymentRecoveryPanel({
             onClick={() => recalc.mutate()}
             className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-sm font-semibold disabled:opacity-60"
           >
-            {recalc.isPending ? <Loader2 className="size-4 animate-spin" /> : <Calculator className="size-4" />}
+            {recalc.isPending ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Calculator className="size-4" />
+            )}
             Recalculate items &amp; total
           </button>
         )}
       </div>
 
       {message && (
-        <p aria-live="polite" className="mt-3 whitespace-pre-line rounded-xl bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
+        <p
+          aria-live="polite"
+          className="mt-3 whitespace-pre-line rounded-xl bg-muted/60 px-3 py-2 text-xs text-muted-foreground"
+        >
           {message}
         </p>
       )}
@@ -145,7 +170,9 @@ export function PaymentRecoveryPanel({
               <div>
                 <span className="font-semibold">{formatINR(l.amount_paise / 100)}</span>{" "}
                 <span className="text-muted-foreground">· {l.status}</span>
-                <div className="text-muted-foreground">{new Date(l.created_at).toLocaleString()}</div>
+                <div className="text-muted-foreground">
+                  {new Date(l.created_at).toLocaleString()}
+                </div>
               </div>
               {l.short_url && (
                 <div className="flex items-center gap-2">

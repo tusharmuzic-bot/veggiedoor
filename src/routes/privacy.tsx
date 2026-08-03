@@ -7,11 +7,16 @@ export const Route = createFileRoute("/privacy")({
   loader: () => getLegalPage({ data: { slug: "privacy" } }),
   head: ({ loaderData }) => {
     const title = loaderData?.seo_title ?? loaderData?.title ?? "Privacy Policy — VeggieDoor";
-    const description = loaderData?.seo_description ?? loaderData?.summary ?? "How VeggieDoor collects, uses and protects your personal data.";
+    const description =
+      loaderData?.seo_description ??
+      loaderData?.summary ??
+      "How VeggieDoor collects, uses and protects your personal data.";
     return seoHead({ path: "/privacy", title, description, type: "article" });
   },
   component: LegalRouteComponent,
-  errorComponent: ({ error }) => <div className="p-8 text-sm text-destructive">Failed to load page: {error.message}</div>,
+  errorComponent: ({ error }) => (
+    <div className="p-8 text-sm text-destructive">Failed to load page: {error.message}</div>
+  ),
   notFoundComponent: () => <LegalPageView page={null} />,
 });
 

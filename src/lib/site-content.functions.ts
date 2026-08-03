@@ -48,21 +48,41 @@ function makeClient() {
 export const getSiteBundle = createServerFn({ method: "GET" }).handler(
   async (): Promise<SiteBundle> => {
     const sb = makeClient();
-    const [sectionsRes, contentRes, testimonialsRes, faqsRes, offersRes, menusRes, itemsRes, legalRes, settingsRes] =
-      await Promise.all([
-        sb.from("homepage_sections").select("*").eq("is_active", true).order("display_order"),
-        sb.from("site_content").select("*"),
-        sb.from("testimonials").select("*").eq("is_active", true).order("display_order"),
-        sb.from("faqs").select("*").eq("is_active", true).order("display_order"),
-        sb.from("offers").select("*").eq("is_active", true).order("display_order"),
-        sb.from("nav_menus").select("*"),
-        sb.from("nav_items").select("*").eq("is_active", true).order("display_order"),
-        sb.from("legal_pages").select("slug,title,summary,updated_at").eq("is_published", true).order("title"),
-        sb.from("site_settings").select("key,value").eq("is_public", true),
-      ]);
+    const [
+      sectionsRes,
+      contentRes,
+      testimonialsRes,
+      faqsRes,
+      offersRes,
+      menusRes,
+      itemsRes,
+      legalRes,
+      settingsRes,
+    ] = await Promise.all([
+      sb.from("homepage_sections").select("*").eq("is_active", true).order("display_order"),
+      sb.from("site_content").select("*"),
+      sb.from("testimonials").select("*").eq("is_active", true).order("display_order"),
+      sb.from("faqs").select("*").eq("is_active", true).order("display_order"),
+      sb.from("offers").select("*").eq("is_active", true).order("display_order"),
+      sb.from("nav_menus").select("*"),
+      sb.from("nav_items").select("*").eq("is_active", true).order("display_order"),
+      sb
+        .from("legal_pages")
+        .select("slug,title,summary,updated_at")
+        .eq("is_published", true)
+        .order("title"),
+      sb.from("site_settings").select("key,value").eq("is_public", true),
+    ]);
     const err =
-      sectionsRes.error || contentRes.error || testimonialsRes.error || faqsRes.error ||
-      offersRes.error || menusRes.error || itemsRes.error || legalRes.error || settingsRes.error;
+      sectionsRes.error ||
+      contentRes.error ||
+      testimonialsRes.error ||
+      faqsRes.error ||
+      offersRes.error ||
+      menusRes.error ||
+      itemsRes.error ||
+      legalRes.error ||
+      settingsRes.error;
     if (err) throw err;
 
     const content: Record<string, DbSiteContent["value"]> = {};

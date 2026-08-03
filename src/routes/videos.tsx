@@ -88,7 +88,12 @@ function VideosPage() {
         <div className="inline-flex items-center gap-2 text-muted-foreground">
           <Filter className="size-4" /> Filter
         </div>
-        <FilterChips label="Category" value={category} options={categories} onChange={setCategory} />
+        <FilterChips
+          label="Category"
+          value={category}
+          options={categories}
+          onChange={setCategory}
+        />
         <FilterChips label="Tag" value={tag} options={tags} onChange={setTag} />
       </div>
 
@@ -101,7 +106,9 @@ function VideosPage() {
           {featured && <FeaturedCard video={featured} />}
           {grid.length > 0 && (
             <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {grid.map((v) => <VideoCard key={v.id} video={v} />)}
+              {grid.map((v) => (
+                <VideoCard key={v.id} video={v} />
+              ))}
             </div>
           )}
         </>
@@ -111,8 +118,16 @@ function VideosPage() {
 }
 
 function FilterChips({
-  label, value, options, onChange,
-}: { label: string; value: string; options: string[]; onChange: (v: string) => void }) {
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: string[];
+  onChange: (v: string) => void;
+}) {
   return (
     <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={label}>
       {options.map((opt) => {
@@ -123,7 +138,9 @@ function FilterChips({
             type="button"
             onClick={() => onChange(opt)}
             className={`rounded-full px-3 py-1 text-xs font-semibold capitalize transition ${
-              active ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-muted/80"
+              active
+                ? "bg-primary text-primary-foreground"
+                : "bg-muted text-muted-foreground hover:bg-muted/80"
             }`}
           >
             {opt === "all" ? `All ${label.toLowerCase()}` : opt}
@@ -138,6 +155,33 @@ function thumb(v: DbVideo) {
   return v.thumbnail_url || youtubeThumbnail(v.video_id);
 }
 
+/** YouTube only guarantees `hqdefault` for some uploads; fall back through the
+ *  smaller renditions before giving up on a broken image. */
+function VideoThumb({ video, className }: { video: DbVideo; className?: string }) {
+  const [step, setStep] = useState(0);
+  const candidates = useMemo(() => {
+    const list = [thumb(video)];
+    if (video.video_id) {
+      list.push(`https://i.ytimg.com/vi/${encodeURIComponent(video.video_id)}/mqdefault.jpg`);
+      list.push(`https://i.ytimg.com/vi/${encodeURIComponent(video.video_id)}/default.jpg`);
+    }
+    return list.filter(Boolean) as string[];
+  }, [video]);
+  const src = candidates[Math.min(step, candidates.length - 1)];
+  if (step >= candidates.length) {
+    return <div className={`${className ?? ""} bg-muted`} aria-hidden />;
+  }
+  return (
+    <img
+      src={src}
+      alt={video.title}
+      loading="lazy"
+      onError={() => setStep((s) => s + 1)}
+      className={className}
+    />
+  );
+}
+
 function FeaturedCard({ video }: { video: DbVideo }) {
   return (
     <Link
@@ -147,10 +191,8 @@ function FeaturedCard({ video }: { video: DbVideo }) {
     >
       <div className="grid gap-0 md:grid-cols-[1.4fr,1fr]">
         <div className="relative aspect-[16/9] w-full overflow-hidden md:aspect-auto">
-          <img
-            src={thumb(video)}
-            alt={video.title}
-            loading="lazy"
+          <VideoThumb
+            video={video}
             className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
           />
           <div className="absolute inset-0 grid place-items-center bg-black/20">
@@ -163,7 +205,9 @@ function FeaturedCard({ video }: { video: DbVideo }) {
           </span>
           <h2 className="font-serif text-3xl leading-tight md:text-4xl">{video.title}</h2>
           {video.description && (
-            <p className="line-clamp-3 text-sm text-muted-foreground md:text-base">{video.description}</p>
+            <p className="line-clamp-3 text-sm text-muted-foreground md:text-base">
+              {video.description}
+            </p>
           )}
           <span className="mt-2 text-xs font-semibold uppercase tracking-wider text-primary">
             Watch the story →
@@ -182,10 +226,8 @@ function VideoCard({ video }: { video: DbVideo }) {
       className="group flex flex-col overflow-hidden rounded-2xl border border-border/60 bg-card transition hover:shadow-lg"
     >
       <div className="relative aspect-video overflow-hidden">
-        <img
-          src={thumb(video)}
-          alt={video.title}
-          loading="lazy"
+        <VideoThumb
+          video={video}
           className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.05]"
         />
         <div className="absolute inset-0 grid place-items-center bg-black/10 opacity-0 transition group-hover:opacity-100">
@@ -205,7 +247,12 @@ function VideoCard({ video }: { video: DbVideo }) {
         {(video.tags ?? []).length > 0 && (
           <div className="mt-auto flex flex-wrap gap-1 pt-1">
             {video.tags.slice(0, 3).map((t) => (
-              <span key={t} className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">#{t}</span>
+              <span
+                key={t}
+                className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground"
+              >
+                #{t}
+              </span>
             ))}
           </div>
         )}
