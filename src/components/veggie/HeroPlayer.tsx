@@ -168,8 +168,13 @@ export function HeroPlayer({ src, mobileSrc, webmSrc, hlsUrl, poster, className 
         loop
         playsInline
         preload={active ? "auto" : "none"}
-        onError={() => {
-          logStreamIssue("Hero video element error", { hlsUrl, src });
+        onError={(event) => {
+          // A failing <source> also surfaces here; only give up once the
+          // element itself has exhausted every candidate source.
+          const video = ref.current;
+          if (event.target !== video) return;
+          if (video && video.networkState !== video.NETWORK_NO_SOURCE && !video.error) return;
+          logStreamIssue("Hero video element error", { hlsUrl, src, webmSrc });
           setFailed(true);
         }}
         onLoadedData={() => setStarted(true)}
