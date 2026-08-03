@@ -282,11 +282,17 @@ export function SearchModal({
 
   const hasQuery = query.trim().length > 0;
   const showLoadingState = isLoading && hasQuery;
-  const visibleResults = showLoadingState ? [] : filteredResults;
+  const visibleResults = useMemo(
+    () => (showLoadingState ? [] : filteredResults),
+    [showLoadingState, filteredResults],
+  );
   const showRecent = !hasQuery && recent.length > 0;
   const showEmptyState =
     hasQuery && !showLoadingState && filteredResults.length === 0;
-  const emptyStateItems = showEmptyState ? fallbackResults : [];
+  const emptyStateItems = useMemo(
+    () => (showEmptyState ? fallbackResults : []),
+    [showEmptyState, fallbackResults],
+  );
 
   const toggleCategory = (slug: string) => {
     setActiveCategories((prev) => {
