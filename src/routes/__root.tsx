@@ -24,6 +24,7 @@ import { AnnouncementBar } from "@/components/veggie/AnnouncementBar";
 import { PrefsSyncStatus } from "@/components/veggie/PrefsSyncStatus";
 import { QaDebugPanel } from "@/components/veggie/QaDebugPanel";
 import { PreviewBanner } from "@/components/admin/PreviewBanner";
+import { SplashLoader } from "@/components/veggie/SplashLoader";
 import { getPublicCatalog } from "@/lib/catalog.functions";
 import { hydrateCatalog } from "@/lib/veggie-data";
 import { subscribeRealtimeCache } from "@/lib/realtime-cache";
@@ -270,6 +271,7 @@ function RootComponent() {
       ) : (
         <>
           <div className="ambient-depth" aria-hidden />
+          <SplashLoader />
           <CatalogHydrator>
             <PreviewBanner />
             <AnnouncementBar />
