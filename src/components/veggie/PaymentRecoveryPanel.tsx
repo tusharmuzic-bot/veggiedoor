@@ -53,7 +53,8 @@ export function PaymentRecoveryPanel({
     mutationFn: () => adminReconcileOrder({ data: { orderId } }),
     onSuccess: (r) => {
       setMessage(r.reason);
-      r.payment_status === "paid" ? toast.success(r.reason) : toast.message(r.reason);
+      if (r.payment_status === "paid") toast.success(r.reason);
+      else toast.message(r.reason);
       refresh();
     },
     onError: (e: Error) => toast.error(e.message),
@@ -63,7 +64,8 @@ export function PaymentRecoveryPanel({
     mutationFn: () => adminRetryOrderPayment({ data: { orderId } }),
     onSuccess: (r) => {
       setMessage(r.reason);
-      r.ok ? toast.success(r.reason) : toast.error(r.reason);
+      if (r.ok) toast.success(r.reason);
+      else toast.error(r.reason);
       refresh();
     },
     onError: (e: Error) => toast.error(e.message),
@@ -76,7 +78,8 @@ export function PaymentRecoveryPanel({
         .map((l) => `${l.slug} · ${l.pricingMode} · ${l.weightGrams}g × ${l.qty} = ${formatINR(l.lineTotal)}`)
         .join("\n");
       setMessage(`${r.reason}${lines ? `\n${lines}` : ""}`);
-      r.ok ? toast.success(r.reason) : toast.error(r.reason);
+      if (r.ok) toast.success(r.reason);
+      else toast.error(r.reason);
       refresh();
     },
     onError: (e: Error) => toast.error(e.message),
