@@ -45,7 +45,10 @@ export function meetsThreshold(severity: Severity, min: Severity): boolean {
   return SEVERITY_ORDER[severity] >= SEVERITY_ORDER[min];
 }
 
-type AdminClient = { from: (t: string) => unknown };
+// The admin client is a Supabase query builder; typing it fully here would
+// pull the generated Database types into a server-only module for no gain.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type AdminClient = { from: (t: string) => any };
 
 async function loadConfig(supabaseAdmin: AdminClient): Promise<AlertConfig> {
   const { data } = await supabaseAdmin
