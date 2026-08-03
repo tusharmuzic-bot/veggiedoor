@@ -45,7 +45,7 @@ export function meetsThreshold(severity: Severity, min: Severity): boolean {
   return SEVERITY_ORDER[severity] >= SEVERITY_ORDER[min];
 }
 
-type AdminClient = { from: (t: string) => any };
+type AdminClient = { from: (t: string) => unknown };
 
 async function loadConfig(supabaseAdmin: AdminClient): Promise<AlertConfig> {
   const { data } = await supabaseAdmin
