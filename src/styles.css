@@ -329,3 +329,239 @@ a[href*="lovable.app"][target="_blank"],
     transform: translateX(100%);
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Splash loader — animated brand basket shown on first paint of a session.
+   Tokens only (no hardcoded colors) so it themes with light/dark.
+--------------------------------------------------------------------------- */
+.splash-root {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(1.5rem, 4vw, 2.5rem);
+  background:
+    radial-gradient(120% 90% at 50% 0%, color-mix(in oklab, var(--primary) 14%, transparent), transparent 60%),
+    var(--background);
+  transition:
+    opacity 0.7s cubic-bezier(0.4, 0, 0.2, 1),
+    transform 0.7s cubic-bezier(0.4, 0, 0.2, 1),
+    filter 0.7s ease;
+}
+.splash-leaving {
+  opacity: 0;
+  transform: scale(1.06);
+  filter: blur(10px);
+  pointer-events: none;
+}
+
+.splash-aura {
+  position: absolute;
+  width: min(78vmin, 620px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    color-mix(in oklab, var(--primary) 45%, transparent),
+    transparent 35%,
+    color-mix(in oklab, var(--accent) 40%, transparent) 60%,
+    transparent 85%,
+    color-mix(in oklab, var(--primary) 45%, transparent)
+  );
+  filter: blur(60px);
+  opacity: 0.5;
+  animation: splash-spin 9s linear infinite;
+}
+
+.splash-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(62vmin, 380px);
+  aspect-ratio: 1;
+  animation: splash-enter 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.splash-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid color-mix(in oklab, var(--primary) 30%, transparent);
+  border-top-color: color-mix(in oklab, var(--primary) 85%, transparent);
+  animation: splash-spin 2.6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+.splash-ring-2 {
+  inset: 9%;
+  border-color: color-mix(in oklab, var(--accent) 22%, transparent);
+  border-bottom-color: color-mix(in oklab, var(--accent) 80%, transparent);
+  border-top-color: transparent;
+  animation-duration: 4s;
+  animation-direction: reverse;
+}
+
+.splash-orbit {
+  position: absolute;
+  inset: -4%;
+  animation: splash-spin 5.5s linear infinite;
+}
+.splash-seed {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 0 18px color-mix(in oklab, var(--primary) 70%, transparent);
+}
+.splash-seed-2 {
+  top: auto;
+  bottom: 0;
+  background: var(--accent);
+  box-shadow: 0 0 18px color-mix(in oklab, var(--accent) 70%, transparent);
+}
+.splash-seed-3 {
+  top: 50%;
+  left: 0;
+  margin-top: -5px;
+  margin-left: 0;
+  opacity: 0.7;
+}
+
+.splash-basket {
+  position: relative;
+  width: 78%;
+  height: auto;
+  object-fit: contain;
+  animation:
+    splash-float 3.4s ease-in-out infinite,
+    splash-breathe 3.4s ease-in-out infinite;
+  filter: drop-shadow(0 26px 40px color-mix(in oklab, var(--foreground) 26%, transparent));
+}
+
+.splash-shadow {
+  position: absolute;
+  bottom: 4%;
+  width: 46%;
+  height: 14px;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--foreground) 22%, transparent);
+  filter: blur(10px);
+  animation: splash-shadow 3.4s ease-in-out infinite;
+}
+
+.splash-meta {
+  position: relative;
+  width: min(88vw, 340px);
+  text-align: center;
+  animation: splash-rise 0.9s 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.splash-word {
+  font-size: 0.72rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: color-mix(in oklab, var(--foreground) 62%, transparent);
+}
+.splash-word span {
+  color: var(--primary);
+}
+.splash-track {
+  margin-top: 0.9rem;
+  height: 3px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: color-mix(in oklab, var(--foreground) 12%, transparent);
+}
+.splash-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--primary) 70%, transparent),
+    var(--primary),
+    var(--accent)
+  );
+  box-shadow: 0 0 16px color-mix(in oklab, var(--primary) 55%, transparent);
+  transition: width 0.22s linear;
+}
+.splash-step {
+  margin-top: 0.7rem;
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in oklab, var(--foreground) 52%, transparent);
+}
+.splash-pct {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+@keyframes splash-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes splash-float {
+  0%,
+  100% {
+    transform: translateY(-2.5%) rotate(-1.2deg);
+  }
+  50% {
+    transform: translateY(2.5%) rotate(1.2deg);
+  }
+}
+@keyframes splash-breathe {
+  0%,
+  100% {
+    filter: drop-shadow(0 22px 34px color-mix(in oklab, var(--foreground) 22%, transparent));
+  }
+  50% {
+    filter: drop-shadow(0 34px 52px color-mix(in oklab, var(--foreground) 32%, transparent));
+  }
+}
+@keyframes splash-shadow {
+  0%,
+  100% {
+    transform: scale(0.86);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 0.22;
+  }
+}
+@keyframes splash-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.82) translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+@keyframes splash-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash-aura,
+  .splash-ring,
+  .splash-orbit,
+  .splash-basket,
+  .splash-shadow {
+    animation: none !important;
+  }
+}
