@@ -40,8 +40,7 @@ function makeAdmin(attempts: Attempt[], opts: { error?: boolean } = {}) {
           if (table === "admin_notifications") notifications.push(row);
           return Promise.resolve({ error: null });
         },
-        then: (r: (v: unknown) => unknown) =>
-          Promise.resolve({ data: rows, error: null }).then(r),
+        then: (r: (v: unknown) => unknown) => Promise.resolve({ data: rows, error: null }).then(r),
       });
       return builder;
     },
@@ -82,10 +81,7 @@ describe("login guard rate limiting", () => {
   });
 
   it("ignores failures that happened before the last success", async () => {
-    const attempts = [
-      { success: true, created_at: ago(2) },
-      ...fails(6, 10),
-    ];
+    const attempts = [{ success: true, created_at: ago(2) }, ...fails(6, 10)];
     const s = await evaluateLoginGuard(makeAdmin(attempts) as never, "a@b.com", "1.1.1.1");
     expect(s.allowed).toBe(true);
     expect(s.requiresChallenge).toBe(false);
@@ -137,10 +133,30 @@ describe("configurable thresholds", () => {
 
 describe("audit logging + admin alerts", () => {
   it("maps guard statuses to alert kinds", () => {
-    expect(alertKindFor({ allowed: false, retryAfter: 5, remaining: 0, requiresChallenge: true, reason: "locked" })).toBe("locked");
-    expect(alertKindFor({ allowed: false, retryAfter: 5, remaining: 0, requiresChallenge: true, reason: "rate_limited" })).toBe("rate_limited");
-    expect(alertKindFor({ allowed: true, retryAfter: 0, remaining: 1, requiresChallenge: true })).toBe("challenge");
-    expect(alertKindFor({ allowed: true, retryAfter: 0, remaining: 4, requiresChallenge: false })).toBeNull();
+    expect(
+      alertKindFor({
+        allowed: false,
+        retryAfter: 5,
+        remaining: 0,
+        requiresChallenge: true,
+        reason: "locked",
+      }),
+    ).toBe("locked");
+    expect(
+      alertKindFor({
+        allowed: false,
+        retryAfter: 5,
+        remaining: 0,
+        requiresChallenge: true,
+        reason: "rate_limited",
+      }),
+    ).toBe("rate_limited");
+    expect(
+      alertKindFor({ allowed: true, retryAfter: 0, remaining: 1, requiresChallenge: true }),
+    ).toBe("challenge");
+    expect(
+      alertKindFor({ allowed: true, retryAfter: 0, remaining: 4, requiresChallenge: false }),
+    ).toBeNull();
   });
 
   it("writes an admin notification on escalation", async () => {
@@ -149,7 +165,14 @@ describe("audit logging + admin alerts", () => {
       identifier: "someone@example.com",
       ip: "9.9.9.9",
       userAgent: "vitest",
-      status: { allowed: false, retryAfter: 900, remaining: 0, requiresChallenge: true, reason: "locked", failures: 10 },
+      status: {
+        allowed: false,
+        retryAfter: 900,
+        remaining: 0,
+        requiresChallenge: true,
+        reason: "locked",
+        failures: 10,
+      },
     });
     expect(sent).toBe(true);
     expect(admin.notifications).toHaveLength(1);
