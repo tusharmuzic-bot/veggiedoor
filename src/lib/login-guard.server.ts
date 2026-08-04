@@ -7,14 +7,54 @@
 // Every attempt (success or failure) is logged with IP + timestamp.
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-export const LOGIN_POLICY = {
+export type LoginPolicy = {
+  maxAttempts: number;
+  windowMinutes: number;
+  lockThreshold: number;
+  lockWindowMinutes: number;
+  lockMinutes: number;
+  challengeAfter: number;
+};
+
+/** Built-in defaults, used when no env override is present. */
+export const LOGIN_POLICY: LoginPolicy = {
   maxAttempts: 5,
   windowMinutes: 15,
   lockThreshold: 10,
   lockWindowMinutes: 60,
   lockMinutes: 15,
   challengeAfter: 3,
-} as const;
+};
+
+function envInt(name: string, fallback: number, min: number): number {
+  const raw = process.env[name];
+  if (raw === undefined || raw === "") return fallback;
+  const n = Number.parseInt(raw, 10);
+  if (!Number.isFinite(n) || n < min) return fallback;
+  return n;
+}
+
+/**
+ * Per-deployment thresholds. Read at call time (never at module scope) so the
+ * serverless runtime's injected env is available.
+ *
+ *   LOGIN_MAX_ATTEMPTS        failures allowed inside the rolling window (5)
+ *   LOGIN_WINDOW_MINUTES      rolling rate-limit window in minutes (15)
+ *   LOGIN_LOCK_THRESHOLD      failures that trigger a hard lockout (10)
+ *   LOGIN_LOCK_WINDOW_MINUTES lookback window for the lockout counter (60)
+ *   LOGIN_LOCK_MINUTES        lockout duration in minutes (15)
+ *   LOGIN_CHALLENGE_AFTER     failures before a challenge is required (3)
+ */
+export function loadLoginPolicy(): LoginPolicy {
+  return {
+    maxAttempts: envInt("LOGIN_MAX_ATTEMPTS", LOGIN_POLICY.maxAttempts, 1),
+    windowMinutes: envInt("LOGIN_WINDOW_MINUTES", LOGIN_POLICY.windowMinutes, 1),
+    lockThreshold: envInt("LOGIN_LOCK_THRESHOLD", LOGIN_POLICY.lockThreshold, 1),
+    lockWindowMinutes: envInt("LOGIN_LOCK_WINDOW_MINUTES", LOGIN_POLICY.lockWindowMinutes, 1),
+    lockMinutes: envInt("LOGIN_LOCK_MINUTES", LOGIN_POLICY.lockMinutes, 1),
+    challengeAfter: envInt("LOGIN_CHALLENGE_AFTER", LOGIN_POLICY.challengeAfter, 1),
+  };
+}
 
 export type LoginGuardStatus = {
   allowed: boolean;
@@ -25,6 +65,8 @@ export type LoginGuardStatus = {
   /** True once the caller must solve a challenge to submit. */
   requiresChallenge: boolean;
   reason?: "rate_limited" | "locked";
+  /** Failures counted since the last successful sign-in (for alerting). */
+  failures?: number;
 };
 
 export function normalizeIdentifier(email: string): string {
@@ -55,8 +97,9 @@ export async function evaluateLoginGuard(
   admin: SupabaseClient<any, any, any>,
   identifier: string,
   ip: string,
+  policy: LoginPolicy = loadLoginPolicy(),
 ): Promise<LoginGuardStatus> {
-  const since = new Date(Date.now() - LOGIN_POLICY.lockWindowMinutes * 60_000).toISOString();
+  const since = new Date(Date.now() - policy.lockWindowMinutes * 60_000).toISOString();
 
   const { data, error } = await admin
     .from("auth_login_attempts")
@@ -71,8 +114,9 @@ export async function evaluateLoginGuard(
     return {
       allowed: true,
       retryAfter: 0,
-      remaining: LOGIN_POLICY.maxAttempts,
+      remaining: policy.maxAttempts,
       requiresChallenge: false,
+      failures: 0,
     };
   }
 
@@ -83,13 +127,13 @@ export async function evaluateLoginGuard(
   );
 
   const now = Date.now();
-  const windowStart = now - LOGIN_POLICY.windowMinutes * 60_000;
+  const windowStart = now - policy.windowMinutes * 60_000;
   const recent = failures.filter((r) => new Date(r.created_at).getTime() >= windowStart);
 
   // Hard lock first: lockThreshold failures inside the lock window.
-  if (failures.length >= LOGIN_POLICY.lockThreshold) {
+  if (failures.length >= policy.lockThreshold) {
     const newest = new Date(failures[0]!.created_at).getTime();
-    const unlockAt = newest + LOGIN_POLICY.lockMinutes * 60_000;
+    const unlockAt = newest + policy.lockMinutes * 60_000;
     if (unlockAt > now) {
       return {
         allowed: false,
@@ -97,26 +141,29 @@ export async function evaluateLoginGuard(
         remaining: 0,
         requiresChallenge: true,
         reason: "locked",
+        failures: failures.length,
       };
     }
   }
 
-  if (recent.length >= LOGIN_POLICY.maxAttempts) {
+  if (recent.length >= policy.maxAttempts) {
     const oldest = recent[recent.length - 1]!;
-    const retryAt = new Date(oldest.created_at).getTime() + LOGIN_POLICY.windowMinutes * 60_000;
+    const retryAt = new Date(oldest.created_at).getTime() + policy.windowMinutes * 60_000;
     return {
       allowed: false,
       retryAfter: Math.max(1, Math.ceil((retryAt - now) / 1000)),
       remaining: 0,
       requiresChallenge: true,
       reason: "rate_limited",
+      failures: recent.length,
     };
   }
 
   return {
     allowed: true,
     retryAfter: 0,
-    remaining: Math.max(0, LOGIN_POLICY.maxAttempts - recent.length),
-    requiresChallenge: recent.length >= LOGIN_POLICY.challengeAfter,
+    remaining: Math.max(0, policy.maxAttempts - recent.length),
+    requiresChallenge: recent.length >= policy.challengeAfter,
+    failures: recent.length,
   };
 }
