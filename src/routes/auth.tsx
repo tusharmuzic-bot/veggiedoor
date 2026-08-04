@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { Mail, Lock, ArrowRight, Chrome, Loader2, ShieldAlert } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Header } from "@/components/veggie/Header";
 import { supabase } from "@/integrations/supabase/client";
@@ -282,6 +282,7 @@ function AuthPage() {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
+                    onBlur={refreshGuard}
                     placeholder="you@example.com"
                     autoComplete="email"
                     className="w-full bg-transparent py-3 text-sm outline-none"
@@ -304,13 +305,58 @@ function AuthPage() {
                   />
                 </div>
               </label>
+
+              {mode === "signin" && (locked || needsChallenge) && (
+                <div
+                  role="alert"
+                  className="rounded-2xl border border-destructive/30 bg-destructive/10 p-3 text-xs text-foreground"
+                >
+                  <p className="flex items-center gap-2 font-semibold">
+                    <ShieldAlert className="size-4 text-destructive" />
+                    {locked
+                      ? guard?.reason === "locked"
+                        ? "Account temporarily locked"
+                        : "Too many sign-in attempts"
+                      : "Extra verification required"}
+                  </p>
+                  {locked ? (
+                    <p className="mt-1 text-muted-foreground">
+                      For your security, sign-in is paused for {formatWait(cooldown)}.
+                    </p>
+                  ) : (
+                    <>
+                      <p className="mt-1 text-muted-foreground">
+                        {guard?.remaining ?? 0} attempt{(guard?.remaining ?? 0) === 1 ? "" : "s"}{" "}
+                        left. Solve this to continue.
+                      </p>
+                      <label className="mt-2 flex items-center gap-2">
+                        <span className="font-semibold">
+                          {challenge.a} + {challenge.b} =
+                        </span>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          value={challengeInput}
+                          onChange={(e) => setChallengeInput(e.target.value)}
+                          aria-label="Verification answer"
+                          className="w-20 rounded-xl border border-border bg-background px-2 py-1.5 text-sm outline-none focus:ring-2 focus:ring-primary/30"
+                        />
+                      </label>
+                    </>
+                  )}
+                </div>
+              )}
               <button
                 type="submit"
-                disabled={!!busy}
+                disabled={!!busy || (mode === "signin" && locked)}
                 className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-primary py-3 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)] hover:-translate-y-0.5 transition-transform disabled:opacity-60"
               >
                 {busy === "email" ? <Loader2 className="size-4 animate-spin" /> : null}
-                {mode === "signin" ? "Sign in" : "Create account"}
+                {mode === "signin"
+                  ? locked
+                    ? `Locked · ${formatWait(cooldown)}`
+                    : "Sign in"
+                  : "Create account"}
                 {busy !== "email" && <ArrowRight className="size-4" />}
               </button>
             </form>
