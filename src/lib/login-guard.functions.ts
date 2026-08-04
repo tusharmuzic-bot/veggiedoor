@@ -42,5 +42,18 @@ export const recordLoginAttempt = createServerFn({ method: "POST" })
       reason: data.reason,
     });
 
-    return evaluateLoginGuard(supabaseAdmin, identifier, ip);
+    const status = await evaluateLoginGuard(supabaseAdmin, identifier, ip);
+
+    // Escalations (challenge / rate limit / lockout) notify administrators.
+    if (!data.success) {
+      const { maybeAlertSuspiciousLogin } = await import("./login-alerts.server");
+      await maybeAlertSuspiciousLogin(supabaseAdmin, {
+        identifier,
+        ip,
+        userAgent: headers.get("user-agent"),
+        status,
+      });
+    }
+
+    return status;
   });
