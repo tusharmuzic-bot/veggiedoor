@@ -10,9 +10,8 @@ export const checkLoginGuard = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { evaluateLoginGuard, normalizeIdentifier, clientIpFrom } = await import(
-      "./login-guard.server"
-    );
+    const { evaluateLoginGuard, normalizeIdentifier, clientIpFrom } =
+      await import("./login-guard.server");
     const req = getRequest();
     const ip = clientIpFrom(req?.headers ?? new Headers());
     return evaluateLoginGuard(supabaseAdmin, normalizeIdentifier(data.email), ip);
@@ -26,9 +25,8 @@ export const recordLoginAttempt = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { evaluateLoginGuard, normalizeIdentifier, clientIpFrom } = await import(
-      "./login-guard.server"
-    );
+    const { evaluateLoginGuard, normalizeIdentifier, clientIpFrom } =
+      await import("./login-guard.server");
     const req = getRequest();
     const headers = req?.headers ?? new Headers();
     const ip = clientIpFrom(headers);
@@ -42,5 +40,18 @@ export const recordLoginAttempt = createServerFn({ method: "POST" })
       reason: data.reason,
     });
 
-    return evaluateLoginGuard(supabaseAdmin, identifier, ip);
+    const status = await evaluateLoginGuard(supabaseAdmin, identifier, ip);
+
+    // Escalations (challenge / rate limit / lockout) notify administrators.
+    if (!data.success) {
+      const { maybeAlertSuspiciousLogin } = await import("./login-alerts.server");
+      await maybeAlertSuspiciousLogin(supabaseAdmin, {
+        identifier,
+        ip,
+        userAgent: headers.get("user-agent"),
+        status,
+      });
+    }
+
+    return status;
   });
