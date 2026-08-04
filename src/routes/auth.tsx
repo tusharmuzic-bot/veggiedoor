@@ -1,11 +1,33 @@
 import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { Mail, Lock, ArrowRight, Chrome, Loader2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Mail, Lock, ArrowRight, Chrome, Loader2, ShieldAlert } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Header } from "@/components/veggie/Header";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { useAuth } from "@/hooks/use-auth";
+import { checkLoginGuard, recordLoginAttempt } from "@/lib/login-guard.functions";
+
+type GuardState = {
+  allowed: boolean;
+  retryAfter: number;
+  remaining: number;
+  requiresChallenge: boolean;
+  reason?: string;
+};
+
+function makeChallenge() {
+  const a = 2 + Math.floor(Math.random() * 8);
+  const b = 2 + Math.floor(Math.random() * 8);
+  return { a, b, answer: a + b };
+}
+
+function formatWait(seconds: number): string {
+  if (seconds <= 60) return `${seconds}s`;
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return s ? `${m}m ${s}s` : `${m}m`;
+}
 
 function sanitizeRedirect(input: unknown): string {
   if (typeof input !== "string" || !input) return "/account";
@@ -39,6 +61,43 @@ function AuthPage() {
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [busy, setBusy] = useState<null | "email" | "google">(null);
+  const [guard, setGuard] = useState<GuardState | null>(null);
+  const [cooldown, setCooldown] = useState(0);
+  const [challenge, setChallenge] = useState(() => makeChallenge());
+  const [challengeInput, setChallengeInput] = useState("");
+  const lastCheckedEmail = useRef("");
+
+  const locked = cooldown > 0;
+  const needsChallenge = mode === "signin" && !!guard?.requiresChallenge;
+
+  // Count the cooldown down locally so the user sees a live timer.
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const t = window.setInterval(() => setCooldown((c) => (c <= 1 ? 0 : c - 1)), 1000);
+    return () => window.clearInterval(t);
+  }, [cooldown]);
+
+  const applyGuard = useCallback((g: GuardState) => {
+    setGuard(g);
+    setCooldown(g.allowed ? 0 : Math.max(0, Math.ceil(g.retryAfter)));
+    if (g.requiresChallenge) {
+      setChallenge(makeChallenge());
+      setChallengeInput("");
+    }
+  }, []);
+
+  // Ask the server about this address when the email field loses focus, so a
+  // locked-out account shows its state before the password is even typed.
+  const refreshGuard = useCallback(async () => {
+    const normalized = email.trim().toLowerCase();
+    if (mode !== "signin" || !normalized || normalized === lastCheckedEmail.current) return;
+    lastCheckedEmail.current = normalized;
+    try {
+      applyGuard((await checkLoginGuard({ data: { email: normalized } })) as GuardState);
+    } catch {
+      /* guard is advisory on the client; the server re-checks on submit */
+    }
+  }, [email, mode, applyGuard]);
 
   const destination = sanitizeRedirect(redirect);
 
@@ -53,6 +112,18 @@ function AuthPage() {
   async function handleEmail(e: React.FormEvent) {
     e.preventDefault();
     if (busy) return;
+    if (mode === "signin") {
+      if (locked) {
+        toast.error(`Too many attempts. Try again in ${formatWait(cooldown)}.`);
+        return;
+      }
+      if (needsChallenge && Number(challengeInput) !== challenge.answer) {
+        toast.error("Please solve the verification question correctly.");
+        setChallenge(makeChallenge());
+        setChallengeInput("");
+        return;
+      }
+    }
     setBusy("email");
     try {
       if (mode === "signup") {
@@ -67,8 +138,34 @@ function AuthPage() {
         if (error) throw error;
         toast.success("Account created — check your inbox to confirm your email.");
       } else {
+        // Server-side gate: rate limit + lockout, evaluated per email and IP.
+        const pre = (await checkLoginGuard({ data: { email } }).catch(() => null)) as
+          | GuardState
+          | null;
+        if (pre) {
+          applyGuard(pre);
+          if (!pre.allowed) {
+            toast.error(
+              pre.reason === "locked"
+                ? `Account temporarily locked after repeated failures. Try again in ${formatWait(pre.retryAfter)}.`
+                : `Too many sign-in attempts. Try again in ${formatWait(pre.retryAfter)}.`,
+            );
+            return;
+          }
+        }
+
         const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
+        const after = (await recordLoginAttempt({
+          data: { email, success: !error, reason: error?.message },
+        }).catch(() => null)) as GuardState | null;
+        if (after) applyGuard(after);
+        if (error) {
+          if (after && !after.allowed) {
+            toast.error(`Too many sign-in attempts. Try again in ${formatWait(after.retryAfter)}.`);
+            return;
+          }
+          throw error;
+        }
         toast.success("Welcome back");
         navigate({ to: destination as "/account", replace: true });
       }
