@@ -114,6 +114,7 @@ async function forward(admin: AdminClient, title: string, body: string): Promise
           sender_domain: "notify.veggiedoor.com",
           subject: `[SECURITY] ${title}`,
           text,
+          html: `<pre style="font:13px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap">${text.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c] as string)}</pre>`,
           purpose: "transactional",
           label: "security-alert",
         },
