@@ -382,10 +382,7 @@ function AddressDialog({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const titleId = useId();
   const errorSummaryId = useId();
-  const phoneRef = useRef<HTMLInputElement | null>(null);
-  const pincodeRef = useRef<HTMLInputElement | null>(null);
   const line1Ref = useRef<HTMLInputElement | null>(null);
-  const cityRef = useRef<HTMLInputElement | null>(null);
   useScrollLock(true);
   useFocusTrap(containerRef, true, onClose);
 
@@ -514,7 +511,6 @@ function AddressDialog({
                 const digits = v.replace(/\D/g, "").slice(0, 10);
                 onChange({ ...value, phone: digits });
               }}
-              inputRef={phoneRef}
               required
               type="tel"
               inputMode="tel"
@@ -555,7 +551,6 @@ function AddressDialog({
               onChange={(v) => onChange({ ...value, city: v })}
               required
               autoComplete="address-level2"
-              inputRef={cityRef}
             />
             <Field
               label="State"
@@ -568,7 +563,6 @@ function AddressDialog({
               label="Pincode"
               value={value.pincode}
               onChange={(v) => onChange({ ...value, pincode: v.replace(/\D/g, "").slice(0, 6) })}
-              inputRef={pincodeRef}
               required
               inputMode="numeric"
               autoComplete="postal-code"
