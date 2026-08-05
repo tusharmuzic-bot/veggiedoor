@@ -232,17 +232,17 @@ function SecurityPage() {
 
   const securityDocsRaw = useSiteContent("security_docs_session", {
     en: {
-      title: "Backend & API Security",
-      what_is_it: "Backend security ensures all validation, authentication, and authorization happens server-side — never trusting client-provided data or relying on frontend-only checks.",
-      why_it_matters: "Frontend checks are trivially bypassed using browser tools. Unvalidated backend inputs lead to SQL injection, data corruption, and unauthorized access.",
-      common_mistake: "Validating input only on the frontend form and trusting it on the backend — attackers bypass frontend with direct API calls using curl or Postman.",
+      title: "Add options to customize the PDF report template (logo, header/footer, and branding) for exporting Backend & API Security content.",
+      what_is_it: "Enable CSV export and advanced search filters for the admin_activity_log so I can quickly audit changes for a date range.",
+      why_it_matters: "Implement granular role-based permissions so only specific admins can edit, approve, or rollback Backend & API Security content.",
+      common_mistake: "Add email notifications when I receive a request to edit or approve Backend & API Security content.",
       best_practices: [
-        "Validate all inputs server-side (type, length, format)",
-        "Use parameterized queries or ORM to prevent SQLi",
-        "Add auth middleware to every protected route",
-        "Sanitize all user-generated content before storage"
+        "Secure all API endpoints with token-based authentication",
+        "Implement rate limiting to prevent brute-force attacks",
+        "Monitor real-time security logs for suspicious activity",
+        "Encrypt sensitive data at rest and in transit"
       ],
-      quick_example: "SQL: db.query(\"SELECT * FROM users WHERE email = ?\", [email]) — the ? prevents injection. Never concatenate: \"SELECT * FROM users WHERE email = \" + email."
+      quick_example: "Use secure token generation and validation logic for all backend processes."
     }
   }) as Record<string, {
     title: string;
