@@ -19,6 +19,8 @@ type ContentBlock = {
   common_mistake: string;
   best_practices: string[];
   quick_example: string;
+  approved_by?: string;
+  approved_at?: string;
 };
 
 type LocalizedContent = Record<string, ContentBlock>;
@@ -114,6 +116,24 @@ function SecurityContentEditor() {
           return { valid: false, error: `Field "${field}" is incomplete in ${l.toUpperCase()}` };
         }
       }
+
+      // Accessibility: Check for heading structure if markdown is hinted
+      if (content[l].title && !content[l].title.startsWith('#')) {
+        toast.warning(`${l.toUpperCase()}: Title doesn't start with a heading (#). This might impact document structure.`);
+      }
+
+      // QUICK EXAMPLE validation: ensure key security steps are described
+      if (l === "en") {
+        const example = content[l].quick_example.toLowerCase();
+        const keywords = ["token", "hash", "expir", "use"];
+        const missing = keywords.filter(k => !example.includes(k));
+        if (missing.length > 0) {
+          return { 
+            valid: false, 
+            error: `QUICK EXAMPLE (EN) is missing security steps: ${missing.join(", ")}. It must cover token generation, hashing, expiry, and single-use invalidation.` 
+          };
+        }
+      }
     }
     return { valid: true };
   };
@@ -187,6 +207,10 @@ function SecurityContentEditor() {
           } as any);
         if (error) throw error;
         return { scheduled: true };
+      }
+
+      if (!draft[lang].approved_at) {
+        throw new Error(`The ${lang.toUpperCase()} version must be approved before publishing.`);
       }
 
       const { error } = await supabase
