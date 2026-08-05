@@ -21,6 +21,9 @@ export default defineConfig({
     server: { entry: "server" },
   },
   vite: {
+    define: {
+      '__BUILD_TIMESTAMP__': JSON.stringify(new Date().toISOString()),
+    },
     build: {
       // Emit source maps so client + SSR stack traces from error reporting
       // resolve back to original TypeScript. `hidden` keeps the
