@@ -29,7 +29,7 @@ type LocalizedContent = Record<string, ContentBlock>;
 
 const DEFAULT_BLOCK: ContentBlock = {
   title: "Order Management & Synchronization",
-  what_is_it: "Implement server-generated PDF invoice creation and enable me to download the correct invoice for each order from the customer order page.",
+  what_is_it: "Add an invoice preview modal on the customer order page before downloading the server-generated PDF invoice.",
   why_it_matters: "Verify Razorpay payments on the backend and store Razorpay Payment ID, transaction details, and payment status reliably so customer and admin views always reflect the correct payment state. Send all required customer and admin email notifications automatically for order confirmation, payment success, invoice delivery, delivery updates, cancellation, and refunds.",
   common_mistake: "Using placeholder data or manual synchronization instead of a production-ready, automated database-backed workflow.",
   best_practices: [
