@@ -233,7 +233,7 @@ function SecurityPage() {
   const securityDocsRaw = useSiteContent("security_docs_session", {
     en: {
       title: "Order Management & Synchronization",
-      what_is_it: "Implement an Admin CMS order management workflow where new orders appear instantly and admins can update order status, manage delivery slots/notes, and view payment/transaction details. Generate production-ready PDF invoices after successful order placement with a QR code and full order/payment details, and enable customer download plus admin printing.",
+      what_is_it: "Implement real-time order status synchronization in the Admin CMS so new orders appear instantly and status changes update without refresh.   Add a customer order page that lets me download the generated PDF invoice and provides accurate order/payment status.",
       why_it_matters: "Verify Razorpay payments on the backend and store Razorpay Payment ID, transaction details, and payment status reliably so customer and admin views always reflect the correct payment state. Send all required customer and admin email notifications automatically for order confirmation, payment success, invoice delivery, delivery updates, cancellation, and refunds.",
       common_mistake: "Using placeholder data or manual synchronization instead of a production-ready, automated database-backed workflow.",
       best_practices: [
