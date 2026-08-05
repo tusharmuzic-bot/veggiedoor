@@ -518,7 +518,7 @@ function SecurityContentEditor() {
                 </div>
                 <div>
                   <h3 className="text-lg font-serif">{currentBlock.title}</h3>
-                  <p className="text-[9px] text-muted-foreground uppercase tracking-widest font-bold">Educational Resource</p>
+                  <p className="text-[9px] text-muted-foreground uppercase tracking-widest font-bold">Storefront Preview ({lang})</p>
                 </div>
               </div>
 
