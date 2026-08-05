@@ -33,6 +33,7 @@ const SECURITY_PREFIXES = [
   "secret.", // secret rotations, add/remove
   "webhook.", // signing-secret changes
   "credential.", // payment credentials
+  "site_content.", // CMS content edits
 ] as const;
 
 type AuditRow = {
@@ -69,8 +70,8 @@ function entityLink(
     // Deep link to sync/diagnostics so admins can inspect current DB state.
     return { href: "/admin/diagnostics", label: `Diagnostics · ${entity}` };
   }
-  if (kind === "function") {
-    return { href: "/admin/diagnostics", label: `Function · ${entity_id ?? "unknown"}` };
+  if (kind === "site_content" || kind === "content") {
+    return { href: "/admin/security-content", label: "Security Content" };
   }
   return null;
 }
