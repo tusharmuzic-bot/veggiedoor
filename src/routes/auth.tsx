@@ -1,12 +1,13 @@
 import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { Mail, Lock, ArrowRight, Chrome, Loader2, ShieldAlert } from "lucide-react";
+import { Mail, Lock, ArrowRight, Chrome, Loader2, ShieldAlert, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Header } from "@/components/veggie/Header";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { useAuth } from "@/hooks/use-auth";
-import { checkLoginGuard, recordLoginAttempt } from "@/lib/login-guard.functions";
+import { checkLoginGuard, recordLoginAttempt, recordSignupEvent } from "@/lib/login-guard.functions";
+
 
 type GuardState = {
   allowed: boolean;
