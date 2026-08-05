@@ -513,7 +513,6 @@ function AddressDialog({
               onChange={(v) => {
                 const digits = v.replace(/\D/g, "").slice(0, 10);
                 onChange({ ...value, phone: digits });
-                if (digits.length === 10) pincodeRef.current?.focus();
               }}
               inputRef={phoneRef}
               required
