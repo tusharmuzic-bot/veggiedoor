@@ -30,7 +30,7 @@ type LocalizedContent = Record<string, ContentBlock>;
 const DEFAULT_BLOCK: ContentBlock = {
   title: "Performance & Responsive Layouts",
   what_is_it: "Implement responsive layout changes so the basket page shows the selected order and amount within the viewport without extra scrolling on small screens.",
-  why_it_matters: "Adjust the mobile header and section spacing in the account and basket views so content is not pushed below the viewport.",
+  why_it_matters: "Implement responsive CSS changes on the account and basket pages so the content no longer gets pushed below the viewport on mobile screens.",
   common_mistake: "Using placeholder data or manual synchronization instead of a production-ready, automated database-backed workflow.",
   best_practices: [
     "Synchronize every order instantly across all dashboards",
