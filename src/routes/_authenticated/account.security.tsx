@@ -232,17 +232,17 @@ function SecurityPage() {
 
   const securityDocsRaw = useSiteContent("security_docs_session", {
     en: {
-      title: "Onboarding Experience",
-      what_is_it: "Add an onboarding checklist widget that appears after signup and guides new users through their first \"aha moment.\" Implement database-backed onboarding progress tracking so checklist completion persists across sessions.",
-      why_it_matters: "Make each onboarding step clickable so it routes the user directly to the screen where they complete that action.",
-      common_mistake: "Enable a dismissible/collapsible checklist that stays visible until all steps are done, then permanently marks it complete for the user.",
+      title: "Social Share & OG Previews",
+      what_is_it: "Adds a preview image and description so the app link shows correctly when shared on WhatsApp, Twitter/X, LinkedIn, and other platforms.",
+      why_it_matters: "Relative URLs are the most common reason OG previews fail to render — always use absolute production URLs.",
+      common_mistake: "Social platforms cache previews aggressively — use opengraph.xyz or Facebook's Sharing Debugger to force a re-scrape.",
       best_practices: [
-        "Identify the core 'aha moment' for users",
-        "Keep onboarding concise (max 5 steps)",
-        "Provide direct deep-links to actions",
-        "Ensure progress is persisted in the database"
+        "Use 1200×630px images (PNG or JPG)",
+        "Host image at an absolute URL",
+        "Add twitter:card as 'summary_large_image'",
+        "Test using opengraph.xyz or Facebook Debugger"
       ],
-      quick_example: "onboarding.completeStep('first_order').then(() => notifyUser('Aha! You did it!'))"
+      quick_example: "metadata = { title: 'App Name', openGraph: { images: [{ url: 'https://site.com/og.png' }] } }"
     }
   }) as Record<string, {
     title: string;
