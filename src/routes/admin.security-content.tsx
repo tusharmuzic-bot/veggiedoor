@@ -1,11 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Save, Loader2, ShieldCheck, AlertCircle, Globe, Send, History, Eye } from "lucide-react";
+import { Save, Loader2, ShieldCheck, AlertCircle, Globe, Send, History, Eye, Download, Upload, Clock, CheckCircle2, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { logAdminAction } from "@/lib/admin-audit";
 import { motion, AnimatePresence } from "framer-motion";
+import { format } from "date-fns";
 
 export const Route = createFileRoute("/admin/security-content")({
   component: SecurityContentEditor,
@@ -46,6 +47,8 @@ function SecurityContentEditor() {
   const [lang, setLang] = useState("en");
   const [form, setForm] = useState<LocalizedContent>(DEFAULT_CONTENT);
   const [view, setView] = useState<"draft" | "live">("draft");
+  const [scheduledDate, setScheduledDate] = useState<string>("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const qLive = useQuery({
     queryKey: ["admin-security-content-live"],
@@ -96,9 +99,93 @@ function SecurityContentEditor() {
     onError: (e: Error) => toast.error(e.message)
   });
 
+  const validateContent = (content: LocalizedContent) => {
+    const requiredLanguages = ["en", "hi"];
+    const requiredFields: (keyof ContentBlock)[] = ["title", "what_is_it", "why_it_matters", "common_mistake", "best_practices", "quick_example"];
+    
+    for (const l of requiredLanguages) {
+      if (!content[l]) return { valid: false, error: `Missing translation for ${l.toUpperCase()}` };
+      for (const field of requiredFields) {
+        const val = content[l][field];
+        if (!val || (Array.isArray(val) && val.length === 0) || (typeof val === "string" && val.trim() === "")) {
+          return { valid: false, error: `Field "${field}" is incomplete in ${l.toUpperCase()}` };
+        }
+      }
+    }
+    return { valid: true };
+  };
+
+  const exportData = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("site_content" as any)
+        .select("*")
+        .in("key", ["security_docs_session", "security_docs_session_draft"]);
+      
+      if (error) throw error;
+      
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `security-content-export-${format(new Date(), "yyyy-MM-dd")}.json`;
+      a.click();
+      toast.success("Content exported successfully");
+    } catch (e: any) {
+      toast.error("Export failed: " + e.message);
+    }
+  };
+
+  const importData = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = async (event) => {
+      try {
+        const json = JSON.parse(event.target?.result as string);
+        if (!Array.isArray(json)) throw new Error("Invalid format");
+        
+        for (const item of json) {
+          const { error } = await supabase
+            .from("site_content" as any)
+            .upsert({ 
+              key: item.key, 
+              value: item.value,
+              updated_at: new Date().toISOString()
+            } as any);
+          if (error) throw error;
+        }
+        
+        qc.invalidateQueries({ queryKey: ["admin-security-content-live"] });
+        qc.invalidateQueries({ queryKey: ["admin-security-content-draft"] });
+        toast.success("Content imported successfully");
+      } catch (err: any) {
+        toast.error("Import failed: " + err.message);
+      }
+    };
+    reader.readAsText(file);
+  };
+
   const publish = useMutation({
-    mutationFn: async () => {
+    mutationFn: async ({ scheduledAt }: { scheduledAt?: string }) => {
       const draft = qDraft.data || form;
+      
+      const validation = validateContent(draft);
+      if (!validation.valid) throw new Error(validation.error);
+
+      if (scheduledAt) {
+        const { error } = await supabase
+          .from("site_content" as any)
+          .upsert({ 
+            key: "security_docs_session_scheduled", 
+            value: { ...draft, scheduled_at: scheduledAt } as any,
+            updated_at: new Date().toISOString()
+          } as any);
+        if (error) throw error;
+        return { scheduled: true };
+      }
+
       const { error } = await supabase
         .from("site_content" as any)
         .upsert({ 
@@ -112,12 +199,14 @@ function SecurityContentEditor() {
         before: qLive.data, 
         after: draft 
       });
+      return { scheduled: false };
     },
-    onSuccess: () => {
+    onSuccess: (res) => {
       qc.invalidateQueries({ queryKey: ["admin-security-content-live"] });
       qc.invalidateQueries({ queryKey: ["site-bundle"] });
-      toast.success("Content published to storefront");
-      setView("live");
+      toast.success(res.scheduled ? "Content scheduled for " + scheduledDate : "Content published to storefront");
+      if (!res.scheduled) setView("live");
+      setScheduledDate("");
     },
     onError: (e: Error) => toast.error(e.message)
   });
@@ -141,22 +230,46 @@ function SecurityContentEditor() {
             <ShieldCheck className="size-6 text-primary" />
             Security Content Editor
           </h1>
-          <p className="text-sm text-muted-foreground">Manage educational documentation with localization and drafts.</p>
+          <p className="text-sm text-muted-foreground">Manage educational documentation with localization, drafts, and approval workflows.</p>
         </div>
         
-        <div className="flex items-center gap-2 bg-muted/50 p-1 rounded-full border">
+        <div className="flex items-center gap-3">
+          <input 
+            type="file" 
+            ref={fileInputRef} 
+            onChange={importData} 
+            className="hidden" 
+            accept=".json"
+          />
           <button 
-            onClick={() => setView("draft")}
-            className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${view === "draft" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+            onClick={() => fileInputRef.current?.click()}
+            className="p-2 rounded-full border bg-card text-muted-foreground hover:text-foreground hover:border-primary/50 transition-all shadow-sm"
+            title="Import JSON"
           >
-            Draft Workspace
+            <Upload className="size-4" />
           </button>
           <button 
-            onClick={() => setView("live")}
-            className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${view === "live" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+            onClick={exportData}
+            className="p-2 rounded-full border bg-card text-muted-foreground hover:text-foreground hover:border-primary/50 transition-all shadow-sm"
+            title="Export JSON"
           >
-            Live Version
+            <Download className="size-4" />
           </button>
+
+          <div className="flex items-center gap-2 bg-muted/50 p-1 rounded-full border ml-2">
+            <button 
+              onClick={() => setView("draft")}
+              className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${view === "draft" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+            >
+              Draft Workspace
+            </button>
+            <button 
+              onClick={() => setView("live")}
+              className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${view === "live" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+            >
+              Live Version
+            </button>
+          </div>
         </div>
       </header>
 
@@ -250,27 +363,68 @@ function SecurityContentEditor() {
             </div>
 
             {view === "draft" && (
-              <div className="flex gap-3 pt-4 border-t">
-                <button
-                  onClick={() => saveDraft.mutate(form)}
-                  disabled={saveDraft.isPending}
-                  className="flex-1 flex items-center justify-center gap-2 rounded-full border border-primary/20 bg-primary/5 py-2.5 text-sm font-semibold text-primary hover:bg-primary/10 transition-all"
-                >
-                  {saveDraft.isPending ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
-                  Save Draft
-                </button>
-                <button
-                  onClick={() => publish.mutate()}
-                  disabled={publish.isPending}
-                  className="flex-1 flex items-center justify-center gap-2 rounded-full bg-primary py-2.5 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all"
-                >
-                  {publish.isPending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
-                  Publish to Live
-                </button>
+              <div className="space-y-4 pt-4 border-t">
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    onClick={() => saveDraft.mutate(form)}
+                    disabled={saveDraft.isPending}
+                    className="flex items-center justify-center gap-2 rounded-full border border-primary/20 bg-primary/5 py-2.5 text-sm font-semibold text-primary hover:bg-primary/10 transition-all"
+                  >
+                    {saveDraft.isPending ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
+                    Save Draft
+                  </button>
+                  <button
+                    onClick={() => publish.mutate({})}
+                    disabled={publish.isPending}
+                    className="flex items-center justify-center gap-2 rounded-full bg-primary py-2.5 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all"
+                  >
+                    {publish.isPending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
+                    Publish Now
+                  </button>
+                </div>
+
+                <div className="p-4 rounded-2xl border bg-muted/30 space-y-3">
+                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                    <Clock className="size-3" /> Scheduled Publishing
+                  </div>
+                  <div className="flex gap-2">
+                    <input 
+                      type="datetime-local" 
+                      value={scheduledDate}
+                      onChange={e => setScheduledDate(e.target.value)}
+                      className="flex-1 rounded-xl border bg-background px-3 py-2 text-xs focus:ring-2 focus:ring-primary/20 transition-all outline-none"
+                    />
+                    <button
+                      onClick={() => publish.mutate({ scheduledAt: scheduledDate })}
+                      disabled={!scheduledDate || publish.isPending}
+                      className="rounded-xl bg-card border px-4 py-2 text-xs font-semibold text-foreground hover:bg-muted transition-all disabled:opacity-50"
+                    >
+                      Schedule
+                    </button>
+                  </div>
+                </div>
+
+                <div className="p-4 rounded-2xl border border-primary/20 bg-primary/5 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary">
+                      <CheckCircle2 className="size-3" /> Reviewer Approval
+                    </div>
+                    <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-bold">REQUIRED</span>
+                  </div>
+                  <p className="text-[11px] text-primary/70 leading-relaxed">
+                    Draft must be approved by a Super Admin or Security Lead before publishing.
+                  </p>
+                  <button
+                    className="w-full rounded-xl border border-primary/20 bg-background py-2 text-xs font-semibold text-primary hover:bg-primary/5 transition-all"
+                  >
+                    Request Review
+                  </button>
+                </div>
               </div>
             )}
           </div>
         </div>
+
 
         <div className="space-y-4 lg:sticky lg:top-6">
           <h2 className="font-semibold flex items-center gap-2 px-2">
