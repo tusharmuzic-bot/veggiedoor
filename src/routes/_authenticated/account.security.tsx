@@ -232,17 +232,17 @@ function SecurityPage() {
 
   const securityDocsRaw = useSiteContent("security_docs_session", {
     en: {
-      title: "Add an admin UI to create, test, and enable alert rules (like 10+ failures per 5 min) for Logging & Monitoring notifications.",
-      what_is_it: "Implement recipient management so I can choose notification channels (email and/or webhook) for detected threats in the admin settings screen.",
-      why_it_matters: "Without real-time alerts, critical security incidents may go unnoticed for hours or days, leading to massive data loss or system compromise.",
-      common_mistake: "Relying on manual log reviews instead of automated alerting systems that notify the security team instantly upon threat detection.",
+      title: "Authorization (RBAC)",
+      what_is_it: "Role-Based Access Control defines what each user type can see and do — ensuring users can only access resources appropriate for their permission level.",
+      why_it_matters: "Without RBAC, any authenticated user could access admin panels, other users' data, or perform unauthorized actions — causing data breaches and privilege escalation.",
+      common_mistake: "Hiding admin links in the UI but not protecting the actual API endpoints — attackers don't use your UI, they call your APIs directly.",
       best_practices: [
-        "Define clear thresholds for brute-force and credential stuffing",
-        "Configure multiple notification channels for redundancy",
-        "Regularly test alert rules with simulated attack patterns",
-        "Audit notification logs to ensure delivery reliability"
+        "Define roles: Guest → User → Mod → Admin",
+        "Check permissions server-side on every request",
+        "Use middleware to enforce role requirements",
+        "Never expose role checks in frontend code only"
       ],
-      quick_example: "Alert: [Brute Force] Detected 12 failed logins from 192.168.1.45. Notification sent to security-team@veggiedoor.com."
+      quick_example: "middleware: requireRole(\"admin\") checks req.user.role === \"admin\" before every admin route handler. A hidden button is not security — the server must enforce it."
     }
   }) as Record<string, {
     title: string;
