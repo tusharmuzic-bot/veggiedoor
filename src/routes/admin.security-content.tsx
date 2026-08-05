@@ -300,6 +300,7 @@ function SecurityContentEditor() {
     },
     onSuccess: (res) => {
       qc.invalidateQueries({ queryKey: ["admin-security-content-live"] });
+      qc.invalidateQueries({ queryKey: ["admin-security-content-history"] });
       qc.invalidateQueries({ queryKey: ["site-bundle"] });
       toast.success(res.scheduled ? "Content scheduled for " + scheduledDate : "Content published to storefront");
       if (!res.scheduled) setView("live");
