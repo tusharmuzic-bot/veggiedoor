@@ -1,4 +1,4 @@
-import { useEffect, type RefObject } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 
 const FOCUSABLE =
   'a[href], area[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), iframe, object, embed, [tabindex]:not([tabindex="-1"]), [contenteditable]';
@@ -8,18 +8,31 @@ export function useFocusTrap(
   active: boolean,
   onEscape?: () => void,
 ) {
+  // Keep the escape handler in a ref so an inline arrow function from the
+  // parent (recreated on every render, e.g. on each keystroke of a controlled
+  // form) does not re-run this effect. Re-running it stole focus back to the
+  // first focusable element (the ✕ button) after every character typed.
+  const onEscapeRef = useRef(onEscape);
+  useEffect(() => {
+    onEscapeRef.current = onEscape;
+  }, [onEscape]);
+
   useEffect(() => {
     if (!active || typeof document === "undefined") return;
     const container = ref.current;
     if (!container) return;
     const previouslyFocused = document.activeElement as HTMLElement | null;
-    const initial = container.querySelector<HTMLElement>(FOCUSABLE);
+    // Prefer a real input over the close button as the initial focus target.
+    const initial =
+      container.querySelector<HTMLElement>(
+        'input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), select:not([disabled])',
+      ) ?? container.querySelector<HTMLElement>(FOCUSABLE);
     initial?.focus({ preventScroll: true });
 
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape" && onEscape) {
+      if (e.key === "Escape" && onEscapeRef.current) {
         e.preventDefault();
-        onEscape();
+        onEscapeRef.current();
         return;
       }
       if (e.key !== "Tab") return;
@@ -49,5 +62,6 @@ export function useFocusTrap(
       document.removeEventListener("keydown", onKey);
       previouslyFocused?.focus?.({ preventScroll: true });
     };
-  }, [active, ref, onEscape]);
+    // `ref` is stable; `onEscape` is read through a ref on purpose.
+  }, [active, ref]);
 }
