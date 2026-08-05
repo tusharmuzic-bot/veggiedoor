@@ -30,7 +30,7 @@ type LocalizedContent = Record<string, ContentBlock>;
 const DEFAULT_BLOCK: ContentBlock = {
   title: "SEO & Discoverability",
   what_is_it: "sitemap.xml + robots.txt. Without a sitemap, Google may never index your public pages — meaning people can't find your app through search even if it exists.",
-  why_it_matters: "Add an auto-generated sitemap.xml to my app so Google can discover and index all my public pages.\n\nRequirements:\n- Include all public, indexable pages (homepage, pricing, blog) while excluding auth-gated or admin routes.\n- Set priority values: homepage (1.0), main pages (0.8), content (0.6).\n- Include dynamic lastmod dates from the database.\n- Add a robots.txt that references the sitemap location.\n\nImp: After adding this, you must submit it to Google Search Console to start indexing.",
+  why_it_matters: "Implement JSON-LD structured data (Organization, WebSite, and Article where relevant) across my public pages to improve rich search results. Add canonical link tags for every public route and ensure they update correctly per page so search engines don’t index duplicate URLs.\n\nCreate an internal SEO preview page that shows my sitemap URL, robots.txt, and the rendered Open Graph/Twitter card values for any selected route.\n\nAdd an auto-generated RSS/Atom feed for my blog so users and search engines can discover new posts faster.",
   common_mistake: "Manually maintaining a static sitemap file that goes out of date as soon as you add new content.",
   best_practices: [
     "Use dynamic sitemap generation",
