@@ -233,7 +233,7 @@ function SecurityPage() {
   const securityDocsRaw = useSiteContent("security_docs_session", {
     en: {
       title: "Performance & Responsive Layouts",
-      what_is_it: "Implement cache-control headers for all /assets/chunk files so browsers don’t reuse stale bundles across deployments.",
+      what_is_it: "Implement cache-control headers for all /assets/chunk files so browsers don’t reuse stale bundles across deployments. Add a short runbook that explains how to rollback safely while avoiding blank screens caused by cached dynamic imports.",
       why_it_matters: "Adjust the mobile header and section spacing in the account and basket views so content is not pushed below the viewport.",
       common_mistake: "Using placeholder data or manual synchronization instead of a production-ready, automated database-backed workflow.",
       best_practices: [
