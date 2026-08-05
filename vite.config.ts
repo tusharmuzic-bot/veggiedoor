@@ -15,15 +15,15 @@ const serverEnv = loadEnv(process.env.NODE_ENV ?? "development", process.cwd(), 
 Object.assign(process.env, serverEnv);
 
 export default defineConfig({
-  define: {
-    '__BUILD_TIMESTAMP__': JSON.stringify(new Date().toISOString()),
-  },
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
     server: { entry: "server" },
   },
   vite: {
+    define: {
+      '__BUILD_TIMESTAMP__': JSON.stringify(new Date().toISOString()),
+    },
     build: {
       // Emit source maps so client + SSR stack traces from error reporting
       // resolve back to original TypeScript. `hidden` keeps the
