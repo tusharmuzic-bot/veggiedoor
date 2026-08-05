@@ -28,18 +28,17 @@ type OrderRow = {
 };
 
 const TABS: { key: string; label: string; match: (s: string) => boolean }[] = [
-  { key: "all", label: "All", match: () => true },
   {
     key: "active",
-    label: "Active",
+    label: "Active Orders",
     match: (s) => ["pending", "confirmed", "preparing", "packed", "out_for_delivery"].includes(s),
   },
-  { key: "delivered", label: "Delivered", match: (s) => s === "delivered" },
   {
-    key: "cancelled",
-    label: "Cancelled/Refunded",
-    match: (s) => ["cancelled", "refunded"].includes(s),
+    key: "history",
+    label: "Order History",
+    match: (s) => ["delivered", "cancelled", "refunded"].includes(s),
   },
+  { key: "all", label: "All", match: () => true },
 ];
 
 function OrdersPage() {
@@ -48,7 +47,7 @@ function OrdersPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
-  const [tab, setTab] = useState("all");
+  const [tab, setTab] = useState("active");
   const [query, setQuery] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
 
