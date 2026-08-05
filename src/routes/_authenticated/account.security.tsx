@@ -1,11 +1,13 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { Loader2, Lock, Mail, LogOut, Download, Trash2, ShieldAlert, FileDown } from "lucide-react";
+import { Loader2, Lock, Mail, LogOut, Download, Trash2, ShieldAlert, FileDown, ShieldCheck, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { AccountShell, GlassPanel, SectionHeading } from "@/components/veggie/AccountShell";
+import { useSiteContent } from "@/lib/use-site-bundle";
+import { motion } from "framer-motion";
 
 export const Route = createFileRoute("/_authenticated/account/security")({
   component: SecurityPage,
@@ -226,12 +228,99 @@ function SecurityPage() {
   const inp =
     "w-full rounded-xl border border-border/60 bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40";
 
+  const securityDocs = useSiteContent("security_docs_session", {
+    title: "Session Security",
+    what_is_it: "Session security controls how user authentication tokens are stored, transmitted, and expired — ensuring only legitimate users maintain active sessions in your application.",
+    why_it_matters: "Poorly managed sessions allow session hijacking, XSS theft of tokens, and indefinitely valid sessions that attackers can reuse after a breach.",
+    common_mistake: "Storing session tokens in localStorage — JavaScript can access it, making it vulnerable to XSS attacks that steal every user's session.",
+    best_practices: [
+      "Use HttpOnly + Secure cookie flags",
+      "Set session expiry (e.g., 1 hour idle)",
+      "Rotate tokens after login & privilege change",
+      "Invalidate all sessions on password change"
+    ],
+    quick_example: "Set cookie: session=abc123; HttpOnly; Secure; SameSite=Strict; Max-Age=3600. This blocks JavaScript access and CSRF attacks simultaneously."
+  }) as {
+    title: string;
+    what_is_it: string;
+    why_it_matters: string;
+    common_mistake: string;
+    best_practices: string[];
+    quick_example: string;
+  };
+
   return (
     <AccountShell
       title="Security & privacy"
       description="Protect your account and control your data."
     >
       <div className="grid gap-6 lg:grid-cols-2">
+        <GlassPanel className="lg:col-span-2 overflow-hidden relative">
+          <div className="absolute top-0 right-0 p-8 opacity-5 pointer-events-none">
+            <ShieldCheck className="size-32" />
+          </div>
+          <div className="relative z-10">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="size-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+                <ShieldCheck className="size-6" />
+              </div>
+              <div>
+                <h3 className="text-xl font-serif">{securityDocs.title}</h3>
+                <p className="text-xs text-muted-foreground uppercase tracking-widest font-bold">Educational Resource</p>
+              </div>
+            </div>
+
+            <div className="grid gap-8 md:grid-cols-2">
+              <div className="space-y-6 text-sm">
+                <section>
+                  <h4 className="font-bold text-primary mb-1 uppercase text-[10px] tracking-wider">What is it?</h4>
+                  <p className="text-muted-foreground leading-relaxed">{securityDocs.what_is_it}</p>
+                </section>
+
+                <section>
+                  <h4 className="font-bold text-primary mb-1 uppercase text-[10px] tracking-wider">Why it matters</h4>
+                  <p className="text-muted-foreground leading-relaxed">{securityDocs.why_it_matters}</p>
+                </section>
+
+                <div className="bg-destructive/5 border border-destructive/10 rounded-xl p-4 flex gap-3">
+                  <AlertCircle className="size-5 text-destructive shrink-0" />
+                  <div>
+                    <h4 className="font-bold text-destructive mb-1 uppercase text-[10px] tracking-wider">Common Mistake</h4>
+                    <p className="text-destructive/80 leading-relaxed">{securityDocs.common_mistake}</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-6 text-sm">
+                <section>
+                  <h4 className="font-bold text-primary mb-2 uppercase text-[10px] tracking-wider">Best Practices</h4>
+                  <ul className="space-y-2">
+                    {securityDocs.best_practices.map((p, i) => (
+                      <motion.li 
+                        key={i} 
+                        initial={{ opacity: 0, x: -5 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: i * 0.1 }}
+                        className="flex items-center gap-2 text-muted-foreground"
+                      >
+                        <div className="size-1.5 rounded-full bg-primary" />
+                        {p}
+                      </motion.li>
+                    ))}
+                  </ul>
+                </section>
+
+                <section className="bg-muted/50 rounded-xl p-4 border border-border/50">
+                  <h4 className="font-bold text-muted-foreground mb-2 uppercase text-[10px] tracking-wider">Quick Example</h4>
+                  <code className="text-xs font-mono break-all text-foreground bg-background p-2 block rounded border">
+                    {securityDocs.quick_example}
+                  </code>
+                </section>
+              </div>
+            </div>
+          </div>
+        </GlassPanel>
+
         <GlassPanel>
           <SectionHeading title="Change password" />
           <div className="space-y-2">
