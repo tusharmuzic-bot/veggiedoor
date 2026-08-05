@@ -228,26 +228,32 @@ function SecurityPage() {
   const inp =
     "w-full rounded-xl border border-border/60 bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40";
 
-  const securityDocs = useSiteContent("security_docs_session", {
-    title: "Session Security",
-    what_is_it: "Session security controls how user authentication tokens are stored, transmitted, and expired — ensuring only legitimate users maintain active sessions in your application.",
-    why_it_matters: "Poorly managed sessions allow session hijacking, XSS theft of tokens, and indefinitely valid sessions that attackers can reuse after a breach.",
-    common_mistake: "Storing session tokens in localStorage — JavaScript can access it, making it vulnerable to XSS attacks that steal every user's session.",
-    best_practices: [
-      "Use HttpOnly + Secure cookie flags",
-      "Set session expiry (e.g., 1 hour idle)",
-      "Rotate tokens after login & privilege change",
-      "Invalidate all sessions on password change"
-    ],
-    quick_example: "Set cookie: session=abc123; HttpOnly; Secure; SameSite=Strict; Max-Age=3600. This blocks JavaScript access and CSRF attacks simultaneously."
-  }) as {
+  const { language = "en" } = useAuth().user?.user_metadata || {};
+
+  const securityDocsRaw = useSiteContent("security_docs_session", {
+    en: {
+      title: "Session Security",
+      what_is_it: "Session security controls how user authentication tokens are stored, transmitted, and expired — ensuring only legitimate users maintain active sessions in your application.",
+      why_it_matters: "Poorly managed sessions allow session hijacking, XSS theft of tokens, and indefinitely valid sessions that attackers can reuse after a breach.",
+      common_mistake: "Storing session tokens in localStorage — JavaScript can access it, making it vulnerable to XSS attacks that steal every user's session.",
+      best_practices: [
+        "Use HttpOnly + Secure cookie flags",
+        "Set session expiry (e.g., 1 hour idle)",
+        "Rotate tokens after login & privilege change",
+        "Invalidate all sessions on password change"
+      ],
+      quick_example: "Set cookie: session=abc123; HttpOnly; Secure; SameSite=Strict; Max-Age=3600. This blocks JavaScript access and CSRF attacks simultaneously."
+    }
+  }) as Record<string, {
     title: string;
     what_is_it: string;
     why_it_matters: string;
     common_mistake: string;
     best_practices: string[];
     quick_example: string;
-  };
+  }>;
+
+  const securityDocs = securityDocsRaw[language] || securityDocsRaw["en"];
 
   return (
     <AccountShell

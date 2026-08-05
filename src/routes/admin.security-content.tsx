@@ -2,15 +2,27 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Save, Loader2, ShieldCheck, AlertCircle } from "lucide-react";
+import { Save, Loader2, ShieldCheck, AlertCircle, Globe, Send, History, Eye } from "lucide-react";
 import { toast } from "sonner";
 import { logAdminAction } from "@/lib/admin-audit";
+import { motion, AnimatePresence } from "framer-motion";
 
 export const Route = createFileRoute("/admin/security-content")({
   component: SecurityContentEditor,
 });
 
-const DEFAULT_CONTENT = {
+type ContentBlock = {
+  title: string;
+  what_is_it: string;
+  why_it_matters: string;
+  common_mistake: string;
+  best_practices: string[];
+  quick_example: string;
+};
+
+type LocalizedContent = Record<string, ContentBlock>;
+
+const DEFAULT_BLOCK: ContentBlock = {
   title: "Session Security",
   what_is_it: "Session security controls how user authentication tokens are stored, transmitted, and expired — ensuring only legitimate users maintain active sessions in your application.",
   why_it_matters: "Poorly managed sessions allow session hijacking, XSS theft of tokens, and indefinitely valid sessions that attackers can reuse after a breach.",
@@ -24,184 +36,314 @@ const DEFAULT_CONTENT = {
   quick_example: "Set cookie: session=abc123; HttpOnly; Secure; SameSite=Strict; Max-Age=3600. This blocks JavaScript access and CSRF attacks simultaneously."
 };
 
+const DEFAULT_CONTENT: LocalizedContent = {
+  en: DEFAULT_BLOCK,
+  hi: { ...DEFAULT_BLOCK, title: "सत्र सुरक्षा (Session Security)" }
+};
+
 function SecurityContentEditor() {
   const qc = useQueryClient();
-  const [form, setForm] = useState(DEFAULT_CONTENT);
+  const [lang, setLang] = useState("en");
+  const [form, setForm] = useState<LocalizedContent>(DEFAULT_CONTENT);
+  const [view, setView] = useState<"draft" | "live">("draft");
 
-  const q = useQuery({
-    queryKey: ["admin-security-content"],
+  const qLive = useQuery({
+    queryKey: ["admin-security-content-live"],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("site_content" as any)
         .select("value")
         .eq("key", "security_docs_session")
         .maybeSingle();
-      
       if (error) throw error;
-      return (data as any)?.value || DEFAULT_CONTENT;
+      return (data as any)?.value as LocalizedContent || DEFAULT_CONTENT;
+    }
+  });
+
+  const qDraft = useQuery({
+    queryKey: ["admin-security-content-draft"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("site_content" as any)
+        .select("value")
+        .eq("key", "security_docs_session_draft")
+        .maybeSingle();
+      if (error) throw error;
+      return (data as any)?.value as LocalizedContent || qLive.data || DEFAULT_CONTENT;
     }
   });
 
   useEffect(() => {
-    if (q.data) setForm(q.data);
-  }, [q.data]);
+    if (view === "draft" && qDraft.data) setForm(qDraft.data);
+    if (view === "live" && qLive.data) setForm(qLive.data);
+  }, [qDraft.data, qLive.data, view]);
 
-  const save = useMutation({
-    mutationFn: async (val: typeof DEFAULT_CONTENT) => {
+  const saveDraft = useMutation({
+    mutationFn: async (val: LocalizedContent) => {
+      const { error } = await supabase
+        .from("site_content" as any)
+        .upsert({ 
+          key: "security_docs_session_draft", 
+          value: val as any,
+          updated_at: new Date().toISOString()
+        } as any);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-security-content-draft"] });
+      toast.success("Draft saved successfully");
+    },
+    onError: (e: Error) => toast.error(e.message)
+  });
+
+  const publish = useMutation({
+    mutationFn: async () => {
+      const draft = qDraft.data || form;
       const { error } = await supabase
         .from("site_content" as any)
         .upsert({ 
           key: "security_docs_session", 
-          value: val as any,
+          value: draft as any,
           updated_at: new Date().toISOString()
         } as any);
       if (error) throw error;
       
       void logAdminAction("site_content.update", "site_content", "security_docs_session", { 
-        before: q.data, 
-        after: val 
+        before: qLive.data, 
+        after: draft 
       });
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["admin-security-content"] });
+      qc.invalidateQueries({ queryKey: ["admin-security-content-live"] });
       qc.invalidateQueries({ queryKey: ["site-bundle"] });
-      toast.success("Security content updated");
+      toast.success("Content published to storefront");
+      setView("live");
     },
     onError: (e: Error) => toast.error(e.message)
   });
 
-  if (q.isLoading) return <div className="p-8 text-center"><Loader2 className="animate-spin mx-auto" /></div>;
+  const currentBlock = form[lang] || DEFAULT_BLOCK;
+
+  const updateField = (field: keyof ContentBlock, value: any) => {
+    setForm({
+      ...form,
+      [lang]: { ...currentBlock, [field]: value }
+    });
+  };
+
+  if (qLive.isLoading || qDraft.isLoading) return <div className="p-8 text-center"><Loader2 className="animate-spin mx-auto" /></div>;
 
   return (
-    <div className="max-w-4xl space-y-6">
-      <header>
-        <h1 className="text-2xl font-serif">Security Content Editor</h1>
-        <p className="text-sm text-muted-foreground">Manage educational security documentation content.</p>
-      </header>
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="space-y-4 rounded-2xl border bg-card p-6">
-          <h2 className="font-semibold">Edit Content</h2>
-          
-          <div className="space-y-3">
-            <label className="block text-xs font-bold uppercase text-muted-foreground">Section Title</label>
-            <input 
-              value={form.title}
-              onChange={e => setForm({...form, title: e.target.value})}
-              className="w-full rounded-lg border bg-background px-3 py-2 text-sm"
-            />
-          </div>
-
-          <div className="space-y-3">
-            <label className="block text-xs font-bold uppercase text-muted-foreground">What is it?</label>
-            <textarea 
-              value={form.what_is_it}
-              onChange={e => setForm({...form, what_is_it: e.target.value})}
-              rows={3}
-              className="w-full rounded-lg border bg-background px-3 py-2 text-sm"
-            />
-          </div>
-
-          <div className="space-y-3">
-            <label className="block text-xs font-bold uppercase text-muted-foreground">Why it matters</label>
-            <textarea 
-              value={form.why_it_matters}
-              onChange={e => setForm({...form, why_it_matters: e.target.value})}
-              rows={3}
-              className="w-full rounded-lg border bg-background px-3 py-2 text-sm"
-            />
-          </div>
-
-          <div className="space-y-3">
-            <label className="block text-xs font-bold uppercase text-muted-foreground">Common Mistake</label>
-            <textarea 
-              value={form.common_mistake}
-              onChange={e => setForm({...form, common_mistake: e.target.value})}
-              rows={3}
-              className="w-full rounded-lg border bg-background px-3 py-2 text-sm"
-            />
-          </div>
-
-          <div className="space-y-3">
-            <label className="block text-xs font-bold uppercase text-muted-foreground">Best Practices (one per line)</label>
-            <textarea 
-              value={form.best_practices.join("\n")}
-              onChange={e => setForm({...form, best_practices: e.target.value.split("\n")})}
-              rows={4}
-              className="w-full rounded-lg border bg-background px-3 py-2 text-sm"
-            />
-          </div>
-
-          <div className="space-y-3">
-            <label className="block text-xs font-bold uppercase text-muted-foreground">Quick Example</label>
-            <input 
-              value={form.quick_example}
-              onChange={e => setForm({...form, quick_example: e.target.value})}
-              className="w-full rounded-lg border bg-background px-3 py-2 text-sm font-mono"
-            />
-          </div>
-
-          <button
-            onClick={() => save.mutate(form)}
-            disabled={save.isPending}
-            className="flex w-full items-center justify-center gap-2 rounded-full bg-primary py-2.5 text-sm font-semibold text-primary-foreground"
+    <div className="max-w-6xl space-y-6">
+      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-serif flex items-center gap-2">
+            <ShieldCheck className="size-6 text-primary" />
+            Security Content Editor
+          </h1>
+          <p className="text-sm text-muted-foreground">Manage educational documentation with localization and drafts.</p>
+        </div>
+        
+        <div className="flex items-center gap-2 bg-muted/50 p-1 rounded-full border">
+          <button 
+            onClick={() => setView("draft")}
+            className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${view === "draft" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}
           >
-            {save.isPending ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
-            Save Changes
+            Draft Workspace
+          </button>
+          <button 
+            onClick={() => setView("live")}
+            className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${view === "live" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+          >
+            Live Version
           </button>
         </div>
+      </header>
 
-        <div className="space-y-4">
-          <h2 className="font-semibold">Live Preview</h2>
-          <div className="rounded-2xl border bg-card p-8 shadow-sm">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="size-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
-                <ShieldCheck className="size-6" />
+      <div className="flex items-center gap-4 border-b pb-4">
+        <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+          <Globe className="size-4" /> Language:
+        </div>
+        {["en", "hi"].map(l => (
+          <button
+            key={l}
+            onClick={() => setLang(l)}
+            className={`px-3 py-1 rounded-lg text-xs font-bold uppercase border transition-all ${lang === l ? "bg-primary/10 border-primary text-primary" : "bg-card border-border hover:border-primary/50"}`}
+          >
+            {l === "en" ? "English" : "Hindi"}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-[1fr,400px]">
+        <div className="space-y-6">
+          <div className="space-y-4 rounded-3xl border bg-card p-6 shadow-sm">
+            <h2 className="font-semibold flex items-center gap-2">
+              <History className="size-4 text-primary" />
+              Content Fields ({lang.toUpperCase()})
+            </h2>
+            
+            <div className="grid gap-4">
+              <div className="space-y-2">
+                <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Section Title</label>
+                <input 
+                  value={currentBlock.title}
+                  onChange={e => updateField("title", e.target.value)}
+                  disabled={view === "live"}
+                  className="w-full rounded-xl border bg-background px-4 py-2.5 text-sm focus:ring-2 focus:ring-primary/20 transition-all outline-none"
+                />
               </div>
-              <div>
-                <h3 className="text-xl font-serif">{form.title}</h3>
-                <p className="text-xs text-muted-foreground uppercase tracking-widest font-bold">Educational Resource</p>
+
+              <div className="space-y-2">
+                <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">What is it?</label>
+                <textarea 
+                  value={currentBlock.what_is_it}
+                  onChange={e => updateField("what_is_it", e.target.value)}
+                  disabled={view === "live"}
+                  rows={2}
+                  className="w-full rounded-xl border bg-background px-4 py-2.5 text-sm focus:ring-2 focus:ring-primary/20 transition-all outline-none resize-none"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Why it matters</label>
+                <textarea 
+                  value={currentBlock.why_it_matters}
+                  onChange={e => updateField("why_it_matters", e.target.value)}
+                  disabled={view === "live"}
+                  rows={2}
+                  className="w-full rounded-xl border bg-background px-4 py-2.5 text-sm focus:ring-2 focus:ring-primary/20 transition-all outline-none resize-none"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Common Mistake</label>
+                <textarea 
+                  value={currentBlock.common_mistake}
+                  onChange={e => updateField("common_mistake", e.target.value)}
+                  disabled={view === "live"}
+                  rows={2}
+                  className="w-full rounded-xl border bg-background px-4 py-2.5 text-sm border-destructive/20 focus:ring-2 focus:ring-destructive/20 transition-all outline-none resize-none"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Best Practices (one per line)</label>
+                <textarea 
+                  value={currentBlock.best_practices.join("\n")}
+                  onChange={e => updateField("best_practices", e.target.value.split("\n"))}
+                  disabled={view === "live"}
+                  rows={4}
+                  className="w-full rounded-xl border bg-background px-4 py-2.5 text-sm focus:ring-2 focus:ring-primary/20 transition-all outline-none"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Quick Example</label>
+                <input 
+                  value={currentBlock.quick_example}
+                  onChange={e => updateField("quick_example", e.target.value)}
+                  disabled={view === "live"}
+                  className="w-full rounded-xl border bg-background px-4 py-2.5 text-sm font-mono focus:ring-2 focus:ring-primary/20 transition-all outline-none"
+                />
               </div>
             </div>
 
-            <div className="space-y-6 text-sm">
-              <section>
-                <h4 className="font-bold text-primary mb-1 uppercase text-[10px] tracking-wider">What is it?</h4>
-                <p className="text-muted-foreground leading-relaxed">{form.what_is_it}</p>
-              </section>
+            {view === "draft" && (
+              <div className="flex gap-3 pt-4 border-t">
+                <button
+                  onClick={() => saveDraft.mutate(form)}
+                  disabled={saveDraft.isPending}
+                  className="flex-1 flex items-center justify-center gap-2 rounded-full border border-primary/20 bg-primary/5 py-2.5 text-sm font-semibold text-primary hover:bg-primary/10 transition-all"
+                >
+                  {saveDraft.isPending ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
+                  Save Draft
+                </button>
+                <button
+                  onClick={() => publish.mutate()}
+                  disabled={publish.isPending}
+                  className="flex-1 flex items-center justify-center gap-2 rounded-full bg-primary py-2.5 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all"
+                >
+                  {publish.isPending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
+                  Publish to Live
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
 
-              <section>
-                <h4 className="font-bold text-primary mb-1 uppercase text-[10px] tracking-wider">Why it matters</h4>
-                <p className="text-muted-foreground leading-relaxed">{form.why_it_matters}</p>
-              </section>
-
-              <div className="bg-destructive/5 border border-destructive/10 rounded-xl p-4 flex gap-3">
-                <AlertCircle className="size-5 text-destructive shrink-0" />
+        <div className="space-y-4 lg:sticky lg:top-6">
+          <h2 className="font-semibold flex items-center gap-2 px-2">
+            <Eye className="size-4 text-primary" />
+            Live Preview
+          </h2>
+          <div className="rounded-3xl border bg-card overflow-hidden shadow-xl border-primary/10">
+            <div className="bg-primary/5 px-6 py-4 border-b flex items-center justify-between">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-primary">Storefront Preview</span>
+              <div className="flex gap-1">
+                <div className="size-2 rounded-full bg-destructive/20" />
+                <div className="size-2 rounded-full bg-amber-500/20" />
+                <div className="size-2 rounded-full bg-emerald-500/20" />
+              </div>
+            </div>
+            
+            <div className="p-6 space-y-6">
+              <div className="flex items-center gap-3">
+                <div className="size-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary">
+                  <ShieldCheck className="size-6" />
+                </div>
                 <div>
-                  <h4 className="font-bold text-destructive mb-1 uppercase text-[10px] tracking-wider">Common Mistake</h4>
-                  <p className="text-destructive/80 leading-relaxed">{form.common_mistake}</p>
+                  <h3 className="text-lg font-serif">{currentBlock.title}</h3>
+                  <p className="text-[9px] text-muted-foreground uppercase tracking-widest font-bold">Educational Resource</p>
                 </div>
               </div>
 
-              <section>
-                <h4 className="font-bold text-primary mb-2 uppercase text-[10px] tracking-wider">Best Practices</h4>
-                <ul className="space-y-2">
-                  {form.best_practices.map((p, i) => (
-                    <li key={i} className="flex items-center gap-2 text-muted-foreground">
-                      <div className="size-1.5 rounded-full bg-primary" />
-                      {p}
-                    </li>
-                  ))}
-                </ul>
-              </section>
+              <div className="space-y-4 text-xs">
+                <section>
+                  <h4 className="font-bold text-primary mb-1 uppercase text-[9px] tracking-wider">What is it?</h4>
+                  <p className="text-muted-foreground leading-relaxed">{currentBlock.what_is_it}</p>
+                </section>
 
-              <section className="bg-muted/50 rounded-xl p-4 border border-border/50">
-                <h4 className="font-bold text-muted-foreground mb-2 uppercase text-[10px] tracking-wider">Quick Example</h4>
-                <code className="text-xs font-mono break-all text-foreground bg-background p-2 block rounded border">
-                  {form.quick_example}
-                </code>
-              </section>
+                <section>
+                  <h4 className="font-bold text-primary mb-1 uppercase text-[9px] tracking-wider">Why it matters</h4>
+                  <p className="text-muted-foreground leading-relaxed">{currentBlock.why_it_matters}</p>
+                </section>
+
+                <div className="bg-destructive/5 border border-destructive/10 rounded-2xl p-4 flex gap-3">
+                  <AlertCircle className="size-4 text-destructive shrink-0" />
+                  <div>
+                    <h4 className="font-bold text-destructive mb-1 uppercase text-[9px] tracking-wider">Common Mistake</h4>
+                    <p className="text-destructive/80 leading-relaxed italic">{currentBlock.common_mistake}</p>
+                  </div>
+                </div>
+
+                <section>
+                  <h4 className="font-bold text-primary mb-2 uppercase text-[9px] tracking-wider">Best Practices</h4>
+                  <ul className="space-y-2">
+                    {currentBlock.best_practices.map((p, i) => (
+                      <li key={i} className="flex items-center gap-2 text-muted-foreground">
+                        <div className="size-1 rounded-full bg-primary/40" />
+                        {p}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+
+                <section className="bg-muted/50 rounded-2xl p-4 border border-border/50">
+                  <h4 className="font-bold text-muted-foreground mb-2 uppercase text-[9px] tracking-wider">Quick Example</h4>
+                  <code className="text-[10px] font-mono break-all text-foreground bg-background p-2 block rounded-lg border border-border/40">
+                    {currentBlock.quick_example}
+                  </code>
+                </section>
+              </div>
             </div>
+          </div>
+          
+          <div className="p-4 rounded-2xl bg-amber-50 border border-amber-100 flex gap-3 text-amber-800">
+            <AlertCircle className="size-5 shrink-0" />
+            <p className="text-xs leading-relaxed font-medium">
+              Changes in <strong>Draft Workspace</strong> are not visible to users until you click <strong>Publish</strong>.
+            </p>
           </div>
         </div>
       </div>
