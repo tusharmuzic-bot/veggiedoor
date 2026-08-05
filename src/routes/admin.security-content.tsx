@@ -28,17 +28,17 @@ type ContentBlock = {
 type LocalizedContent = Record<string, ContentBlock>;
 
 const DEFAULT_BLOCK: ContentBlock = {
-  title: "Implement an admin UI to create roles, assign permissions, and manage which users belong to each role.",
-  what_is_it: "Add server-side RBAC middleware that checks permissions on every protected API route before returning data.",
-  why_it_matters: "Show or hide admin and sensitive pages based on my user’s role, while still enforcing access at the API level.",
-  common_mistake: "Create automated tests that verify users with each role can and cannot access specific admin endpoints.",
+  title: "Performance & Reliability",
+  what_is_it: "Implement a friendly fallback and retry behavior if the video preload fails so the homepage still works smoothly.",
+  why_it_matters: "Preload the correct video and key assets when someone lands via search results so playback and content load instantly.",
+  common_mistake: "Optimize the homepage by lazy-loading non-critical images and scripts while keeping video preloading fast for first paint.",
   best_practices: [
-    "Assign least privilege access for each role",
-    "Audit role memberships and permissions regularly",
-    "Enforce server-side checks for all sensitive data",
-    "Log unauthorized access attempts for monitoring"
+    "Preload high-priority assets like hero videos",
+    "Implement retry logic for failed media loads",
+    "Lazy-load non-critical resources",
+    "Monitor core web vitals and video start times"
   ],
-  quick_example: "rbac.check(user.role).can('read', 'admin_reports') // Server-side enforcement"
+  quick_example: "Add performance metrics (like load time and video start time) and show them in an admin dashboard so I can verify improvements."
 };
 
 const DEFAULT_CONTENT: LocalizedContent = {
