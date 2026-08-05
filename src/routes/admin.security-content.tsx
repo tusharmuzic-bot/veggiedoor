@@ -28,17 +28,17 @@ type ContentBlock = {
 type LocalizedContent = Record<string, ContentBlock>;
 
 const DEFAULT_BLOCK: ContentBlock = {
-  title: "Product Analytics",
-  what_is_it: "Shows exactly where users drop off, so you know what to fix first. Industry standard tool: PostHog.",
-  why_it_matters: "Integrate PostHog into my app and instrument the onboarding funnel events (signed up, completed first key action, deployed/activated, invited a teammate) so I can measure drop-off in real time. Implement a cookie consent banner that prevents PostHog from starting tracking until consent is granted, and ensure event collection resumes correctly after consent.\n\nAdd an onboarding “key actions” checklist that emits PostHog events for each step when completed, replacing [ADD YOUR KEY ACTIONS] with my actual actions.\n\n  Create PostHog alerts or notifications that flag the biggest onboarding funnel drop-off point and notify me when the drop-off worsens.",
-  common_mistake: "Tracking everything without a funnel visualization — identifying where users leave is more important than tracking raw clicks.",
+  title: "SEO & Discoverability",
+  what_is_it: "sitemap.xml + robots.txt. Without a sitemap, Google may never index your public pages — meaning people can't find your app through search even if it exists.",
+  why_it_matters: "Add an auto-generated sitemap.xml to my app so Google can discover and index all my public pages.\n\nRequirements:\n- Include all public, indexable pages (homepage, pricing, blog) while excluding auth-gated or admin routes.\n- Set priority values: homepage (1.0), main pages (0.8), content (0.6).\n- Include dynamic lastmod dates from the database.\n- Add a robots.txt that references the sitemap location.\n\nImp: After adding this, you must submit it to Google Search Console to start indexing.",
+  common_mistake: "Manually maintaining a static sitemap file that goes out of date as soon as you add new content.",
   best_practices: [
-    "Track key funnel events like signups and actions",
-    "Identify and flag biggest drop-off points",
-    "Add a cookie consent banner for GDPR compliance",
-    "Initialize analytics properly in the app root"
+    "Use dynamic sitemap generation",
+    "Exclude protected routes (auth/admin)",
+    "Set correct priority and changefreq",
+    "Reference sitemap in robots.txt"
   ],
-  quick_example: "posthog.capture('signed_up', { method: 'google' }); // Track funnel start"
+  quick_example: "export async function GET() { return new Response(generateSitemapXML(routes)); } // Dynamic SEO"
 };
 
 const DEFAULT_CONTENT: LocalizedContent = {
