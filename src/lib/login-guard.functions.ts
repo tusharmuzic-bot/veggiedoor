@@ -153,14 +153,15 @@ export const recordSignupEvent = createServerFn({ method: "POST" })
     const userAgent = (headers.get("user-agent") ?? "").slice(0, 300);
 
     // Record in specialized audit table
-    await supabaseAdmin.from("auth_audit_logs").insert({
+    await supabaseAdmin.from("auth_audit_logs" as never).insert({
       identifier,
       ip_address: ip,
       user_agent: userAgent,
       event_type: data.event,
       success: data.success,
       metadata: data.metadata,
-    });
+    } as never);
+
 
     // Record in general admin activity log for the dashboard
     await supabaseAdmin.from("admin_activity_log").insert({
