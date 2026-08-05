@@ -6,6 +6,8 @@
 //  - challenge (human verification) required after 3 failed attempts
 // Every attempt (success or failure) is logged with IP + timestamp.
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { createHmac, timingSafeEqual } from "node:crypto";
+
 
 export type LoginPolicy = {
   maxAttempts: number;
@@ -64,10 +66,13 @@ export type LoginGuardStatus = {
   remaining: number;
   /** True once the caller must solve a challenge to submit. */
   requiresChallenge: boolean;
-  reason?: "rate_limited" | "locked";
+  /** A server-signed challenge string, if requiresChallenge is true. */
+  challenge?: { a: number; b: number; signature: string };
+  reason?: "rate_limited" | "locked" | "challenge_failed";
   /** Failures counted since the last successful sign-in (for alerting). */
   failures?: number;
 };
+
 
 export function normalizeIdentifier(email: string): string {
   return email.trim().toLowerCase().slice(0, 320);
@@ -159,11 +164,70 @@ export async function evaluateLoginGuard(
     };
   }
 
+  const requiresChallenge = recent.length >= policy.challengeAfter;
+  let challenge;
+
+  if (requiresChallenge) {
+    const a = 2 + Math.floor(Math.random() * 8);
+    const b = 2 + Math.floor(Math.random() * 8);
+    const secret = process.env["LOGIN_CHALLENGE_SECRET"] || "dev-secret-keep-it-safe";
+    const signature = createHmac("sha256", secret)
+      .update(`${identifier}:${ip}:${a + b}`)
+      .digest("hex");
+    challenge = { a, b, signature };
+  }
+
   return {
     allowed: true,
     retryAfter: 0,
     remaining: Math.max(0, policy.maxAttempts - recent.length),
-    requiresChallenge: recent.length >= policy.challengeAfter,
+    requiresChallenge,
+    challenge,
     failures: recent.length,
   };
 }
+
+/**
+ * Verify a server-signed challenge.
+ */
+export function verifyChallenge(
+  identifier: string,
+  ip: string,
+  answer: number,
+  signature: string,
+): boolean {
+  const secret = process.env["LOGIN_CHALLENGE_SECRET"] || "dev-secret-keep-it-safe";
+  const expected = createHmac("sha256", secret).update(`${identifier}:${ip}:${answer}`).digest("hex");
+  return timingSafeEqual(Buffer.from(signature), Buffer.from(expected));
+}
+
+/**
+ * Record a security metric for monitoring.
+ */
+export async function publishSecurityMetric(
+  admin: SupabaseClient<any, any, any>,
+  name: string,
+  metadata: any = {},
+) {
+  await admin.from("security_metrics").insert({
+    metric_name: name,
+    metadata,
+  });
+}
+
+/**
+ * Helper to set standard rate-limit headers.
+ */
+export function setRateLimitHeaders(
+  setResponseHeader: (name: string, value: string) => void,
+  status: LoginGuardStatus,
+  policy: LoginPolicy,
+) {
+  setResponseHeader("X-RateLimit-Limit", policy.maxAttempts.toString());
+  setResponseHeader("X-RateLimit-Remaining", status.remaining.toString());
+  setResponseHeader("X-RateLimit-Reset", (Date.now() / 1000 + status.retryAfter).toString());
+  if (!status.allowed) {
+    setResponseHeader("Retry-After", status.retryAfter.toString());
+  }
+}
+
