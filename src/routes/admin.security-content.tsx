@@ -29,7 +29,7 @@ type LocalizedContent = Record<string, ContentBlock>;
 
 const DEFAULT_BLOCK: ContentBlock = {
   title: "Performance & Responsive Layouts",
-  what_is_it: "Implement stronger address form validation and clear inline error messages so I only see addresses that are successfully saved.",
+  what_is_it: "Add a lightweight health-check endpoint and surface its status on the homepage so I can quickly confirm the app is responding.",
   why_it_matters: "Adjust the mobile header and section spacing in the account and basket views so content is not pushed below the viewport.",
   common_mistake: "Using placeholder data or manual synchronization instead of a production-ready, automated database-backed workflow.",
   best_practices: [
