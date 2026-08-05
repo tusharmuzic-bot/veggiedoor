@@ -99,9 +99,93 @@ function SecurityContentEditor() {
     onError: (e: Error) => toast.error(e.message)
   });
 
+  const validateContent = (content: LocalizedContent) => {
+    const requiredLanguages = ["en", "hi"];
+    const requiredFields: (keyof ContentBlock)[] = ["title", "what_is_it", "why_it_matters", "common_mistake", "best_practices", "quick_example"];
+    
+    for (const l of requiredLanguages) {
+      if (!content[l]) return { valid: false, error: `Missing translation for ${l.toUpperCase()}` };
+      for (const field of requiredFields) {
+        const val = content[l][field];
+        if (!val || (Array.isArray(val) && val.length === 0) || (typeof val === "string" && val.trim() === "")) {
+          return { valid: false, error: `Field "${field}" is incomplete in ${l.toUpperCase()}` };
+        }
+      }
+    }
+    return { valid: true };
+  };
+
+  const exportData = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("site_content" as any)
+        .select("*")
+        .in("key", ["security_docs_session", "security_docs_session_draft"]);
+      
+      if (error) throw error;
+      
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `security-content-export-${format(new Date(), "yyyy-MM-dd")}.json`;
+      a.click();
+      toast.success("Content exported successfully");
+    } catch (e: any) {
+      toast.error("Export failed: " + e.message);
+    }
+  };
+
+  const importData = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = async (event) => {
+      try {
+        const json = JSON.parse(event.target?.result as string);
+        if (!Array.isArray(json)) throw new Error("Invalid format");
+        
+        for (const item of json) {
+          const { error } = await supabase
+            .from("site_content" as any)
+            .upsert({ 
+              key: item.key, 
+              value: item.value,
+              updated_at: new Date().toISOString()
+            } as any);
+          if (error) throw error;
+        }
+        
+        qc.invalidateQueries({ queryKey: ["admin-security-content-live"] });
+        qc.invalidateQueries({ queryKey: ["admin-security-content-draft"] });
+        toast.success("Content imported successfully");
+      } catch (err: any) {
+        toast.error("Import failed: " + err.message);
+      }
+    };
+    reader.readAsText(file);
+  };
+
   const publish = useMutation({
-    mutationFn: async () => {
+    mutationFn: async ({ scheduledAt }: { scheduledAt?: string }) => {
       const draft = qDraft.data || form;
+      
+      const validation = validateContent(draft);
+      if (!validation.valid) throw new Error(validation.error);
+
+      if (scheduledAt) {
+        const { error } = await supabase
+          .from("site_content" as any)
+          .upsert({ 
+            key: "security_docs_session_scheduled", 
+            value: { ...draft, scheduled_at: scheduledAt } as any,
+            updated_at: new Date().toISOString()
+          } as any);
+        if (error) throw error;
+        return { scheduled: true };
+      }
+
       const { error } = await supabase
         .from("site_content" as any)
         .upsert({ 
@@ -115,12 +199,14 @@ function SecurityContentEditor() {
         before: qLive.data, 
         after: draft 
       });
+      return { scheduled: false };
     },
-    onSuccess: () => {
+    onSuccess: (res) => {
       qc.invalidateQueries({ queryKey: ["admin-security-content-live"] });
       qc.invalidateQueries({ queryKey: ["site-bundle"] });
-      toast.success("Content published to storefront");
-      setView("live");
+      toast.success(res.scheduled ? "Content scheduled for " + scheduledDate : "Content published to storefront");
+      if (!res.scheduled) setView("live");
+      setScheduledDate("");
     },
     onError: (e: Error) => toast.error(e.message)
   });
