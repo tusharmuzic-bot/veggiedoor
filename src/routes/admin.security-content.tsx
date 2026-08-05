@@ -2,11 +2,13 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Save, Loader2, ShieldCheck, AlertCircle, Globe, Send, History, Eye, Download, Upload, Clock, CheckCircle2, XCircle, Smartphone, Monitor, Copy, Check } from "lucide-react";
+import { Save, Loader2, ShieldCheck, AlertCircle, Globe, Send, History, Eye, Download, Upload, Clock, CheckCircle2, XCircle, Smartphone, Monitor, Copy, Check, FileText } from "lucide-react";
 import { toast } from "sonner";
 import { logAdminAction } from "@/lib/admin-audit";
 import { motion, AnimatePresence } from "framer-motion";
 import { format } from "date-fns";
+import { DiffViewer, type DiffRow } from "@/components/admin/DiffViewer";
+
 
 export const Route = createFileRoute("/admin/security-content")({
   component: SecurityContentEditor,
@@ -53,7 +55,75 @@ function SecurityContentEditor() {
   const [previewDevice, setPreviewDevice] = useState<"desktop" | "mobile">("desktop");
   const [copied, setCopied] = useState(false);
   const [scheduledDate, setScheduledDate] = useState<string>("");
+  const [diffRow, setDiffRow] = useState<DiffRow | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const qHistory = useQuery({
+    queryKey: ["admin-security-content-history"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("admin_activity_log" as any)
+        .select("*, actor_email:profiles(email)")
+        .eq("entity", "site_content")
+        .eq("entity_id", "security_docs_session")
+        .order("created_at", { ascending: false })
+        .limit(20);
+      if (error) throw error;
+      return (data as any[]).map(d => ({ ...d, actor_email: d.actor_email?.email }));
+    }
+  });
+
+  const exportPDF = async () => {
+    try {
+      const { jsPDF } = await import("jspdf");
+      const doc = new jsPDF();
+      const content = form[lang] || DEFAULT_BLOCK;
+      
+      doc.setFontSize(22);
+      doc.text("VeggieDoor Security Documentation", 20, 20);
+      doc.setFontSize(16);
+      doc.text(content.title, 20, 35);
+      
+      doc.setFontSize(10);
+      doc.text(`Language: ${lang.toUpperCase()} | Generated: ${format(new Date(), "PPP")}`, 20, 45);
+      doc.line(20, 48, 190, 48);
+      
+      doc.setFontSize(12);
+      doc.setFont("helvetica", "bold");
+      doc.text("WHAT IS IT?", 20, 60);
+      doc.setFont("helvetica", "normal");
+      doc.text(doc.splitTextToSize(content.what_is_it, 170), 20, 67);
+      
+      doc.setFont("helvetica", "bold");
+      doc.text("WHY IT MATTERS", 20, 90);
+      doc.setFont("helvetica", "normal");
+      doc.text(doc.splitTextToSize(content.why_it_matters, 170), 20, 97);
+      
+      doc.setFont("helvetica", "bold");
+      doc.text("COMMON MISTAKE", 20, 120);
+      doc.setFont("helvetica", "normal");
+      doc.text(doc.splitTextToSize(content.common_mistake, 170), 20, 127);
+      
+      doc.setFont("helvetica", "bold");
+      doc.text("BEST PRACTICES", 20, 150);
+      doc.setFont("helvetica", "normal");
+      content.best_practices.forEach((bp, i) => {
+        doc.text(`• ${bp}`, 25, 157 + (i * 7));
+      });
+      
+      const exampleY = 157 + (content.best_practices.length * 7) + 10;
+      doc.setFont("helvetica", "bold");
+      doc.text("QUICK EXAMPLE", 20, exampleY);
+      doc.setFont("courier", "normal");
+      doc.text(doc.splitTextToSize(content.quick_example, 170), 20, exampleY + 7);
+      
+      doc.save(`veggiedoor-security-${lang}-${format(new Date(), "yyyy-MM-dd")}.pdf`);
+      toast.success("PDF report generated");
+    } catch (e) {
+      toast.error("Failed to generate PDF");
+    }
+  };
+
 
   const qLive = useQuery({
     queryKey: ["admin-security-content-live"],
@@ -230,6 +300,7 @@ function SecurityContentEditor() {
     },
     onSuccess: (res) => {
       qc.invalidateQueries({ queryKey: ["admin-security-content-live"] });
+      qc.invalidateQueries({ queryKey: ["admin-security-content-history"] });
       qc.invalidateQueries({ queryKey: ["site-bundle"] });
       toast.success(res.scheduled ? "Content scheduled for " + scheduledDate : "Content published to storefront");
       if (!res.scheduled) setView("live");
@@ -276,6 +347,13 @@ function SecurityContentEditor() {
             <Upload className="size-4" />
           </button>
           <button 
+            onClick={exportPDF}
+            className="p-2 rounded-full border bg-card text-muted-foreground hover:text-foreground hover:border-primary/50 transition-all shadow-sm"
+            title="Export PDF Report"
+          >
+            <FileText className="size-4" />
+          </button>
+          <button 
             onClick={exportData}
             className="p-2 rounded-full border bg-card text-muted-foreground hover:text-foreground hover:border-primary/50 transition-all shadow-sm"
             title="Export JSON"
@@ -299,6 +377,18 @@ function SecurityContentEditor() {
           </div>
         </div>
       </header>
+
+      <DiffViewer 
+        row={diffRow} 
+        open={!!diffRow} 
+        onClose={() => setDiffRow(null)} 
+        onRolledBack={() => {
+          qc.invalidateQueries({ queryKey: ["admin-security-content-live"] });
+          qc.invalidateQueries({ queryKey: ["admin-security-content-draft"] });
+          qc.invalidateQueries({ queryKey: ["admin-security-content-history"] });
+        }}
+      />
+
 
       <div className="flex items-center gap-4 border-b pb-4">
         <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
@@ -394,13 +484,41 @@ function SecurityContentEditor() {
 
             {view === "draft" && (
               <div className="space-y-4 pt-4 border-t">
+                <div className="space-y-2">
+                  <h3 className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+                    <History className="size-3" /> Recent Edits & History
+                  </h3>
+                  <div className="rounded-xl border bg-muted/20 overflow-hidden divide-y text-[10px]">
+                    {qHistory.data?.map(h => (
+                      <button 
+                        key={h.id}
+                        onClick={() => setDiffRow(h)}
+                        className="w-full px-3 py-2 flex items-center justify-between hover:bg-muted/40 transition-colors text-left"
+                      >
+                        <div className="min-w-0">
+                          <div className="font-semibold truncate">{h.actor_email}</div>
+                          <div className="text-[8px] text-muted-foreground">{format(new Date(h.created_at), "MMM d, HH:mm")}</div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="px-1.5 py-0.5 rounded-full bg-card border text-[8px]">{h.action.split('.').pop()}</span>
+                          <Eye className="size-3 text-muted-foreground" />
+                        </div>
+                      </button>
+                    ))}
+                    {!qHistory.data?.length && (
+                      <div className="px-3 py-4 text-center text-muted-foreground italic">No recent history</div>
+                    )}
+                  </div>
+                </div>
+
                 <button
                   onClick={() => navigate({ to: "/admin/activity", search: { entity: "site_content" } as any })}
                   className="w-full flex items-center justify-center gap-2 rounded-xl border bg-background py-2 text-xs font-semibold text-muted-foreground hover:text-foreground hover:border-border transition-all mb-2"
                 >
                   <History className="size-3.5" />
-                  View Diff History & Rollbacks
+                  View Full Audit Log
                 </button>
+
                 <div className="grid grid-cols-2 gap-3">
                   <button
                     onClick={() => saveDraft.mutate(form)}
