@@ -232,17 +232,17 @@ function SecurityPage() {
 
   const securityDocsRaw = useSiteContent("security_docs_session", {
     en: {
-      title: "Dynamic OG Metadata",
-      what_is_it: "Implement dynamic Open Graph metadata so each route generates the correct title, description, and image when shared on social platforms.",
-      why_it_matters: "Create an OG image generator endpoint that renders /public images (or dynamically generated images) at 1200x630 and returns absolute URLs for metadata.",
-      common_mistake: "Add social share analytics that records when users click outbound share links and correlates them with generated OG metadata.",
+      title: "Product Analytics",
+      what_is_it: "Shows exactly where users drop off, so you know what to fix first. Industry standard tool: PostHog.",
+      why_it_matters: "Add PostHog product analytics to my app to track user behavior and identify drop-off points in the onboarding funnel.",
+      common_mistake: "Tracking everything without a funnel visualization — identifying where users leave is more important than tracking raw clicks.",
       best_practices: [
-        "Ensure each route has unique meta tags",
-        "Use absolute URLs for OG images",
-        "Monitor social share performance",
-        "Validate OG tags with external debuggers"
+        "Track key funnel events like signups and actions",
+        "Identify and flag biggest drop-off points",
+        "Add a cookie consent banner for GDPR compliance",
+        "Initialize analytics properly in the app root"
       ],
-      quick_example: "metadata.generate({ title: 'Product Name', image: '/api/og?id=123' })"
+      quick_example: "posthog.capture('signed_up', { method: 'google' }); // Track funnel start"
     }
   }) as Record<string, {
     title: string;
