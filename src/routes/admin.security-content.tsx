@@ -24,17 +24,17 @@ type ContentBlock = {
 type LocalizedContent = Record<string, ContentBlock>;
 
 const DEFAULT_BLOCK: ContentBlock = {
-  title: "Session Security",
-  what_is_it: "Session security controls how user authentication tokens are stored, transmitted, and expired — ensuring only legitimate users maintain active sessions in your application.",
-  why_it_matters: "Poorly managed sessions allow session hijacking, XSS theft of tokens, and indefinitely valid sessions that attackers can reuse after a breach.",
-  common_mistake: "Storing session tokens in localStorage — JavaScript can access it, making it vulnerable to XSS attacks that steal every user's session.",
+  title: "Password Reset Security",
+  what_is_it: "Secure password reset flows use time-limited, single-use tokens to verify identity — preventing attackers from hijacking account recovery to take over accounts.",
+  why_it_matters: "Weak reset flows are a top attack vector. Reusable or never-expiring tokens mean a leaked email can permanently compromise an account.",
+  common_mistake: "Sending password reset links that never expire or can be reused multiple times — a leaked link becomes a permanent backdoor.",
   best_practices: [
-    "Use HttpOnly + Secure cookie flags",
-    "Set session expiry (e.g., 1 hour idle)",
-    "Rotate tokens after login & privilege change",
-    "Invalidate all sessions on password change"
+    "Expire reset tokens after 15–30 minutes",
+    "Invalidate token immediately after use",
+    "Invalidate all active sessions on reset",
+    "Never confirm if email exists in response"
   ],
-  quick_example: "Set cookie: session=abc123; HttpOnly; Secure; SameSite=Strict; Max-Age=3600. This blocks JavaScript access and CSRF attacks simultaneously."
+  quick_example: "Generate a cryptographically secure token: crypto.randomBytes(32).toString(\"hex\"). Store hashed in DB with expiry timestamp. Delete after first use."
 };
 
 const DEFAULT_CONTENT: LocalizedContent = {
