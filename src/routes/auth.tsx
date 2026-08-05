@@ -139,8 +139,19 @@ function AuthPage() {
             data: { display_name: name || email.split("@")[0] },
           },
         });
-        if (error) throw error;
-        toast.success("Account created — check your inbox to confirm your email.");
+        
+        // Even if there's an error like "User already registered", we show a 
+        // generic success message to prevent account enumeration.
+        if (error) {
+          console.warn("Signup attempt result (generic success shown):", error.message);
+        }
+        
+        toast.success("If your email is valid and not already registered, you will receive a confirmation link shortly.");
+        // Clear fields on apparent success
+        setEmail("");
+        setPassword("");
+        setName("");
+        setChallengeInput("");
       } else {
         // Server-side gate: rate limit + lockout, evaluated per email and IP.
         const pre = (await checkLoginGuard({ data: { email } }).catch(() => null)) as
