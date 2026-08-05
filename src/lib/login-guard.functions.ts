@@ -91,6 +91,22 @@ export const recordLoginAttempt = createServerFn({ method: "POST" })
       challenge_verified: challengeVerified,
     });
 
+    // Mirror login attempt to security audit if it's significant
+    if (!data.success || preStatus.requiresChallenge) {
+      await supabaseAdmin.from("admin_activity_log").insert({
+        action: `auth.login_${data.success ? "success" : "failure"}`,
+        entity: "auth_login_attempts",
+        identifier: identifier,
+        ip_address: ip,
+        user_agent: (headers.get("user-agent") ?? "").slice(0, 300),
+        metadata: {
+          reason: data.reason,
+          challenge_verified: challengeVerified,
+          requires_challenge: preStatus.requiresChallenge,
+        },
+      });
+    }
+
     await publishSecurityMetric(supabaseAdmin, data.success ? "login_success" : "login_failure", {
       email: data.email,
       ip,
@@ -112,3 +128,52 @@ export const recordLoginAttempt = createServerFn({ method: "POST" })
 
     return status;
   });
+
+export const recordSignupEvent = createServerFn({ method: "POST" })
+  .inputValidator(
+    (data: {
+      email: string;
+      event: "signup_attempt" | "email_verification_sent" | "email_verified";
+      success: boolean;
+      metadata?: any;
+    }) => ({
+      email: data.email,
+      event: data.event,
+      success: data.success,
+      metadata: data.metadata || {},
+    }),
+  )
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { normalizeIdentifier, clientIpFrom } = await import("./login-guard.server");
+    const req = getRequest();
+    const headers = req?.headers ?? new Headers();
+    const ip = clientIpFrom(headers);
+    const identifier = normalizeIdentifier(data.email);
+    const userAgent = (headers.get("user-agent") ?? "").slice(0, 300);
+
+    // Record in specialized audit table
+    await supabaseAdmin.from("auth_audit_logs").insert({
+      identifier,
+      ip_address: ip,
+      user_agent: userAgent,
+      event_type: data.event,
+      success: data.success,
+      metadata: data.metadata,
+    });
+
+    // Record in general admin activity log for the dashboard
+    await supabaseAdmin.from("admin_activity_log").insert({
+      action: `auth.${data.event}`,
+      entity: "auth_audit_logs",
+      metadata: {
+        ...data.metadata,
+        ip,
+        userAgent,
+        identifier,
+      },
+    });
+
+    return { success: true };
+  });
+
