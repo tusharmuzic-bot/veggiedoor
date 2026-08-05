@@ -382,7 +382,7 @@ function AddressDialog({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const titleId = useId();
   const errorSummaryId = useId();
-  const line1Ref = useRef<HTMLInputElement | null>(null);
+  
   useScrollLock(true);
   useFocusTrap(containerRef, true, onClose);
 
@@ -525,7 +525,6 @@ function AddressDialog({
             label="Address line 1"
             value={value.line1}
             onChange={(v) => onChange({ ...value, line1: v })}
-            inputRef={line1Ref}
             required
             autoComplete="address-line1"
             error={value.line1.length > 0 && !line1Valid ? "Add house / street" : undefined}
