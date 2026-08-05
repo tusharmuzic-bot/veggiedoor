@@ -233,7 +233,7 @@ function SecurityPage() {
   const securityDocsRaw = useSiteContent("security_docs_session", {
     en: {
       title: "Order Management & Synchronization",
-      what_is_it: "Implement server-side safeguards to verify the requested invoice preview and download always belong to the authenticated customer and the correct order ID.",
+      what_is_it: "Add validation to ensure the preview and download endpoints reject mismatched order IDs and payment statuses with clear error responses.",
       why_it_matters: "Verify Razorpay payments on the backend and store Razorpay Payment ID, transaction details, and payment status reliably so customer and admin views always reflect the correct payment state. Send all required customer and admin email notifications automatically for order confirmation, payment success, invoice delivery, delivery updates, cancellation, and refunds.",
       common_mistake: "Using placeholder data or manual synchronization instead of a production-ready, automated database-backed workflow.",
       best_practices: [
