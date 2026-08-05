@@ -1,8 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Save, Loader2, ShieldCheck, AlertCircle, Globe, Send, History, Eye, Download, Upload, Clock, CheckCircle2, XCircle } from "lucide-react";
+import { Save, Loader2, ShieldCheck, AlertCircle, Globe, Send, History, Eye, Download, Upload, Clock, CheckCircle2, XCircle, Smartphone, Monitor, Copy, Check } from "lucide-react";
 import { toast } from "sonner";
 import { logAdminAction } from "@/lib/admin-audit";
 import { motion, AnimatePresence } from "framer-motion";
@@ -44,9 +44,12 @@ const DEFAULT_CONTENT: LocalizedContent = {
 
 function SecurityContentEditor() {
   const qc = useQueryClient();
+  const navigate = useNavigate();
   const [lang, setLang] = useState("en");
   const [form, setForm] = useState<LocalizedContent>(DEFAULT_CONTENT);
   const [view, setView] = useState<"draft" | "live">("draft");
+  const [previewDevice, setPreviewDevice] = useState<"desktop" | "mobile">("desktop");
+  const [copied, setCopied] = useState(false);
   const [scheduledDate, setScheduledDate] = useState<string>("");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -298,7 +301,10 @@ function SecurityContentEditor() {
             
             <div className="grid gap-4">
               <div className="space-y-2">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Section Title</label>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center justify-between">
+                  Section Title
+                  <span className="text-[9px] lowercase font-normal opacity-50">supports basic markdown headings</span>
+                </label>
                 <input 
                   value={currentBlock.title}
                   onChange={e => updateField("title", e.target.value)}
@@ -364,6 +370,13 @@ function SecurityContentEditor() {
 
             {view === "draft" && (
               <div className="space-y-4 pt-4 border-t">
+                <button
+                  onClick={() => navigate({ to: "/admin/activity", search: { entity: "site_content" } as any })}
+                  className="w-full flex items-center justify-center gap-2 rounded-xl border bg-background py-2 text-xs font-semibold text-muted-foreground hover:text-foreground hover:border-border transition-all mb-2"
+                >
+                  <History className="size-3.5" />
+                  View Diff History & Rollbacks
+                </button>
                 <div className="grid grid-cols-2 gap-3">
                   <button
                     onClick={() => saveDraft.mutate(form)}
@@ -427,11 +440,27 @@ function SecurityContentEditor() {
 
 
         <div className="space-y-4 lg:sticky lg:top-6">
-          <h2 className="font-semibold flex items-center gap-2 px-2">
-            <Eye className="size-4 text-primary" />
-            Live Preview
-          </h2>
-          <div className="rounded-3xl border bg-card overflow-hidden shadow-xl border-primary/10">
+          <div className="flex items-center justify-between px-2">
+            <h2 className="font-semibold flex items-center gap-2">
+              <Eye className="size-4 text-primary" />
+              Live Preview
+            </h2>
+            <div className="flex items-center gap-1 bg-muted/50 p-1 rounded-lg border">
+              <button 
+                onClick={() => setPreviewDevice("desktop")}
+                className={`p-1.5 rounded-md transition-all ${previewDevice === "desktop" ? "bg-background shadow-sm text-primary" : "text-muted-foreground hover:text-foreground"}`}
+              >
+                <Monitor className="size-3.5" />
+              </button>
+              <button 
+                onClick={() => setPreviewDevice("mobile")}
+                className={`p-1.5 rounded-md transition-all ${previewDevice === "mobile" ? "bg-background shadow-sm text-primary" : "text-muted-foreground hover:text-foreground"}`}
+              >
+                <Smartphone className="size-3.5" />
+              </button>
+            </div>
+          </div>
+          <div className={`rounded-3xl border bg-card overflow-hidden shadow-xl border-primary/10 transition-all duration-500 mx-auto ${previewDevice === "mobile" ? "max-w-[340px]" : "w-full"}`}>
             <div className="bg-primary/5 px-6 py-4 border-b flex items-center justify-between">
               <span className="text-[10px] font-bold uppercase tracking-widest text-primary">Storefront Preview</span>
               <div className="flex gap-1">
@@ -483,8 +512,20 @@ function SecurityContentEditor() {
                   </ul>
                 </section>
 
-                <section className="bg-muted/50 rounded-2xl p-4 border border-border/50">
-                  <h4 className="font-bold text-muted-foreground mb-2 uppercase text-[9px] tracking-wider">Quick Example</h4>
+                <section className="bg-muted/50 rounded-2xl p-4 border border-border/50 relative group/code">
+                  <div className="flex items-center justify-between mb-2">
+                    <h4 className="font-bold text-muted-foreground uppercase text-[9px] tracking-wider">Quick Example</h4>
+                    <button 
+                      onClick={() => {
+                        navigator.clipboard.writeText(currentBlock.quick_example);
+                        setCopied(true);
+                        setTimeout(() => setCopied(false), 2000);
+                      }}
+                      className="p-1 rounded bg-background border opacity-0 group-hover/code:opacity-100 transition-opacity hover:text-primary"
+                    >
+                      {copied ? <Check className="size-3 text-emerald-500" /> : <Copy className="size-3" />}
+                    </button>
+                  </div>
                   <code className="text-[10px] font-mono break-all text-foreground bg-background p-2 block rounded-lg border border-border/40">
                     {currentBlock.quick_example}
                   </code>
