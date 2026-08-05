@@ -28,17 +28,17 @@ type ContentBlock = {
 type LocalizedContent = Record<string, ContentBlock>;
 
 const DEFAULT_BLOCK: ContentBlock = {
-  title: "Authorization (RBAC)",
-  what_is_it: "Role-Based Access Control defines what each user type can see and do — ensuring users can only access resources appropriate for their permission level.",
-  why_it_matters: "Without RBAC, any authenticated user could access admin panels, other users' data, or perform unauthorized actions — causing data breaches and privilege escalation.",
-  common_mistake: "Hiding admin links in the UI but not protecting the actual API endpoints — attackers don't use your UI, they call your APIs directly.",
+  title: "Implement an admin UI to create roles, assign permissions, and manage which users belong to each role.",
+  what_is_it: "Add server-side RBAC middleware that checks permissions on every protected API route before returning data.",
+  why_it_matters: "Show or hide admin and sensitive pages based on my user’s role, while still enforcing access at the API level.",
+  common_mistake: "Create automated tests that verify users with each role can and cannot access specific admin endpoints.",
   best_practices: [
-    "Define roles: Guest → User → Mod → Admin",
-    "Check permissions server-side on every request",
-    "Use middleware to enforce role requirements",
-    "Never expose role checks in frontend code only"
+    "Assign least privilege access for each role",
+    "Audit role memberships and permissions regularly",
+    "Enforce server-side checks for all sensitive data",
+    "Log unauthorized access attempts for monitoring"
   ],
-  quick_example: "middleware: requireRole(\"admin\") checks req.user.role === \"admin\" before every admin route handler. A hidden button is not security — the server must enforce it."
+  quick_example: "rbac.check(user.role).can('read', 'admin_reports') // Server-side enforcement"
 };
 
 const DEFAULT_CONTENT: LocalizedContent = {
