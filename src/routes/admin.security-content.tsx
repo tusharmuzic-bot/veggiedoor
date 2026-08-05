@@ -29,8 +29,8 @@ type LocalizedContent = Record<string, ContentBlock>;
 
 const DEFAULT_BLOCK: ContentBlock = {
   title: "Order Management & Synchronization",
-  what_is_it: "Build an Admin CMS order management workflow where every new order appears instantly and admins can update each order status, view payment/transaction data, and manage delivery slots and notes.  Generate production-ready professional PDF invoices automatically after successful order placement, including a QR code and complete order/payment details, and enable customer download and admin printing.  Verify Razorpay payments on the backend and store Razorpay Payment ID, transaction details, and payment status reliably so customer and admin views always reflect the correct payment state.",
-  why_it_matters: "Send all required customer and admin email notifications automatically for order confirmation, payment success, invoice delivery, delivery updates, cancellation, and refunds.",
+  what_is_it: "Implement an Admin CMS order management workflow where new orders appear instantly and admins can update order status, manage delivery slots/notes, and view payment/transaction details. Generate production-ready PDF invoices after successful order placement with a QR code and full order/payment details, and enable customer download plus admin printing.",
+  why_it_matters: "Verify Razorpay payments on the backend and store Razorpay Payment ID, transaction details, and payment status reliably so customer and admin views always reflect the correct payment state. Send all required customer and admin email notifications automatically for order confirmation, payment success, invoice delivery, delivery updates, cancellation, and refunds.",
   common_mistake: "Using placeholder data or manual synchronization instead of a production-ready, automated database-backed workflow.",
   best_practices: [
     "Synchronize every order instantly across all dashboards",
