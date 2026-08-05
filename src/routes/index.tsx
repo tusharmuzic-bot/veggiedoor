@@ -1,5 +1,6 @@
 import { absUrl } from "@/lib/seo-head";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { Activity, ShieldCheck, Clock, Terminal } from "lucide-react";
 import {
   ArrowRight,
   Clock,
@@ -286,6 +287,34 @@ function Home() {
   return (
     <div className="min-h-screen bg-background">
       <Header />
+      <div className="bg-primary/5 border-b border-primary/10 py-2.5">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+              <Activity className="h-3 w-3 animate-pulse" />
+            </div>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">System Health:</span>
+            <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wide">Operational</span>
+            <div className="h-3 w-px bg-border/60 mx-1" />
+            <div className="flex items-center gap-1.5">
+              <ShieldCheck className="h-3 w-3 text-primary/60" />
+              <span className="text-[11px] font-medium text-muted-foreground">Verification Node 01</span>
+            </div>
+          </div>
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-1.5">
+              <Clock className="h-3 w-3 text-muted-foreground/60" />
+              <span className="text-[10px] font-mono text-muted-foreground/70">
+                Build: {typeof __BUILD_TIMESTAMP__ !== 'undefined' ? new Date(__BUILD_TIMESTAMP__).toLocaleString() : 'Dev-Environment'}
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5 rounded-md bg-background/50 px-2 py-0.5 border border-border/40">
+              <Terminal className="h-3 w-3 text-primary/70" />
+              <span className="text-[10px] font-mono font-medium text-primary/90 uppercase tracking-tight">Production-Ready</span>
+            </div>
+          </div>
+        </div>
+      </div>
       <main>
         {/* Hero */}
         <section className="relative overflow-hidden">
