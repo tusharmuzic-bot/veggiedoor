@@ -232,17 +232,17 @@ function SecurityPage() {
 
   const securityDocsRaw = useSiteContent("security_docs_session", {
     en: {
-      title: "Logging & Monitoring",
-      what_is_it: "Security logging tracks authentication events, suspicious patterns, and anomalies — enabling you to detect attacks in progress and investigate breaches after the fact.",
-      why_it_matters: "Without logs, you're blind to attacks. Most breaches go undetected for months because developers have no visibility into what's happening in their application.",
-      common_mistake: "Logging nothing or logging sensitive data like passwords and tokens in plaintext — you need logs that help without creating new vulnerabilities.",
+      title: "Implement an admin settings screen to configure alert rules like “10+ failures from same IP in 5 min” and choose notification recipients for detected threats.",
+      what_is_it: "Add a Logging & Monitoring dashboard that shows recent failed login events, suspicious patterns, and detected anomalies in an admin-friendly view.",
+      why_it_matters: "Create a UI control in the Security Content editor that validates my structured logging JSON example and provides a “copy-ready” formatted snippet.",
+      common_mistake: "Generate an export option that turns the Logging & Monitoring section into a downloadable runbook-style PDF with a checklist and quick start steps.",
       best_practices: [
-        "Log: failed logins, IP, timestamp, user agent",
-        "Alert on: 10+ failures from same IP in 5 min",
-        "Monitor for logins from new devices/locations",
-        "Never log passwords, tokens, or card numbers"
+        "Configure real-time alerts for suspicious activities",
+        "Monitor login patterns for account takeover detection",
+        "Validate structured logging formats in the editor",
+        "Export runbook PDFs for incident response"
       ],
-      quick_example: "Use structured logging: { event: \"login_failed\", email: \"u***@domain.com\", ip: \"1.2.3.4\", timestamp: \"2024-01-01T00:00:00Z\" } — mask sensitive values."
+      quick_example: "{\"event\": \"security_alert\", \"type\": \"brute_force_detected\", \"threshold\": \"10+ failures\", \"window\": \"5m\"}"
     }
   }) as Record<string, {
     title: string;
