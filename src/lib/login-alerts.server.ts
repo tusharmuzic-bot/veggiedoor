@@ -161,3 +161,45 @@ export async function maybeAlertSuspiciousLogin(
     return false;
   }
 }
+
+/**
+ * Monitors signup/verification patterns and alerts admins.
+ */
+export async function monitorSignupPatterns(
+  admin: AdminClient,
+  email: string,
+  ip: string,
+  userAgent?: string | null,
+) {
+  try {
+    const since = new Date(Date.now() - 60 * 60 * 1000).toISOString(); // 1 hour lookback
+    
+    // Check for many attempts from same IP
+    const { count: ipCount } = await admin
+      .from("auth_audit_logs")
+      .select("*", { count: "exact", head: true })
+      .eq("ip_address", ip)
+      .gte("created_at", since);
+
+    if ((ipCount ?? 0) >= 10) {
+      const title = `Suspicious signup activity from IP: ${ip}`;
+      const body = `10+ signup/verification attempts detected in the last hour.\nUser Agent: ${userAgent}`;
+      
+      // Throttled alert (re-uses LOGIN_ALERT_WINDOW_MS)
+      if (await recentlyAlerted(admin, "locked", { identifier: "signup_monitor", ip, status: { allowed: false, retryAfter: 0, remaining: 0, requiresChallenge: true } })) return;
+      
+      await admin.from("admin_notifications").insert({
+        kind: "security_login",
+        title,
+        body,
+        entity: "auth_audit_logs",
+        entity_id: `signup_monitor:${ip}`,
+      });
+      
+      await forward(admin, title, body);
+    }
+  } catch (e) {
+    console.error("[signup-monitor] failed", e);
+  }
+}
+
