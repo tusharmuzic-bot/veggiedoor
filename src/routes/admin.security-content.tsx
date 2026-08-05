@@ -32,13 +32,13 @@ function SecurityContentEditor() {
     queryKey: ["admin-security-content"],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("site_content" as never)
+        .from("site_content" as any)
         .select("value")
         .eq("key", "security_docs_session")
         .maybeSingle();
       
       if (error) throw error;
-      return (data?.value as typeof DEFAULT_CONTENT) || DEFAULT_CONTENT;
+      return (data as any)?.value || DEFAULT_CONTENT;
     }
   });
 
@@ -49,12 +49,12 @@ function SecurityContentEditor() {
   const save = useMutation({
     mutationFn: async (val: typeof DEFAULT_CONTENT) => {
       const { error } = await supabase
-        .from("site_content" as never)
+        .from("site_content" as any)
         .upsert({ 
           key: "security_docs_session", 
           value: val as any,
           updated_at: new Date().toISOString()
-        } as never);
+        } as any);
       if (error) throw error;
       
       void logAdminAction("site_content.update", "site_content", "security_docs_session", { 
