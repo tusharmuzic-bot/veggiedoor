@@ -6,7 +6,7 @@ import { Header } from "@/components/veggie/Header";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { useAuth } from "@/hooks/use-auth";
-import { checkLoginGuard, recordLoginAttempt, recordSignupEvent } from "@/lib/login-guard.functions";
+import { checkLoginGuard, recordLoginAttempt, recordSignupEvent, resendVerificationLink } from "@/lib/login-guard.functions";
 
 
 type GuardState = {
@@ -235,33 +235,22 @@ function AuthPage() {
 
 
   async function handleResendVerification() {
-    if (!email || busy) return;
+    if (!email || busy || cooldown > 0) return;
     setBusy("email");
     try {
-      const { error } = await supabase.auth.resend({
-        type: "signup",
-        email: email,
-        options: {
-          emailRedirectTo: `${window.location.origin}/auth`,
-        },
-      });
-      
-      await recordSignupEvent({ 
-        data: { 
-          email, 
-          event: "email_verification_sent", 
-          success: !error,
-          metadata: { is_resend: true, error: error?.message }
-        } 
-      });
-
-      toast.success("If this email is registered, a new confirmation link has been sent.");
+      const result = await resendVerificationLink({ data: { email } });
+      if (result.success) {
+        toast.success(result.message);
+        // Set a local cooldown for the button UI
+        setCooldown(60); 
+      }
     } catch (err) {
-      toast.error("Failed to resend verification. Please try again later.");
+      toast.error("If your email is valid, a fresh link has been sent.");
     } finally {
       setBusy(null);
     }
   }
+
 
 
   return (

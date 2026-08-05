@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ShieldCheck, Loader2, ExternalLink, Search } from "lucide-react";
+import { ShieldCheck, Loader2, ExternalLink, Search, FileDown } from "lucide-react";
+
 import { supabase } from "@/integrations/supabase/client";
 import { formatDistanceToNow } from "date-fns";
 
@@ -123,7 +124,32 @@ function SecurityAudit() {
             .
           </p>
         </div>
+        <button
+          onClick={() => {
+            const headers = ["When", "Actor", "Action", "Target", "IP", "User Agent"];
+            const rows = filtered.map(r => [
+              new Date(r.created_at).toISOString(),
+              r.actor_email ?? "system",
+              r.action,
+              r.entity ?? "—",
+              (r.metadata as any)?.ip ?? "—",
+              (r.metadata as any)?.userAgent ?? "—"
+            ]);
+            const csv = [headers, ...rows].map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(",")).join("\n");
+            const blob = new Blob([csv], { type: "text/csv" });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `security-audit-${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+          }}
+          className="inline-flex items-center gap-2 rounded-md bg-emerald-600 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-700"
+        >
+          <FileDown className="h-4 w-4" />
+          Export CSV
+        </button>
       </header>
+
 
       <div className="relative max-w-md">
         <Search

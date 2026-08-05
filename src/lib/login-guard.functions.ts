@@ -175,7 +175,63 @@ export const recordSignupEvent = createServerFn({ method: "POST" })
       },
     } as never);
 
+    // Monitor patterns
+    const { monitorSignupPatterns } = await import("./login-alerts.server");
+    await monitorSignupPatterns(supabaseAdmin, data.email, ip, userAgent);
+
+
 
     return { success: true };
   });
+
+export const resendVerificationLink = createServerFn({ method: "POST" })
+  .inputValidator((data: { email: string }) => ({
+    email: typeof data?.email === "string" ? data.email : "",
+  }))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { normalizeIdentifier, clientIpFrom } = await import("./login-guard.server");
+    const req = getRequest();
+    const headers = req?.headers ?? new Headers();
+    const ip = clientIpFrom(headers);
+    const identifier = normalizeIdentifier(data.email);
+
+    // Rate limiting for resend button: max 3 attempts per 30 mins
+    const windowStart = new Date(Date.now() - 30 * 60 * 1000).toISOString();
+    const { count } = await supabaseAdmin
+      .from("auth_audit_logs" as never)
+      .select("*", { count: "exact", head: true })
+      .eq("identifier", identifier)
+      .eq("event_type", "email_verification_sent")
+      .gte("created_at", windowStart);
+
+    if ((count ?? 0) >= 3) {
+      return { 
+        success: true, 
+        message: "If your email is valid, a fresh link has been sent." 
+      };
+    }
+
+    const { error } = await supabaseAdmin.auth.admin.generateLink({
+      type: "signup",
+      email: data.email,
+      password: Math.random().toString(36).slice(-12) + "!", // Placeholder password for the link generator
+    });
+
+
+    await supabaseAdmin.from("auth_audit_logs" as never).insert({
+      identifier,
+      ip_address: ip,
+      user_agent: (headers.get("user-agent") ?? "").slice(0, 300),
+      event_type: "email_verification_sent",
+      success: !error,
+      metadata: { is_resend: true, error: error?.message },
+    } as never);
+
+    return { 
+      success: true, 
+      message: "If your email is valid, a fresh link has been sent." 
+    };
+  });
+
 
