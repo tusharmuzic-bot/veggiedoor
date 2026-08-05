@@ -41,7 +41,7 @@ const DEFAULT_BLOCK: ContentBlock = {
 
 const DEFAULT_CONTENT: LocalizedContent = {
   en: DEFAULT_BLOCK,
-  hi: { ...DEFAULT_BLOCK, title: "सत्र सुरक्षा (Session Security)" }
+  hi: { ...DEFAULT_BLOCK, title: "बैकएंड और एपीआई सुरक्षा (Backend & API Security)" }
 };
 
 function SecurityContentEditor() {
