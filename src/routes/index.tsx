@@ -1,7 +1,8 @@
 import { absUrl } from "@/lib/seo-head";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Activity, ShieldCheck, Clock, Terminal } from "lucide-react";
 import {
+  Activity,
+  Terminal,
   ArrowRight,
   Clock,
   Leaf,
