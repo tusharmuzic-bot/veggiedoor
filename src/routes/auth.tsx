@@ -132,6 +132,8 @@ function AuthPage() {
     setBusy("email");
     try {
       if (mode === "signup") {
+        await recordSignupEvent({ data: { email, event: "signup_attempt", success: true } });
+        
         const { error } = await supabase.auth.signUp({
           email,
           password,
@@ -141,14 +143,21 @@ function AuthPage() {
           },
         });
         
-        // Even if there's an error like "User already registered", we show a 
-        // generic success message to prevent account enumeration.
         if (error) {
           console.warn("Signup attempt result (generic success shown):", error.message);
+          await recordSignupEvent({ 
+            data: { 
+              email, 
+              event: "signup_attempt", 
+              success: false, 
+              metadata: { error: error.message } 
+            } 
+          });
+        } else {
+          await recordSignupEvent({ data: { email, event: "email_verification_sent", success: true } });
         }
         
         toast.success("If your email is valid and not already registered, you will receive a confirmation link shortly.");
-        // Clear fields on apparent success
         setEmail("");
         setPassword("");
         setName("");
@@ -221,7 +230,37 @@ function AuthPage() {
       toast.error(err instanceof Error ? err.message : "Google sign-in failed");
     } finally {
       setBusy(null);
+  }
+
+  async function handleResendVerification() {
+    if (!email || busy) return;
+    setBusy("email");
+    try {
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email: email,
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth`,
+        },
+      });
+      
+      await recordSignupEvent({ 
+        data: { 
+          email, 
+          event: "email_verification_sent", 
+          success: !error,
+          metadata: { is_resend: true, error: error?.message }
+        } 
+      });
+
+      toast.success("If this email is registered, a new confirmation link has been sent.");
+    } catch (err) {
+      toast.error("Failed to resend verification. Please try again later.");
+    } finally {
+      setBusy(null);
     }
+  }
+
   }
 
   return (
@@ -384,6 +423,21 @@ function AuthPage() {
                 {busy !== "email" && <ArrowRight className="size-4" />}
               </button>
             </form>
+
+            {mode === "signup" && (
+              <div className="mt-6 text-center">
+                <button
+                  type="button"
+                  onClick={handleResendVerification}
+                  disabled={!email || !!busy}
+                  className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground hover:text-primary transition-colors disabled:opacity-50"
+                >
+                  <RefreshCw className={`size-3 ${busy === "email" ? "animate-spin" : ""}`} />
+                  Resend verification email
+                </button>
+              </div>
+            )}
+
 
             <p className="mt-6 text-center text-xs text-muted-foreground">
               By continuing you agree to VeggieDoor's{" "}
