@@ -233,7 +233,7 @@ function SecurityPage() {
   const securityDocsRaw = useSiteContent("security_docs_session", {
     en: {
       title: "Performance & Responsive Layouts",
-      what_is_it: "Populate the diagnostics banner with a reliable build timestamp sourced at build time.",
+      what_is_it: "Implement automated performance monitoring and build verification to ensure site reliability.",
       why_it_matters: "Adjust the mobile header and section spacing in the account and basket views so content is not pushed below the viewport.",
       common_mistake: "Using placeholder data or manual synchronization instead of a production-ready, automated database-backed workflow.",
       best_practices: [
