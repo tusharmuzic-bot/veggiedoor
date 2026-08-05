@@ -233,7 +233,7 @@ function SecurityPage() {
   const securityDocsRaw = useSiteContent("security_docs_session", {
     en: {
       title: "Performance & Responsive Layouts",
-      what_is_it: "Optimize the basket page layout for mobile so the selected order and amount are visible without extra scrolling. Implement responsive breakpoints across the entire website so spacing and components scale correctly on small screens.",
+      what_is_it: "Implement responsive layout changes so the basket page shows the selected order and amount within the viewport without extra scrolling on small screens.",
       why_it_matters: "Adjust the mobile header and section spacing to prevent content from being pushed below the viewport in the account and basket views.",
       common_mistake: "Using placeholder data or manual synchronization instead of a production-ready, automated database-backed workflow.",
       best_practices: [
