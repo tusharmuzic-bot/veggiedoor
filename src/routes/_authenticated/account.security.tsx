@@ -232,17 +232,17 @@ function SecurityPage() {
 
   const securityDocsRaw = useSiteContent("security_docs_session", {
     en: {
-      title: "Onboarding Checklist",
-      what_is_it: "Helps users understand the app's value as fast as possible. The faster a user reaches the \"aha moment,\" the more likely they are to stick around.",
-      why_it_matters: "Visual — welcome screen + checklist",
-      common_mistake: "Add an onboarding checklist widget to my app that appears after signup and guides new users to their first \"aha moment.\"",
+      title: "Onboarding Experience",
+      what_is_it: "Add an onboarding checklist widget that appears after signup and guides new users through their first \"aha moment.\" Implement database-backed onboarding progress tracking so checklist completion persists across sessions.",
+      why_it_matters: "Make each onboarding step clickable so it routes the user directly to the screen where they complete that action.",
+      common_mistake: "Enable a dismissible/collapsible checklist that stays visible until all steps are done, then permanently marks it complete for the user.",
       best_practices: [
-        "5 steps maximum, each tied to a real action",
-        "Show a progress bar or fraction (e.g. \"2/5\")",
-        "Each step shows a checkmark once completed",
-        "Track completion in the database for persistence"
+        "Identify the core 'aha moment' for users",
+        "Keep onboarding concise (max 5 steps)",
+        "Provide direct deep-links to actions",
+        "Ensure progress is persisted in the database"
       ],
-      quick_example: "Prompt: Add onboarding widget, 5 steps (e.g. 'create first project', 'invite teammate'), persistent progress, tappable actions."
+      quick_example: "onboarding.completeStep('first_order').then(() => notifyUser('Aha! You did it!'))"
     }
   }) as Record<string, {
     title: string;
