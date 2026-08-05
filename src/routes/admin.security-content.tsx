@@ -26,17 +26,17 @@ type ContentBlock = {
 type LocalizedContent = Record<string, ContentBlock>;
 
 const DEFAULT_BLOCK: ContentBlock = {
-  title: "Password Reset Security",
-  what_is_it: "Secure password reset flows use time-limited, single-use tokens to verify identity — preventing attackers from hijacking account recovery to take over accounts.",
-  why_it_matters: "Weak reset flows are a top attack vector. Reusable or never-expiring tokens mean a leaked email can permanently compromise an account.",
-  common_mistake: "Sending password reset links that never expire or can be reused multiple times — a leaked link becomes a permanent backdoor.",
+  title: "Backend & API Security",
+  what_is_it: "Backend security ensures all validation, authentication, and authorization happens server-side — never trusting client-provided data or relying on frontend-only checks.",
+  why_it_matters: "Frontend checks are trivially bypassed using browser tools. Unvalidated backend inputs lead to SQL injection, data corruption, and unauthorized access.",
+  common_mistake: "Validating input only on the frontend form and trusting it on the backend — attackers bypass frontend with direct API calls using curl or Postman.",
   best_practices: [
-    "Expire reset tokens after 15–30 minutes",
-    "Invalidate token immediately after use",
-    "Invalidate all active sessions on reset",
-    "Never confirm if email exists in response"
+    "Validate all inputs server-side (type, length, format)",
+    "Use parameterized queries or ORM to prevent SQLi",
+    "Add auth middleware to every protected route",
+    "Sanitize all user-generated content before storage"
   ],
-  quick_example: "Generate a cryptographically secure token: crypto.randomBytes(32).toString(\"hex\"). Store hashed in DB with expiry timestamp. Delete after first use."
+  quick_example: "SQL: db.query(\"SELECT * FROM users WHERE email = ?\", [email]) — the ? prevents injection. Never concatenate: \"SELECT * FROM users WHERE email = \" + email."
 };
 
 const DEFAULT_CONTENT: LocalizedContent = {
