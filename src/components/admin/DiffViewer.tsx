@@ -130,7 +130,7 @@ export function DiffViewer({
       const table = row.entity as string | null;
       if (!table) throw new Error("Unknown entity");
       // site_settings uses `key` as its lookup, everything else uses `id`.
-      const keyCol = table === "site_settings" ? "key" : "id";
+      const keyCol = (table === "site_settings" || table === "site_content") ? "key" : "id";
       // Cast to any to bridge cross-table Supabase generics.
       const client = supabase as unknown as {
         from: (t: string) => {
