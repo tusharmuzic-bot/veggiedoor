@@ -232,9 +232,9 @@ function SecurityPage() {
 
   const securityDocsRaw = useSiteContent("security_docs_session", {
     en: {
-      title: "Order Management & Synchronization",
-      what_is_it: "Add validation to ensure the preview and download endpoints reject mismatched order IDs and payment statuses with clear error responses.",
-      why_it_matters: "Verify Razorpay payments on the backend and store Razorpay Payment ID, transaction details, and payment status reliably so customer and admin views always reflect the correct payment state. Send all required customer and admin email notifications automatically for order confirmation, payment success, invoice delivery, delivery updates, cancellation, and refunds.",
+      title: "Performance & Responsive Layouts",
+      what_is_it: "Optimize the basket page layout for mobile so the selected order and amount are visible without extra scrolling. Implement responsive breakpoints across the entire website so spacing and components scale correctly on small screens.",
+      why_it_matters: "Adjust the mobile header and section spacing to prevent content from being pushed below the viewport in the account and basket views.",
       common_mistake: "Using placeholder data or manual synchronization instead of a production-ready, automated database-backed workflow.",
       best_practices: [
         "Synchronize every order instantly across all dashboards",
