@@ -234,7 +234,7 @@ function SecurityPage() {
     en: {
       title: "Product Analytics",
       what_is_it: "Shows exactly where users drop off, so you know what to fix first. Industry standard tool: PostHog.",
-      why_it_matters: "Add PostHog product analytics to my app to track user behavior and identify drop-off points in the onboarding funnel.",
+      why_it_matters: "Integrate PostHog into my app and instrument the onboarding funnel events (signed up, completed first key action, deployed/activated, invited a teammate) so I can measure drop-off in real time. Implement a cookie consent banner that prevents PostHog from starting tracking until consent is granted, and ensure event collection resumes correctly after consent.\n\nAdd an onboarding “key actions” checklist that emits PostHog events for each step when completed, replacing [ADD YOUR KEY ACTIONS] with my actual actions.\n\n  Create PostHog alerts or notifications that flag the biggest onboarding funnel drop-off point and notify me when the drop-off worsens.",
       common_mistake: "Tracking everything without a funnel visualization — identifying where users leave is more important than tracking raw clicks.",
       best_practices: [
         "Track key funnel events like signups and actions",
