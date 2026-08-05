@@ -29,7 +29,7 @@ type LocalizedContent = Record<string, ContentBlock>;
 
 const DEFAULT_BLOCK: ContentBlock = {
   title: "Performance & Responsive Layouts",
-  what_is_it: "Add a diagnostics banner on the homepage that shows the health-check status and the current environment/build timestamp.",
+  what_is_it: "Populate the diagnostics banner with a reliable build timestamp sourced at build time.",
   why_it_matters: "Adjust the mobile header and section spacing in the account and basket views so content is not pushed below the viewport.",
   common_mistake: "Using placeholder data or manual synchronization instead of a production-ready, automated database-backed workflow.",
   best_practices: [
