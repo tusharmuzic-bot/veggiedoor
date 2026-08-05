@@ -164,7 +164,7 @@ export const recordSignupEvent = createServerFn({ method: "POST" })
 
 
     // Record in general admin activity log for the dashboard
-    await supabaseAdmin.from("admin_activity_log").insert({
+    await supabaseAdmin.from("admin_activity_log" as never).insert({
       action: `auth.${data.event}`,
       entity: "auth_audit_logs",
       metadata: {
@@ -173,7 +173,8 @@ export const recordSignupEvent = createServerFn({ method: "POST" })
         userAgent,
         identifier,
       },
-    });
+    } as never);
+
 
     return { success: true };
   });
