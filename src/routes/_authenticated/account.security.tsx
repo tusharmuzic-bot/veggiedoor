@@ -233,8 +233,8 @@ function SecurityPage() {
   const securityDocsRaw = useSiteContent("security_docs_session", {
     en: {
       title: "Performance & Responsive Layouts",
-      what_is_it: "Create a consistent responsive spacing and breakpoint strategy across the account and basket components to prevent layout shifts on small screens.",
-      why_it_matters: "Implement responsive CSS changes on the account and basket pages so the content no longer gets pushed below the viewport on mobile screens.",
+      what_is_it: "Refactor account and basket styling to use shared spacing and breakpoint tokens so the responsive strategy stays consistent across the app.",
+      why_it_matters: "Create a consistent responsive spacing and breakpoint strategy across the account and basket components to prevent layout shifts on small screens.",
       common_mistake: "Using placeholder data or manual synchronization instead of a production-ready, automated database-backed workflow.",
       best_practices: [
         "Synchronize every order instantly across all dashboards",
