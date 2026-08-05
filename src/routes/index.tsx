@@ -118,6 +118,7 @@ export const Route = createFileRoute("/")({
     links: [
       { rel: "canonical", href: "https://www.veggiedoor.com/" },
       { rel: "preload", as: "image", href: heroImage, fetchPriority: "high" },
+      { rel: "preload", as: "video", href: "/hero-video.mp4", type: "video/mp4" },
     ],
     scripts: [
       {

@@ -271,7 +271,7 @@ function RootComponent() {
       ) : (
         <>
           <div className="ambient-depth" aria-hidden />
-          <SplashLoader />
+          {/* SplashLoader removed to ensure immediate page access as requested. */}
           <CatalogHydrator>
             <PreviewBanner />
             <AnnouncementBar />
