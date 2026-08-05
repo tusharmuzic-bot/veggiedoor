@@ -233,7 +233,7 @@ function SecurityPage() {
   const securityDocsRaw = useSiteContent("security_docs_session", {
     en: {
       title: "Order Management & Synchronization",
-      what_is_it: "Add a working invoice preview modal on the customer order page that renders the server-generated PDF before download.",
+      what_is_it: "Implement safeguards to ensure the preview and download always use the correct order ID and match the selected order’s payment status.",
       why_it_matters: "Verify Razorpay payments on the backend and store Razorpay Payment ID, transaction details, and payment status reliably so customer and admin views always reflect the correct payment state. Send all required customer and admin email notifications automatically for order confirmation, payment success, invoice delivery, delivery updates, cancellation, and refunds.",
       common_mistake: "Using placeholder data or manual synchronization instead of a production-ready, automated database-backed workflow.",
       best_practices: [
