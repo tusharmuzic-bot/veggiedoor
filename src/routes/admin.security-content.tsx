@@ -19,6 +19,8 @@ type ContentBlock = {
   common_mistake: string;
   best_practices: string[];
   quick_example: string;
+  approved_by?: string;
+  approved_at?: string;
 };
 
 type LocalizedContent = Record<string, ContentBlock>;
@@ -114,6 +116,24 @@ function SecurityContentEditor() {
           return { valid: false, error: `Field "${field}" is incomplete in ${l.toUpperCase()}` };
         }
       }
+
+      // Accessibility: Check for heading structure if markdown is hinted
+      if (content[l].title && !content[l].title.startsWith('#')) {
+        toast.warning(`${l.toUpperCase()}: Title doesn't start with a heading (#). This might impact document structure.`);
+      }
+
+      // QUICK EXAMPLE validation: ensure key security steps are described
+      if (l === "en") {
+        const example = content[l].quick_example.toLowerCase();
+        const keywords = ["token", "hash", "expir", "use"];
+        const missing = keywords.filter(k => !example.includes(k));
+        if (missing.length > 0) {
+          return { 
+            valid: false, 
+            error: `QUICK EXAMPLE (EN) is missing security steps: ${missing.join(", ")}. It must cover token generation, hashing, expiry, and single-use invalidation.` 
+          };
+        }
+      }
     }
     return { valid: true };
   };
@@ -187,6 +207,10 @@ function SecurityContentEditor() {
           } as any);
         if (error) throw error;
         return { scheduled: true };
+      }
+
+      if (!draft[lang].approved_at) {
+        throw new Error(`The ${lang.toUpperCase()} version must be approved before publishing.`);
       }
 
       const { error } = await supabase
@@ -420,17 +444,34 @@ function SecurityContentEditor() {
                 <div className="p-4 rounded-2xl border border-primary/20 bg-primary/5 space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary">
-                      <CheckCircle2 className="size-3" /> Reviewer Approval
+                      <CheckCircle2 className="size-3" /> Review & Approval
                     </div>
-                    <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-bold">REQUIRED</span>
+                    {form[lang].approved_at ? (
+                      <span className="text-[10px] font-bold text-primary uppercase">Approved</span>
+                    ) : (
+                      <span className="text-[10px] font-bold text-amber-500 uppercase">Draft</span>
+                    )}
                   </div>
                   <p className="text-[11px] text-primary/70 leading-relaxed">
-                    Draft must be approved by a Super Admin or Security Lead before publishing.
+                    {form[lang].approved_at 
+                      ? `Approved by ${form[lang].approved_by} on ${new Date(form[lang].approved_at).toLocaleDateString()}` 
+                      : "Content must be approved before it can be published to the storefront."}
                   </p>
                   <button
-                    className="w-full rounded-xl border border-primary/20 bg-background py-2 text-xs font-semibold text-primary hover:bg-primary/5 transition-all"
+                    onClick={() => {
+                      const next = { ...form };
+                      next[lang] = { 
+                        ...next[lang], 
+                        approved_by: "Admin", 
+                        approved_at: new Date().toISOString() 
+                      };
+                      setForm(next);
+                      toast.success(`Approved ${lang.toUpperCase()} version`);
+                    }}
+                    disabled={!!form[lang].approved_at}
+                    className="w-full py-2 rounded-xl border border-primary/20 bg-background text-[11px] font-bold text-primary hover:bg-primary/5 disabled:opacity-50 transition-all"
                   >
-                    Request Review
+                    {form[lang].approved_at ? "Approved for Publishing" : "Approve this Version"}
                   </button>
                 </div>
               </div>
@@ -477,7 +518,7 @@ function SecurityContentEditor() {
                 </div>
                 <div>
                   <h3 className="text-lg font-serif">{currentBlock.title}</h3>
-                  <p className="text-[9px] text-muted-foreground uppercase tracking-widest font-bold">Educational Resource</p>
+                  <p className="text-[9px] text-muted-foreground uppercase tracking-widest font-bold">Storefront Preview ({lang})</p>
                 </div>
               </div>
 
