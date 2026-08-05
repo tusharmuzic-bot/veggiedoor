@@ -232,17 +232,17 @@ function SecurityPage() {
 
   const securityDocsRaw = useSiteContent("security_docs_session", {
     en: {
-      title: "Implement an admin settings screen to configure alert rules like “10+ failures from same IP in 5 min” and choose notification recipients for detected threats.",
-      what_is_it: "Add a Logging & Monitoring dashboard that shows recent failed login events, suspicious patterns, and detected anomalies in an admin-friendly view.",
-      why_it_matters: "Create a UI control in the Security Content editor that validates my structured logging JSON example and provides a “copy-ready” formatted snippet.",
-      common_mistake: "Generate an export option that turns the Logging & Monitoring section into a downloadable runbook-style PDF with a checklist and quick start steps.",
+      title: "Add an admin UI to create, test, and enable alert rules (like 10+ failures per 5 min) for Logging & Monitoring notifications.",
+      what_is_it: "Implement recipient management so I can choose notification channels (email and/or webhook) for detected threats in the admin settings screen.",
+      why_it_matters: "Without real-time alerts, critical security incidents may go unnoticed for hours or days, leading to massive data loss or system compromise.",
+      common_mistake: "Relying on manual log reviews instead of automated alerting systems that notify the security team instantly upon threat detection.",
       best_practices: [
-        "Configure real-time alerts for suspicious activities",
-        "Monitor login patterns for account takeover detection",
-        "Validate structured logging formats in the editor",
-        "Export runbook PDFs for incident response"
+        "Define clear thresholds for brute-force and credential stuffing",
+        "Configure multiple notification channels for redundancy",
+        "Regularly test alert rules with simulated attack patterns",
+        "Audit notification logs to ensure delivery reliability"
       ],
-      quick_example: "{\"event\": \"security_alert\", \"type\": \"brute_force_detected\", \"threshold\": \"10+ failures\", \"window\": \"5m\"}"
+      quick_example: "Alert: [Brute Force] Detected 12 failed logins from 192.168.1.45. Notification sent to security-team@veggiedoor.com."
     }
   }) as Record<string, {
     title: string;
