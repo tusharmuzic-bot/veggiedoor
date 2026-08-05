@@ -233,7 +233,7 @@ function SecurityPage() {
   const securityDocsRaw = useSiteContent("security_docs_session", {
     en: {
       title: "Performance & Responsive Layouts",
-      what_is_it: "Fix the address form so my newly added address does not get removed automatically after I enter or submit it.",
+      what_is_it: "Implement stronger address form validation and clear inline error messages so I only see addresses that are successfully saved.",
       why_it_matters: "Adjust the mobile header and section spacing in the account and basket views so content is not pushed below the viewport.",
       common_mistake: "Using placeholder data or manual synchronization instead of a production-ready, automated database-backed workflow.",
       best_practices: [
