@@ -232,17 +232,17 @@ function SecurityPage() {
 
   const securityDocsRaw = useSiteContent("security_docs_session", {
     en: {
-      title: "Performance & Reliability",
-      what_is_it: "Implement a friendly fallback and retry behavior if the video preload fails so the homepage still works smoothly.",
-      why_it_matters: "Preload the correct video and key assets when someone lands via search results so playback and content load instantly.",
-      common_mistake: "Optimize the homepage by lazy-loading non-critical images and scripts while keeping video preloading fast for first paint.",
+      title: "Onboarding Checklist",
+      what_is_it: "Helps users understand the app's value as fast as possible. The faster a user reaches the \"aha moment,\" the more likely they are to stick around.",
+      why_it_matters: "Visual — welcome screen + checklist",
+      common_mistake: "Add an onboarding checklist widget to my app that appears after signup and guides new users to their first \"aha moment.\"",
       best_practices: [
-        "Preload high-priority assets like hero videos",
-        "Implement retry logic for failed media loads",
-        "Lazy-load non-critical resources",
-        "Monitor core web vitals and video start times"
+        "5 steps maximum, each tied to a real action",
+        "Show a progress bar or fraction (e.g. \"2/5\")",
+        "Each step shows a checkmark once completed",
+        "Track completion in the database for persistence"
       ],
-      quick_example: "Add performance metrics (like load time and video start time) and show them in an admin dashboard so I can verify improvements."
+      quick_example: "Prompt: Add onboarding widget, 5 steps (e.g. 'create first project', 'invite teammate'), persistent progress, tappable actions."
     }
   }) as Record<string, {
     title: string;
