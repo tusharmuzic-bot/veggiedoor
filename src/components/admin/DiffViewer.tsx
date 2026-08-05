@@ -38,6 +38,7 @@ const ROLLBACKABLE = new Set([
   "homepage_sections.update",
   "homepage.reorder",
   "hero.publish",
+  "site_content.update",
 ]);
 
 export function canRollback(row: DiffRow): boolean {

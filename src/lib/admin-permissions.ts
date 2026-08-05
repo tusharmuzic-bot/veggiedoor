@@ -64,7 +64,7 @@ export const SECTION_ROLES: Record<AdminSection, AppRole[]> = {
   activity: [], // admin + super_admin only
   diagnostics: [], // admin + super_admin only
   sync: [], // admin + super_admin only
-  security: [], // admin + super_admin only
+  security: ["content_editor"], // admin + super_admin implicitly get this too
   homepage: ["content_editor", "marketing_manager"],
   wishlist: ["marketing_manager", "customer_support"],
   errors: [], // admin + super_admin only
