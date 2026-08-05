@@ -93,19 +93,19 @@ export const recordLoginAttempt = createServerFn({ method: "POST" })
 
     // Mirror login attempt to security audit if it's significant
     if (!data.success || preStatus.requiresChallenge) {
-      await supabaseAdmin.from("admin_activity_log").insert({
+      await supabaseAdmin.from("admin_activity_log" as never).insert({
         action: `auth.login_${data.success ? "success" : "failure"}`,
         entity: "auth_login_attempts",
-        identifier: identifier,
-        ip_address: ip,
-        user_agent: (headers.get("user-agent") ?? "").slice(0, 300),
         metadata: {
           reason: data.reason,
           challenge_verified: challengeVerified,
           requires_challenge: preStatus.requiresChallenge,
+          ip,
+          identifier,
         },
-      });
+      } as never);
     }
+
 
     await publishSecurityMetric(supabaseAdmin, data.success ? "login_success" : "login_failure", {
       email: data.email,
