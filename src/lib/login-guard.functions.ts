@@ -2,7 +2,7 @@
 // unauthenticated (they run *before* sign-in), but they only ever return
 // counters — never account existence or credential details.
 import { createServerFn } from "@tanstack/react-start";
-import { getRequest } from "@tanstack/react-start/server";
+import { getRequest, setResponseHeader } from "@tanstack/react-start/server";
 
 export const checkLoginGuard = createServerFn({ method: "POST" })
   .inputValidator((data: { email?: string }) => ({
@@ -10,27 +10,77 @@ export const checkLoginGuard = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { evaluateLoginGuard, normalizeIdentifier, clientIpFrom } =
-      await import("./login-guard.server");
+    const {
+      evaluateLoginGuard,
+      normalizeIdentifier,
+      clientIpFrom,
+      loadLoginPolicy,
+      setRateLimitHeaders,
+      publishSecurityMetric,
+    } = await import("./login-guard.server");
     const req = getRequest();
     const ip = clientIpFrom(req?.headers ?? new Headers());
-    return evaluateLoginGuard(supabaseAdmin, normalizeIdentifier(data.email), ip);
+    const policy = loadLoginPolicy();
+    const status = await evaluateLoginGuard(supabaseAdmin, normalizeIdentifier(data.email), ip, policy);
+
+    setRateLimitHeaders(setResponseHeader, status, policy);
+
+    if (!status.allowed) {
+      await publishSecurityMetric(supabaseAdmin, `login_${status.reason}`, { email: data.email, ip });
+    }
+
+    return status;
   });
 
 export const recordLoginAttempt = createServerFn({ method: "POST" })
-  .inputValidator((data: { email?: string; success?: boolean; reason?: string }) => ({
-    email: typeof data?.email === "string" ? data.email : "",
-    success: data?.success === true,
-    reason: typeof data?.reason === "string" ? data.reason.slice(0, 200) : null,
-  }))
+  .inputValidator(
+    (data: {
+      email?: string;
+      success?: boolean;
+      reason?: string;
+      challenge?: { signature: string; answer: number };
+    }) => ({
+      email: typeof data?.email === "string" ? data.email : "",
+      success: data?.success === true,
+      reason: typeof data?.reason === "string" ? data.reason.slice(0, 200) : null,
+      challenge: data?.challenge,
+    }),
+  )
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { evaluateLoginGuard, normalizeIdentifier, clientIpFrom } =
-      await import("./login-guard.server");
+    const {
+      evaluateLoginGuard,
+      normalizeIdentifier,
+      clientIpFrom,
+      loadLoginPolicy,
+      setRateLimitHeaders,
+      verifyChallenge,
+      publishSecurityMetric,
+    } = await import("./login-guard.server");
     const req = getRequest();
     const headers = req?.headers ?? new Headers();
     const ip = clientIpFrom(headers);
     const identifier = normalizeIdentifier(data.email);
+    const policy = loadLoginPolicy();
+
+    // Verify challenge if the guard requires one.
+    const preStatus = await evaluateLoginGuard(supabaseAdmin, identifier, ip, policy);
+    let challengeVerified = false;
+
+    if (preStatus.requiresChallenge) {
+      if (
+        data.challenge &&
+        verifyChallenge(identifier, ip, data.challenge.answer, data.challenge.signature)
+      ) {
+        challengeVerified = true;
+      } else {
+        // Challenge failed or was missing when required.
+        const failStatus = { ...preStatus, allowed: false, reason: "challenge_failed" as const };
+        setRateLimitHeaders(setResponseHeader, failStatus, policy);
+        await publishSecurityMetric(supabaseAdmin, "login_challenge_failed", { email: data.email, ip });
+        return failStatus;
+      }
+    }
 
     await supabaseAdmin.from("auth_login_attempts").insert({
       identifier,
@@ -38,9 +88,16 @@ export const recordLoginAttempt = createServerFn({ method: "POST" })
       user_agent: (headers.get("user-agent") ?? "").slice(0, 300),
       success: data.success,
       reason: data.reason,
+      challenge_verified: challengeVerified,
     });
 
-    const status = await evaluateLoginGuard(supabaseAdmin, identifier, ip);
+    await publishSecurityMetric(supabaseAdmin, data.success ? "login_success" : "login_failure", {
+      email: data.email,
+      ip,
+    });
+
+    const status = await evaluateLoginGuard(supabaseAdmin, identifier, ip, policy);
+    setRateLimitHeaders(setResponseHeader, status, policy);
 
     // Escalations (challenge / rate limit / lockout) notify administrators.
     if (!data.success) {

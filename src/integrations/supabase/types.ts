@@ -291,6 +291,7 @@ export type Database = {
       }
       auth_login_attempts: {
         Row: {
+          challenge_verified: boolean | null
           created_at: string
           id: string
           identifier: string
@@ -300,6 +301,7 @@ export type Database = {
           user_agent: string | null
         }
         Insert: {
+          challenge_verified?: boolean | null
           created_at?: string
           id?: string
           identifier: string
@@ -309,6 +311,7 @@ export type Database = {
           user_agent?: string | null
         }
         Update: {
+          challenge_verified?: boolean | null
           created_at?: string
           id?: string
           identifier?: string
@@ -2652,6 +2655,30 @@ export type Database = {
           metadata?: Json
           user_agent?: string | null
           user_id?: string
+        }
+        Relationships: []
+      }
+      security_metrics: {
+        Row: {
+          created_at: string | null
+          id: string
+          metadata: Json | null
+          metric_name: string
+          metric_value: number | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          metadata?: Json | null
+          metric_name: string
+          metric_value?: number | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          metadata?: Json | null
+          metric_name?: string
+          metric_value?: number | null
         }
         Relationships: []
       }

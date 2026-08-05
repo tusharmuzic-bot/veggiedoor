@@ -161,6 +161,7 @@ const NAV: readonly NavItem[] = [
   },
   { to: "/admin/errors", label: "Error Tracking", icon: Bug, section: "errors" },
   { to: "/admin/security-audit", label: "Security Audit", icon: ShieldCheck, section: "security" },
+  { to: "/admin/login-attempts", label: "Login Protection", icon: Lock, section: "security" },
 ];
 
 const SECTION_ORDER: AdminSection[] = NAV.map((n) => n.section);

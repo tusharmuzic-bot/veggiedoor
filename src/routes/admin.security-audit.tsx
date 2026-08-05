@@ -31,6 +31,7 @@ const SECURITY_PREFIXES = [
   "function.", // SECURITY DEFINER function edits
   "secret.", // secret rotations, add/remove
   "webhook.", // signing-secret changes
+  "credential.", // payment credentials
 ] as const;
 
 type AuditRow = {
