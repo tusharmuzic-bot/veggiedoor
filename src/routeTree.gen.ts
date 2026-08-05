@@ -49,6 +49,7 @@ import { Route as AdminVideosRouteImport } from './routes/admin.videos'
 import { Route as AdminSyncHealthRouteImport } from './routes/admin.sync-health'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
 import { Route as AdminSeoRouteImport } from './routes/admin.seo'
+import { Route as AdminSecurityContentRouteImport } from './routes/admin.security-content'
 import { Route as AdminSecurityAuditRouteImport } from './routes/admin.security-audit'
 import { Route as AdminRolesRouteImport } from './routes/admin.roles'
 import { Route as AdminRecipesRouteImport } from './routes/admin.recipes'
@@ -296,6 +297,11 @@ const AdminSettingsRoute = AdminSettingsRouteImport.update({
 const AdminSeoRoute = AdminSeoRouteImport.update({
   id: '/seo',
   path: '/seo',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminSecurityContentRoute = AdminSecurityContentRouteImport.update({
+  id: '/security-content',
+  path: '/security-content',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminSecurityAuditRoute = AdminSecurityAuditRouteImport.update({
@@ -614,6 +620,7 @@ export interface FileRoutesByFullPath {
   '/admin/recipes': typeof AdminRecipesRoute
   '/admin/roles': typeof AdminRolesRoute
   '/admin/security-audit': typeof AdminSecurityAuditRoute
+  '/admin/security-content': typeof AdminSecurityContentRoute
   '/admin/seo': typeof AdminSeoRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/sync-health': typeof AdminSyncHealthRoute
@@ -703,6 +710,7 @@ export interface FileRoutesByTo {
   '/admin/recipes': typeof AdminRecipesRoute
   '/admin/roles': typeof AdminRolesRoute
   '/admin/security-audit': typeof AdminSecurityAuditRoute
+  '/admin/security-content': typeof AdminSecurityContentRoute
   '/admin/seo': typeof AdminSeoRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/sync-health': typeof AdminSyncHealthRoute
@@ -795,6 +803,7 @@ export interface FileRoutesById {
   '/admin/recipes': typeof AdminRecipesRoute
   '/admin/roles': typeof AdminRolesRoute
   '/admin/security-audit': typeof AdminSecurityAuditRoute
+  '/admin/security-content': typeof AdminSecurityContentRoute
   '/admin/seo': typeof AdminSeoRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/sync-health': typeof AdminSyncHealthRoute
@@ -887,6 +896,7 @@ export interface FileRouteTypes {
     | '/admin/recipes'
     | '/admin/roles'
     | '/admin/security-audit'
+    | '/admin/security-content'
     | '/admin/seo'
     | '/admin/settings'
     | '/admin/sync-health'
@@ -976,6 +986,7 @@ export interface FileRouteTypes {
     | '/admin/recipes'
     | '/admin/roles'
     | '/admin/security-audit'
+    | '/admin/security-content'
     | '/admin/seo'
     | '/admin/settings'
     | '/admin/sync-health'
@@ -1067,6 +1078,7 @@ export interface FileRouteTypes {
     | '/admin/recipes'
     | '/admin/roles'
     | '/admin/security-audit'
+    | '/admin/security-content'
     | '/admin/seo'
     | '/admin/settings'
     | '/admin/sync-health'
@@ -1430,6 +1442,13 @@ declare module '@tanstack/react-router' {
       path: '/seo'
       fullPath: '/admin/seo'
       preLoaderRoute: typeof AdminSeoRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/security-content': {
+      id: '/admin/security-content'
+      path: '/security-content'
+      fullPath: '/admin/security-content'
+      preLoaderRoute: typeof AdminSecurityContentRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/security-audit': {
@@ -1877,6 +1896,7 @@ interface AdminRouteChildren {
   AdminRecipesRoute: typeof AdminRecipesRoute
   AdminRolesRoute: typeof AdminRolesRoute
   AdminSecurityAuditRoute: typeof AdminSecurityAuditRoute
+  AdminSecurityContentRoute: typeof AdminSecurityContentRoute
   AdminSeoRoute: typeof AdminSeoRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
   AdminSyncHealthRoute: typeof AdminSyncHealthRoute
@@ -1908,6 +1928,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminRecipesRoute: AdminRecipesRoute,
   AdminRolesRoute: AdminRolesRoute,
   AdminSecurityAuditRoute: AdminSecurityAuditRoute,
+  AdminSecurityContentRoute: AdminSecurityContentRoute,
   AdminSeoRoute: AdminSeoRoute,
   AdminSettingsRoute: AdminSettingsRoute,
   AdminSyncHealthRoute: AdminSyncHealthRoute,
@@ -1982,13 +2003,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
