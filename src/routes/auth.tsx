@@ -230,7 +230,9 @@ function AuthPage() {
       toast.error(err instanceof Error ? err.message : "Google sign-in failed");
     } finally {
       setBusy(null);
+    }
   }
+
 
   async function handleResendVerification() {
     if (!email || busy) return;
