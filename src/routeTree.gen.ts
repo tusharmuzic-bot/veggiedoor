@@ -58,6 +58,7 @@ import { Route as AdminOrdersRouteImport } from './routes/admin.orders'
 import { Route as AdminNotificationsRouteImport } from './routes/admin.notifications'
 import { Route as AdminMessagesRouteImport } from './routes/admin.messages'
 import { Route as AdminMediaRouteImport } from './routes/admin.media'
+import { Route as AdminLoginAttemptsRouteImport } from './routes/admin.login-attempts'
 import { Route as AdminImportRouteImport } from './routes/admin.import'
 import { Route as AdminHomepageRouteImport } from './routes/admin.homepage'
 import { Route as AdminErrorsRouteImport } from './routes/admin.errors'
@@ -342,6 +343,11 @@ const AdminMediaRoute = AdminMediaRouteImport.update({
   path: '/media',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminLoginAttemptsRoute = AdminLoginAttemptsRouteImport.update({
+  id: '/login-attempts',
+  path: '/login-attempts',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminImportRoute = AdminImportRouteImport.update({
   id: '/import',
   path: '/import',
@@ -598,6 +604,7 @@ export interface FileRoutesByFullPath {
   '/admin/errors': typeof AdminErrorsRoute
   '/admin/homepage': typeof AdminHomepageRoute
   '/admin/import': typeof AdminImportRoute
+  '/admin/login-attempts': typeof AdminLoginAttemptsRoute
   '/admin/media': typeof AdminMediaRoute
   '/admin/messages': typeof AdminMessagesRoute
   '/admin/notifications': typeof AdminNotificationsRoute
@@ -686,6 +693,7 @@ export interface FileRoutesByTo {
   '/admin/errors': typeof AdminErrorsRoute
   '/admin/homepage': typeof AdminHomepageRoute
   '/admin/import': typeof AdminImportRoute
+  '/admin/login-attempts': typeof AdminLoginAttemptsRoute
   '/admin/media': typeof AdminMediaRoute
   '/admin/messages': typeof AdminMessagesRoute
   '/admin/notifications': typeof AdminNotificationsRoute
@@ -777,6 +785,7 @@ export interface FileRoutesById {
   '/admin/errors': typeof AdminErrorsRoute
   '/admin/homepage': typeof AdminHomepageRoute
   '/admin/import': typeof AdminImportRoute
+  '/admin/login-attempts': typeof AdminLoginAttemptsRoute
   '/admin/media': typeof AdminMediaRoute
   '/admin/messages': typeof AdminMessagesRoute
   '/admin/notifications': typeof AdminNotificationsRoute
@@ -868,6 +877,7 @@ export interface FileRouteTypes {
     | '/admin/errors'
     | '/admin/homepage'
     | '/admin/import'
+    | '/admin/login-attempts'
     | '/admin/media'
     | '/admin/messages'
     | '/admin/notifications'
@@ -956,6 +966,7 @@ export interface FileRouteTypes {
     | '/admin/errors'
     | '/admin/homepage'
     | '/admin/import'
+    | '/admin/login-attempts'
     | '/admin/media'
     | '/admin/messages'
     | '/admin/notifications'
@@ -1046,6 +1057,7 @@ export interface FileRouteTypes {
     | '/admin/errors'
     | '/admin/homepage'
     | '/admin/import'
+    | '/admin/login-attempts'
     | '/admin/media'
     | '/admin/messages'
     | '/admin/notifications'
@@ -1483,6 +1495,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminMediaRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/login-attempts': {
+      id: '/admin/login-attempts'
+      path: '/login-attempts'
+      fullPath: '/admin/login-attempts'
+      preLoaderRoute: typeof AdminLoginAttemptsRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/import': {
       id: '/admin/import'
       path: '/import'
@@ -1848,6 +1867,7 @@ interface AdminRouteChildren {
   AdminErrorsRoute: typeof AdminErrorsRoute
   AdminHomepageRoute: typeof AdminHomepageRoute
   AdminImportRoute: typeof AdminImportRoute
+  AdminLoginAttemptsRoute: typeof AdminLoginAttemptsRoute
   AdminMediaRoute: typeof AdminMediaRoute
   AdminMessagesRoute: typeof AdminMessagesRoute
   AdminNotificationsRoute: typeof AdminNotificationsRoute
@@ -1878,6 +1898,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminErrorsRoute: AdminErrorsRoute,
   AdminHomepageRoute: AdminHomepageRoute,
   AdminImportRoute: AdminImportRoute,
+  AdminLoginAttemptsRoute: AdminLoginAttemptsRoute,
   AdminMediaRoute: AdminMediaRoute,
   AdminMessagesRoute: AdminMessagesRoute,
   AdminNotificationsRoute: AdminNotificationsRoute,
