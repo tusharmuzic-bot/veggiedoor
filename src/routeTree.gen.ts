@@ -76,6 +76,7 @@ import { Route as AuthenticatedAccountIndexRouteImport } from './routes/_authent
 import { Route as ApiPublicSitemapPingRouteImport } from './routes/api/public/sitemap-ping'
 import { Route as ApiPublicRazorpayWebhookRouteImport } from './routes/api/public/razorpay-webhook'
 import { Route as ApiPublicPaymentReconcileRouteImport } from './routes/api/public/payment-reconcile'
+import { Route as ApiPublicHealthRouteImport } from './routes/api/public/health'
 import { Route as AdminOrdersIdRouteImport } from './routes/admin.orders.$id'
 import { Route as AuthenticatedOrderStatusIdRouteImport } from './routes/_authenticated/order-status.$id'
 import { Route as AuthenticatedAccountWishlistRouteImport } from './routes/_authenticated/account.wishlist'
@@ -437,6 +438,11 @@ const ApiPublicPaymentReconcileRoute =
     path: '/api/public/payment-reconcile',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicHealthRoute = ApiPublicHealthRouteImport.update({
+  id: '/api/public/health',
+  path: '/api/public/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminOrdersIdRoute = AdminOrdersIdRouteImport.update({
   id: '/$id',
   path: '/$id',
@@ -654,6 +660,7 @@ export interface FileRoutesByFullPath {
   '/account/wishlist': typeof AuthenticatedAccountWishlistRoute
   '/order-status/$id': typeof AuthenticatedOrderStatusIdRoute
   '/admin/orders/$id': typeof AdminOrdersIdRoute
+  '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/payment-reconcile': typeof ApiPublicPaymentReconcileRoute
   '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
   '/api/public/sitemap-ping': typeof ApiPublicSitemapPingRoute
@@ -744,6 +751,7 @@ export interface FileRoutesByTo {
   '/account/wishlist': typeof AuthenticatedAccountWishlistRoute
   '/order-status/$id': typeof AuthenticatedOrderStatusIdRoute
   '/admin/orders/$id': typeof AdminOrdersIdRoute
+  '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/payment-reconcile': typeof ApiPublicPaymentReconcileRoute
   '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
   '/api/public/sitemap-ping': typeof ApiPublicSitemapPingRoute
@@ -837,6 +845,7 @@ export interface FileRoutesById {
   '/_authenticated/account/wishlist': typeof AuthenticatedAccountWishlistRoute
   '/_authenticated/order-status/$id': typeof AuthenticatedOrderStatusIdRoute
   '/admin/orders/$id': typeof AdminOrdersIdRoute
+  '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/payment-reconcile': typeof ApiPublicPaymentReconcileRoute
   '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
   '/api/public/sitemap-ping': typeof ApiPublicSitemapPingRoute
@@ -930,6 +939,7 @@ export interface FileRouteTypes {
     | '/account/wishlist'
     | '/order-status/$id'
     | '/admin/orders/$id'
+    | '/api/public/health'
     | '/api/public/payment-reconcile'
     | '/api/public/razorpay-webhook'
     | '/api/public/sitemap-ping'
@@ -1020,6 +1030,7 @@ export interface FileRouteTypes {
     | '/account/wishlist'
     | '/order-status/$id'
     | '/admin/orders/$id'
+    | '/api/public/health'
     | '/api/public/payment-reconcile'
     | '/api/public/razorpay-webhook'
     | '/api/public/sitemap-ping'
@@ -1112,6 +1123,7 @@ export interface FileRouteTypes {
     | '/_authenticated/account/wishlist'
     | '/_authenticated/order-status/$id'
     | '/admin/orders/$id'
+    | '/api/public/health'
     | '/api/public/payment-reconcile'
     | '/api/public/razorpay-webhook'
     | '/api/public/sitemap-ping'
@@ -1154,6 +1166,7 @@ export interface RootRouteChildren {
   ProductSlugRoute: typeof ProductSlugRoute
   QaReportRoute: typeof QaReportRoute
   QaSessionRoute: typeof QaSessionRoute
+  ApiPublicHealthRoute: typeof ApiPublicHealthRoute
   ApiPublicPaymentReconcileRoute: typeof ApiPublicPaymentReconcileRoute
   ApiPublicRazorpayWebhookRoute: typeof ApiPublicRazorpayWebhookRoute
   ApiPublicSitemapPingRoute: typeof ApiPublicSitemapPingRoute
@@ -1633,6 +1646,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicPaymentReconcileRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/health': {
+      id: '/api/public/health'
+      path: '/api/public/health'
+      fullPath: '/api/public/health'
+      preLoaderRoute: typeof ApiPublicHealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/orders/$id': {
       id: '/admin/orders/$id'
       path: '/$id'
@@ -1993,6 +2013,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProductSlugRoute: ProductSlugRoute,
   QaReportRoute: QaReportRoute,
   QaSessionRoute: QaSessionRoute,
+  ApiPublicHealthRoute: ApiPublicHealthRoute,
   ApiPublicPaymentReconcileRoute: ApiPublicPaymentReconcileRoute,
   ApiPublicRazorpayWebhookRoute: ApiPublicRazorpayWebhookRoute,
   ApiPublicSitemapPingRoute: ApiPublicSitemapPingRoute,
@@ -2003,3 +2024,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
