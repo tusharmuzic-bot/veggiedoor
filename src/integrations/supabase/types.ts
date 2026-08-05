@@ -289,6 +289,39 @@ export type Database = {
         }
         Relationships: []
       }
+      auth_audit_logs: {
+        Row: {
+          created_at: string | null
+          event_type: string
+          id: string
+          identifier: string
+          ip_address: string
+          metadata: Json | null
+          success: boolean
+          user_agent: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          event_type: string
+          id?: string
+          identifier: string
+          ip_address: string
+          metadata?: Json | null
+          success?: boolean
+          user_agent?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          event_type?: string
+          id?: string
+          identifier?: string
+          ip_address?: string
+          metadata?: Json | null
+          success?: boolean
+          user_agent?: string | null
+        }
+        Relationships: []
+      }
       auth_login_attempts: {
         Row: {
           challenge_verified: boolean | null
