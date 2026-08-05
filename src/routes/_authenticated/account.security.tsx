@@ -232,17 +232,17 @@ function SecurityPage() {
 
   const securityDocsRaw = useSiteContent("security_docs_session", {
     en: {
-      title: "Add options to customize the PDF report template (logo, header/footer, and branding) for exporting Backend & API Security content.",
-      what_is_it: "Enable CSV export and advanced search filters for the admin_activity_log so I can quickly audit changes for a date range.",
-      why_it_matters: "Implement granular role-based permissions so only specific admins can edit, approve, or rollback Backend & API Security content.",
-      common_mistake: "Add email notifications when I receive a request to edit or approve Backend & API Security content.",
+      title: "Logging & Monitoring",
+      what_is_it: "Security logging tracks authentication events, suspicious patterns, and anomalies — enabling you to detect attacks in progress and investigate breaches after the fact.",
+      why_it_matters: "Without logs, you're blind to attacks. Most breaches go undetected for months because developers have no visibility into what's happening in their application.",
+      common_mistake: "Logging nothing or logging sensitive data like passwords and tokens in plaintext — you need logs that help without creating new vulnerabilities.",
       best_practices: [
-        "Secure all API endpoints with token-based authentication",
-        "Implement rate limiting to prevent brute-force attacks",
-        "Monitor real-time security logs for suspicious activity",
-        "Encrypt sensitive data at rest and in transit"
+        "Log: failed logins, IP, timestamp, user agent",
+        "Alert on: 10+ failures from same IP in 5 min",
+        "Monitor for logins from new devices/locations",
+        "Never log passwords, tokens, or card numbers"
       ],
-      quick_example: "Use secure token generation and validation logic for all backend processes."
+      quick_example: "Use structured logging: { event: \"login_failed\", email: \"u***@domain.com\", ip: \"1.2.3.4\", timestamp: \"2024-01-01T00:00:00Z\" } — mask sensitive values."
     }
   }) as Record<string, {
     title: string;
