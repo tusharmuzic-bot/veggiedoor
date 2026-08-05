@@ -232,17 +232,17 @@ function SecurityPage() {
 
   const securityDocsRaw = useSiteContent("security_docs_session", {
     en: {
-      title: "Social Share & OG Previews",
-      what_is_it: "Adds a preview image and description so the app link shows correctly when shared on WhatsApp, Twitter/X, LinkedIn, and other platforms.",
-      why_it_matters: "Relative URLs are the most common reason OG previews fail to render — always use absolute production URLs.",
-      common_mistake: "Social platforms cache previews aggressively — use opengraph.xyz or Facebook's Sharing Debugger to force a re-scrape.",
+      title: "Dynamic OG Metadata",
+      what_is_it: "Implement dynamic Open Graph metadata so each route generates the correct title, description, and image when shared on social platforms.",
+      why_it_matters: "Create an OG image generator endpoint that renders /public images (or dynamically generated images) at 1200x630 and returns absolute URLs for metadata.",
+      common_mistake: "Add social share analytics that records when users click outbound share links and correlates them with generated OG metadata.",
       best_practices: [
-        "Use 1200×630px images (PNG or JPG)",
-        "Host image at an absolute URL",
-        "Add twitter:card as 'summary_large_image'",
-        "Test using opengraph.xyz or Facebook Debugger"
+        "Ensure each route has unique meta tags",
+        "Use absolute URLs for OG images",
+        "Monitor social share performance",
+        "Validate OG tags with external debuggers"
       ],
-      quick_example: "metadata = { title: 'App Name', openGraph: { images: [{ url: 'https://site.com/og.png' }] } }"
+      quick_example: "metadata.generate({ title: 'Product Name', image: '/api/og?id=123' })"
     }
   }) as Record<string, {
     title: string;
