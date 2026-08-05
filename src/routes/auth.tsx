@@ -13,14 +13,17 @@ type GuardState = {
   retryAfter: number;
   remaining: number;
   requiresChallenge: boolean;
+  challenge?: { a: number; b: number; signature: string };
   reason?: string;
 };
 
-function makeChallenge() {
+
+function makeFallbackChallenge() {
   const a = 2 + Math.floor(Math.random() * 8);
   const b = 2 + Math.floor(Math.random() * 8);
-  return { a, b, answer: a + b };
+  return { a, b, answer: a + b, signature: "" };
 }
+
 
 function formatWait(seconds: number): string {
   if (seconds <= 60) return `${seconds}s`;
@@ -63,7 +66,7 @@ function AuthPage() {
   const [busy, setBusy] = useState<null | "email" | "google">(null);
   const [guard, setGuard] = useState<GuardState | null>(null);
   const [cooldown, setCooldown] = useState(0);
-  const [challenge, setChallenge] = useState(() => makeChallenge());
+  const [challenge, setChallenge] = useState(() => makeFallbackChallenge());
   const [challengeInput, setChallengeInput] = useState("");
   const lastCheckedEmail = useRef("");
 
@@ -80,10 +83,11 @@ function AuthPage() {
   const applyGuard = useCallback((g: GuardState) => {
     setGuard(g);
     setCooldown(g.allowed ? 0 : Math.max(0, Math.ceil(g.retryAfter)));
-    if (g.requiresChallenge) {
-      setChallenge(makeChallenge());
+    if (g.requiresChallenge && g.challenge) {
+      setChallenge({ ...g.challenge, answer: g.challenge.a + g.challenge.b });
       setChallengeInput("");
     }
+
   }, []);
 
   // Ask the server about this address when the email field loses focus, so a
@@ -117,12 +121,12 @@ function AuthPage() {
         toast.error(`Too many attempts. Try again in ${formatWait(cooldown)}.`);
         return;
       }
-      if (needsChallenge && Number(challengeInput) !== challenge.answer) {
+      if (needsChallenge && (!challengeInput || Number(challengeInput) !== challenge.answer)) {
         toast.error("Please solve the verification question correctly.");
-        setChallenge(makeChallenge());
         setChallengeInput("");
         return;
       }
+
     }
     setBusy("email");
     try {
@@ -156,8 +160,16 @@ function AuthPage() {
 
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         const after = (await recordLoginAttempt({
-          data: { email, success: !error, reason: error?.message },
+          data: {
+            email,
+            success: !error,
+            reason: error?.message,
+            challenge: needsChallenge
+              ? { signature: challenge.signature, answer: Number(challengeInput) }
+              : undefined,
+          },
         }).catch(() => null)) as GuardState | null;
+
         if (after) applyGuard(after);
         if (error) {
           if (after && !after.allowed) {
