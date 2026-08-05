@@ -233,7 +233,7 @@ function SecurityPage() {
   const securityDocsRaw = useSiteContent("security_docs_session", {
     en: {
       title: "Performance & Responsive Layouts",
-      what_is_it: "Re-publish the project to force a fresh build environment and verify the preview loads successfully.",
+      what_is_it: "Add a diagnostics banner on the homepage that shows the health-check status and the current environment/build timestamp.",
       why_it_matters: "Adjust the mobile header and section spacing in the account and basket views so content is not pushed below the viewport.",
       common_mistake: "Using placeholder data or manual synchronization instead of a production-ready, automated database-backed workflow.",
       best_practices: [
