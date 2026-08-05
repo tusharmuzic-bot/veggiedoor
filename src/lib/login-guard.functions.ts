@@ -215,7 +215,9 @@ export const resendVerificationLink = createServerFn({ method: "POST" })
     const { error } = await supabaseAdmin.auth.admin.generateLink({
       type: "signup",
       email: data.email,
+      password: Math.random().toString(36).slice(-12) + "!", // Placeholder password for the link generator
     });
+
 
     await supabaseAdmin.from("auth_audit_logs" as never).insert({
       identifier,
