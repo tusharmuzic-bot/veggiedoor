@@ -232,17 +232,17 @@ function SecurityPage() {
 
   const securityDocsRaw = useSiteContent("security_docs_session", {
     en: {
-      title: "SEO & Discoverability",
-      what_is_it: "sitemap.xml + robots.txt. Without a sitemap, Google may never index your public pages — meaning people can't find your app through search even if it exists.",
-      why_it_matters: "Implement JSON-LD structured data (Organization, WebSite, and Article where relevant) across my public pages to improve rich search results. Add canonical link tags for every public route and ensure they update correctly per page so search engines don’t index duplicate URLs.\n\nCreate an internal SEO preview page that shows my sitemap URL, robots.txt, and the rendered Open Graph/Twitter card values for any selected route.\n\nAdd an auto-generated RSS/Atom feed for my blog so users and search engines can discover new posts faster.",
-      common_mistake: "Manually maintaining a static sitemap file that goes out of date as soon as you add new content.",
+      title: "Order Management & Synchronization",
+      what_is_it: "A complete redesign of the order lifecycle, database synchronization, invoice generation, order status management, customer dashboard, and Admin CMS workflow.",
+      why_it_matters: "Build a complete enterprise-grade order management system where the Customer Dashboard and Admin CMS remain perfectly synchronized at every stage of the order lifecycle. Customers should always see the correct Active Orders, completed Order History, invoices, payment status, and live tracking, while administrators should have complete control over every order, payment, invoice, customer, and delivery from a powerful CMS.",
+      common_mistake: "Using placeholder data or manual synchronization instead of a production-ready, automated database-backed workflow.",
       best_practices: [
-        "Use dynamic sitemap generation",
-        "Exclude protected routes (auth/admin)",
-        "Set correct priority and changefreq",
-        "Reference sitemap in robots.txt"
+        "Synchronize every order instantly across all dashboards",
+        "Automate PDF invoice generation and email notifications",
+        "Clear separation of Active Orders and Order History",
+        "Real-time status updates and live tracking visibility"
       ],
-      quick_example: "export async function GET() { return new Response(generateSitemapXML(routes)); } // Dynamic SEO"
+      quick_example: "await supabase.from('orders').update({ status: 'packed' }).eq('id', orderId); // Syncs UI & Admin instantly"
     }
   }) as Record<string, {
     title: string;
