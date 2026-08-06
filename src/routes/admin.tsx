@@ -57,6 +57,7 @@ import { NotificationBell } from "@/components/admin/NotificationBell";
 import { AdminNotificationProvider } from "@/components/admin/AdminNotificationProvider";
 import { AdminRouteBoundary } from "@/components/admin/AdminRouteBoundary";
 import { Logo } from "@/components/veggie/Logo";
+import { AdminLanguageSwitcher } from "@/components/admin/LanguageSwitcher";
 
 // Server-side gate: reads the httpOnly `vd_admin_at` cookie and returns
 // { phase: 'ok' | 'login' | 'denied' } BEFORE the admin component tree
@@ -321,9 +322,10 @@ function AdminLayout() {
             <Menu className="size-4" />
           </button>
           <p className="text-sm text-muted-foreground">{items.find(active)?.label ?? "Admin"}</p>
-          <div className="ml-auto flex items-center gap-3">
+          <div className="ml-auto flex items-center gap-4">
+            <AdminLanguageSwitcher />
             <NotificationBell />
-            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <span className="hidden text-xs font-semibold uppercase tracking-wider text-muted-foreground sm:inline-block">
               {label.replace(/_/g, " ")}
             </span>
           </div>

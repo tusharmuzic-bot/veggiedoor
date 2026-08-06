@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useSearch } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Loader2, ClipboardList, Search, ExternalLink } from "lucide-react";
@@ -8,6 +8,9 @@ import { formatINR } from "@/lib/veggie-data";
 import { paymentLabel } from "@/lib/razorpay-settlement";
 
 export const Route = createFileRoute("/admin/orders")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    q: (search.q as string) || "",
+  }),
   component: AdminOrders,
 });
 
@@ -38,9 +41,10 @@ const STATUSES = [
 ] as const;
 
 function AdminOrders() {
+  const { q: initialSearch } = useSearch({ from: "/admin/orders" });
   const qc = useQueryClient();
   const [filter, setFilter] = useState<string>("all");
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(initialSearch || "");
 
   const q = useQuery({
     queryKey: ["admin-orders", filter],
