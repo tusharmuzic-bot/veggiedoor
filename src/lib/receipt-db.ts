@@ -341,15 +341,23 @@ export async function generateDbInvoice(
   doc.text("Follow us for offers & updates", pageW / 2, y + 25, { align: "center" });
   doc.text("@veggiedoor", pageW / 2, y + 40, { align: "center" });
 
-  // QR Placeholder
-  doc.setFillColor("white");
-  doc.rect(pageW - margin - 50, y + 15, 50, 50, "F");
-  doc.setTextColor(255);
-  doc.setFontSize(7);
-  doc.text("Scan to reorder", pageW - margin - 55, y + 30, { align: "right" });
-  doc.text("from our website", pageW - margin - 55, y + 40, { align: "right" });
-  doc.setFont("helvetica", "bold");
-  doc.text("www.veggiedoor.com", pageW - margin - 55, y + 55, { align: "right" });
+  // QR Code for Reordering / Tracking
+  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(
+    `https://veggiedoor.com/account/orders/${order.id}`
+  )}`;
+  
+  try {
+    // Attempt to add QR code if API is reachable
+    doc.addImage(qrUrl, "PNG", pageW - margin - 60, y + 5, 60, 60);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7);
+    doc.setTextColor(100);
+    doc.text("Scan to track order", pageW - margin - 65, y + 25, { align: "right" });
+    doc.setFont("helvetica", "bold");
+    doc.text(config.brand_website || "www.veggiedoor.com", pageW - margin - 65, y + 35, { align: "right" });
+  } catch (e) {
+    console.warn("Failed to load QR code for invoice", e);
+  }
 
   if (outputType === "base64") {
     return doc.output("datauristring").split(",")[1];
