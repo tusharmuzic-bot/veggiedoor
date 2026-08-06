@@ -117,6 +117,11 @@ type Settings = {
   seo_default_og_image?: string;
   seo_default_twitter_card?: string;
   seo_canonical_base?: string;
+  // Email Template
+  email_invoice_title?: string;
+  email_invoice_body?: string;
+  email_invoice_button_text?: string;
+  email_invoice_show_summary?: boolean;
 };
 
 function AdminSettings() {
@@ -602,6 +607,39 @@ function AdminSettings() {
           <p className="text-[11px] text-muted-foreground">
             Alt text is spoken by screen readers and shown when the image fails to load. Defaults to
             the brand name if left blank.
+          </p>
+        </fieldset>
+
+        <fieldset className="space-y-3 rounded-2xl border border-border/60 bg-card p-5">
+          <legend className="px-2 font-serif text-lg">Order Invoice Email Template</legend>
+          <p className="text-xs text-muted-foreground">
+            Customise the automated email sent to customers after a successful order.
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {F("Email Title / Heading", "email_invoice_title")}
+            {F("Button Text", "email_invoice_button_text")}
+          </div>
+          <label className="block">
+            <span className="text-xs font-semibold uppercase text-muted-foreground">
+              Email Body Content
+            </span>
+            <textarea
+              value={form.email_invoice_body ?? ""}
+              onChange={(e) => setForm({ ...form, email_invoice_body: e.target.value })}
+              rows={4}
+              placeholder="e.g. Your order has been confirmed and is being prepared..."
+              className="mt-1 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm"
+            />
+          </label>
+          <div className="flex items-center gap-2">
+            <Toggle
+              checked={form.email_invoice_show_summary ?? true}
+              onChange={(v) => setForm({ ...form, email_invoice_show_summary: v })}
+              label="Include Order Summary in email"
+            />
+          </div>
+          <p className="text-[11px] text-muted-foreground italic">
+            Note: The Invoice PDF will always be attached to this email.
           </p>
         </fieldset>
 

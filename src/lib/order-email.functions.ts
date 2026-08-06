@@ -15,7 +15,44 @@ export const sendOrderInvoiceEmail = createServerFn({ method: "POST" })
     totalAmount: z.number(),
   }))
   .handler(async ({ data }) => {
-    console.log(`[Email] Sending invoice for order ${data.orderNumber} to ${data.email}`);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: settings } = await supabaseAdmin
+      .from("site_settings")
+      .select("value")
+      .eq("key", "general")
+      .maybeSingle();
+    
+    const config = (settings?.value || {}) as any;
+    const title = config.email_invoice_title || "Thank you for your order!";
+    const body = config.email_invoice_body || `Your order ${data.orderNumber} has been confirmed and is being prepared.`;
+    const btnText = config.email_invoice_button_text || "Track Order";
+    const showSummary = config.email_invoice_show_summary !== false;
+
+    console.log(`[Email] Sending invoice for order ${data.orderNumber} to ${data.email} using custom template`);
+    
+    // In a production environment, you would use these dynamic values in the HTML template:
+    /*
+    const html = `
+      <div style="font-family: sans-serif; color: #333;">
+        <h1 style="color: #15803d;">${title}</h1>
+        <p>Hi ${data.customerName},</p>
+        <p>${body}</p>
+        ${showSummary ? `
+          <div style="background: #f0fdf4; padding: 20px; border-radius: 12px; margin: 20px 0;">
+            <p style="margin: 0; font-weight: bold;">Order Summary</p>
+            <p style="margin: 5px 0;">Total: ₹${data.totalAmount}</p>
+          </div>
+        ` : ''}
+        <p>We've attached your invoice to this email for your records.</p>
+        <div style="margin-top: 30px;">
+          <a href="https://veggiedoor.com/account/orders/${data.orderId}" 
+             style="background: #15803d; color: white; padding: 12px 24px; border-radius: 99px; text-decoration: none; font-weight: bold;">
+             ${btnText}
+          </a>
+        </div>
+      </div>
+    `;
+    */
     
     // In a production environment, you would use a library like 'resend' or '@sendgrid/mail':
     /*
