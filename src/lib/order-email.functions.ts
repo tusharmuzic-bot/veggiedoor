@@ -9,6 +9,7 @@ export const sendOrderInvoiceEmail = createServerFn({ method: "POST" })
   .inputValidator(z.object({
     orderId: z.string(),
     email: z.string().email(),
+    lang: z.enum(['en', 'hi']).default('en'), // Add language parameter
     invoicePdfBase64: z.string(), // The generated PDF as a base64 string
     customerName: z.string(),
     orderNumber: z.string(),
