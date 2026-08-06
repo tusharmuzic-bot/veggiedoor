@@ -222,14 +222,14 @@ export function NotificationBell() {
   }, [open]);
 
   async function markAll() {
-    if (!user || unread === 0) return;
+    if (!user || items.every((i) => i.opened_at || i.dismissed_at)) return;
     const now = new Date().toISOString();
+    setItems((prev) => prev.map((i) => (i.opened_at || i.dismissed_at ? i : { ...i, opened_at: now })));
     await supabase
       .from("notification_deliveries" as never)
       .update({ opened_at: now } as never)
       .eq("user_id", user.id)
       .is("opened_at", null);
-    setItems((prev) => prev.map((i) => (i.opened_at ? i : { ...i, opened_at: now })));
   }
 
   async function toggleSave(n: Delivery) {
