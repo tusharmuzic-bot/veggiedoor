@@ -204,16 +204,21 @@ function AdminDashboard() {
 
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="font-serif text-3xl md:text-4xl font-normal tracking-[-0.02em]">
-          Dashboard
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Live business snapshot — everything you need to run VeggieDoor.
-        </p>
+      <div className="mb-6 flex items-center justify-between">
+        <div>
+          <h1 className="font-serif text-3xl md:text-4xl font-normal tracking-[-0.02em]">
+            Dashboard
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Live business snapshot — everything you need to run VeggieDoor.
+          </p>
+        </div>
+        <div className="hidden sm:block">
+          <SyncHealthWidget />
+        </div>
       </div>
 
-      <div className="mb-4">
+      <div className="mb-4 sm:hidden">
         <SyncHealthWidget />
       </div>
 
