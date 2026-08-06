@@ -471,23 +471,39 @@ function Stat({
   value,
   sub,
   accent,
+  trend,
 }: {
   icon: typeof Package;
   label: string;
   value: string;
   sub?: string;
   accent?: boolean;
+  trend?: { value: string; positive: boolean };
 }) {
   return (
     <div
-      className={`rounded-2xl border p-4 ${accent ? "border-primary/40 bg-primary/5" : "border-border/60 bg-card"}`}
+      className={`relative overflow-hidden rounded-2xl border p-4 transition-all hover:shadow-md ${accent ? "border-primary/40 bg-primary/5" : "border-border/60 bg-card"}`}
     >
       <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold uppercase text-muted-foreground">{label}</span>
+        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          {label}
+        </span>
         <Icon className={`size-4 ${accent ? "text-primary" : "text-muted-foreground"}`} />
       </div>
-      <p className="mt-2 font-serif text-2xl tabular-nums">{value}</p>
-      {sub && <p className="mt-0.5 text-xs text-muted-foreground">{sub}</p>}
+      <div className="mt-3 flex items-baseline justify-between gap-2">
+        <p className="font-serif text-2xl font-medium tabular-nums">{value}</p>
+        {trend && (
+          <span
+            className={`text-[10px] font-bold ${trend.positive ? "text-emerald-600" : "text-amber-600"}`}
+          >
+            {trend.positive ? "↑" : "↓"} {trend.value}
+          </span>
+        )}
+      </div>
+      {sub && <p className="mt-1 text-[10px] font-medium text-muted-foreground">{sub}</p>}
+      {accent && (
+        <div className="absolute bottom-0 left-0 h-1 w-full bg-primary/20" />
+      )}
     </div>
   );
 }
