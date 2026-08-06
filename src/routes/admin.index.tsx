@@ -240,7 +240,7 @@ function AdminDashboard() {
           value={s ? formatINR(s.revToday) : "—"}
           sub={s ? `${s.todayOrders} orders today` : ""}
           accent
-          trend={s ? { value: "12%", positive: true } : undefined}
+          trend={s ? { value: "Live", positive: true } : undefined}
         />
         <Stat
           icon={TrendingUp}
@@ -258,7 +258,7 @@ function AdminDashboard() {
           icon={TrendingUp}
           label="This year"
           value={s ? formatINR(s.revYear) : "—"}
-          trend={s ? { value: "24%", positive: true } : undefined}
+          trend={s ? { value: "YTD", positive: true } : undefined}
         />
 
         <Stat
