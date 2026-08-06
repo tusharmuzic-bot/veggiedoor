@@ -293,28 +293,47 @@ function AdminOrders() {
   };
 
   return (
-    <section>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <h2 className="font-serif text-2xl font-semibold">{t.orders} ({q.data?.totalCount || 0})</h2>
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <input
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-              placeholder={t.search_placeholder}
-              className="w-72 rounded-full border border-border bg-background py-2 pl-9 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
-            />
-          </div>
+    <section className="space-y-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <h2 className="font-serif text-3xl font-semibold text-foreground">
+          {t.orders} <span className="text-muted-foreground">({q.data?.totalCount || 0})</span>
+        </h2>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setShowFilters(!showFilters)}
+            className={`inline-flex items-center gap-2 rounded-full border border-border/60 bg-card px-4 py-2 text-xs font-bold transition-all hover:bg-muted ${showFilters ? "border-primary text-primary" : "text-muted-foreground"}`}
+          >
+            <Filter className="size-3.5" />
+            {showFilters ? t.clear : DICTIONARY[lang].filter_by_date}
+          </button>
+          <button
+            onClick={exportCSV}
+            className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card px-4 py-2 text-xs font-bold text-muted-foreground transition-all hover:bg-muted"
+          >
+            <Download className="size-3.5" />
+            {t.export}
+          </button>
         </div>
-        
-        <div className="flex gap-1 overflow-x-auto rounded-full border border-border/60 bg-card p-1 scrollbar-hide">
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_auto]">
+        <div className="relative">
+          <Search className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <input
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+            placeholder={t.search_placeholder}
+            className="w-full rounded-2xl border border-border/60 bg-card py-3 pl-11 pr-4 text-sm font-medium focus:border-primary/40 focus:outline-none focus:ring-4 focus:ring-primary/5"
+          />
+        </div>
+
+        <div className="flex gap-1 overflow-x-auto rounded-2xl border border-border/60 bg-card p-1 scrollbar-hide">
           <button
             onClick={() => { setFilter("all"); setPage(1); }}
-            className={`whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-bold transition-all ${filter === "all" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+            className={`whitespace-nowrap rounded-xl px-4 py-2 text-xs font-bold transition-all ${filter === "all" ? "bg-primary text-primary-foreground shadow-md" : "text-muted-foreground hover:bg-muted"}`}
           >
             {t.all}
           </button>
@@ -322,7 +341,7 @@ function AdminOrders() {
             <button
               key={s}
               onClick={() => { setFilter(s); setPage(1); }}
-              className={`whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-bold transition-all ${filter === s ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+              className={`whitespace-nowrap rounded-xl px-4 py-2 text-xs font-bold transition-all ${filter === s ? "bg-primary text-primary-foreground shadow-md" : "text-muted-foreground hover:bg-muted"}`}
             >
               {translateStatus(s)}
             </button>
@@ -330,112 +349,268 @@ function AdminOrders() {
         </div>
       </div>
 
+      {showFilters && (
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="grid grid-cols-1 gap-4 rounded-3xl border border-border/60 bg-card/50 p-6 sm:grid-cols-2 lg:grid-cols-4"
+        >
+          <div className="space-y-2">
+            <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{t.from_date}</label>
+            <div className="relative">
+              <Calendar className="absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+              <input
+                type="date"
+                value={dateRange.from}
+                onChange={(e) => { setDateRange(prev => ({ ...prev, from: e.target.value })); setPage(1); }}
+                className="w-full rounded-xl border border-border/40 bg-background py-2 pl-9 pr-3 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-primary/20"
+              />
+            </div>
+          </div>
+          <div className="space-y-2">
+            <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{t.to_date}</label>
+            <div className="relative">
+              <Calendar className="absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+              <input
+                type="date"
+                value={dateRange.to}
+                onChange={(e) => { setDateRange(prev => ({ ...prev, to: e.target.value })); setPage(1); }}
+                className="w-full rounded-xl border border-border/40 bg-background py-2 pl-9 pr-3 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-primary/20"
+              />
+            </div>
+          </div>
+          <div className="space-y-2">
+            <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{t.payment_status}</label>
+            <select
+              value={pStatus}
+              onChange={(e) => { setPStatus(e.target.value); setPage(1); }}
+              className="w-full rounded-xl border border-border/40 bg-background py-2 px-3 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-primary/20"
+            >
+              <option value="all">{t.all}</option>
+              <option value="paid">{t.paid}</option>
+              <option value="unpaid">{t.unpaid}</option>
+            </select>
+          </div>
+          <div className="flex items-end">
+            <button
+              onClick={() => { setDateRange({ from: "", to: "" }); setPStatus("all"); setShowFilters(false); setPage(1); }}
+              className="w-full rounded-xl border border-border/40 bg-background py-2 text-xs font-bold text-muted-foreground hover:bg-muted"
+            >
+              {t.clear}
+            </button>
+          </div>
+        </motion.div>
+      )}
+
+      {selectedIds.size > 0 && (
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="flex flex-col gap-4 rounded-3xl border border-primary/20 bg-primary/5 p-4 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex items-center gap-3">
+            <div className="grid size-8 place-items-center rounded-xl bg-primary text-primary-foreground">
+              <CheckCircle2 className="size-4" />
+            </div>
+            <p className="text-sm font-bold text-primary">
+              {t.select_rows.replace("{count}", String(selectedIds.size))}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1 rounded-xl bg-background p-1 border border-primary/20">
+              {STATUSES.slice(0, 4).map(s => (
+                <button
+                  key={s}
+                  onClick={() => setStatusBulk.mutate(s)}
+                  className="rounded-lg px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground hover:bg-muted hover:text-foreground"
+                >
+                  {translateStatus(s)}
+                </button>
+              ))}
+              <div className="relative group">
+                <button className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted">
+                  <MoreVertical className="size-3.5" />
+                </button>
+                <div className="absolute right-0 bottom-full mb-2 hidden min-w-40 flex-col rounded-xl border border-border/60 bg-card p-1 shadow-xl group-hover:flex">
+                  {STATUSES.slice(4).map(s => (
+                    <button
+                      key={s}
+                      onClick={() => setStatusBulk.mutate(s)}
+                      className="rounded-lg px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider text-muted-foreground hover:bg-muted hover:text-foreground"
+                    >
+                      {translateStatus(s)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <button className="inline-flex items-center gap-2 rounded-xl border border-primary/20 bg-background px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-primary hover:bg-primary/5">
+              <Bell className="size-3.5" />
+              {t.send_notifications}
+            </button>
+            <button className="inline-flex items-center gap-2 rounded-xl border border-primary/20 bg-background px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-primary hover:bg-primary/5">
+              <Tag className="size-3.5" />
+              {t.tag_orders}
+            </button>
+            <button
+              onClick={() => setSelectedIds(new Set())}
+              className="rounded-xl p-2 text-muted-foreground hover:bg-muted"
+            >
+              <X className="size-4" />
+            </button>
+          </div>
+        </motion.div>
+      )}
+
       {q.isLoading ? (
-        <div className="grid place-items-center rounded-3xl border border-border/60 bg-card p-24">
-          <Loader2 className="size-8 animate-spin text-primary/60" />
+        <div className="grid place-items-center rounded-[2rem] border border-border/60 bg-card p-32">
+          <Loader2 className="size-10 animate-spin text-primary/40" />
         </div>
       ) : q.data?.data.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-border bg-card p-16 text-center">
-          <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-2xl bg-primary/5">
-            <ClipboardList className="size-6 text-primary/40" />
+        <div className="rounded-[2rem] border border-dashed border-border bg-card p-24 text-center">
+          <div className="mx-auto mb-6 flex size-16 items-center justify-center rounded-3xl bg-primary/5">
+            <ClipboardList className="size-8 text-primary/30" />
           </div>
-          <p className="text-muted-foreground">{t.no_orders}</p>
+          <h3 className="text-lg font-bold text-foreground">{t.no_orders}</h3>
+          <p className="mt-2 text-sm text-muted-foreground">Try adjusting your search or filters to find what you're looking for.</p>
         </div>
       ) : (
-        <div className="space-y-4">
-          <div className="overflow-hidden rounded-3xl border border-border/60 bg-card shadow-sm">
-            <table className="min-w-full text-sm">
-              <thead className="border-b border-border/40 bg-muted/20 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                <tr>
-                  <th className="cursor-pointer px-6 py-4 text-left transition-colors hover:text-foreground" onClick={() => toggleSort("order_number")}>
-                    <div className="flex items-center">{t.table_order} {getSortIcon("order_number")}</div>
-                  </th>
-                  <th className="px-6 py-4 text-left">{t.table_recipient}</th>
-                  <th className="px-6 py-4 text-left">{t.table_delivery}</th>
-                  <th className="cursor-pointer px-6 py-4 text-left transition-colors hover:text-foreground" onClick={() => toggleSort("total")}>
-                    <div className="flex items-center">{t.table_total} {getSortIcon("total")}</div>
-                  </th>
-                  <th className="px-6 py-4 text-left">{t.table_payment}</th>
-                  <th className="px-6 py-4 text-left">{t.table_status}</th>
-                  <th className="px-6 py-4 text-right">{t.table_action}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/40">
-                {q.data?.data.map((o) => (
-                  <tr key={o.id} className="group transition-colors hover:bg-muted/10">
-                    <td className="px-6 py-4">
-                      <p className="font-bold text-foreground">{o.order_number}</p>
-                      <p className="text-[11px] font-medium text-muted-foreground">
-                        {new Date(o.created_at).toLocaleString(lang === "hi" ? "hi-IN" : "en-IN")}
-                      </p>
-                    </td>
-                    <td className="px-6 py-4">
-                      <p className="font-semibold text-foreground">
-                        {o.address_snapshot?.name || o.address_snapshot?.recipient_name || "—"}
-                      </p>
-                      <p className="text-[11px] font-medium text-muted-foreground">
-                        {o.address_snapshot?.phone}
-                        {o.address_snapshot?.city ? ` · ${o.address_snapshot.city}` : ""}
-                      </p>
-                    </td>
-                    <td className="px-6 py-4 font-medium text-muted-foreground">{o.delivery_type}</td>
-                    <td className="px-6 py-4 font-bold tabular-nums text-foreground">
-                      {formatINR(Number(o.total))}
-                    </td>
-                    <td className="px-6 py-4">
-                      <span
-                        className={`inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ${o.payment_status === "paid" ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}
-                      >
-                        {paymentLabel(o)}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4">
-                      <select
-                        value={o.status}
-                        onChange={(e) => setStatus.mutate({ id: o.id, status: e.target.value })}
-                        className="rounded-full border border-border/60 bg-background px-3 py-1.5 text-xs font-bold transition-all hover:border-primary/40 focus:outline-none focus:ring-2 focus:ring-primary/20"
-                      >
-                        {STATUSES.map((s) => (
-                          <option key={s} value={s}>
-                            {translateStatus(s)}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
-                    <td className="px-6 py-4 text-right">
-                      <Link
-                        to="/admin/orders/$id"
-                        params={{ id: o.id }}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background px-4 py-2 text-xs font-bold text-muted-foreground transition-all hover:border-primary/40 hover:text-primary active:scale-95"
-                      >
-                        {t.open} <ExternalLink className="size-3" />
-                      </Link>
-                    </td>
+        <div className="space-y-6">
+          <div className="overflow-hidden rounded-[2rem] border border-border/60 bg-card shadow-sm">
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="border-b border-border/40 bg-muted/20 text-[10px] font-bold uppercase tracking-[0.1em] text-muted-foreground">
+                  <tr>
+                    <th className="px-6 py-4 text-left">
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.size === q.data?.data.length && q.data?.data.length > 0}
+                        onChange={toggleAll}
+                        className="size-4 rounded border-border/60 bg-background text-primary focus:ring-primary/20"
+                      />
+                    </th>
+                    <th className="cursor-pointer px-6 py-4 text-left transition-colors hover:text-foreground" onClick={() => toggleSort("order_number")}>
+                      <div className="flex items-center gap-2">{t.table_order} {getSortIcon("order_number")}</div>
+                    </th>
+                    <th className="px-6 py-4 text-left">{t.table_recipient}</th>
+                    <th className="px-6 py-4 text-left">{t.table_delivery}</th>
+                    <th className="cursor-pointer px-6 py-4 text-left transition-colors hover:text-foreground" onClick={() => toggleSort("total")}>
+                      <div className="flex items-center gap-2">{t.table_total} {getSortIcon("total")}</div>
+                    </th>
+                    <th className="px-6 py-4 text-left">{t.table_payment}</th>
+                    <th className="px-6 py-4 text-left">{t.table_status}</th>
+                    <th className="px-6 py-4 text-right">{t.table_action}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-border/40">
+                  {q.data?.data.map((o) => (
+                    <tr key={o.id} className={`group transition-colors hover:bg-muted/10 ${selectedIds.has(o.id) ? "bg-primary/5" : ""}`}>
+                      <td className="px-6 py-4">
+                        <input
+                          type="checkbox"
+                          checked={selectedIds.has(o.id)}
+                          onChange={() => toggleSelection(o.id)}
+                          className="size-4 rounded border-border/60 bg-background text-primary focus:ring-primary/20"
+                        />
+                      </td>
+                      <td className="px-6 py-4">
+                        <p className="font-bold text-foreground">{o.order_number}</p>
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                          {new Date(o.created_at).toLocaleString(lang === "hi" ? "hi-IN" : "en-IN", {
+                            dateStyle: "medium",
+                            timeStyle: "short"
+                          })}
+                        </p>
+                      </td>
+                      <td className="px-6 py-4">
+                        <p className="font-bold text-foreground">
+                          {o.address_snapshot?.name || o.address_snapshot?.recipient_name || "—"}
+                        </p>
+                        <p className="text-[11px] font-medium text-muted-foreground">
+                          {o.address_snapshot?.phone}
+                          {o.address_snapshot?.city ? ` · ${o.address_snapshot.city}` : ""}
+                        </p>
+                      </td>
+                      <td className="px-6 py-4 font-bold text-muted-foreground">{o.delivery_type}</td>
+                      <td className="px-6 py-4 font-bold tabular-nums text-foreground">
+                        {formatINR(Number(o.total))}
+                      </td>
+                      <td className="px-6 py-4">
+                        <span
+                          className={`inline-flex items-center rounded-lg px-2 py-1 text-[10px] font-bold uppercase tracking-wider ${o.payment_status === "paid" ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}
+                        >
+                          {paymentLabel(o)}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4">
+                        <select
+                          value={o.status}
+                          onChange={(e) => setStatus.mutate({ id: o.id, status: e.target.value })}
+                          className="rounded-xl border border-border/60 bg-background px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider transition-all hover:border-primary/40 focus:outline-none focus:ring-4 focus:ring-primary/5"
+                        >
+                          {STATUSES.map((s) => (
+                            <option key={s} value={s}>
+                              {translateStatus(s)}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        <Link
+                          to="/admin/orders/$id"
+                          params={{ id: o.id }}
+                          className="inline-flex items-center gap-2 rounded-xl border border-border/60 bg-background px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground transition-all hover:border-primary/40 hover:text-primary active:scale-95"
+                        >
+                          {t.open} <ExternalLink className="size-3.5" />
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
 
           {totalPages > 1 && (
-            <div className="flex items-center justify-between px-2 pt-4">
-              <p className="text-xs font-medium text-muted-foreground">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between px-2">
+              <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-muted-foreground">
                 {t.page_info.replace("{current}", String(page)).replace("{total}", String(totalPages))}
               </p>
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setPage((p: number) => Math.max(1, p - 1))}
                   disabled={page === 1}
-                  className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-card px-4 py-2 text-xs font-bold transition-all hover:bg-muted disabled:opacity-50"
+                  className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card px-5 py-2.5 text-[11px] font-bold uppercase tracking-wider transition-all hover:bg-muted disabled:opacity-50"
                 >
-                  <ChevronLeft className="size-3.5" /> {t.prev}
+                  <ChevronLeft className="size-4" /> {t.prev}
                 </button>
+                <div className="flex items-center gap-1">
+                  {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                    let pageNum = i + 1;
+                    if (totalPages > 5 && page > 3) {
+                      pageNum = page - 3 + i;
+                      if (pageNum + (5 - i) > totalPages) pageNum = totalPages - 4 + i;
+                    }
+                    if (pageNum < 1) return null;
+                    if (pageNum > totalPages) return null;
+
+                    return (
+                      <button
+                        key={pageNum}
+                        onClick={() => setPage(pageNum)}
+                        className={`grid size-9 place-items-center rounded-full text-xs font-bold transition-all ${page === pageNum ? "bg-primary text-primary-foreground shadow-lg" : "hover:bg-muted text-muted-foreground"}`}
+                      >
+                        {pageNum}
+                      </button>
+                    );
+                  })}
+                </div>
                 <button
                   onClick={() => setPage((p: number) => Math.min(totalPages, p + 1))}
                   disabled={page === totalPages}
-                  className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-card px-4 py-2 text-xs font-bold transition-all hover:bg-muted disabled:opacity-50"
+                  className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card px-5 py-2.5 text-[11px] font-bold uppercase tracking-wider transition-all hover:bg-muted disabled:opacity-50"
                 >
-                  {t.next} <ChevronRight className="size-3.5" />
+                  {t.next} <ChevronRight className="size-4" />
                 </button>
               </div>
             </div>
@@ -445,4 +620,5 @@ function AdminOrders() {
     </section>
   );
 }
+
 
