@@ -293,36 +293,58 @@ function AdminDashboard() {
       </div>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
-        <section className="rounded-3xl border border-border/60 bg-card p-5 lg:col-span-2">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-serif text-xl">Revenue & orders — last 14 days</h2>
-            <div className="text-xs text-muted-foreground">INR</div>
+        <section className="rounded-3xl border border-border/60 bg-card p-5 lg:col-span-2 shadow-sm">
+          <div className="mb-4 flex items-center justify-between">
+            <div>
+              <h2 className="font-serif text-xl">Revenue Growth</h2>
+              <p className="text-xs text-muted-foreground">Historical trend analysis (14 days)</p>
+            </div>
+            <div className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground bg-muted px-2 py-1 rounded">
+              Currency: INR
+            </div>
           </div>
-          <div className="h-72">
+          <div className="h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={s?.days ?? []}>
+              <AreaChart data={s?.days ?? []} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="rev" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.5} />
+                    <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.4} />
                     <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis dataKey="day" stroke="hsl(var(--muted-foreground))" fontSize={12} />
-                <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+                <XAxis 
+                  dataKey="day" 
+                  stroke="hsl(var(--muted-foreground))" 
+                  fontSize={10} 
+                  tickLine={false}
+                  axisLine={false}
+                  dy={10}
+                />
+                <YAxis 
+                  stroke="hsl(var(--muted-foreground))" 
+                  fontSize={10} 
+                  tickLine={false}
+                  axisLine={false}
+                  tickFormatter={(val) => `₹${val >= 1000 ? (val/1000).toFixed(1) + 'k' : val}`}
+                />
                 <Tooltip
                   contentStyle={{
                     background: "hsl(var(--card))",
                     border: "1px solid hsl(var(--border))",
                     borderRadius: 12,
+                    boxShadow: "0 10px 15px -3px rgb(0 0 0 / 0.1)",
+                    fontSize: "12px"
                   }}
+                  formatter={(val: number) => [formatINR(val), "Revenue"]}
                 />
                 <Area
                   type="monotone"
                   dataKey="revenue"
                   stroke="hsl(var(--primary))"
                   fill="url(#rev)"
-                  strokeWidth={2}
+                  strokeWidth={3}
+                  animationDuration={1500}
                 />
               </AreaChart>
             </ResponsiveContainer>
