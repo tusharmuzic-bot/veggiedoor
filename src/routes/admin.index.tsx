@@ -204,10 +204,10 @@ function AdminDashboard() {
 
   return (
     <div>
-      <div className="mb-6 flex items-center justify-between">
+      <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="font-serif text-3xl md:text-4xl font-normal tracking-[-0.02em]">
-            Dashboard
+            Admin Dashboard
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Live business snapshot — everything you need to run VeggieDoor.
