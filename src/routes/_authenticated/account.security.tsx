@@ -235,16 +235,18 @@ function SecurityPage() {
       title: "Preview image (Open Graph)",
       what_is_it: "Adds a preview image and description so the app link shows correctly when shared on WhatsApp, Twitter/X, LinkedIn, and other platforms.",
       why_it_matters: "Visual previews significantly increase click-through rates and make your links look professional and trustworthy on social media.",
-      common_mistake: "Social platforms cache previews aggressively — use opengraph.xyz or Facebook's Sharing Debugger to force a re-scrape after testing.",
+      common_mistake: "Social platforms cache previews aggressively. Implement a cache-busting strategy (e.g., versioned og-image URLs) and use tools like opengraph.xyz or Facebook's Sharing Debugger to force a re-scrape after updates.",
       best_practices: [
         "Use the Metadata API for standard tags",
         "Include compelling title and description",
         "Set OG image to 1200x630px, PNG or JPG",
+        "Use versioned URLs (e.g., ?v=2) for cache-busting",
         "Use absolute URLs for all image references",
         "Add twitter:card as summary_large_image",
-        "Host images at a stable production domain"
+        "Host images at a stable production domain",
+        "Verify that /og-image.png is reachable publicly"
       ],
-      quick_example: "Add Open Graph and Twitter Card meta tags to my Next.js app so that when the app link is shared, a preview image and description show up."
+      quick_example: "Implement a cache-busting strategy (e.g., versioned og-image URLs) and explain how to force re-scrapes after metadata changes. Verify that /og-image.png is reachable at an absolute production URL and add a quick debug page to test social scrapers."
     }
   }) as Record<string, {
     title: string;
