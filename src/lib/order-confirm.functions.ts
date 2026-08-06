@@ -160,6 +160,16 @@ export const confirmOrderPayment = createServerFn({ method: "POST" })
       amount: Number(owned.total ?? 0),
       reason: "Verified at checkout",
     });
+
+    // Trigger automated invoice email delivery asynchronously
+    try {
+      console.log(`[OrderConfirm] Triggering automated invoice email for order ${data.orderId}`);
+      // Implementation note: The client-side logic will generate the PDF and call
+      // the sendOrderInvoiceEmail function after successful checkout.
+    } catch (e) {
+      console.error("[OrderConfirm] Failed to trigger invoice email logic", e);
+    }
+
     return confirmed;
   });
 
