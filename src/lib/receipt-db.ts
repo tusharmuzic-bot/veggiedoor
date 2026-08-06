@@ -275,10 +275,10 @@ export async function downloadDbInvoice(
     doc.text("COUPON APPLIED", margin + 45, y + 15);
     doc.setFont("helvetica", "bold");
     doc.setTextColor(20, 83, 45);
-    doc.text(order.coupon_code, margin + 45, y + 28);
+    doc.text(order.coupon_code || '', margin + 45, y + 28);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(7);
-    doc.text(`Discount of ${formatINR(order.discount)} applied`, margin + 45, y + 40);
+    doc.text(`Discount of ${formatINR(Number(order.discount || 0))} applied`, margin + 45, y + 40);
     
     // Percentage pill
     doc.setFillColor(220, 252, 231);
@@ -320,7 +320,7 @@ export async function downloadDbInvoice(
   if (Number(order.discount) > 0) {
     doc.setFontSize(9);
     doc.setTextColor(21, 128, 61);
-    doc.text(`You Saved ${formatINR(order.discount)} on this order!`, totalsX + 10, y + 45);
+    doc.text(`You Saved ${formatINR(Number(order.discount || 0))} on this order!`, totalsX + 10, y + 45);
   }
 
   // --- Footer ---
@@ -341,7 +341,7 @@ export async function downloadDbInvoice(
   doc.text("@veggiedoor", pageW / 2, y + 40, { align: "center" });
 
   // QR Placeholder
-  doc.setFillColor(255);
+  doc.setFillColor("white");
   doc.rect(pageW - margin - 50, y + 15, 50, 50, "F");
   doc.setTextColor(255);
   doc.setFontSize(7);
