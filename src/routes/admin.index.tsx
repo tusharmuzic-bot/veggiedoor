@@ -246,13 +246,13 @@ function AdminDashboard() {
           icon={TrendingUp}
           label="Revenue this week"
           value={s ? formatINR(s.revWeek) : "—"}
-          trend={s ? { value: "8%", positive: true } : undefined}
+          trend={s ? { value: `${s.weekTrend}%`, positive: Number(s.weekTrend) >= 0 } : undefined}
         />
         <Stat
           icon={TrendingUp}
           label="This month"
           value={s ? formatINR(s.revMonth) : "—"}
-          trend={s ? { value: "5%", positive: true } : undefined}
+          trend={s ? { value: `${s.monthTrend}%`, positive: Number(s.monthTrend) >= 0 } : undefined}
         />
         <Stat
           icon={TrendingUp}
