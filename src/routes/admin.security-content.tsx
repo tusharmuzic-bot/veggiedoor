@@ -28,17 +28,18 @@ type ContentBlock = {
 type LocalizedContent = Record<string, ContentBlock>;
 
 const DEFAULT_BLOCK: ContentBlock = {
-  title: "Performance & Responsive Layouts",
-  what_is_it: "Synchronize notification read states instantly. When a user reloads, the notification bar must accurately reflect unread alerts, ensuring already read messages are marked appropriately across sessions. Implement an automated test suite that opens every modal/drawer and verifies all text inputs keep focus while typing without being restored to close buttons. Implement the automatic emailing of the invoice PDF to the customer after every successful order, including the email body with order summary and buttons. Create an admin UI to edit the invoice email body template with order summary, buttons, and branding content. Add a live preview that renders the invoice email template using a sample order so I can verify layout, buttons, and branding. Implement a live preview of the generated PDF invoice attachment for the selected sample order so I can verify typography, spacing, and branding before saving. Add bilingual support by letting me edit separate English and Hindi invoice email templates and choose the customer language automatically. Add template variable validation and safe fallbacks in the Admin UI so missing order fields don’t break the email layout. Add an audit log in the Admin CMS that records who updated the invoice email template and when, with the previous version available for review. Implement automatic selection of the invoice email language based on the customer’s saved preference so the correct template is used when sending emails after orders. Add a “Restore Previous Version” action in the Admin audit log so I can revert invoice email template changes to an earlier saved version. Recreate the PDF invoice with premium styling, layout, and branding identical to the official reference design, ensuring it includes QR codes, dynamic customer details, product images, and automated tax calculations. Add an Invoices section to the Customer Dashboard where customers can view and download invoices for past successful orders.   Implement secure invoice download links so customers can only download invoices for orders they own.   Enforce invoice access using Supabase Row Level Security so unauthorized customers cannot retrieve invoice files. Implement an Admin action to resend invoice emails for a selected order and show success/failure feedback.   Record an audit trail of invoice downloads and resends (user id, order id, timestamp, action) so I can review access events in the Admin CMS.",
-  why_it_matters: "Adjust the mobile header and section spacing in the account and basket views so content is not pushed below the viewport.",
-  common_mistake: "Using placeholder data or manual synchronization instead of a production-ready, automated database-backed workflow.",
+  title: "Product analytics",
+  what_is_it: "Track user behavior and identify drop-off points in the onboarding funnel using industry-standard tools like PostHog. This helps identify where users are losing interest so we can optimize the first-time experience.",
+  why_it_matters: "Without analytics, you are flying blind. Understanding the exact step where users drop off allows for targeted improvements that directly increase conversion and retention.",
+  common_mistake: "Tracking too many vanity metrics instead of a focused onboarding funnel, or forgetting the mandatory cookie consent banner for GDPR compliance.",
   best_practices: [
-    "Synchronize every order instantly across all dashboards",
-    "Automate PDF invoice generation and automated email delivery to the customer after every successful order, including the email body with order summary, live preview, and tracking buttons",
-    "Clear separation of Active Orders and Order History",
-    "Real-time status updates and live tracking visibility"
+    "Install and initialize PostHog (or similar) with proper environment keys",
+    "Track a clean funnel: Signup → First Action → Value Realized → Retention",
+    "Set up funnel visualizations to calculate conversion rates between steps",
+    "Implement a cookie consent banner before initializing tracking pixels",
+    "Regularly review the biggest drop-off points in the Admin CMS"
   ],
-  quick_example: "await supabase.from('orders').update({ status: 'packed' }).eq('id', orderId); // Syncs UI & Admin instantly"
+  quick_example: "posthog.capture('onboarding_step_completed', { step: 2, name: 'first_project_created' });"
 };
 
 const DEFAULT_CONTENT: LocalizedContent = {
