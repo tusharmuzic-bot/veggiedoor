@@ -47,7 +47,7 @@ export function seoHead({
     { name: "twitter:description", content: description },
   ];
   if (image) {
-    const abs = absUrl(image);
+    const abs = absUrl(image, v || "2026.1"); // Use passed version or default cache-buster
     meta.push({ property: "og:image", content: abs });
     meta.push({ name: "twitter:image", content: abs });
   }
