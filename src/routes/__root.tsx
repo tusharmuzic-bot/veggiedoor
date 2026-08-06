@@ -25,6 +25,7 @@ import { PrefsSyncStatus } from "@/components/veggie/PrefsSyncStatus";
 import { QaDebugPanel } from "@/components/veggie/QaDebugPanel";
 import { PreviewBanner } from "@/components/admin/PreviewBanner";
 import { SplashLoader } from "@/components/veggie/SplashLoader";
+import { OnboardingChecklist } from "@/components/veggie/OnboardingChecklist";
 import { getPublicCatalog } from "@/lib/catalog.functions";
 import { hydrateCatalog } from "@/lib/veggie-data";
 import { subscribeRealtimeCache } from "@/lib/realtime-cache";
@@ -283,6 +284,7 @@ function RootComponent() {
           <SiteSeoHandler />
           <PreviewGate />
           <PrefsSyncStatus />
+          <OnboardingChecklist />
           <PreferencesApplierMount />
         </>
       )}
