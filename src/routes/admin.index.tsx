@@ -351,44 +351,57 @@ function AdminDashboard() {
           </div>
         </section>
 
-        <section className="rounded-3xl border border-border/60 bg-card p-5">
-          <h2 className="mb-3 font-serif text-xl">Visitors (7 days)</h2>
-          <div className="mb-3 flex items-baseline gap-4 text-sm">
-            <div>
-              <span className="font-serif text-2xl tabular-nums">{s?.totalSessions ?? 0}</span>{" "}
-              <span className="text-muted-foreground">sessions</span>
+        <section className="rounded-3xl border border-border/60 bg-card p-5 shadow-sm">
+          <h2 className="mb-4 font-serif text-xl">Visitor Traffic</h2>
+          <div className="mb-4 flex items-center justify-between">
+            <div className="flex items-baseline gap-2">
+              <span className="font-serif text-3xl tabular-nums">{s?.totalSessions ?? 0}</span>
+              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Sessions</span>
             </div>
-            <div>
-              <span className="font-serif text-2xl tabular-nums">
-                {s?.conversion.toFixed(1) ?? "0.0"}%
-              </span>{" "}
-              <span className="text-muted-foreground">conversion</span>
+            <div className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
+              {s?.conversion.toFixed(1) ?? "0.0"}% Conv.
             </div>
           </div>
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={s?.visitorDays ?? []}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis dataKey="day" stroke="hsl(var(--muted-foreground))" fontSize={12} />
-                <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+                <XAxis 
+                  dataKey="day" 
+                  stroke="hsl(var(--muted-foreground))" 
+                  fontSize={10} 
+                  tickLine={false}
+                  axisLine={false}
+                />
+                <YAxis 
+                  stroke="hsl(var(--muted-foreground))" 
+                  fontSize={10} 
+                  tickLine={false}
+                  axisLine={false}
+                />
                 <Tooltip
                   contentStyle={{
                     background: "hsl(var(--card))",
                     border: "1px solid hsl(var(--border))",
                     borderRadius: 12,
+                    boxShadow: "0 10px 15px -3px rgb(0 0 0 / 0.1)",
                   }}
                 />
                 <Line
                   type="monotone"
                   dataKey="visits"
                   stroke="hsl(var(--primary))"
-                  strokeWidth={2}
+                  strokeWidth={3}
+                  dot={{ r: 4, fill: "hsl(var(--primary))", strokeWidth: 2, stroke: "white" }}
+                  activeDot={{ r: 6, strokeWidth: 0 }}
                 />
                 <Line
                   type="monotone"
                   dataKey="sessions"
                   stroke="hsl(217 91% 60%)"
                   strokeWidth={2}
+                  strokeDasharray="5 5"
+                  dot={false}
                 />
               </LineChart>
             </ResponsiveContainer>
