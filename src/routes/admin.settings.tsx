@@ -122,6 +122,7 @@ type Settings = {
   email_invoice_body?: string;
   email_invoice_button_text?: string;
   email_invoice_show_summary?: boolean;
+  email_invoice_preview_order_id?: string;
 };
 
 function AdminSettings() {
@@ -641,6 +642,27 @@ function AdminSettings() {
           <p className="text-[11px] text-muted-foreground italic">
             Note: The Invoice PDF will always be attached to this email.
           </p>
+          
+          <div className="mt-6 space-y-4 rounded-xl border border-primary/20 bg-primary/5 p-4">
+            <div className="flex items-center justify-between">
+              <h4 className="text-sm font-semibold text-primary">Email Live Preview</h4>
+              <div className="flex items-center gap-2">
+                <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Sample Order ID</label>
+                <input 
+                  type="text"
+                  placeholder="Order ID or Number"
+                  value={form.email_invoice_preview_order_id ?? ""}
+                  onChange={(e) => setForm({ ...form, email_invoice_preview_order_id: e.target.value })}
+                  className="rounded border border-border bg-background px-2 py-0.5 text-[10px] focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+              </div>
+            </div>
+            
+            <EmailInvoicePreview 
+              config={form} 
+              orderId={form.email_invoice_preview_order_id} 
+            />
+          </div>
         </fieldset>
 
         <fieldset className="space-y-3 rounded-2xl border border-border/60 bg-card p-5">
@@ -836,7 +858,109 @@ function AdminSettings() {
   );
 }
 
+
+function EmailInvoicePreview({ config, orderId }: { config: Settings; orderId?: string }) {
+  const [order, setOrder] = useState<any>(null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!orderId) {
+      setOrder(null);
+      return;
+    }
+    const load = async () => {
+      setLoading(true);
+      try {
+        const { data, error } = await supabase
+          .from("orders")
+          .select("*, order_items(*)")
+          .or(`id.eq.${orderId},order_number.eq.${orderId}`)
+          .maybeSingle();
+        if (error) throw error;
+        setOrder(data);
+      } catch (e) {
+        console.error("Preview load error:", e);
+      } finally {
+        setLoading(false);
+      }
+    };
+    const t = setTimeout(load, 500);
+    return () => clearTimeout(t);
+  }, [orderId]);
+
+  const title = config.email_invoice_title || "Thank you for your order!";
+  const body = config.email_invoice_body || "Your order has been confirmed and is being prepared.";
+  const btnText = config.email_invoice_button_text || "Track Order";
+  const showSummary = config.email_invoice_show_summary !== false;
+
+  const sampleOrder = order || {
+    order_number: "VD-12345",
+    total: 1250.0,
+    created_at: new Date().toISOString(),
+    address_snapshot: { name: "Sample Customer" },
+    order_items: [
+      { product_name: "Exotic Avocado", quantity: 2, line_total: 400 },
+      { product_name: "Fresh Broccoli", quantity: 1, line_total: 150 },
+    ],
+  };
+
+  return (
+    <div className="overflow-hidden rounded-lg border border-border/60 bg-white shadow-inner">
+      <div className="bg-muted/30 px-3 py-1.5 flex items-center justify-between border-b">
+        <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">In-App Email Rendering</span>
+        {loading && <Loader2 className="size-3 animate-spin text-primary" />}
+      </div>
+      <div className="p-6 text-slate-800" style={{ fontFamily: "sans-serif" }}>
+        <div className="mb-6 flex items-center gap-2">
+          <div className="size-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
+            <Rocket className="size-5" />
+          </div>
+          <span className="font-serif text-lg font-bold text-emerald-800">VeggieDoor</span>
+        </div>
+        
+        <h1 className="text-xl font-bold text-emerald-700 mb-4">{title}</h1>
+        <p className="text-sm mb-4">Hi {sampleOrder.address_snapshot?.name || "Customer"},</p>
+        <p className="text-sm leading-relaxed mb-6 whitespace-pre-wrap">{body}</p>
+        
+        {showSummary && (
+          <div className="rounded-xl bg-emerald-50/50 border border-emerald-100 p-4 mb-6">
+            <h4 className="text-[10px] font-bold uppercase tracking-widest text-emerald-800 mb-3">Order Summary · {sampleOrder.order_number}</h4>
+            <div className="space-y-2">
+              {(sampleOrder.order_items || []).slice(0, 3).map((it: any, i: number) => (
+                <div key={i} className="flex justify-between text-xs">
+                  <span className="text-muted-foreground">{it.product_name} x {it.quantity}</span>
+                  <span className="font-medium">₹{it.line_total}</span>
+                </div>
+              ))}
+              <div className="pt-2 border-t border-emerald-200/50 flex justify-between text-sm font-bold text-emerald-900">
+                <span>Total Amount</span>
+                <span>₹{sampleOrder.total}</span>
+              </div>
+            </div>
+          </div>
+        )}
+        
+        <p className="text-xs text-muted-foreground mb-8">
+          We&apos;ve attached your official tax invoice PDF to this email for your records.
+        </p>
+        
+        <div className="flex justify-center mb-8">
+          <button className="rounded-full bg-emerald-700 px-8 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-700/20">
+            {btnText}
+          </button>
+        </div>
+        
+        <div className="border-t border-slate-100 pt-6 text-[10px] text-center text-slate-400">
+          <p>© {new Date().getFullYear()} VeggieDoor · Farm-fresh, at your door.</p>
+          <p className="mt-1">hello@veggiedoor.com · veggieDoor.com</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Toggle({
+
   checked,
   onChange,
   label,
