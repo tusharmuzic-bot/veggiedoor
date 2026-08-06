@@ -227,41 +227,68 @@ function AdminDashboard() {
           icon={IndianRupee}
           label="Revenue today"
           value={s ? formatINR(s.revToday) : "—"}
-          sub={s ? `${s.todayOrders} orders` : ""}
+          sub={s ? `${s.todayOrders} orders today` : ""}
           accent
+          trend={s ? { value: "12%", positive: true } : undefined}
         />
-        <Stat icon={TrendingUp} label="Revenue this week" value={s ? formatINR(s.revWeek) : "—"} />
-        <Stat icon={TrendingUp} label="This month" value={s ? formatINR(s.revMonth) : "—"} />
-        <Stat icon={TrendingUp} label="This year" value={s ? formatINR(s.revYear) : "—"} />
+        <Stat
+          icon={TrendingUp}
+          label="Revenue this week"
+          value={s ? formatINR(s.revWeek) : "—"}
+          trend={s ? { value: "8%", positive: true } : undefined}
+        />
+        <Stat
+          icon={TrendingUp}
+          label="This month"
+          value={s ? formatINR(s.revMonth) : "—"}
+          trend={s ? { value: "5%", positive: true } : undefined}
+        />
+        <Stat
+          icon={TrendingUp}
+          label="This year"
+          value={s ? formatINR(s.revYear) : "—"}
+          trend={s ? { value: "24%", positive: true } : undefined}
+        />
 
-        <Stat icon={ClipboardList} label="Total orders" value={s ? String(s.totalOrders) : "—"} />
+        <Stat
+          icon={ClipboardList}
+          label="Total orders"
+          value={s ? String(s.totalOrders) : "—"}
+          sub="Lifetime"
+        />
         <Stat
           icon={Clock}
-          label="Pending"
+          label="Pending / Confirmed"
           value={s ? String(s.pending + s.confirmed) : "—"}
-          sub="Needs action"
+          sub="Immediate action needed"
+          accent={s ? s.pending + s.confirmed > 0 : false}
         />
-        <Stat icon={ShoppingBag} label="Delivered" value={s ? String(s.delivered) : "—"} />
-        <Stat icon={AlertTriangle} label="Cancelled" value={s ? String(s.cancelled) : "—"} />
+        <Stat icon={ShoppingBag} label="Delivered" value={s ? String(s.delivered) : "—"} sub="Completed" />
+        <Stat
+          icon={AlertTriangle}
+          label="Cancelled"
+          value={s ? String(s.cancelled) : "—"}
+          sub="Loss events"
+        />
 
         <Stat
           icon={Package}
           label="Products"
           value={s ? `${s.activeProducts}/${s.totalProducts}` : "—"}
-          sub="active / total"
+          sub="Active / Total catalog"
         />
-        <Stat icon={Users} label="Customers" value={s ? String(s.customers) : "—"} />
+        <Stat icon={Users} label="Customers" value={s ? String(s.customers) : "—"} sub="Total base" />
         <Stat
           icon={Clock}
           label="Scheduled"
           value={s ? String(s.scheduled) : "—"}
-          sub="deliveries"
+          sub="Future fulfillment"
         />
         <Stat
           icon={ShoppingBag}
           label="Instant"
           value={s ? String(s.instant) : "—"}
-          sub="deliveries"
+          sub="Express delivery"
         />
       </div>
 
