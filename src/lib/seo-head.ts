@@ -14,9 +14,14 @@ export type SeoHeadInput = {
   robots?: string;
 };
 
-export function absUrl(pathOrUrl: string): string {
-  if (/^https?:\/\//i.test(pathOrUrl)) return pathOrUrl;
-  return `${SITE_URL}${pathOrUrl.startsWith("/") ? "" : "/"}${pathOrUrl}`;
+export function absUrl(pathOrUrl: string, version?: string): string {
+  let url = /^https?:\/\//i.test(pathOrUrl)
+    ? pathOrUrl
+    : `${SITE_URL}${pathOrUrl.startsWith("/") ? "" : "/"}${pathOrUrl}`;
+  if (version) {
+    url += (url.includes("?") ? "&" : "?") + `v=${version}`;
+  }
+  return url;
 }
 
 export function seoHead({
