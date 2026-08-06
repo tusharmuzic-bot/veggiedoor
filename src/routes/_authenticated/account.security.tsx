@@ -232,19 +232,19 @@ function SecurityPage() {
 
   const securityDocsRaw = useSiteContent("security_docs_session", {
     en: {
-      title: "sitemap.xml + robots.txt",
-      what_is_it: "Without a sitemap, Google may never index your public pages — meaning people can't find your app through search even if it exists.",
-      why_it_matters: "A sitemap acts as a roadmap for search engines, ensuring they discover every important page of your site. robots.txt guides them on what to crawl and what to ignore.",
-      common_mistake: "A sitemap existing doesn't mean Google indexes it automatically — submit it once in Search Console, then Google crawls on its own schedule after that.",
+      title: "Preview image (Open Graph)",
+      what_is_it: "Adds a preview image and description so the app link shows correctly when shared on WhatsApp, Twitter/X, LinkedIn, and other platforms.",
+      why_it_matters: "Visual previews significantly increase click-through rates and make your links look professional and trustworthy on social media.",
+      common_mistake: "Social platforms cache previews aggressively — use opengraph.xyz or Facebook's Sharing Debugger to force a re-scrape after testing.",
       best_practices: [
-        "Use auto-generated sitemap support, not static files",
-        "Include all public, indexable pages (homepage, pricing, shop, blog)",
-        "Exclude auth-gated pages, admin routes, and API routes",
-        "Set priority values: Homepage (1.0), Main pages (0.8), Content (0.6)",
-        "Include lastmod dates pulling dynamically from CMS/database",
-        "Add a robots.txt that references the sitemap location"
+        "Use the Metadata API for standard tags",
+        "Include compelling title and description",
+        "Set OG image to 1200x630px, PNG or JPG",
+        "Use absolute URLs for all image references",
+        "Add twitter:card as summary_large_image",
+        "Host images at a stable production domain"
       ],
-      quick_example: "Add an auto-generated sitemap.xml to my Next.js app so Google can discover and index all my public pages."
+      quick_example: "Add Open Graph and Twitter Card meta tags to my Next.js app so that when the app link is shared, a preview image and description show up."
     }
   }) as Record<string, {
     title: string;
