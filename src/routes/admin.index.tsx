@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,6 +12,7 @@ import {
   AlertTriangle,
   ShoppingBag,
   Clock,
+  Search,
 } from "lucide-react";
 import {
   AreaChart,
@@ -213,6 +214,8 @@ function AdminDashboard() {
 
   const s = q.data;
 
+  const navigate = useNavigate();
+
   return (
     <div>
       <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -223,6 +226,28 @@ function AdminDashboard() {
           <p className="mt-1 text-sm text-muted-foreground">
             Live business snapshot — everything you need to run VeggieDoor.
           </p>
+          <div className="mt-4 flex items-center gap-2">
+            <div className="relative flex-1 max-w-sm">
+              <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <input
+                type="text"
+                placeholder="Search orders, products..."
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    const val = e.currentTarget.value.trim();
+                    if (val) navigate({ to: "/admin/orders", search: { q: val } } as any);
+                  }
+                }}
+                className="w-full rounded-full border border-border bg-background py-2 pl-9 pr-3 text-sm focus:ring-2 focus:ring-primary/20 outline-none"
+              />
+            </div>
+            <Link 
+              to="/admin/orders"
+              className="rounded-full bg-primary/10 px-4 py-2 text-xs font-semibold text-primary hover:bg-primary/20 transition-colors"
+            >
+              Order Management
+            </Link>
+          </div>
         </div>
         <div className="hidden sm:block">
           <SyncHealthWidget />
