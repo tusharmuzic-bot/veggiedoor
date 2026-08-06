@@ -41,6 +41,7 @@ import { Route as TrackIdRouteImport } from './routes/track.$id'
 import { Route as QaSessionRouteImport } from './routes/qa.session'
 import { Route as QaReportRouteImport } from './routes/qa.report'
 import { Route as ProductSlugRouteImport } from './routes/product.$slug'
+import { Route as DebugSocialRouteImport } from './routes/debug.social'
 import { Route as CategorySlugRouteImport } from './routes/category.$slug'
 import { Route as ApiAdminSessionRouteImport } from './routes/api/admin-session'
 import { Route as AdminWishlistRouteImport } from './routes/admin.wishlist'
@@ -258,6 +259,11 @@ const QaReportRoute = QaReportRouteImport.update({
 const ProductSlugRoute = ProductSlugRouteImport.update({
   id: '/product/$slug',
   path: '/product/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DebugSocialRoute = DebugSocialRouteImport.update({
+  id: '/debug/social',
+  path: '/debug/social',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CategorySlugRoute = CategorySlugRouteImport.update({
@@ -635,6 +641,7 @@ export interface FileRoutesByFullPath {
   '/admin/wishlist': typeof AdminWishlistRoute
   '/api/admin-session': typeof ApiAdminSessionRoute
   '/category/$slug': typeof CategorySlugRoute
+  '/debug/social': typeof DebugSocialRoute
   '/product/$slug': typeof ProductSlugRoute
   '/qa/report': typeof QaReportRoute
   '/qa/session': typeof QaSessionRoute
@@ -726,6 +733,7 @@ export interface FileRoutesByTo {
   '/admin/wishlist': typeof AdminWishlistRoute
   '/api/admin-session': typeof ApiAdminSessionRoute
   '/category/$slug': typeof CategorySlugRoute
+  '/debug/social': typeof DebugSocialRoute
   '/product/$slug': typeof ProductSlugRoute
   '/qa/report': typeof QaReportRoute
   '/qa/session': typeof QaSessionRoute
@@ -820,6 +828,7 @@ export interface FileRoutesById {
   '/admin/wishlist': typeof AdminWishlistRoute
   '/api/admin-session': typeof ApiAdminSessionRoute
   '/category/$slug': typeof CategorySlugRoute
+  '/debug/social': typeof DebugSocialRoute
   '/product/$slug': typeof ProductSlugRoute
   '/qa/report': typeof QaReportRoute
   '/qa/session': typeof QaSessionRoute
@@ -914,6 +923,7 @@ export interface FileRouteTypes {
     | '/admin/wishlist'
     | '/api/admin-session'
     | '/category/$slug'
+    | '/debug/social'
     | '/product/$slug'
     | '/qa/report'
     | '/qa/session'
@@ -1005,6 +1015,7 @@ export interface FileRouteTypes {
     | '/admin/wishlist'
     | '/api/admin-session'
     | '/category/$slug'
+    | '/debug/social'
     | '/product/$slug'
     | '/qa/report'
     | '/qa/session'
@@ -1098,6 +1109,7 @@ export interface FileRouteTypes {
     | '/admin/wishlist'
     | '/api/admin-session'
     | '/category/$slug'
+    | '/debug/social'
     | '/product/$slug'
     | '/qa/report'
     | '/qa/session'
@@ -1163,6 +1175,7 @@ export interface RootRouteChildren {
   WishlistRoute: typeof WishlistRoute
   ApiAdminSessionRoute: typeof ApiAdminSessionRoute
   CategorySlugRoute: typeof CategorySlugRoute
+  DebugSocialRoute: typeof DebugSocialRoute
   ProductSlugRoute: typeof ProductSlugRoute
   QaReportRoute: typeof QaReportRoute
   QaSessionRoute: typeof QaSessionRoute
@@ -1399,6 +1412,13 @@ declare module '@tanstack/react-router' {
       path: '/product/$slug'
       fullPath: '/product/$slug'
       preLoaderRoute: typeof ProductSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/debug/social': {
+      id: '/debug/social'
+      path: '/debug/social'
+      fullPath: '/debug/social'
+      preLoaderRoute: typeof DebugSocialRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/category/$slug': {
@@ -2010,6 +2030,7 @@ const rootRouteChildren: RootRouteChildren = {
   WishlistRoute: WishlistRoute,
   ApiAdminSessionRoute: ApiAdminSessionRoute,
   CategorySlugRoute: CategorySlugRoute,
+  DebugSocialRoute: DebugSocialRoute,
   ProductSlugRoute: ProductSlugRoute,
   QaReportRoute: QaReportRoute,
   QaSessionRoute: QaSessionRoute,
