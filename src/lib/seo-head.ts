@@ -33,6 +33,7 @@ export function seoHead({
   image,
   type = "website",
   robots,
+  v,
 }: SeoHeadInput) {
   const url = absUrl(path);
   const meta: Array<Record<string, string>> = [
