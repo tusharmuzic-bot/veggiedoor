@@ -2340,6 +2340,7 @@ export type Database = {
           display_name: string | null
           gender: string | null
           id: string
+          onboarding_status: Json | null
           phone: string | null
           preferred_language: string | null
           updated_at: string
@@ -2353,6 +2354,7 @@ export type Database = {
           display_name?: string | null
           gender?: string | null
           id: string
+          onboarding_status?: Json | null
           phone?: string | null
           preferred_language?: string | null
           updated_at?: string
@@ -2366,6 +2368,7 @@ export type Database = {
           display_name?: string | null
           gender?: string | null
           id?: string
+          onboarding_status?: Json | null
           phone?: string | null
           preferred_language?: string | null
           updated_at?: string
