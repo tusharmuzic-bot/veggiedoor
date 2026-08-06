@@ -28,18 +28,19 @@ type ContentBlock = {
 type LocalizedContent = Record<string, ContentBlock>;
 
 const DEFAULT_BLOCK: ContentBlock = {
-  title: "Product analytics",
-  what_is_it: "Track user behavior and identify drop-off points in the onboarding funnel using industry-standard tools like PostHog. This helps identify where users are losing interest so we can optimize the first-time experience.",
-  why_it_matters: "Without analytics, you are flying blind. Understanding the exact step where users drop off allows for targeted improvements that directly increase conversion and retention.",
-  common_mistake: "Tracking too many vanity metrics instead of a focused onboarding funnel, or forgetting the mandatory cookie consent banner for GDPR compliance.",
+  title: "sitemap.xml + robots.txt",
+  what_is_it: "Without a sitemap, Google may never index your public pages — meaning people can't find your app through search even if it exists.",
+  why_it_matters: "A sitemap acts as a roadmap for search engines, ensuring they discover every important page of your site. robots.txt guides them on what to crawl and what to ignore.",
+  common_mistake: "A sitemap existing doesn't mean Google indexes it automatically — submit it once in Search Console, then Google crawls on its own schedule after that.",
   best_practices: [
-    "Install and initialize PostHog (or similar) with proper environment keys",
-    "Track a clean funnel: Signup → First Action → Value Realized → Retention",
-    "Set up funnel visualizations to calculate conversion rates between steps",
-    "Implement a cookie consent banner before initializing tracking pixels",
-    "Regularly review the biggest drop-off points in the Admin CMS"
+    "Use auto-generated sitemap support, not static files",
+    "Include all public, indexable pages (homepage, pricing, shop, blog)",
+    "Exclude auth-gated pages, admin routes, and API routes",
+    "Set priority values: Homepage (1.0), Main pages (0.8), Content (0.6)",
+    "Include lastmod dates pulling dynamically from CMS/database",
+    "Add a robots.txt that references the sitemap location"
   ],
-  quick_example: "posthog.capture('onboarding_step_completed', { step: 2, name: 'first_project_created' });"
+  quick_example: "Add an auto-generated sitemap.xml to my Next.js app so Google can discover and index all my public pages."
 };
 
 const DEFAULT_CONTENT: LocalizedContent = {
