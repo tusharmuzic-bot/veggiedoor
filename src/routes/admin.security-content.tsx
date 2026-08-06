@@ -29,12 +29,12 @@ type LocalizedContent = Record<string, ContentBlock>;
 
 const DEFAULT_BLOCK: ContentBlock = {
   title: "Performance & Responsive Layouts",
-  what_is_it: "Synchronize notification read states instantly. When a user reloads, the notification bar must accurately reflect unread alerts, ensuring already read messages are marked appropriately across sessions. Implement an automated test suite that opens every modal/drawer and verifies all text inputs keep focus while typing without being restored to close buttons.",
+  what_is_it: "Synchronize notification read states instantly. When a user reloads, the notification bar must accurately reflect unread alerts, ensuring already read messages are marked appropriately across sessions. Implement an automated test suite that opens every modal/drawer and verifies all text inputs keep focus while typing without being restored to close buttons. Implement the automatic emailing of the invoice PDF to the customer after every successful order, including the email body with order summary and buttons.",
   why_it_matters: "Adjust the mobile header and section spacing in the account and basket views so content is not pushed below the viewport.",
   common_mistake: "Using placeholder data or manual synchronization instead of a production-ready, automated database-backed workflow.",
   best_practices: [
     "Synchronize every order instantly across all dashboards",
-    "Automate PDF invoice generation and email notifications",
+    "Automate PDF invoice generation and automated email delivery to the customer after every successful order, including the email body with order summary and buttons",
     "Clear separation of Active Orders and Order History",
     "Real-time status updates and live tracking visibility"
   ],
