@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -171,6 +171,15 @@ function AdminDashboard() {
       const weekOrders = os.filter((o) => o.created_at >= startWeek).length;
       const conversion = totalSessions > 0 ? (weekOrders / totalSessions) * 100 : 0;
 
+      const prevWeek = new Date(now.getTime() - 14 * 86400000).toISOString();
+      const prevWeekOrders = os.filter((o) => o.created_at >= prevWeek && o.created_at < startWeek).length;
+      const weekTrend = prevWeekOrders > 0 ? ((weekOrders - prevWeekOrders) / prevWeekOrders) * 100 : 0;
+
+      const prevMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1).toISOString();
+      const prevMonthRev = rev(prevMonth) - rev(startMonth);
+      const monthRev = rev(startMonth);
+      const monthTrend = prevMonthRev > 0 ? ((monthRev - prevMonthRev) / prevMonthRev) * 100 : 0;
+
       return {
         todayOrders: os.filter((o) => o.created_at >= startDay).length,
         totalOrders: os.length,
@@ -196,6 +205,8 @@ function AdminDashboard() {
         totalSessions,
         weekOrders,
         conversion,
+        weekTrend: weekTrend.toFixed(0),
+        monthTrend: monthTrend.toFixed(0),
       };
     },
   });
@@ -204,16 +215,21 @@ function AdminDashboard() {
 
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="font-serif text-3xl md:text-4xl font-normal tracking-[-0.02em]">
-          Dashboard
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Live business snapshot — everything you need to run VeggieDoor.
-        </p>
+      <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="font-serif text-3xl md:text-4xl font-normal tracking-[-0.02em]">
+            Admin Dashboard
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Live business snapshot — everything you need to run VeggieDoor.
+          </p>
+        </div>
+        <div className="hidden sm:block">
+          <SyncHealthWidget />
+        </div>
       </div>
 
-      <div className="mb-4">
+      <div className="mb-4 sm:hidden">
         <SyncHealthWidget />
       </div>
 
@@ -222,119 +238,181 @@ function AdminDashboard() {
           icon={IndianRupee}
           label="Revenue today"
           value={s ? formatINR(s.revToday) : "—"}
-          sub={s ? `${s.todayOrders} orders` : ""}
+          sub={s ? `${s.todayOrders} orders today` : ""}
           accent
+          trend={s ? { value: "Live", positive: true } : undefined}
         />
-        <Stat icon={TrendingUp} label="Revenue this week" value={s ? formatINR(s.revWeek) : "—"} />
-        <Stat icon={TrendingUp} label="This month" value={s ? formatINR(s.revMonth) : "—"} />
-        <Stat icon={TrendingUp} label="This year" value={s ? formatINR(s.revYear) : "—"} />
+        <Stat
+          icon={TrendingUp}
+          label="Revenue this week"
+          value={s ? formatINR(s.revWeek) : "—"}
+          trend={s ? { value: `${s.weekTrend}%`, positive: Number(s.weekTrend) >= 0 } : undefined}
+        />
+        <Stat
+          icon={TrendingUp}
+          label="This month"
+          value={s ? formatINR(s.revMonth) : "—"}
+          trend={s ? { value: `${s.monthTrend}%`, positive: Number(s.monthTrend) >= 0 } : undefined}
+        />
+        <Stat
+          icon={TrendingUp}
+          label="This year"
+          value={s ? formatINR(s.revYear) : "—"}
+          trend={s ? { value: "YTD", positive: true } : undefined}
+        />
 
-        <Stat icon={ClipboardList} label="Total orders" value={s ? String(s.totalOrders) : "—"} />
+        <Stat
+          icon={ClipboardList}
+          label="Total orders"
+          value={s ? String(s.totalOrders) : "—"}
+          sub="Lifetime"
+        />
         <Stat
           icon={Clock}
-          label="Pending"
+          label="Pending / Confirmed"
           value={s ? String(s.pending + s.confirmed) : "—"}
-          sub="Needs action"
+          sub="Immediate action needed"
+          accent={s ? s.pending + s.confirmed > 0 : false}
         />
-        <Stat icon={ShoppingBag} label="Delivered" value={s ? String(s.delivered) : "—"} />
-        <Stat icon={AlertTriangle} label="Cancelled" value={s ? String(s.cancelled) : "—"} />
+        <Stat icon={ShoppingBag} label="Delivered" value={s ? String(s.delivered) : "—"} sub="Completed" />
+        <Stat
+          icon={AlertTriangle}
+          label="Cancelled"
+          value={s ? String(s.cancelled) : "—"}
+          sub="Loss events"
+        />
 
         <Stat
           icon={Package}
           label="Products"
           value={s ? `${s.activeProducts}/${s.totalProducts}` : "—"}
-          sub="active / total"
+          sub="Active / Total catalog"
         />
-        <Stat icon={Users} label="Customers" value={s ? String(s.customers) : "—"} />
+        <Stat icon={Users} label="Customers" value={s ? String(s.customers) : "—"} sub="Total base" />
         <Stat
           icon={Clock}
           label="Scheduled"
           value={s ? String(s.scheduled) : "—"}
-          sub="deliveries"
+          sub="Future fulfillment"
         />
         <Stat
           icon={ShoppingBag}
           label="Instant"
           value={s ? String(s.instant) : "—"}
-          sub="deliveries"
+          sub="Express delivery"
         />
       </div>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
-        <section className="rounded-3xl border border-border/60 bg-card p-5 lg:col-span-2">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-serif text-xl">Revenue & orders — last 14 days</h2>
-            <div className="text-xs text-muted-foreground">INR</div>
+        <section className="rounded-3xl border border-border/60 bg-card p-5 lg:col-span-2 shadow-sm">
+          <div className="mb-4 flex items-center justify-between">
+            <div>
+              <h2 className="font-serif text-xl">Revenue Growth</h2>
+              <p className="text-xs text-muted-foreground">Historical trend analysis (14 days)</p>
+            </div>
+            <div className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground bg-muted px-2 py-1 rounded">
+              Currency: INR
+            </div>
           </div>
-          <div className="h-72">
+          <div className="h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={s?.days ?? []}>
+              <AreaChart data={s?.days ?? []} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="rev" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.5} />
+                    <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.4} />
                     <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis dataKey="day" stroke="hsl(var(--muted-foreground))" fontSize={12} />
-                <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+                <XAxis 
+                  dataKey="day" 
+                  stroke="hsl(var(--muted-foreground))" 
+                  fontSize={10} 
+                  tickLine={false}
+                  axisLine={false}
+                  dy={10}
+                />
+                <YAxis 
+                  stroke="hsl(var(--muted-foreground))" 
+                  fontSize={10} 
+                  tickLine={false}
+                  axisLine={false}
+                  tickFormatter={(val) => `₹${val >= 1000 ? (val/1000).toFixed(1) + 'k' : val}`}
+                />
                 <Tooltip
                   contentStyle={{
                     background: "hsl(var(--card))",
                     border: "1px solid hsl(var(--border))",
                     borderRadius: 12,
+                    boxShadow: "0 10px 15px -3px rgb(0 0 0 / 0.1)",
+                    fontSize: "12px"
                   }}
+                  formatter={(val: number) => [formatINR(val), "Revenue"]}
                 />
                 <Area
                   type="monotone"
                   dataKey="revenue"
                   stroke="hsl(var(--primary))"
                   fill="url(#rev)"
-                  strokeWidth={2}
+                  strokeWidth={3}
+                  animationDuration={1500}
                 />
               </AreaChart>
             </ResponsiveContainer>
           </div>
         </section>
 
-        <section className="rounded-3xl border border-border/60 bg-card p-5">
-          <h2 className="mb-3 font-serif text-xl">Visitors (7 days)</h2>
-          <div className="mb-3 flex items-baseline gap-4 text-sm">
-            <div>
-              <span className="font-serif text-2xl tabular-nums">{s?.totalSessions ?? 0}</span>{" "}
-              <span className="text-muted-foreground">sessions</span>
+        <section className="rounded-3xl border border-border/60 bg-card p-5 shadow-sm">
+          <h2 className="mb-4 font-serif text-xl">Visitor Traffic</h2>
+          <div className="mb-4 flex items-center justify-between">
+            <div className="flex items-baseline gap-2">
+              <span className="font-serif text-3xl tabular-nums">{s?.totalSessions ?? 0}</span>
+              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Sessions</span>
             </div>
-            <div>
-              <span className="font-serif text-2xl tabular-nums">
-                {s?.conversion.toFixed(1) ?? "0.0"}%
-              </span>{" "}
-              <span className="text-muted-foreground">conversion</span>
+            <div className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
+              {s?.conversion.toFixed(1) ?? "0.0"}% Conv.
             </div>
           </div>
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={s?.visitorDays ?? []}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis dataKey="day" stroke="hsl(var(--muted-foreground))" fontSize={12} />
-                <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+                <XAxis 
+                  dataKey="day" 
+                  stroke="hsl(var(--muted-foreground))" 
+                  fontSize={10} 
+                  tickLine={false}
+                  axisLine={false}
+                />
+                <YAxis 
+                  stroke="hsl(var(--muted-foreground))" 
+                  fontSize={10} 
+                  tickLine={false}
+                  axisLine={false}
+                />
                 <Tooltip
                   contentStyle={{
                     background: "hsl(var(--card))",
                     border: "1px solid hsl(var(--border))",
                     borderRadius: 12,
+                    boxShadow: "0 10px 15px -3px rgb(0 0 0 / 0.1)",
                   }}
                 />
                 <Line
                   type="monotone"
                   dataKey="visits"
                   stroke="hsl(var(--primary))"
-                  strokeWidth={2}
+                  strokeWidth={3}
+                  dot={{ r: 4, fill: "hsl(var(--primary))", strokeWidth: 2, stroke: "white" }}
+                  activeDot={{ r: 6, strokeWidth: 0 }}
                 />
                 <Line
                   type="monotone"
                   dataKey="sessions"
                   stroke="hsl(217 91% 60%)"
                   strokeWidth={2}
+                  strokeDasharray="5 5"
+                  dot={false}
                 />
               </LineChart>
             </ResponsiveContainer>
@@ -378,56 +456,91 @@ function AdminDashboard() {
           </div>
         </section>
 
-        <section className="rounded-3xl border border-border/60 bg-card p-5 lg:col-span-2">
-          <h2 className="mb-3 font-serif text-xl">Top products by revenue</h2>
+        <section className="rounded-3xl border border-border/60 bg-card p-5 lg:col-span-2 shadow-sm">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="font-serif text-xl">Top Products by Revenue</h2>
+            <Link to="/admin/products" className="text-xs font-semibold text-primary hover:underline">
+              View All Products
+            </Link>
+          </div>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={s?.topProducts ?? []}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+              <BarChart data={s?.topProducts ?? []} margin={{ top: 5, right: 10, left: 0, bottom: 20 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
                 <XAxis
                   dataKey="name"
                   stroke="hsl(var(--muted-foreground))"
-                  fontSize={11}
+                  fontSize={10}
                   interval={0}
-                  angle={-15}
+                  angle={-20}
                   textAnchor="end"
-                  height={60}
+                  tickLine={false}
+                  axisLine={false}
                 />
-                <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                <YAxis 
+                  stroke="hsl(var(--muted-foreground))" 
+                  fontSize={10} 
+                  tickLine={false} 
+                  axisLine={false}
+                  tickFormatter={(val) => `₹${val}`}
+                />
                 <Tooltip
+                  cursor={{ fill: 'hsl(var(--primary) / 0.05)' }}
                   contentStyle={{
                     background: "hsl(var(--card))",
                     border: "1px solid hsl(var(--border))",
                     borderRadius: 12,
+                    boxShadow: "0 10px 15px -3px rgb(0 0 0 / 0.1)",
                   }}
+                  formatter={(val: number) => [formatINR(val), "Revenue"]}
                 />
-                <Bar dataKey="revenue" fill="hsl(var(--primary))" radius={[8, 8, 0, 0]} />
+                <Bar 
+                  dataKey="revenue" 
+                  fill="hsl(var(--primary))" 
+                  radius={[6, 6, 0, 0]} 
+                  barSize={40}
+                />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </section>
 
-        <section className="rounded-3xl border border-border/60 bg-card p-5">
-          <h2 className="mb-3 font-serif text-xl">Recent orders</h2>
+        <section className="rounded-3xl border border-border/60 bg-card p-5 shadow-sm">
+          <div className="mb-4 flex items-center justify-between border-b border-border/60 pb-2">
+            <h2 className="font-serif text-xl">Recent Orders</h2>
+            <Link to="/admin/orders" className="text-xs font-semibold text-primary hover:underline">
+              View All
+            </Link>
+          </div>
           {s?.recent.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No orders yet.</p>
+            <div className="py-8 text-center">
+              <ClipboardList className="mx-auto size-8 text-muted-foreground/30" />
+              <p className="mt-2 text-sm text-muted-foreground">No orders yet.</p>
+            </div>
           ) : (
-            <ul className="divide-y divide-border/60">
+            <ul className="divide-y divide-border/40">
               {s?.recent.map((o) => {
                 const addr = o.address_snapshot as { recipient_name?: string } | null;
                 return (
-                  <li key={o.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+                  <li key={o.id} className="group flex items-center justify-between gap-3 py-3 transition-colors hover:bg-muted/30">
                     <div className="min-w-0">
-                      <p className="truncate font-semibold">{o.order_number}</p>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {addr?.recipient_name ?? "—"} · {new Date(o.created_at).toLocaleString()}
+                      <p className="truncate text-sm font-bold tracking-tight">{o.order_number}</p>
+                      <p className="truncate text-[10px] font-medium text-muted-foreground">
+                        {addr?.recipient_name ?? "Guest"} · {new Date(o.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </p>
                     </div>
                     <div className="text-right">
-                      <p className="tabular-nums font-semibold">{formatINR(Number(o.total))}</p>
-                      <p className="text-xs capitalize text-muted-foreground">
-                        {o.status.replace(/_/g, " ")}
-                      </p>
+                      <p className="text-sm font-bold tabular-nums text-primary">{formatINR(Number(o.total))}</p>
+                      <div className="mt-0.5 flex justify-end">
+                        <span className={`rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider ${
+                          o.status === 'delivered' ? 'bg-emerald-500/10 text-emerald-600' : 
+                          o.status === 'pending' ? 'bg-amber-500/10 text-amber-600' :
+                          o.status === 'cancelled' ? 'bg-red-500/10 text-red-600' :
+                          'bg-primary/10 text-primary'
+                        }`}>
+                          {o.status.replace(/_/g, " ")}
+                        </span>
+                      </div>
                     </div>
                   </li>
                 );
@@ -436,20 +549,34 @@ function AdminDashboard() {
           )}
         </section>
 
-        <section className="rounded-3xl border border-border/60 bg-card p-5">
-          <h2 className="mb-3 flex items-center gap-2 font-serif text-xl">
-            <AlertTriangle className="size-4 text-amber-500" /> Low stock
-          </h2>
+        <section className="rounded-3xl border border-border/60 bg-card p-5 shadow-sm">
+          <div className="mb-4 flex items-center justify-between border-b border-border/60 pb-2">
+            <h2 className="mb-3 flex items-center gap-2 font-serif text-xl">
+              <AlertTriangle className="size-4 text-amber-500" /> Inventory Alerts
+            </h2>
+            <Link to="/admin/bulk" className="text-xs font-semibold text-primary hover:underline">
+              Restock
+            </Link>
+          </div>
           {s?.lowStock.length === 0 ? (
-            <p className="text-sm text-muted-foreground">All products well stocked.</p>
+            <div className="py-8 text-center">
+              <Package className="mx-auto size-8 text-emerald-500/20" />
+              <p className="mt-2 text-sm text-muted-foreground">All products well stocked.</p>
+            </div>
           ) : (
-            <ul className="divide-y divide-border/60">
+            <ul className="divide-y divide-border/40">
               {s?.lowStock.map((p) => (
-                <li key={p.id} className="flex items-center justify-between py-2.5 text-sm">
-                  <span className="font-semibold">{p.name}</span>
-                  <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-bold text-amber-600 tabular-nums">
-                    {p.stock} left
-                  </span>
+                <li key={p.id} className="flex items-center justify-between py-3 transition-colors hover:bg-muted/30">
+                  <div className="flex items-center gap-3">
+                    <div className="size-2 rounded-full bg-amber-500" />
+                    <span className="text-sm font-bold tracking-tight">{p.name}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] font-bold text-muted-foreground uppercase">Stock:</span>
+                    <span className="rounded-full bg-amber-500/10 px-2.5 py-1 text-[11px] font-black text-amber-600 tabular-nums">
+                      {p.stock}
+                    </span>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -466,23 +593,39 @@ function Stat({
   value,
   sub,
   accent,
+  trend,
 }: {
   icon: typeof Package;
   label: string;
   value: string;
   sub?: string;
   accent?: boolean;
+  trend?: { value: string; positive: boolean };
 }) {
   return (
     <div
-      className={`rounded-2xl border p-4 ${accent ? "border-primary/40 bg-primary/5" : "border-border/60 bg-card"}`}
+      className={`relative overflow-hidden rounded-2xl border p-4 transition-all hover:shadow-md ${accent ? "border-primary/40 bg-primary/5" : "border-border/60 bg-card"}`}
     >
       <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold uppercase text-muted-foreground">{label}</span>
+        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          {label}
+        </span>
         <Icon className={`size-4 ${accent ? "text-primary" : "text-muted-foreground"}`} />
       </div>
-      <p className="mt-2 font-serif text-2xl tabular-nums">{value}</p>
-      {sub && <p className="mt-0.5 text-xs text-muted-foreground">{sub}</p>}
+      <div className="mt-3 flex items-baseline justify-between gap-2">
+        <p className="font-serif text-2xl font-medium tabular-nums">{value}</p>
+        {trend && (
+          <span
+            className={`text-[10px] font-bold ${trend.positive ? "text-emerald-600" : "text-amber-600"}`}
+          >
+            {trend.positive ? "↑" : "↓"} {trend.value}
+          </span>
+        )}
+      </div>
+      {sub && <p className="mt-1 text-[10px] font-medium text-muted-foreground">{sub}</p>}
+      {accent && (
+        <div className="absolute bottom-0 left-0 h-1 w-full bg-primary/20" />
+      )}
     </div>
   );
 }
