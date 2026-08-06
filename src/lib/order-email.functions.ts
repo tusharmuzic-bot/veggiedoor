@@ -24,9 +24,10 @@ export const sendOrderInvoiceEmail = createServerFn({ method: "POST" })
       .maybeSingle();
     
     const config = (settings?.value || {}) as any;
-    const title = config.email_invoice_title || "Thank you for your order!";
-    const body = config.email_invoice_body || `Your order ${data.orderNumber} has been confirmed and is being prepared.`;
-    const btnText = config.email_invoice_button_text || "Track Order";
+    const l = data.lang === 'hi' ? '_hi' : '';
+    const title = config[`email_invoice_title${l}`] || (data.lang === 'hi' ? "आपके ऑर्डर के लिए धन्यवाद!" : "Thank you for your order!");
+    const body = config[`email_invoice_body${l}`] || (data.lang === 'hi' ? `आपका ऑर्डर ${data.orderNumber} कन्फर्म हो गया है।` : `Your order ${data.orderNumber} has been confirmed and is being prepared.`);
+    const btnText = config[`email_invoice_button_text${l}`] || (data.lang === 'hi' ? "ऑर्डर ट्रैक करें" : "Track Order");
     const showSummary = config.email_invoice_show_summary !== false;
 
     console.log(`[Email] Sending invoice for order ${data.orderNumber} to ${data.email} using custom template`);
