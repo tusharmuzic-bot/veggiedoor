@@ -12,6 +12,8 @@ export type SeoHeadInput = {
   image?: string;
   type?: "website" | "article" | "product";
   robots?: string;
+  /** Cache-busting version for social image (e.g. "2") */
+  v?: string;
 };
 
 export function absUrl(pathOrUrl: string, version?: string): string {
