@@ -445,30 +445,50 @@ function AdminDashboard() {
           </div>
         </section>
 
-        <section className="rounded-3xl border border-border/60 bg-card p-5 lg:col-span-2">
-          <h2 className="mb-3 font-serif text-xl">Top products by revenue</h2>
+        <section className="rounded-3xl border border-border/60 bg-card p-5 lg:col-span-2 shadow-sm">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="font-serif text-xl">Top Products by Revenue</h2>
+            <Link to="/admin/products" className="text-xs font-semibold text-primary hover:underline">
+              View All Products
+            </Link>
+          </div>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={s?.topProducts ?? []}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+              <BarChart data={s?.topProducts ?? []} margin={{ top: 5, right: 10, left: 0, bottom: 20 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
                 <XAxis
                   dataKey="name"
                   stroke="hsl(var(--muted-foreground))"
-                  fontSize={11}
+                  fontSize={10}
                   interval={0}
-                  angle={-15}
+                  angle={-20}
                   textAnchor="end"
-                  height={60}
+                  tickLine={false}
+                  axisLine={false}
                 />
-                <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                <YAxis 
+                  stroke="hsl(var(--muted-foreground))" 
+                  fontSize={10} 
+                  tickLine={false} 
+                  axisLine={false}
+                  tickFormatter={(val) => `₹${val}`}
+                />
                 <Tooltip
+                  cursor={{ fill: 'hsl(var(--primary) / 0.05)' }}
                   contentStyle={{
                     background: "hsl(var(--card))",
                     border: "1px solid hsl(var(--border))",
                     borderRadius: 12,
+                    boxShadow: "0 10px 15px -3px rgb(0 0 0 / 0.1)",
                   }}
+                  formatter={(val: number) => [formatINR(val), "Revenue"]}
                 />
-                <Bar dataKey="revenue" fill="hsl(var(--primary))" radius={[8, 8, 0, 0]} />
+                <Bar 
+                  dataKey="revenue" 
+                  fill="hsl(var(--primary))" 
+                  radius={[6, 6, 0, 0]} 
+                  barSize={40}
+                />
               </BarChart>
             </ResponsiveContainer>
           </div>
