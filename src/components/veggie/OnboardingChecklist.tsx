@@ -34,7 +34,7 @@ export function OnboardingChecklist() {
         const { data, error } = await supabase
           .from("profiles")
           .select("onboarding_status")
-          .eq("id", user.id)
+          .eq("id", user!.id)
           .single();
 
         if (data?.onboarding_status) {
