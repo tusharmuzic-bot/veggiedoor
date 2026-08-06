@@ -158,7 +158,7 @@ const DICTIONARY = {
 
 
 function AdminOrders() {
-  const { q: initialSearch, page: searchPage, sortBy, sortOrder } = useSearch({ from: "/admin/orders" });
+  const { q: initialSearch, page: searchPage, sortBy, sortOrder, from, to, payment_status } = useSearch({ from: "/admin/orders" });
   const { prefs } = useUserPreferences();
   const lang = (prefs.language === "hi" ? "hi" : "en") as keyof typeof DICTIONARY;
   const t = DICTIONARY[lang];
@@ -169,23 +169,25 @@ function AdminOrders() {
   const [page, setPage] = useState(searchPage || 1);
   const [sortField, setSortField] = useState(sortBy);
   const [sortDirection, setSortDirection] = useState(sortOrder);
+  const [dateRange, setDateRange] = useState({ from: from || "", to: to || "" });
+  const [pStatus, setPStatus] = useState(payment_status || "all");
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [showFilters, setShowFilters] = useState(false);
 
   const q = useQuery({
-    queryKey: ["admin-orders", filter, page, sortField, sortDirection, search],
+    queryKey: ["admin-orders", filter, page, sortField, sortDirection, search, dateRange, pStatus],
     queryFn: async () => {
       let query = supabase
         .from("orders")
         .select("*", { count: "exact" });
 
-      if (filter !== "all") {
-        query = query.eq("status", filter);
-      }
+      if (filter !== "all") query = query.eq("status", filter);
+      if (pStatus !== "all") query = query.eq("payment_status", pStatus);
+      if (dateRange.from) query = query.gte("created_at", dateRange.from);
+      if (dateRange.to) query = query.lte("created_at", dateRange.to);
 
       if (search.trim()) {
         const term = `%${search.trim().toLowerCase()}%`;
-        // Supabase or filtering with text search is limited, but we'll try a basic approach or handle post-fetch if needed.
-        // For production, we'd use .or() with full text search or a dedicated function.
-        // Simplified for this view:
         query = query.or(`order_number.ilike.${term},id.ilike.${term}`);
       }
 
@@ -199,6 +201,45 @@ function AdminOrders() {
     },
   });
 
+  const exportCSV = async () => {
+    try {
+      let query = supabase.from("orders").select("*");
+      if (filter !== "all") query = query.eq("status", filter);
+      if (pStatus !== "all") query = query.eq("payment_status", pStatus);
+      if (dateRange.from) query = query.gte("created_at", dateRange.from);
+      if (dateRange.to) query = query.lte("created_at", dateRange.to);
+      query = query.order(sortField, { ascending: sortDirection === "asc" });
+
+      const { data, error } = await query;
+      if (error) throw error;
+      
+      const headers = ["Order Number", "Total", "Status", "Payment", "Created At"];
+      const rows = (data as Order[]).map(o => [o.order_number, o.total, o.status, o.payment_status, o.created_at].join(","));
+      const csv = [headers.join(","), ...rows].join("\n");
+      const blob = new Blob([csv], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `orders_${new Date().toISOString()}.csv`;
+      a.click();
+    } catch {
+      toast.error(t.error_export);
+    }
+  };
+
+  const setStatusBulk = useMutation({
+    mutationFn: async (status: string) => {
+      const { error } = await supabase.from("orders").update({ status }).in("id", Array.from(selectedIds));
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-orders"] });
+      toast.success(t.bulk_updated.replace("{count}", String(selectedIds.size)));
+      setSelectedIds(new Set());
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   const setStatus = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
       const { error } = await supabase.from("orders").update({ status }).eq("id", id);
@@ -210,6 +251,24 @@ function AdminOrders() {
     },
     onError: (e: Error) => toast.error(e.message),
   });
+
+  const toggleSelection = (id: string) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleAll = () => {
+    if (selectedIds.size === q.data?.data.length) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(q.data?.data.map(o => o.id)));
+    }
+  };
+
 
   const totalPages = Math.ceil((q.data?.totalCount || 0) / PAGE_SIZE);
 
