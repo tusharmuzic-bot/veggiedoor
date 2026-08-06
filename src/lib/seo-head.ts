@@ -12,11 +12,18 @@ export type SeoHeadInput = {
   image?: string;
   type?: "website" | "article" | "product";
   robots?: string;
+  /** Cache-busting version for social image (e.g. "2") */
+  v?: string;
 };
 
-export function absUrl(pathOrUrl: string): string {
-  if (/^https?:\/\//i.test(pathOrUrl)) return pathOrUrl;
-  return `${SITE_URL}${pathOrUrl.startsWith("/") ? "" : "/"}${pathOrUrl}`;
+export function absUrl(pathOrUrl: string, version?: string): string {
+  let url = /^https?:\/\//i.test(pathOrUrl)
+    ? pathOrUrl
+    : `${SITE_URL}${pathOrUrl.startsWith("/") ? "" : "/"}${pathOrUrl}`;
+  if (version) {
+    url += (url.includes("?") ? "&" : "?") + `v=${version}`;
+  }
+  return url;
 }
 
 export function seoHead({
@@ -26,6 +33,7 @@ export function seoHead({
   image,
   type = "website",
   robots,
+  v,
 }: SeoHeadInput) {
   const url = absUrl(path);
   const meta: Array<Record<string, string>> = [
@@ -40,7 +48,7 @@ export function seoHead({
     { name: "twitter:description", content: description },
   ];
   if (image) {
-    const abs = absUrl(image);
+    const abs = absUrl(image, v || "2026.1"); // Use passed version or default cache-buster
     meta.push({ property: "og:image", content: abs });
     meta.push({ name: "twitter:image", content: abs });
   }

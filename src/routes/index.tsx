@@ -1,4 +1,4 @@
-import { absUrl } from "@/lib/seo-head";
+import { absUrl, seoHead } from "@/lib/seo-head";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   ArrowRight,
@@ -89,66 +89,52 @@ function loadRecent(): RecentQuery[] {
 
 export const Route = createFileRoute("/")({
   component: Home,
-  head: () => ({
-    meta: [
-      { title: "VeggieDoor Fresh Grocery Delivery" },
-      {
-        name: "description",
-        content:
-          "Order fresh vegetables, fruits, herbs, and kitchen essentials from VeggieDoor with same-day delivery and live order tracking.",
-      },
-      { property: "og:title", content: "VeggieDoor Fresh Grocery Delivery" },
-      {
-        property: "og:description",
-        content:
-          "Fresh vegetables, fruits, herbs, and kitchen essentials delivered with same-day scheduling, live tracking, and premium quality checks.",
-      },
-      { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://www.veggiedoor.com/" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "VeggieDoor Fresh Grocery Delivery" },
-      {
-        name: "twitter:description",
-        content:
-          "Order fresh vegetables, fruits, herbs, and kitchen essentials with same-day delivery and live tracking.",
-      },
-      { property: "og:image", content: absUrl(heroImage) },
-      { name: "twitter:image", content: absUrl(heroImage) },
-    ],
-    links: [
-      { rel: "canonical", href: "https://www.veggiedoor.com/" },
-      { rel: "preload", as: "image", href: heroImage, fetchPriority: "high" },
-      { rel: "preload", as: "video", href: "/hero-video.mp4", type: "video/mp4" },
-    ],
-    scripts: [
-      {
-        type: "application/ld+json",
-        children: JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "FAQPage",
-          mainEntity: FAQS.map((f) => ({
-            "@type": "Question",
-            name: f.q,
-            acceptedAnswer: { "@type": "Answer", text: f.a },
-          })),
-        }),
-      },
-      {
-        type: "application/ld+json",
-        children: JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "WebSite",
-          name: "VeggieDoor",
-          url: "https://www.veggiedoor.com",
-          potentialAction: {
-            "@type": "SearchAction",
-            target: "https://www.veggiedoor.com/shop?q={search_term_string}",
-            "query-input": "required name=search_term_string",
-          },
-        }),
-      },
-    ],
-  }),
+  head: () => {
+    const seo = seoHead({
+      path: "/",
+      title: "VeggieDoor Fresh Grocery Delivery",
+      description:
+        "Order fresh vegetables, fruits, herbs, and kitchen essentials from VeggieDoor with same-day delivery and live order tracking.",
+      image: heroImage,
+    });
+    return {
+      meta: seo.meta,
+      links: [
+        ...seo.links,
+        { rel: "icon", href: "/og-image.png" },
+        { rel: "preload", as: "image", href: heroImage, fetchPriority: "high" },
+        { rel: "preload", as: "video", href: "/hero-video.mp4", type: "video/mp4" },
+      ],
+      scripts: [
+        {
+          type: "application/ld+json",
+          children: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            mainEntity: FAQS.map((f) => ({
+              "@type": "Question",
+              name: f.q,
+              acceptedAnswer: { "@type": "Answer", text: f.a },
+            })),
+          }),
+        },
+        {
+          type: "application/ld+json",
+          children: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            name: "VeggieDoor",
+            url: "https://www.veggiedoor.com",
+            potentialAction: {
+              "@type": "SearchAction",
+              target: "https://www.veggiedoor.com/shop?q={search_term_string}",
+              "query-input": "required name=search_term_string",
+            },
+          }),
+        },
+      ],
+    };
+  },
 });
 
 const TRUST = [
