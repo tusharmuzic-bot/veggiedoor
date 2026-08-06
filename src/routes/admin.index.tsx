@@ -494,27 +494,42 @@ function AdminDashboard() {
           </div>
         </section>
 
-        <section className="rounded-3xl border border-border/60 bg-card p-5">
-          <h2 className="mb-3 font-serif text-xl">Recent orders</h2>
+        <section className="rounded-3xl border border-border/60 bg-card p-5 shadow-sm">
+          <div className="mb-4 flex items-center justify-between border-b border-border/60 pb-2">
+            <h2 className="font-serif text-xl">Recent Orders</h2>
+            <Link to="/admin/orders" className="text-xs font-semibold text-primary hover:underline">
+              View All
+            </Link>
+          </div>
           {s?.recent.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No orders yet.</p>
+            <div className="py-8 text-center">
+              <ClipboardList className="mx-auto size-8 text-muted-foreground/30" />
+              <p className="mt-2 text-sm text-muted-foreground">No orders yet.</p>
+            </div>
           ) : (
-            <ul className="divide-y divide-border/60">
+            <ul className="divide-y divide-border/40">
               {s?.recent.map((o) => {
                 const addr = o.address_snapshot as { recipient_name?: string } | null;
                 return (
-                  <li key={o.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+                  <li key={o.id} className="group flex items-center justify-between gap-3 py-3 transition-colors hover:bg-muted/30">
                     <div className="min-w-0">
-                      <p className="truncate font-semibold">{o.order_number}</p>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {addr?.recipient_name ?? "—"} · {new Date(o.created_at).toLocaleString()}
+                      <p className="truncate text-sm font-bold tracking-tight">{o.order_number}</p>
+                      <p className="truncate text-[10px] font-medium text-muted-foreground">
+                        {addr?.recipient_name ?? "Guest"} · {new Date(o.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </p>
                     </div>
                     <div className="text-right">
-                      <p className="tabular-nums font-semibold">{formatINR(Number(o.total))}</p>
-                      <p className="text-xs capitalize text-muted-foreground">
-                        {o.status.replace(/_/g, " ")}
-                      </p>
+                      <p className="text-sm font-bold tabular-nums text-primary">{formatINR(Number(o.total))}</p>
+                      <div className="mt-0.5 flex justify-end">
+                        <span className={`rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider ${
+                          o.status === 'delivered' ? 'bg-emerald-500/10 text-emerald-600' : 
+                          o.status === 'pending' ? 'bg-amber-500/10 text-amber-600' :
+                          o.status === 'cancelled' ? 'bg-red-500/10 text-red-600' :
+                          'bg-primary/10 text-primary'
+                        }`}>
+                          {o.status.replace(/_/g, " ")}
+                        </span>
+                      </div>
                     </div>
                   </li>
                 );
