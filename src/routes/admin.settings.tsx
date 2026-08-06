@@ -117,12 +117,18 @@ type Settings = {
   seo_default_og_image?: string;
   seo_default_twitter_card?: string;
   seo_canonical_base?: string;
-  // Email Template
+  // Email Template (EN)
   email_invoice_title?: string;
   email_invoice_body?: string;
   email_invoice_button_text?: string;
+  // Email Template (HI)
+  email_invoice_title_hi?: string;
+  email_invoice_body_hi?: string;
+  email_invoice_button_text_hi?: string;
+  
   email_invoice_show_summary?: boolean;
   email_invoice_preview_order_id?: string;
+  email_invoice_preview_lang?: "en" | "hi";
 };
 
 function AdminSettings() {
