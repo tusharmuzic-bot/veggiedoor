@@ -89,33 +89,14 @@ function loadRecent(): RecentQuery[] {
 
 export const Route = createFileRoute("/")({
   component: Home,
-  head: () => ({
-    meta: [
-      { title: "VeggieDoor Fresh Grocery Delivery" },
-      {
-        name: "description",
-        content:
-          "Order fresh vegetables, fruits, herbs, and kitchen essentials from VeggieDoor with same-day delivery and live order tracking.",
-      },
-      { property: "og:title", content: "VeggieDoor Fresh Grocery Delivery" },
-      {
-        property: "og:description",
-        content:
-          "Fresh vegetables, fruits, herbs, and kitchen essentials delivered with same-day scheduling, live tracking, and premium quality checks.",
-      },
-      { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://www.veggiedoor.com/" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "VeggieDoor Fresh Grocery Delivery" },
-      {
-        name: "twitter:description",
-        content:
-          "Order fresh vegetables, fruits, herbs, and kitchen essentials with same-day delivery and live tracking.",
-      },
-      { property: "og:image", content: absUrl(heroImage) },
-      { name: "twitter:image", content: absUrl(heroImage) },
-    ],
+  head: () => seoHead({
+    path: "/",
+    title: "VeggieDoor Fresh Grocery Delivery",
+    description: "Order fresh vegetables, fruits, herbs, and kitchen essentials from VeggieDoor with same-day delivery and live order tracking.",
+    image: heroImage,
+  }),
     links: [
+      { rel: "icon", href: "/og-image.png" },
       { rel: "canonical", href: "https://www.veggiedoor.com/" },
       { rel: "preload", as: "image", href: heroImage, fetchPriority: "high" },
       { rel: "preload", as: "video", href: "/hero-video.mp4", type: "video/mp4" },
