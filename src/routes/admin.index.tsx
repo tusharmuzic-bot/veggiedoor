@@ -171,6 +171,15 @@ function AdminDashboard() {
       const weekOrders = os.filter((o) => o.created_at >= startWeek).length;
       const conversion = totalSessions > 0 ? (weekOrders / totalSessions) * 100 : 0;
 
+      const prevWeek = new Date(now.getTime() - 14 * 86400000).toISOString();
+      const prevWeekOrders = os.filter((o) => o.created_at >= prevWeek && o.created_at < startWeek).length;
+      const weekTrend = prevWeekOrders > 0 ? ((weekOrders - prevWeekOrders) / prevWeekOrders) * 100 : 0;
+
+      const prevMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1).toISOString();
+      const prevMonthRev = rev(prevMonth) - rev(startMonth);
+      const monthRev = rev(startMonth);
+      const monthTrend = prevMonthRev > 0 ? ((monthRev - prevMonthRev) / prevMonthRev) * 100 : 0;
+
       return {
         todayOrders: os.filter((o) => o.created_at >= startDay).length,
         totalOrders: os.length,
@@ -196,6 +205,8 @@ function AdminDashboard() {
         totalSessions,
         weekOrders,
         conversion,
+        weekTrend: weekTrend.toFixed(0),
+        monthTrend: monthTrend.toFixed(0),
       };
     },
   });
