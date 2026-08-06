@@ -1,5 +1,8 @@
+// src/lib/receipt-db.ts
 // PDF invoice generator for orders stored in Supabase. Uses server-authoritative
 // totals from the `orders` row and `order_items` rows.
+// Recreates the design from the reference image with premium styling and dynamic data.
+
 import { formatINR } from "@/lib/veggie-data";
 
 export type DbOrder = {
@@ -13,12 +16,14 @@ export type DbOrder = {
   delivery_fee: number | null;
   discount: number | null;
   total: number | null;
+  taxes: number | null;
   coupon_code: string | null;
   created_at: string;
   address_snapshot: Record<string, unknown> | null;
   delivery_type: string | null;
   scheduled_at: string | null;
   transaction_id: string | null;
+  special_instructions?: string | null;
 };
 
 export type DbOrderItem = {
@@ -26,19 +31,26 @@ export type DbOrderItem = {
   product_id: string | null;
   product_slug?: string | null;
   product_name?: string | null;
+  product_image?: string | null; // Added for product images
   quantity: number | null;
   weight_grams: number | null;
   unit_price: number | null;
   line_total: number | null;
 };
 
-function fmt(ts: string): string {
-  return new Date(ts).toLocaleString("en-IN", {
+function fmtDate(ts: string): string {
+  return new Date(ts).toLocaleDateString("en-IN", {
     day: "2-digit",
-    month: "short",
+    month: "long",
     year: "numeric",
+  });
+}
+
+function fmtTime(ts: string): string {
+  return new Date(ts).toLocaleTimeString("en-IN", {
     hour: "2-digit",
     minute: "2-digit",
+    hour12: true,
   });
 }
 
@@ -48,138 +60,294 @@ export async function downloadDbInvoice(
   productName: (slug: string) => string,
 ): Promise<void> {
   const { jsPDF } = await import("jspdf");
+  const { supabase } = await import("@/integrations/supabase/client");
+  
+  // Fetch CMS settings for company info
+  const { data: settingsData } = await supabase
+    .from("site_settings" as never)
+    .select("value")
+    .eq("key", "general")
+    .maybeSingle();
+  const config = (settingsData as any)?.value || {};
+
   const doc = new jsPDF({ unit: "pt", format: "a4" });
   const pageW = doc.internal.pageSize.getWidth();
   const margin = 40;
-  let y = margin;
+  let y = 30;
 
+  // --- Header Section ---
+  // Logo placeholder (VeggieDoor Text)
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(22);
+  doc.setFontSize(28);
+  doc.setTextColor(20, 83, 45); // Dark Green
+  doc.text("VEGGIE", margin, y + 25);
+  doc.setTextColor(234, 179, 8); // Yellow/Orange for "DOOR"
+  doc.text("DOOR", margin + 110, y + 25);
+  
+  doc.setFontSize(10);
   doc.setTextColor(20, 83, 45);
-  doc.text("VeggieDoor", margin, y);
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
-  doc.setTextColor(90);
-  doc.text("veggiedoor.com  •  hello@veggiedoor.com", margin, y + 14);
-
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(14);
-  doc.setTextColor(20);
-  doc.text("Tax invoice", pageW - margin, y, { align: "right" });
+  doc.text("FRESH. HEALTHY. DELIVERED.", margin, y + 40);
+
+  // Invoice Details Box (Top Right)
+  const boxW = 180;
+  const boxH = 60;
+  doc.setDrawColor(240);
+  doc.setFillColor(248, 250, 252);
+  doc.roundedRect(pageW - margin - boxW, y, boxW, boxH, 8, 8, "FD");
+  
+  doc.setFontSize(8);
+  doc.setTextColor(100);
+  doc.setFont("helvetica", "bold");
+  doc.text("INVOICE NO.", pageW - margin - boxW + 10, y + 18);
+  doc.text("INVOICE DATE", pageW - margin - boxW + 10, y + 36);
+  doc.text("ORDER TYPE", pageW - margin - boxW + 10, y + 54);
+  
+  doc.setTextColor(40);
   doc.setFont("helvetica", "normal");
+  doc.text(order.invoice_number || "VD-2026-PENDING", pageW - margin - 10, y + 18, { align: "right" });
+  doc.text(fmtDate(order.created_at), pageW - margin - 10, y + 36, { align: "right" });
+  doc.text(order.delivery_type === "scheduled" ? "Scheduled" : "Instant", pageW - margin - 10, y + 54, { align: "right" });
+
+  y += 85;
+
+  // --- Addresses Section (3 Columns) ---
+  const colW = (pageW - 2 * margin) / 3;
+  
+  // FROM
   doc.setFontSize(9);
-  doc.setTextColor(90);
-  doc.text(order.invoice_number ?? order.order_number, pageW - margin, y + 14, { align: "right" });
-  doc.text(fmt(order.created_at), pageW - margin, y + 27, { align: "right" });
+  doc.setTextColor(100);
+  doc.setFont("helvetica", "bold");
+  doc.text("FROM", margin + 30, y);
+  doc.setTextColor(20, 83, 45);
+  doc.setFont("helvetica", "bold");
+  doc.text(config.brand_name || "Veggie Door", margin + 30, y + 15);
+  doc.setFontSize(8);
+  doc.setTextColor(80);
+  doc.setFont("helvetica", "normal");
+  const fromLines = doc.splitTextToSize(config.address || "123, Green Street, Gandhi Nagar, Jammu, J&K - 180001", colW - 40);
+  doc.text(fromLines, margin + 30, y + 28);
+  doc.text(`+91 ${config.support_phone || "98765 43210"}`, margin + 30, y + 55);
+  doc.text(config.support_email || "hello@veggiedoor.com", margin + 30, y + 68);
+  doc.text(config.website || "www.veggiedoor.com", margin + 30, y + 81);
+  if (config.gstin) doc.text(`GSTIN: ${config.gstin}`, margin + 30, y + 94);
 
-  y += 52;
-  doc.setDrawColor(220);
-  doc.line(margin, y, pageW - margin, y);
-  y += 20;
-
+  // BILL TO
   const addr = (order.address_snapshot ?? {}) as Record<string, string | undefined>;
   doc.setFontSize(9);
-  doc.setTextColor(120);
-  doc.text("BILLED TO", margin, y);
-  doc.text("DELIVERY", pageW / 2, y);
+  doc.setTextColor(100);
+  doc.setFont("helvetica", "bold");
+  doc.text("BILL TO", margin + colW + 30, y);
+  doc.setTextColor(20, 83, 45);
+  doc.setFont("helvetica", "bold");
+  doc.text(addr.recipient_name || "Customer", margin + colW + 30, y + 15);
+  doc.setFontSize(8);
+  doc.setTextColor(80);
+  doc.setFont("helvetica", "normal");
+  const billLines = doc.splitTextToSize(`${addr.line1}, ${addr.line2 ? addr.line2 + ', ' : ''}${addr.city}, ${addr.state} - ${addr.pincode}`, colW - 40);
+  doc.text(billLines, margin + colW + 30, y + 28);
+  doc.text(`+91 ${addr.phone || "—"}`, margin + colW + 30, y + 55);
+  if (addr.email) doc.text(addr.email, margin + colW + 30, y + 68);
 
-  doc.setTextColor(30);
-  doc.setFontSize(10);
-  const addrLines = [
-    addr.recipient_name || addr.name || "",
-    addr.phone || "",
-    [addr.line1, addr.line2].filter(Boolean).join(", "),
-    [addr.city, addr.state, addr.pincode].filter(Boolean).join(" "),
-  ].filter(Boolean);
-  addrLines.forEach((l, i) => doc.text(String(l), margin, y + 14 + i * 13));
+  // DELIVERY TO
+  doc.setFontSize(9);
+  doc.setTextColor(100);
+  doc.setFont("helvetica", "bold");
+  doc.text("DELIVERY TO", margin + 2 * colW + 30, y);
+  doc.setTextColor(20, 83, 45);
+  doc.setFont("helvetica", "bold");
+  doc.text(addr.recipient_name || "Customer", margin + 2 * colW + 30, y + 15);
+  doc.setFontSize(8);
+  doc.setTextColor(80);
+  doc.setFont("helvetica", "normal");
+  doc.text(billLines, margin + 2 * colW + 30, y + 28);
+  doc.text(`+91 ${addr.phone || "—"}`, margin + 2 * colW + 30, y + 55);
+  if (order.special_instructions) {
+    doc.setFont("helvetica", "bold");
+    doc.text("Delivery Instructions:", margin + 2 * colW + 30, y + 85);
+    doc.setFont("helvetica", "normal");
+    doc.text(order.special_instructions, margin + 2 * colW + 30, y + 95);
+  }
 
-  const deliveryLines = [
-    order.delivery_type === "scheduled" && order.scheduled_at
-      ? `Scheduled · ${fmt(order.scheduled_at)}`
-      : `Instant delivery`,
-    `Payment: ${order.payment_method ?? "—"}${order.payment_status ? ` (${order.payment_status})` : ""}`,
-    order.transaction_id ? `Ref: ${order.transaction_id}` : "",
-    `Status: ${order.status.replace(/_/g, " ")}`,
-  ].filter(Boolean);
-  deliveryLines.forEach((l, i) => doc.text(l, pageW / 2, y + 14 + i * 13));
+  y += 120;
 
-  y += 14 + Math.max(addrLines.length, deliveryLines.length) * 13 + 16;
-  doc.setDrawColor(220);
-  doc.line(margin, y, pageW - margin, y);
-  y += 18;
+  // --- Order Summary Strip ---
+  doc.setFillColor(248, 250, 252);
+  doc.roundedRect(margin, y, pageW - 2 * margin, 50, 8, 8, "F");
+  
+  const stripCol = (pageW - 2 * margin) / 5;
+  const stripItems = [
+    { label: "ORDER NUMBER", value: order.order_number },
+    { label: "ORDER DATE", value: `${fmtDate(order.created_at)}\n${fmtTime(order.created_at)}` },
+    { label: "DELIVERY SLOT", value: order.scheduled_at ? `${fmtDate(order.scheduled_at)}\n${fmtTime(order.scheduled_at)}` : "Instant\nDelivery" },
+    { label: "PAYMENT METHOD", value: order.payment_method === 'cod' ? "Cash on Delivery" : `Paid Online\n(${order.payment_method})` },
+    { label: "ORDER STATUS", value: order.status.replace(/_/g, " ").toUpperCase(), isBadge: true }
+  ];
+
+  stripItems.forEach((item, i) => {
+    const centerX = margin + i * stripCol + stripCol / 2;
+    doc.setFontSize(7);
+    doc.setTextColor(100);
+    doc.setFont("helvetica", "bold");
+    doc.text(item.label, centerX, y + 15, { align: "center" });
+    
+    if (item.isBadge) {
+      doc.setFillColor(220, 252, 231); // Light Green Badge
+      doc.setTextColor(21, 128, 61);
+      const badgeW = 60;
+      doc.roundedRect(centerX - badgeW / 2, y + 22, badgeW, 14, 4, 4, "F");
+      doc.text(item.value, centerX, y + 31, { align: "center" });
+    } else {
+      doc.setFontSize(8);
+      doc.setTextColor(40);
+      doc.setFont("helvetica", "normal");
+      doc.text(item.value, centerX, y + 28, { align: "center" });
+    }
+  });
+
+  y += 70;
+
+  // --- Items Table ---
+  doc.setFillColor(20, 83, 45); // Dark Green Header
+  doc.rect(margin, y, pageW - 2 * margin, 25, "F");
+  doc.setFontSize(9);
+  doc.setTextColor(255);
+  doc.setFont("helvetica", "bold");
+  doc.text("ITEM", margin + 15, y + 16);
+  doc.text("QTY", pageW - margin - 180, y + 16, { align: "right" });
+  doc.text("UNIT PRICE", pageW - margin - 80, y + 16, { align: "right" });
+  doc.text("TOTAL", pageW - margin - 15, y + 16, { align: "right" });
+
+  y += 25;
 
   doc.setFontSize(9);
-  doc.setTextColor(120);
-  doc.text("ITEM", margin, y);
-  doc.text("QTY", pageW - margin - 180, y, { align: "right" });
-  doc.text("WEIGHT", pageW - margin - 110, y, { align: "right" });
-  doc.text("PRICE", pageW - margin - 60, y, { align: "right" });
-  doc.text("AMOUNT", pageW - margin, y, { align: "right" });
-  y += 10;
-  doc.setDrawColor(230);
-  doc.line(margin, y, pageW - margin, y);
-  y += 12;
+  doc.setTextColor(40);
+  doc.setFont("helvetica", "normal");
 
-  doc.setTextColor(30);
-  doc.setFontSize(10);
-  for (const it of items) {
-    const name = it.product_name || (it.product_slug ? productName(it.product_slug) : "") || "Item";
-    doc.text(String(name).slice(0, 42), margin, y);
-    doc.text(String(it.quantity ?? 1), pageW - margin - 180, y, { align: "right" });
-    doc.text(it.weight_grams ? `${it.weight_grams} g` : "—", pageW - margin - 110, y, {
-      align: "right",
-    });
-    doc.text(formatINR(Number(it.unit_price ?? 0)), pageW - margin - 60, y, { align: "right" });
-    doc.text(formatINR(Number(it.line_total ?? 0)), pageW - margin, y, { align: "right" });
-    y += 16;
-    if (y > 720) {
+  items.forEach((item, i) => {
+    const itemH = 45;
+    if (y + itemH > 750) {
       doc.addPage();
       y = margin;
     }
-  }
-
-  y += 8;
-  doc.setDrawColor(220);
-  doc.line(pageW / 2, y, pageW - margin, y);
-  y += 16;
-
-  const rows: Array<[string, string, boolean?]> = [
-    ["Subtotal", formatINR(Number(order.subtotal ?? 0))],
-    [
-      "Delivery",
-      Number(order.delivery_fee ?? 0) === 0 ? "Free" : formatINR(Number(order.delivery_fee)),
-    ],
-  ];
-  if (Number(order.discount ?? 0) > 0) {
-    rows.push([
-      `Coupon ${order.coupon_code ?? ""}`.trim(),
-      `− ${formatINR(Number(order.discount))}`,
-    ]);
-  }
-  rows.push(["Total paid", formatINR(Number(order.total ?? 0)), true]);
-
-  rows.forEach(([label, value, bold]) => {
-    if (bold) {
-      doc.setDrawColor(30);
-      doc.line(pageW / 2, y - 6, pageW - margin, y - 6);
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(12);
-    } else {
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(10);
+    
+    // Alt row background
+    if (i % 2 === 1) {
+      doc.setFillColor(252, 252, 252);
+      doc.rect(margin, y, pageW - 2 * margin, itemH, "F");
     }
-    doc.setTextColor(bold ? 20 : 60);
-    doc.text(label, pageW / 2, y);
-    doc.text(value, pageW - margin, y, { align: "right" });
-    y += bold ? 20 : 15;
+
+    const name = item.product_name || (item.product_slug ? productName(item.product_slug) : "Item");
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(20, 83, 45);
+    doc.text(name, margin + 15, y + 18);
+    
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    doc.setTextColor(120);
+    const weight = item.weight_grams ? (item.weight_grams >= 1000 ? `${item.weight_grams/1000} kg` : `${item.weight_grams} g`) : "—";
+    doc.text(`Farm fresh products · ${weight}`, margin + 15, y + 30);
+
+    doc.setFontSize(9);
+    doc.setTextColor(40);
+    doc.text(`${item.quantity} units`, pageW - margin - 180, y + 25, { align: "right" });
+    doc.text(formatINR(item.unit_price || 0), pageW - margin - 80, y + 25, { align: "right" });
+    doc.text(formatINR(item.line_total || 0), pageW - margin - 15, y + 25, { align: "right" });
+
+    y += itemH;
+    doc.setDrawColor(245);
+    doc.line(margin, y, pageW - margin, y);
   });
 
   y += 20;
-  doc.setFont("helvetica", "italic");
-  doc.setFontSize(9);
-  doc.setTextColor(120);
-  doc.text("Thanks for shopping with VeggieDoor — farm-fresh, at your door.", margin, y);
 
-  const label = order.invoice_number ?? order.order_number;
-  doc.save(`VeggieDoor-Invoice-${label}.pdf`);
+  // --- Totals Section ---
+  const totalsW = 200;
+  const totalsX = pageW - margin - totalsW;
+  
+  // Coupon box (if applied)
+  if (order.coupon_code && Number(order.discount) > 0) {
+    doc.setDrawColor(230);
+    doc.setFillColor(252, 255, 253);
+    doc.roundedRect(margin, y, 160, 50, 8, 8, "FD");
+    doc.setFontSize(8);
+    doc.setTextColor(100);
+    doc.text("COUPON APPLIED", margin + 45, y + 15);
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(20, 83, 45);
+    doc.text(order.coupon_code, margin + 45, y + 28);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7);
+    doc.text(`Discount of ${formatINR(order.discount)} applied`, margin + 45, y + 40);
+    
+    // Percentage pill
+    doc.setFillColor(220, 252, 231);
+    doc.roundedRect(margin + 120, y + 10, 30, 30, 15, 15, "F");
+    doc.setFontSize(8);
+    doc.text("OFF", margin + 135, y + 32, { align: "center" });
+  }
+
+  const totals = [
+    { label: "SUBTOTAL", value: formatINR(order.subtotal || 0) },
+    { label: "DELIVERY CHARGES", value: order.delivery_fee === 0 ? "FREE" : formatINR(order.delivery_fee || 0) },
+    { label: `COUPON DISCOUNT (${order.coupon_code || ''})`, value: `- ${formatINR(order.discount || 0)}`, isRed: true },
+    { label: "TAXES", value: formatINR(order.taxes || 0) }
+  ].filter(t => t.value !== "—");
+
+  totals.forEach((t, i) => {
+    doc.setFontSize(8);
+    doc.setTextColor(100);
+    doc.setFont("helvetica", "bold");
+    doc.text(t.label, totalsX, y + 10 + i * 18);
+    doc.setTextColor(t.isRed ? 220, 38, 38 : 40);
+    doc.setFont("helvetica", "normal");
+    doc.text(t.value, pageW - margin - 15, y + 10 + i * 18, { align: "right" });
+  });
+
+  y += totals.length * 18 + 10;
+  
+  // Grand Total Strip
+  doc.setFillColor(20, 83, 45);
+  doc.roundedRect(totalsX, y, totalsW + 15, 30, 6, 6, "F");
+  doc.setFontSize(10);
+  doc.setTextColor(255);
+  doc.setFont("helvetica", "bold");
+  doc.text("TOTAL AMOUNT", totalsX + 10, y + 20);
+  doc.setFontSize(12);
+  doc.text(formatINR(order.total || 0), pageW - margin - 15, y + 20, { align: "right" });
+
+  if (Number(order.discount) > 0) {
+    doc.setFontSize(9);
+    doc.setTextColor(21, 128, 61);
+    doc.text(`You Saved ${formatINR(order.discount)} on this order!`, totalsX + 10, y + 45);
+  }
+
+  // --- Footer ---
+  y = doc.internal.pageSize.getHeight() - 80;
+  doc.setFillColor(20, 83, 45);
+  doc.rect(0, y, pageW, 80, "F");
+  
+  doc.setFontSize(14);
+  doc.setTextColor(255);
+  doc.setFont("helvetica", "bold");
+  doc.text("Thank You! ❤️", margin, y + 30);
+  doc.setFontSize(9);
+  doc.setFont("helvetica", "normal");
+  doc.text("Healthy choices, happy life.", margin, y + 45);
+
+  doc.setFontSize(8);
+  doc.text("Follow us for offers & updates", pageW / 2, y + 25, { align: "center" });
+  doc.text("@veggiedoor", pageW / 2, y + 40, { align: "center" });
+
+  // QR Placeholder
+  doc.setFillColor(255);
+  doc.rect(pageW - margin - 50, y + 15, 50, 50, "F");
+  doc.setTextColor(255);
+  doc.setFontSize(7);
+  doc.text("Scan to reorder", pageW - margin - 55, y + 30, { align: "right" });
+  doc.text("from our website", pageW - margin - 55, y + 40, { align: "right" });
+  doc.setFont("helvetica", "bold");
+  doc.text("www.veggiedoor.com", pageW - margin - 55, y + 55, { align: "right" });
+
+  doc.save(`VeggieDoor-Invoice-${order.invoice_number || order.order_number}.pdf`);
 }
