@@ -622,23 +622,71 @@ function AdminSettings() {
           <p className="text-xs text-muted-foreground">
             Customise the automated email sent to customers after a successful order.
           </p>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {F("Email Title / Heading", "email_invoice_title")}
-            {F("Button Text", "email_invoice_button_text")}
+
+          <div className="flex items-center gap-4 border-b border-border/40 pb-4">
+            <button
+              type="button"
+              onClick={() => setForm({ ...form, email_invoice_preview_lang: "en" })}
+              className={`rounded-lg border px-3 py-1 text-xs font-bold uppercase transition-all ${
+                (form.email_invoice_preview_lang ?? "en") === "en"
+                  ? "border-primary bg-primary/10 text-primary"
+                  : "border-border bg-background hover:border-primary/50"
+              }`}
+            >
+              English
+            </button>
+            <button
+              type="button"
+              onClick={() => setForm({ ...form, email_invoice_preview_lang: "hi" })}
+              className={`rounded-lg border px-3 py-1 text-xs font-bold uppercase transition-all ${
+                form.email_invoice_preview_lang === "hi"
+                  ? "border-primary bg-primary/10 text-primary"
+                  : "border-border bg-background hover:border-primary/50"
+              }`}
+            >
+              Hindi
+            </button>
           </div>
-          <label className="block">
-            <span className="text-xs font-semibold uppercase text-muted-foreground">
-              Email Body Content
-            </span>
-            <textarea
-              value={form.email_invoice_body ?? ""}
-              onChange={(e) => setForm({ ...form, email_invoice_body: e.target.value })}
-              rows={4}
-              placeholder="e.g. Your order has been confirmed and is being prepared..."
-              className="mt-1 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm"
-            />
-          </label>
-          <div className="flex items-center gap-2">
+
+          {(form.email_invoice_preview_lang ?? "en") === "en" ? (
+            <div className="space-y-3 pt-2">
+              <div className="grid gap-3 sm:grid-cols-2">
+                {F("Email Title (EN)", "email_invoice_title")}
+                {F("Button Text (EN)", "email_invoice_button_text")}
+              </div>
+              <label className="block">
+                <span className="text-xs font-semibold uppercase text-muted-foreground">
+                  Email Body Content (EN)
+                </span>
+                <textarea
+                  value={form.email_invoice_body ?? ""}
+                  onChange={(e) => setForm({ ...form, email_invoice_body: e.target.value })}
+                  rows={4}
+                  className="mt-1 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm"
+                />
+              </label>
+            </div>
+          ) : (
+            <div className="space-y-3 pt-2">
+              <div className="grid gap-3 sm:grid-cols-2">
+                {F("Email Title (HI)", "email_invoice_title_hi")}
+                {F("Button Text (HI)", "email_invoice_button_text_hi")}
+              </div>
+              <label className="block">
+                <span className="text-xs font-semibold uppercase text-muted-foreground">
+                  Email Body Content (HI)
+                </span>
+                <textarea
+                  value={form.email_invoice_body_hi ?? ""}
+                  onChange={(e) => setForm({ ...form, email_invoice_body_hi: e.target.value })}
+                  rows={4}
+                  className="mt-1 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm"
+                />
+              </label>
+            </div>
+          )}
+
+          <div className="flex items-center gap-2 pt-2">
             <Toggle
               checked={form.email_invoice_show_summary ?? true}
               onChange={(v) => setForm({ ...form, email_invoice_show_summary: v })}
@@ -648,6 +696,7 @@ function AdminSettings() {
           <p className="text-[11px] text-muted-foreground italic">
             Note: The Invoice PDF will always be attached to this email.
           </p>
+
           
           <div className="mt-6 space-y-4 rounded-xl border border-primary/20 bg-primary/5 p-4">
             <div className="flex items-center justify-between">
@@ -868,6 +917,7 @@ function AdminSettings() {
 function EmailInvoicePreview({ config, orderId }: { config: Settings; orderId?: string }) {
   const [order, setOrder] = useState<any>(null);
   const [loading, setLoading] = useState(false);
+  const [showPdf, setShowPdf] = useState(false);
 
   useEffect(() => {
     if (!orderId) {
@@ -894,76 +944,131 @@ function EmailInvoicePreview({ config, orderId }: { config: Settings; orderId?: 
     return () => clearTimeout(t);
   }, [orderId]);
 
-  const title = config.email_invoice_title || "Thank you for your order!";
-  const body = config.email_invoice_body || "Your order has been confirmed and is being prepared.";
-  const btnText = config.email_invoice_button_text || "Track Order";
+  const lang = config.email_invoice_preview_lang ?? "en";
+  const suffix = lang === "hi" ? "_hi" : "";
+
+  const title =
+    (config[`email_invoice_title${suffix}` as keyof Settings] as string) ||
+    (lang === "hi" ? "आपके ऑर्डर के लिए धन्यवाद!" : "Thank you for your order!");
+  const body =
+    (config[`email_invoice_body${suffix}` as keyof Settings] as string) ||
+    (lang === "hi"
+      ? "आपका ऑर्डर कन्फर्म हो गया है और तैयार किया जा रहा है।"
+      : "Your order has been confirmed and is being prepared.");
+  const btnText =
+    (config[`email_invoice_button_text${suffix}` as keyof Settings] as string) ||
+    (lang === "hi" ? "ऑर्डर ट्रैक करें" : "Track Order");
   const showSummary = config.email_invoice_show_summary !== false;
 
   const sampleOrder = order || {
     order_number: "VD-12345",
     total: 1250.0,
     created_at: new Date().toISOString(),
-    address_snapshot: { name: "Sample Customer" },
+    address_snapshot: { name: "Sample Customer", line1: "123 Green Lane", city: "Mumbai" },
     order_items: [
-      { product_name: "Exotic Avocado", quantity: 2, line_total: 400 },
-      { product_name: "Fresh Broccoli", quantity: 1, line_total: 150 },
+      { product_name: "Exotic Avocado", quantity: 2, line_total: 400, unit_price: 200 },
+      { product_name: "Fresh Broccoli", quantity: 1, line_total: 150, unit_price: 150 },
     ],
   };
 
+  async function previewPdf() {
+    try {
+      const { downloadDbInvoice } = await import("@/lib/receipt-db");
+      await downloadDbInvoice(
+        sampleOrder,
+        sampleOrder.order_items || [],
+        (slug) => slug.replace(/-/g, " "),
+      );
+      toast.success("PDF Invoice generated for review");
+    } catch (e) {
+      toast.error("PDF generation failed");
+    }
+  }
+
   return (
-    <div className="overflow-hidden rounded-lg border border-border/60 bg-white shadow-inner">
-      <div className="bg-muted/30 px-3 py-1.5 flex items-center justify-between border-b">
-        <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">In-App Email Rendering</span>
-        {loading && <Loader2 className="size-3 animate-spin text-primary" />}
+    <div className="space-y-4">
+      <div className="flex items-center justify-between px-1">
+        <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+          Preview Selection
+        </span>
+        <button
+          type="button"
+          onClick={previewPdf}
+          className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-[10px] font-bold text-primary hover:bg-primary/20"
+        >
+          <Download className="size-3" /> Preview PDF Attachment
+        </button>
       </div>
-      <div className="p-6 text-slate-800" style={{ fontFamily: "sans-serif" }}>
-        <div className="mb-6 flex items-center gap-2">
-          <div className="size-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
-            <Rocket className="size-5" />
-          </div>
-          <span className="font-serif text-lg font-bold text-emerald-800">VeggieDoor</span>
+
+      <div className="overflow-hidden rounded-lg border border-border/60 bg-white shadow-inner">
+        <div className="flex items-center justify-between border-b bg-muted/30 px-3 py-1.5">
+          <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">
+            {lang === "hi" ? "हिंदी (Hindi) Email Rendering" : "English Email Rendering"}
+          </span>
+          {loading && <Loader2 className="size-3 animate-spin text-primary" />}
         </div>
-        
-        <h1 className="text-xl font-bold text-emerald-700 mb-4">{title}</h1>
-        <p className="text-sm mb-4">Hi {sampleOrder.address_snapshot?.name || "Customer"},</p>
-        <p className="text-sm leading-relaxed mb-6 whitespace-pre-wrap">{body}</p>
-        
-        {showSummary && (
-          <div className="rounded-xl bg-emerald-50/50 border border-emerald-100 p-4 mb-6">
-            <h4 className="text-[10px] font-bold uppercase tracking-widest text-emerald-800 mb-3">Order Summary · {sampleOrder.order_number}</h4>
-            <div className="space-y-2">
-              {(sampleOrder.order_items || []).slice(0, 3).map((it: any, i: number) => (
-                <div key={i} className="flex justify-between text-xs">
-                  <span className="text-muted-foreground">{it.product_name} x {it.quantity}</span>
-                  <span className="font-medium">₹{it.line_total}</span>
+        <div className="p-6 text-slate-800" style={{ fontFamily: "sans-serif" }}>
+          <div className="mb-6 flex items-center gap-2">
+            <div className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <Rocket className="size-5" />
+            </div>
+            <span className="font-serif text-lg font-bold text-emerald-800">VeggieDoor</span>
+          </div>
+
+          <h1 className="mb-4 text-xl font-bold text-emerald-700">{title}</h1>
+          <p className="mb-4 text-sm">
+            {lang === "hi" ? "नमस्ते" : "Hi"}{" "}
+            {sampleOrder.address_snapshot?.name || (lang === "hi" ? "ग्राहक" : "Customer")},
+          </p>
+          <p className="mb-6 whitespace-pre-wrap text-sm leading-relaxed">{body}</p>
+
+          {showSummary && (
+            <div className="mb-6 rounded-xl border border-emerald-100 bg-emerald-50/50 p-4">
+              <h4 className="mb-3 text-[10px] font-bold uppercase tracking-widest text-emerald-800">
+                {lang === "hi" ? "ऑर्डर सारांश" : "Order Summary"} · {sampleOrder.order_number}
+              </h4>
+              <div className="space-y-2">
+                {(sampleOrder.order_items || []).slice(0, 3).map((it: any, i: number) => (
+                  <div key={i} className="flex justify-between text-xs">
+                    <span className="text-muted-foreground">
+                      {it.product_name} x {it.quantity}
+                    </span>
+                    <span className="font-medium">₹{it.line_total}</span>
+                  </div>
+                ))}
+                <div className="flex justify-between border-t border-emerald-200/50 pt-2 text-sm font-bold text-emerald-900">
+                  <span>{lang === "hi" ? "कुल राशि" : "Total Amount"}</span>
+                  <span>₹{sampleOrder.total}</span>
                 </div>
-              ))}
-              <div className="pt-2 border-t border-emerald-200/50 flex justify-between text-sm font-bold text-emerald-900">
-                <span>Total Amount</span>
-                <span>₹{sampleOrder.total}</span>
               </div>
             </div>
+          )}
+
+          <p className="mb-8 text-xs text-muted-foreground">
+            {lang === "hi"
+              ? "हमने आपकी रिकॉर्ड के लिए इस ईमेल में अपना आधिकारिक टैक्स इनवॉइस PDF संलग्न किया है।"
+              : "We've attached your official tax invoice PDF to this email for your records."}
+          </p>
+
+          <div className="mb-8 flex justify-center">
+            <button className="rounded-full bg-emerald-700 px-8 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-700/20">
+              {btnText}
+            </button>
           </div>
-        )}
-        
-        <p className="text-xs text-muted-foreground mb-8">
-          We&apos;ve attached your official tax invoice PDF to this email for your records.
-        </p>
-        
-        <div className="flex justify-center mb-8">
-          <button className="rounded-full bg-emerald-700 px-8 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-700/20">
-            {btnText}
-          </button>
-        </div>
-        
-        <div className="border-t border-slate-100 pt-6 text-[10px] text-center text-slate-400">
-          <p>© {new Date().getFullYear()} VeggieDoor · Farm-fresh, at your door.</p>
-          <p className="mt-1">hello@veggiedoor.com · veggieDoor.com</p>
+
+          <div className="border-t border-slate-100 pt-6 text-center text-[10px] text-slate-400">
+            <p>
+              © {new Date().getFullYear()} VeggieDoor ·{" "}
+              {lang === "hi" ? "खेत से ताज़ा, आपके द्वार पर।" : "Farm-fresh, at your door."}
+            </p>
+            <p className="mt-1">hello@veggiedoor.com · veggieDoor.com</p>
+          </div>
         </div>
       </div>
     </div>
   );
 }
+
 
 function Toggle({
 
