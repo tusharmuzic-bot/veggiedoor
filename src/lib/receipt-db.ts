@@ -299,7 +299,8 @@ export async function downloadDbInvoice(
     doc.setTextColor(100);
     doc.setFont("helvetica", "bold");
     doc.text(t.label, totalsX, y + 10 + i * 18);
-    doc.setTextColor(t.isRed ? 220, 38, 38 : 40);
+    if (t.isRed) doc.setTextColor(220, 38, 38);
+    else doc.setTextColor(40);
     doc.setFont("helvetica", "normal");
     doc.text(t.value, pageW - margin - 15, y + 10 + i * 18, { align: "right" });
   });
