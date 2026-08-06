@@ -54,11 +54,12 @@ function fmtTime(ts: string): string {
   });
 }
 
-export async function downloadDbInvoice(
+export async function generateDbInvoice(
   order: DbOrder,
   items: DbOrderItem[],
   productName: (slug: string) => string,
-): Promise<void> {
+  outputType: "save" | "base64" = "save"
+): Promise<string | void> {
   const { jsPDF } = await import("jspdf");
   const { supabase } = await import("@/integrations/supabase/client");
   
@@ -350,5 +351,13 @@ export async function downloadDbInvoice(
   doc.setFont("helvetica", "bold");
   doc.text("www.veggiedoor.com", pageW - margin - 55, y + 55, { align: "right" });
 
-  doc.save(`VeggieDoor-Invoice-${order.invoice_number || order.order_number}.pdf`);
+  if (outputType === "base64") {
+    return doc.output("datauristring").split(",")[1];
+  }
+
+  const label = order.invoice_number || order.order_number;
+  doc.save(`VeggieDoor-Invoice-${label}.pdf`);
 }
+
+/** Legacy alias */
+export const downloadDbInvoice = generateDbInvoice;
