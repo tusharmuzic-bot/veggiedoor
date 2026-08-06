@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Check, X, ChevronRight, Sparkle } from "@phosphor-icons/react";
+import { Check, X, CaretRight, Sparkle } from "@phosphor-icons/react";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { Link } from "@tanstack/react-router";
@@ -34,7 +34,7 @@ export function OnboardingChecklist() {
         const { data, error } = await supabase
           .from("profiles")
           .select("onboarding_status")
-          .eq("id", user?.id)
+          .eq("id", user.id)
           .single();
 
         if (data?.onboarding_status) {
@@ -122,7 +122,7 @@ export function OnboardingChecklist() {
                       </span>
                     </div>
                     {!step.completed && (
-                      <ChevronRight className="size-3.5 text-muted-foreground opacity-0 transition-all group-hover:opacity-100 group-hover:translate-x-0.5" />
+                      <CaretRight className="size-3.5 text-muted-foreground opacity-0 transition-all group-hover:opacity-100 group-hover:translate-x-0.5" />
                     )}
                   </Link>
                 ))}
