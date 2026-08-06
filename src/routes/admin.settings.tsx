@@ -558,6 +558,10 @@ function AdminSettings() {
             />
           </label>
           {F("Business hours", "business_hours")}
+          <div className="grid gap-3 sm:grid-cols-2">
+            {F("Brand GSTIN", "brand_gstin")}
+            {F("Brand Website URL", "brand_website")}
+          </div>
           {F("Google Maps embed URL", "google_maps_url")}
         </fieldset>
 
