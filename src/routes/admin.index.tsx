@@ -538,20 +538,34 @@ function AdminDashboard() {
           )}
         </section>
 
-        <section className="rounded-3xl border border-border/60 bg-card p-5">
-          <h2 className="mb-3 flex items-center gap-2 font-serif text-xl">
-            <AlertTriangle className="size-4 text-amber-500" /> Low stock
-          </h2>
+        <section className="rounded-3xl border border-border/60 bg-card p-5 shadow-sm">
+          <div className="mb-4 flex items-center justify-between border-b border-border/60 pb-2">
+            <h2 className="mb-3 flex items-center gap-2 font-serif text-xl">
+              <AlertTriangle className="size-4 text-amber-500" /> Inventory Alerts
+            </h2>
+            <Link to="/admin/bulk" className="text-xs font-semibold text-primary hover:underline">
+              Restock
+            </Link>
+          </div>
           {s?.lowStock.length === 0 ? (
-            <p className="text-sm text-muted-foreground">All products well stocked.</p>
+            <div className="py-8 text-center">
+              <Package className="mx-auto size-8 text-emerald-500/20" />
+              <p className="mt-2 text-sm text-muted-foreground">All products well stocked.</p>
+            </div>
           ) : (
-            <ul className="divide-y divide-border/60">
+            <ul className="divide-y divide-border/40">
               {s?.lowStock.map((p) => (
-                <li key={p.id} className="flex items-center justify-between py-2.5 text-sm">
-                  <span className="font-semibold">{p.name}</span>
-                  <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-bold text-amber-600 tabular-nums">
-                    {p.stock} left
-                  </span>
+                <li key={p.id} className="flex items-center justify-between py-3 transition-colors hover:bg-muted/30">
+                  <div className="flex items-center gap-3">
+                    <div className="size-2 rounded-full bg-amber-500" />
+                    <span className="text-sm font-bold tracking-tight">{p.name}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] font-bold text-muted-foreground uppercase">Stock:</span>
+                    <span className="rounded-full bg-amber-500/10 px-2.5 py-1 text-[11px] font-black text-amber-600 tabular-nums">
+                      {p.stock}
+                    </span>
+                  </div>
                 </li>
               ))}
             </ul>
