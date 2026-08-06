@@ -132,6 +132,15 @@ export const confirmOrderPayment = createServerFn({ method: "POST" })
     }
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { ensureInvoiceNumber } = await import("@/lib/invoice-utils.server");
+
+    // Ensure we have an invoice number for the confirmed order
+    try {
+      await ensureInvoiceNumber(data.orderId);
+    } catch (e) {
+      console.warn(`[OrderConfirm] Non-critical error generating invoice number for ${data.orderId}:`, e);
+    }
+
     const patch =
       data.method === "cod"
         ? { status: "confirmed", payment_status: "pending", transaction_id: null }

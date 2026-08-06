@@ -130,6 +130,9 @@ type Settings = {
   email_invoice_show_summary?: boolean;
   email_invoice_preview_order_id?: string;
   email_invoice_preview_lang?: "en" | "hi";
+  // CMS editable company info for invoice
+  brand_gstin?: string;
+  brand_website?: string;
 };
 
 function AdminSettings() {
@@ -555,6 +558,10 @@ function AdminSettings() {
             />
           </label>
           {F("Business hours", "business_hours")}
+          <div className="grid gap-3 sm:grid-cols-2">
+            {F("Brand GSTIN", "brand_gstin")}
+            {F("Brand Website URL", "brand_website")}
+          </div>
           {F("Google Maps embed URL", "google_maps_url")}
         </fieldset>
 

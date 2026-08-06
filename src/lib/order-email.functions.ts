@@ -17,6 +17,11 @@ export const sendOrderInvoiceEmail = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { ensureInvoiceNumber } = await import("@/lib/invoice-utils.server");
+    
+    // Ensure invoice number exists
+    const invoiceNumber = await ensureInvoiceNumber(data.orderId);
+    
     const { data: settings } = await supabaseAdmin
       .from("site_settings")
       .select("value")
