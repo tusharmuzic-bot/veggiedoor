@@ -5,6 +5,7 @@
  * Full admin functionality and the detailed Overview dashboard have been restored.
  * 
  * - Implement role-based access control for all admin CMS routes so only authorized roles can view orders, users, and billing data.
+ * - Add a role and permissions management page to manage which roles can access orders, users, and billing data.
  */
 
 import { createFileRoute } from "@tanstack/react-router";
