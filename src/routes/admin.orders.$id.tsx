@@ -465,6 +465,14 @@ function AdminOrderDetail() {
           Invoice: {order.invoice_number ?? "—"} · Placed{" "}
           {new Date(order.created_at).toLocaleString()}
         </p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Order ID: <span className="font-mono">{order.id}</span> · Delivery slot:{" "}
+          {order.scheduled_at
+            ? new Date(order.scheduled_at).toLocaleString()
+            : (order.estimated_delivery_at
+                ? `ETA ${new Date(order.estimated_delivery_at).toLocaleString()}`
+                : "Instant delivery")}
+        </p>
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <label className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
             Status
@@ -601,6 +609,20 @@ function AdminOrderDetail() {
                   {order.transaction_id && (
                     <Row label="Ref ID" value={<span className="font-mono text-[10px]">{order.transaction_id}</span>} />
                   )}
+                  {order.transaction_id?.startsWith("pay_") && (
+                    <a
+                      href={`https://dashboard.razorpay.com/app/payments/${order.transaction_id}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                    >
+                      <ExternalLink className="size-3" /> View Razorpay transaction
+                    </a>
+                  )}
+                  <Row
+                    label="Coupon"
+                    value={order.coupon_code ? `${order.coupon_code} (−${formatINR(Number(order.discount ?? 0))})` : "—"}
+                  />
                 </div>
 
                 <h3 className="text-xs font-bold uppercase text-muted-foreground">Delivery Admin</h3>
@@ -665,8 +687,54 @@ function AdminOrderDetail() {
             <h2 className="mb-3 flex items-center gap-2 font-semibold">
               <User className="size-4 text-primary" /> Customer
             </h2>
-            <p className="font-semibold">{addr?.name ?? "—"}</p>
-            <p className="text-sm text-muted-foreground">{addr?.phone ?? ""}</p>
+            {customerQ.isLoading ? (
+              <Loader2 className="size-4 animate-spin text-muted-foreground" />
+            ) : (
+              <>
+                <p className="font-semibold">
+                  {customerQ.data?.name ?? addr?.recipient_name ?? addr?.name ?? "—"}
+                </p>
+                <p className="text-sm text-muted-foreground break-all">
+                  {customerQ.data?.email ?? "—"}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  {customerQ.data?.phone ?? addr?.phone ?? "—"}
+                </p>
+                {customerQ.data?.memberSince && (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Customer since {new Date(customerQ.data.memberSince).toLocaleDateString()}
+                  </p>
+                )}
+                <div className="mt-3 flex items-center gap-3 text-xs text-muted-foreground">
+                  <span className="inline-flex items-center gap-1">
+                    <History className="size-3" /> {customerQ.data?.orderCount ?? 0} orders
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <CreditCard className="size-3" />{" "}
+                    {formatINR(Number(customerQ.data?.lifetimeValue ?? 0))} lifetime
+                  </span>
+                </div>
+                {(customerQ.data?.history.length ?? 0) > 0 && (
+                  <ul className="mt-3 space-y-1.5 border-t border-border/60 pt-3 text-xs">
+                    {customerQ.data!.history.map((h) => (
+                      <li key={h.id} className="flex items-center justify-between gap-2">
+                        <Link
+                          to="/admin/orders/$id"
+                          params={{ id: h.id }}
+                          className={`font-semibold hover:underline ${h.id === order.id ? "text-primary" : ""}`}
+                        >
+                          {h.order_number}
+                        </Link>
+                        <span className="text-muted-foreground">
+                          {new Date(h.created_at).toLocaleDateString()} ·{" "}
+                          {formatINR(Number(h.total ?? 0))}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            )}
           </section>
 
           <section className="rounded-3xl border border-border/60 bg-card p-6">
