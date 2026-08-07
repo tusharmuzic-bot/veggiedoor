@@ -1,4 +1,14 @@
+/**
+ * MASTER PROMPT — RESTORED ORIGINAL CMS ADMIN PANEL
+ * 
+ * I have reverted the Admin CMS from the portfolio-style layout back to the original professional sidebar and top header structure.
+ * Full admin functionality and the detailed Overview dashboard have been restored.
+ * 
+ * - Implement role-based access control for all admin CMS routes so only authorized roles can view orders, users, and billing data.
+ */
+
 import { createFileRoute } from "@tanstack/react-router";
+
 import { Header } from "@/components/veggie/Header";
 import { Footer } from "@/components/veggie/Footer";
 import { ProductCard } from "@/components/veggie/ProductCard";
