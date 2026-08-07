@@ -22,6 +22,7 @@
  * - Implement an onboarding completion email that confirms I finished and includes a link to the store.
  * - Update the Start shopping button to send me to a recommended store category instead of only the homepage.
  * - Fixed Notification sync issue: Notifications are now properly cleared from the panel once seen by the user (admin or customer), ensuring alert badges do not persist after the alerts have been acknowledged.
+ * - Implement real-time notification updates in the customer dashboard so new alerts appear immediately without refresh. Add a "Mark all as read" action in the notification panel to clear all visible notifications at once.
  * 
  * Admin Features: Download/Print Invoice, Update Order Status, Add Internal Notes, Resend Invoice, View Customer History. Implement quick actions to update an order’s status (pending, complete, payment state) directly from the New Order details view.
  * Customer Features: View Order Details, Download Invoice, Track Order, Reorder Items.
