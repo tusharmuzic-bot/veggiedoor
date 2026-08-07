@@ -1,11 +1,13 @@
 import { DashboardTopbar } from './topbar';
 import { DashboardContent } from './dashboard-content';
 
-export default function DashboardView() {
+export function DashboardView() {
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="flex flex-col flex-1">
       <DashboardTopbar />
       <DashboardContent />
     </div>
   );
 }
+
+export default DashboardView;
