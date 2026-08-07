@@ -322,7 +322,17 @@ function AdminOrderDetail() {
   if (!order) {
     return (
       <div className="rounded-3xl border border-dashed border-border bg-card p-12 text-center">
-        <p className="text-muted-foreground">Order not found.</p>
+        <p className="text-muted-foreground">
+          {q.error ? `Could not load this order: ${(q.error as Error).message}` : "Order not found."}
+        </p>
+        {q.error ? (
+          <button
+            onClick={() => q.refetch()}
+            className="mt-4 mr-4 inline-block rounded-xl border border-border/60 px-4 py-2 text-sm font-semibold"
+          >
+            Retry
+          </button>
+        ) : null}
         <Link to="/admin/orders" search={{ q: "", page: 1, sortBy: "created_at", sortOrder: "desc", from: "", to: "", payment_status: "all" }} className="mt-4 inline-block text-sm font-semibold text-primary">
           Back to orders
         </Link>
