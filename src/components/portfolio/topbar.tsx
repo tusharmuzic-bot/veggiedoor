@@ -47,6 +47,7 @@ export function DashboardTopbar() {
         <div className="relative w-48 lg:w-64 hidden md:block">
           <button
             onClick={() => setSearchOpen(true)}
+            data-search-trigger="true"
             className="flex w-full items-center gap-3 rounded-full bg-muted/50 px-3 py-1.5 text-left text-sm text-muted-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
           >
             <Search className="size-4" />
