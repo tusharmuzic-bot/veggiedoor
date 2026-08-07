@@ -210,6 +210,7 @@ function AdminLayout() {
   const path = loc.pathname;
   const gate = useAdminGateCtx();
   const roles = gate.roles;
+  const email = gate.email;
   const items = NAV.filter((t) => canAccess(roles, t.section));
   const label = roles.includes("super_admin")
     ? "Super Admin"
@@ -353,7 +354,7 @@ function AdminLayout() {
   );
 }
 // -------------------- Admin Gate (dedicated login) --------------------
-type GateCtx = { roles: AppRole[] };
+type GateCtx = { roles: AppRole[]; email: string | null };
 const AdminGateContext = createContext<GateCtx | null>(null);
 function useAdminGateCtx(): GateCtx {
   const v = useContext(AdminGateContext);
