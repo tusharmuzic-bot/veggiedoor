@@ -1,4 +1,4 @@
-import { DashboardSidebar } from './components/portfolio/sidebar';
+import { DashboardSidebar } from './sidebar';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import type { CSSProperties } from 'react';
 
