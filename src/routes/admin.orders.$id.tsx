@@ -5,6 +5,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import {
   ArrowLeft,
@@ -17,12 +18,18 @@ import {
   ShieldCheck,
   Camera,
   CheckCircle2,
+  FileDown,
+  Mail,
+  ExternalLink,
+  History,
+  CreditCard,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatINR } from "@/lib/veggie-data";
 import { PaymentTimeline } from "@/components/veggie/PaymentTimeline";
 import { PaymentRecoveryPanel } from "@/components/veggie/PaymentRecoveryPanel";
 import { paymentLabel } from "@/lib/razorpay-settlement";
+import { getAdminOrderCustomer, resendOrderInvoice } from "@/lib/admin-order.functions";
 
 export const Route = createFileRoute("/admin/orders/$id")({
   component: AdminOrderDetail,
@@ -87,6 +94,8 @@ type OrderRow = {
 type ItemRow = {
   id: string;
   product_name: string;
+  product_slug?: string | null;
+  product_image?: string | null;
   quantity: number;
   weight_grams: number | null;
   unit_price: number;
@@ -103,6 +112,8 @@ type EventRow = {
 function AdminOrderDetail() {
   const { id } = Route.useParams();
   const qc = useQueryClient();
+  const fetchCustomer = useServerFn(getAdminOrderCustomer);
+  const resendInvoice = useServerFn(resendOrderInvoice);
 
   const q = useQuery({
     queryKey: ["admin-order-detail", id],
@@ -141,7 +152,8 @@ function AdminOrderDetail() {
       }
       const mappedItems = rawItems.map((it) => ({
         ...it,
-        product_image: it.product_id ? (imageMap[it.product_id] ?? null) : null,
+        product_image:
+          it.image_url ?? (it.product_id ? (imageMap[it.product_id] ?? null) : null),
       }));
 
       return {
@@ -158,6 +170,43 @@ function AdminOrderDetail() {
   const [driverPhone, setDriverPhone] = useState("");
   const [otpInput, setOtpInput] = useState("");
   const [uploadingProof, setUploadingProof] = useState(false);
+  const [resending, setResending] = useState(false);
+
+  // Live sync: any change to this order (status, payment, items, timeline)
+  // lands on screen without a refresh.
+  useEffect(() => {
+    const channel = supabase
+      .channel(`admin-order-${id}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "orders", filter: `id=eq.${id}` },
+        () => qc.invalidateQueries({ queryKey: ["admin-order-detail", id] }),
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "order_items", filter: `order_id=eq.${id}` },
+        () => qc.invalidateQueries({ queryKey: ["admin-order-detail", id] }),
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "order_status_events",
+          filter: `order_id=eq.${id}`,
+        },
+        () => qc.invalidateQueries({ queryKey: ["admin-order-detail", id] }),
+      )
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [id, qc]);
+
+  const customerQ = useQuery({
+    queryKey: ["admin-order-customer", id],
+    queryFn: () => fetchCustomer({ data: { orderId: id } }),
+  });
 
   useEffect(() => {
     if (order) {
