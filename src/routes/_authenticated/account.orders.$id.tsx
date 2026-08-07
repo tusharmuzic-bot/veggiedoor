@@ -330,10 +330,16 @@ function OrderDetail() {
                 <Radar className="size-3.5" /> Live tracking
               </Link>
               <button
-                onClick={downloadInvoice}
+                onClick={() => void downloadInvoice("save")}
                 className="inline-flex items-center justify-center gap-2 rounded-full border border-border/60 bg-card px-4 py-2 text-xs font-semibold hover:bg-muted"
               >
                 <FileDown className="size-3.5" /> Download invoice
+              </button>
+              <button
+                onClick={() => void downloadInvoice("print")}
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-border/60 bg-card px-4 py-2 text-xs font-semibold hover:bg-muted"
+              >
+                <Printer className="size-3.5" /> Print invoice
               </button>
               {canCancel && (
                 <button
