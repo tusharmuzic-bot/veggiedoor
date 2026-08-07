@@ -16,7 +16,8 @@ type OnboardingStep = {
 
 export function OnboardingChecklist() {
   const { user } = useAuth();
-  const [isOpen, setIsOpen] = useState(true);
+  const [isOpen, setIsOpen] = useState(false);
+  const [isSkipped, setIsSkipped] = useState(false);
   const [steps, setSteps] = useState<OnboardingStep[]>([
     { id: "profile", label: "Complete your profile", href: "/account/profile", completed: false },
     { id: "address", label: "Add delivery address", href: "/account/addresses", completed: false },
@@ -25,6 +26,24 @@ export function OnboardingChecklist() {
     { id: "ai-chat", label: "Try AI Nutrition Assistant", href: "/account/ai", completed: false },
   ]);
   const [loading, setLoading] = useState(true);
+
+  // Load skip status from localStorage on mount
+  useEffect(() => {
+    const skipped = localStorage.getItem("veggiedoor:onboarding-skipped");
+    if (skipped === "true") {
+      setIsSkipped(true);
+    } else {
+      // Show for new visitors (if not skipped and not completed)
+      setIsOpen(true);
+    }
+  }, []);
+
+  const handleSkip = () => {
+    setIsSkipped(true);
+    setIsOpen(false);
+    localStorage.setItem("veggiedoor:onboarding-skipped", "true");
+  };
+
 
   useEffect(() => {
     if (!user) return;
@@ -61,7 +80,9 @@ export function OnboardingChecklist() {
   const completedCount = steps.filter(s => s.completed).length;
   const progress = (completedCount / steps.length) * 100;
 
-  if (loading || !user || (completedCount === steps.length && !isOpen)) return null;
+  // Don't show anything if loading, no user, skipped, or all steps completed
+  if (loading || !user || isSkipped || completedCount === steps.length) return null;
+
 
   return (
     <div className="fixed bottom-6 right-6 z-50 w-full max-w-sm px-4 sm:px-0">
@@ -85,11 +106,13 @@ export function OnboardingChecklist() {
                   </div>
                 </div>
                 <button 
-                  onClick={() => setIsOpen(false)}
+                  onClick={handleSkip}
                   className="rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                  aria-label="Skip setup"
                 >
                   <X className="size-4" />
                 </button>
+
               </div>
 
               <div className="mt-6 space-y-4">
@@ -134,26 +157,13 @@ export function OnboardingChecklist() {
                 variant="ghost" 
                 size="sm" 
                 className="w-full text-xs font-medium text-muted-foreground hover:text-foreground"
-                onClick={() => setIsOpen(false)}
+                onClick={handleSkip}
               >
-                Continue browsing
+                Skip this for now
               </Button>
             </div>
           </motion.div>
-        ) : (
-          completedCount < steps.length && (
-            <motion.button
-              initial={{ opacity: 0, scale: 0.8 }}
-              animate={{ opacity: 1, scale: 1 }}
-              whileHover={{ scale: 1.05 }}
-              onClick={() => setIsOpen(true)}
-              className="flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition-all"
-            >
-              <Sparkle weight="fill" className="size-4" />
-              Complete Setup ({completedCount}/{steps.length})
-            </motion.button>
-          )
-        )}
+        ) : null}
       </AnimatePresence>
     </div>
   );
