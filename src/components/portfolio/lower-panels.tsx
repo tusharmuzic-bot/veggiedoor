@@ -1,8 +1,30 @@
 import { activities, renewals } from "./data";
 import { Card } from "@/components/ui/card";
 import { ShoppingBag, Users, AlertCircle, CheckCircle2 } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 
-export function ActivityFeed() {
+export function ActivityFeed({ loading = false }: { loading?: boolean }) {
+  if (loading) {
+    return (
+      <Card className="p-6 rounded-3xl border-border/50 bg-card">
+        <Skeleton className="h-4 w-24 mb-6" />
+        <div className="space-y-6">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="flex gap-4">
+              <Skeleton className="size-2 rounded-full mt-1.5" />
+              <div className="flex-1 space-y-2">
+                <div className="flex justify-between">
+                  <Skeleton className="h-4 w-32" />
+                  <Skeleton className="h-3 w-12" />
+                </div>
+                <Skeleton className="h-3 w-48" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </Card>
+    );
+  }
   return (
     <Card className="p-6 rounded-3xl border-border/50 bg-card">
       <h3 className="mb-4 text-xs font-bold uppercase tracking-[0.2em] text-muted-foreground">
