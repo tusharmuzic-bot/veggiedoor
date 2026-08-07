@@ -58,7 +58,7 @@ import { AdminNotificationProvider } from "@/components/admin/AdminNotificationP
 import { AdminRouteBoundary } from "@/components/admin/AdminRouteBoundary";
 import { Logo } from "@/components/veggie/Logo";
 import { AdminLanguageSwitcher } from "@/components/admin/LanguageSwitcher";
-import DashboardLayout from "@/components/portfolio/dashboard-layout";
+import { cn } from "@/lib/utils";
 
 // Server-side gate: reads the httpOnly `vd_admin_at` cookie and returns
 // { phase: 'ok' | 'login' | 'denied' } BEFORE the admin component tree
