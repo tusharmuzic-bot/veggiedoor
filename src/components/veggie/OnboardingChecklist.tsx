@@ -80,8 +80,9 @@ export function OnboardingChecklist() {
   const completedCount = steps.filter(s => s.completed).length;
   const progress = (completedCount / steps.length) * 100;
 
-  // Don't show anything if loading, no user, skipped, or all steps completed
-  if (loading || !user || isSkipped || completedCount === steps.length) return null;
+  // Don't show anything if loading, no user, or skipped
+  if (loading || !user || isSkipped) return null;
+
 
 
   return (
