@@ -4,6 +4,7 @@
 // Recreates the design from the reference image with premium styling and dynamic data.
 
 import { formatINR } from "@/lib/veggie-data";
+import { preloadImages, qrDataUrl } from "@/lib/invoice-assets";
 
 export type DbOrder = {
   id: string;
@@ -58,7 +59,7 @@ export async function generateDbInvoice(
   order: DbOrder,
   items: DbOrderItem[],
   productName: (slug: string) => string,
-  outputType: "save" | "base64" = "save"
+  outputType: "save" | "base64" | "print" = "save"
 ): Promise<string | void> {
   const { jsPDF } = await import("jspdf");
   const { supabase } = await import("@/integrations/supabase/client");
@@ -70,6 +71,14 @@ export async function generateDbInvoice(
     .eq("key", "general")
     .maybeSingle();
   const config = (settingsData as any)?.value || {};
+
+  // jsPDF can only embed already-decoded images, so resolve every remote asset
+  // to a data URL up-front.
+  const trackingLink = `https://veggiedoor.com/track/${order.id}`;
+  const [imageMap, qrImage] = await Promise.all([
+    preloadImages(items.map((i) => i.product_image)),
+    qrDataUrl(trackingLink),
+  ]);
 
   const doc = new jsPDF({ unit: "pt", format: "a4" });
   const pageW = doc.internal.pageSize.getWidth();
@@ -235,7 +244,7 @@ export async function generateDbInvoice(
   for (let i = 0; i < items.length; i++) {
     const item = items[i];
     const name = item.product_name || (item.product_slug ? productName(item.product_slug) : "Item");
-    const imageUrl = item.product_image;
+    const imageUrl = item.product_image ? (imageMap[item.product_image] ?? null) : null;
     
     // Dynamic text wrapping for name
     const textOffset = imageUrl ? 70 : 15;
@@ -272,7 +281,7 @@ export async function generateDbInvoice(
 
     if (imageUrl) {
       try {
-        doc.addImage(imageUrl, "JPEG", margin + 15, y + 5, 45, 45, undefined, 'FAST');
+        doc.addImage(imageUrl, margin + 15, y + 5, 45, 45, undefined, "FAST");
       } catch (e) {
         console.warn("Failed to add product image to PDF", e);
       }
@@ -364,6 +373,22 @@ export async function generateDbInvoice(
     doc.text(`You Saved ${formatINR(Number(order.discount || 0))} on this order!`, totalsX + 10, y + 45);
   }
 
+  // --- Payment details ---
+  y += Number(order.discount) > 0 ? 60 : 45;
+  const payLines = [
+    `Payment method: ${order.payment_method === "cod" ? "Cash on delivery" : (order.payment_method || "—").toUpperCase()}`,
+    `Payment status: ${(order.payment_status || "pending").toUpperCase()}`,
+    order.transaction_id ? `Transaction / Razorpay ID: ${order.transaction_id}` : null,
+    `Order status: ${order.status.replace(/_/g, " ").toUpperCase()}`,
+  ].filter(Boolean) as string[];
+  doc.setFontSize(8);
+  doc.setFont("helvetica", "bold");
+  doc.setTextColor(100);
+  doc.text("PAYMENT DETAILS", margin, y);
+  doc.setFont("helvetica", "normal");
+  doc.setTextColor(60);
+  payLines.forEach((line, i) => doc.text(line, margin, y + 14 + i * 11));
+
   // --- Footer ---
   y = doc.internal.pageSize.getHeight() - 80;
   doc.setFillColor(20, 83, 45);
@@ -381,26 +406,26 @@ export async function generateDbInvoice(
   doc.text("Follow us for offers & updates", pageW / 2, y + 25, { align: "center" });
   doc.text("@veggiedoor", pageW / 2, y + 40, { align: "center" });
 
-  // QR Code for Reordering / Tracking
-  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(
-    `https://veggiedoor.com/account/orders/${order.id}`
-  )}`;
-  
-  try {
-    // Attempt to add QR code if API is reachable
-    doc.addImage(qrUrl, "PNG", pageW - margin - 60, y + 5, 60, 60);
+  // QR Code for tracking the order
+  if (qrImage) {
+    doc.addImage(qrImage, pageW - margin - 60, y + 5, 60, 60);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(7);
-    doc.setTextColor(100);
+    doc.setTextColor(255);
     doc.text("Scan to track order", pageW - margin - 65, y + 25, { align: "right" });
     doc.setFont("helvetica", "bold");
     doc.text(config.brand_website || "www.veggiedoor.com", pageW - margin - 65, y + 35, { align: "right" });
-  } catch (e) {
-    console.warn("Failed to load QR code for invoice", e);
   }
 
   if (outputType === "base64") {
     return doc.output("datauristring").split(",")[1];
+  }
+
+  if (outputType === "print") {
+    const url = doc.output("bloburl") as unknown as string;
+    const w = window.open(url, "_blank");
+    if (w) w.addEventListener("load", () => w.print(), { once: true });
+    return;
   }
 
   const label = order.invoice_number || order.order_number;
