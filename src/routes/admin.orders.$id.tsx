@@ -443,6 +443,72 @@ function AdminOrderDetail() {
           </section>
 
           <section className="rounded-3xl border border-border/60 bg-card p-6">
+            <h2 className="mb-4 flex items-center gap-2 font-semibold">
+              <Phone className="size-4 text-primary" /> Customer & Delivery
+            </h2>
+            <div className="grid gap-6 md:grid-cols-2">
+              <div className="space-y-3">
+                <h3 className="text-xs font-bold uppercase text-muted-foreground">Customer Details</h3>
+                <div className="space-y-1 text-sm">
+                  <p className="flex items-center gap-2"><User className="size-3.5" /> {addr?.recipient_name || "—"}</p>
+                  <p className="flex items-center gap-2 text-muted-foreground"><Phone className="size-3.5" /> {addr?.phone || "—"}</p>
+                </div>
+                
+                <h3 className="mt-4 text-xs font-bold uppercase text-muted-foreground">Addresses</h3>
+                <div className="space-y-3 text-sm">
+                  <div>
+                    <p className="font-semibold text-xs text-primary/80">Delivery Address</p>
+                    <p>{addr?.line1}{addr?.line2 ? `, ${addr?.line2}` : ""}</p>
+                    <p>{addr?.city}, {addr?.pincode}</p>
+                    <a 
+                      href={mapsUrl} 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
+                    >
+                      <MapPin className="size-3" /> View on Google Maps
+                    </a>
+                  </div>
+                  {order.special_instructions && (
+                    <div className="rounded-xl bg-muted/50 p-3">
+                      <p className="font-semibold text-xs text-muted-foreground uppercase">Instructions</p>
+                      <p className="italic">{order.special_instructions}</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <h3 className="text-xs font-bold uppercase text-muted-foreground">Payment Details</h3>
+                <div className="rounded-2xl border border-border/60 bg-muted/20 p-4 space-y-2 text-sm">
+                  <Row label="Method" value={order.payment_method?.toUpperCase() || "—"} />
+                  <Row label="Status" value={order.payment_status?.toUpperCase() || "—"} />
+                  {order.transaction_id && (
+                    <Row label="Ref ID" value={<span className="font-mono text-[10px]">{order.transaction_id}</span>} />
+                  )}
+                </div>
+
+                <h3 className="text-xs font-bold uppercase text-muted-foreground">Delivery Admin</h3>
+                <div className="space-y-3">
+                  <input
+                    placeholder="Driver Name"
+                    value={driverName}
+                    onChange={(e) => setDriverName(e.target.value)}
+                    className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm"
+                  />
+                  <button
+                    onClick={() => saveMeta.mutate()}
+                    disabled={saveMeta.isPending}
+                    className="w-full rounded-full bg-foreground text-background py-2 text-xs font-bold hover:opacity-90 disabled:opacity-50"
+                  >
+                    {saveMeta.isPending ? "Saving..." : "Update Details"}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section className="rounded-3xl border border-border/60 bg-card p-6">
             <h2 className="mb-3 font-semibold">Status timeline</h2>
             {q.data!.events.length === 0 ? (
               <p className="text-sm text-muted-foreground">

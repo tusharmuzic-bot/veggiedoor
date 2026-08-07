@@ -51,14 +51,23 @@ function OrderDetail() {
         .eq("id", id)
         .eq("user_id", user.id)
         .maybeSingle();
-      const { data: it } = await supabase.from("order_items").select("*").eq("order_id", id);
+      const { data: it } = await supabase
+        .from("order_items")
+        .select("*, products(image_url)")
+        .eq("order_id", id);
       const { data: ev } = await supabase
         .from("order_status_events")
         .select("*")
         .eq("order_id", id)
         .order("created_at", { ascending: true });
+
+      const mappedItems = (it ?? []).map((item: any) => ({
+        ...item,
+        product_image: item.products?.image_url,
+      }));
+
       setOrder(o as Record<string, unknown> | null);
-      setItems((it ?? []) as Array<Record<string, unknown>>);
+      setItems(mappedItems as Array<Record<string, unknown>>);
       setEvents((ev ?? []) as Array<Record<string, unknown>>);
       setLoading(false);
     })();
