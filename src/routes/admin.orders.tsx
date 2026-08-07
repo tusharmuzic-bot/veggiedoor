@@ -28,6 +28,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { formatINR } from "@/lib/veggie-data";
 import { paymentLabel } from "@/lib/razorpay-settlement";
 import { useUserPreferences } from "@/hooks/use-preferences";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin/orders")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -309,6 +310,17 @@ function AdminOrders() {
             {showFilters ? t.clear : DICTIONARY[lang].filter_by_date}
           </button>
           <button
+            onClick={() => {
+              // Trigger the global search modal
+              const el = document.querySelector('[data-search-trigger="true"]') as HTMLButtonElement;
+              el?.click();
+            }}
+            className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card px-4 py-2 text-xs font-bold text-muted-foreground transition-all hover:bg-muted"
+          >
+            <Search className="size-3.5" />
+            Search All Records
+          </button>
+          <button
             onClick={exportCSV}
             className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card px-4 py-2 text-xs font-bold text-muted-foreground transition-all hover:bg-muted"
           >
@@ -335,17 +347,24 @@ function AdminOrders() {
         <div className="flex gap-1 overflow-x-auto rounded-2xl border border-border/60 bg-card p-1 scrollbar-hide">
           <button
             onClick={() => { setFilter("all"); setPage(1); }}
-            className={`whitespace-nowrap rounded-xl px-4 py-2 text-xs font-bold transition-all ${filter === "all" ? "bg-primary text-primary-foreground shadow-md" : "text-muted-foreground hover:bg-muted"}`}
+            className={`whitespace-nowrap flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all ${filter === "all" ? "bg-primary text-primary-foreground shadow-md" : "text-muted-foreground hover:bg-muted"}`}
           >
             {t.all}
+            <span className={cn("size-2 rounded-full", filter === "all" ? "bg-primary-foreground" : "bg-primary/20")} />
           </button>
           {STATUSES.map((s) => (
             <button
               key={s}
               onClick={() => { setFilter(s); setPage(1); }}
-              className={`whitespace-nowrap rounded-xl px-4 py-2 text-xs font-bold transition-all ${filter === s ? "bg-primary text-primary-foreground shadow-md" : "text-muted-foreground hover:bg-muted"}`}
+              className={`whitespace-nowrap flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all ${filter === s ? "bg-primary text-primary-foreground shadow-md" : "text-muted-foreground hover:bg-muted"}`}
             >
               {translateStatus(s)}
+              <span className={cn("size-2 rounded-full", 
+                s === 'pending' ? 'bg-amber-400' : 
+                s === 'confirmed' ? 'bg-blue-400' :
+                s === 'delivered' ? 'bg-emerald-400' :
+                'bg-muted-foreground/30'
+              )} />
             </button>
           ))}
         </div>
