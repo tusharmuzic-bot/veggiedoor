@@ -204,6 +204,19 @@ function AdminOrders() {
     },
   });
 
+  // Live sync — new orders and status changes land without a page refresh.
+  useEffect(() => {
+    const channel = supabase
+      .channel("admin-orders-live")
+      .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, () => {
+        qc.invalidateQueries({ queryKey: ["admin-orders"] });
+      })
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [qc]);
+
   const exportCSV = async () => {
     try {
       let query = supabase.from("orders").select("*");
