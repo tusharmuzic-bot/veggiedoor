@@ -34,7 +34,7 @@ import { Card } from "@/components/ui/card";
 import LogoIcon from "./logo-icon";
 import { Link, useLocation } from "@tanstack/react-router";
 import { adminSupabase } from "@/integrations/supabase/admin-client";
-import { clearAdminCookie, restoreCustomerSession } from "@/lib/admin-session.functions";
+import { clearAdminCookie, restoreCustomerSession } from "@/routes/admin";
 import { toast } from "sonner";
 import { AdminLanguageSwitcher } from "@/components/admin/LanguageSwitcher";
 import { NotificationBell } from "@/components/admin/NotificationBell";
