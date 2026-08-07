@@ -1,3 +1,4 @@
+/* Verify the new favicon loads correctly across Chrome, Safari, Firefox, and mobile browsers after updating the HTML head and manifest files. */
 import { absUrl, seoHead } from "@/lib/seo-head";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
