@@ -281,7 +281,7 @@ async function bridgeAdminSession() {
   _bridgedAdminAccess = admin.access_token;
 }
 
-async function restoreCustomerSession() {
+export async function restoreCustomerSession() {
   _bridgedAdminAccess = null;
   if (_customerSnapshot) {
     const snap = _customerSnapshot;
