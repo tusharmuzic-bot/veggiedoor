@@ -87,82 +87,112 @@ export function OnboardingChecklist() {
 
   return (
     <div className="fixed bottom-6 right-6 z-50 w-full max-w-sm px-4 sm:px-0">
-      <AnimatePresence>
+      <AnimatePresence mode="wait">
         {isOpen ? (
           <motion.div
+            key="checklist"
             initial={{ opacity: 0, y: 20, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
             className="overflow-hidden rounded-2xl border border-border bg-card shadow-2xl backdrop-blur-xl"
           >
             <div className="p-5">
-              <div className="flex items-start justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary">
-                    <Sparkle weight="fill" className="size-5" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-semibold text-foreground">Get started</h3>
-                    <p className="text-xs text-muted-foreground">Finish setup to enjoy VeggieDoor</p>
-                  </div>
-                </div>
-                <button 
-                  onClick={handleSkip}
-                  className="rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-                  aria-label="Skip setup"
+              {completedCount === steps.length ? (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  className="py-6 text-center"
                 >
-                  <X className="size-4" />
-                </button>
-
-              </div>
-
-              <div className="mt-6 space-y-4">
-                <div className="flex items-center justify-between text-xs font-medium">
-                  <span className="text-muted-foreground">Your progress</span>
-                  <span className="text-primary">{completedCount}/{steps.length}</span>
-                </div>
-                <Progress value={progress} className="h-1.5" />
-              </div>
-
-              <nav className="mt-6 space-y-1">
-                {steps.map((step) => (
-                  <Link
-                    key={step.id}
-                    to={step.href}
-                    className="group flex items-center justify-between rounded-xl p-3 text-sm transition-all hover:bg-muted/50"
+                  <div className="mx-auto grid size-16 place-items-center rounded-full bg-primary/10 text-primary mb-4">
+                    <Check weight="bold" className="size-8" />
+                  </div>
+                  <h3 className="text-lg font-bold text-foreground">You're all set!</h3>
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    Your profile is complete. Enjoy shopping at VeggieDoor.
+                  </p>
+                  <Button
+                    className="mt-6 w-full"
+                    onClick={() => {
+                      setIsOpen(false);
+                      // Mark as skipped/completed so it doesn't show again
+                      handleSkip();
+                    }}
                   >
+                    Start Shopping
+                  </Button>
+                </motion.div>
+              ) : (
+                <>
+                  <div className="flex items-start justify-between">
                     <div className="flex items-center gap-3">
-                      <div className={`grid size-6 place-items-center rounded-full border transition-colors ${
-                        step.completed 
-                          ? "bg-primary border-primary text-primary-foreground" 
-                          : "border-border bg-background text-transparent group-hover:border-primary/50"
-                      }`}>
-                        <Check weight="bold" className="size-3.5" />
+                      <div className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary">
+                        <Sparkle weight="fill" className="size-5" />
                       </div>
-                      <span className={`font-medium transition-all ${
-                        step.completed ? "text-muted-foreground line-through" : "text-foreground"
-                      }`}>
-                        {step.label}
-                      </span>
+                      <div>
+                        <h3 className="text-sm font-semibold text-foreground">Get started</h3>
+                        <p className="text-xs text-muted-foreground">Finish setup to enjoy VeggieDoor</p>
+                      </div>
                     </div>
-                    {!step.completed && (
-                      <CaretRight className="size-3.5 text-muted-foreground opacity-0 transition-all group-hover:opacity-100 group-hover:translate-x-0.5" />
-                    )}
-                  </Link>
-                ))}
-              </nav>
+                    <button 
+                      onClick={handleSkip}
+                      className="rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                      aria-label="Skip setup"
+                    >
+                      <X className="size-4" />
+                    </button>
+                  </div>
+
+                  <div className="mt-6 space-y-4">
+                    <div className="flex items-center justify-between text-xs font-medium">
+                      <span className="text-muted-foreground">Your progress</span>
+                      <span className="text-primary">{completedCount}/{steps.length}</span>
+                    </div>
+                    <Progress value={progress} className="h-1.5" />
+                  </div>
+
+                  <nav className="mt-6 space-y-1">
+                    {steps.map((step) => (
+                      <Link
+                        key={step.id}
+                        to={step.href}
+                        className="group flex items-center justify-between rounded-xl p-3 text-sm transition-all hover:bg-muted/50"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className={`grid size-6 place-items-center rounded-full border transition-colors ${
+                            step.completed 
+                              ? "bg-primary border-primary text-primary-foreground" 
+                              : "border-border bg-background text-transparent group-hover:border-primary/50"
+                          }`}>
+                            <Check weight="bold" className="size-3.5" />
+                          </div>
+                          <span className={`font-medium transition-all ${
+                            step.completed ? "text-muted-foreground line-through decoration-primary/50" : "text-foreground"
+                          }`}>
+                            {step.label}
+                          </span>
+                        </div>
+                        {!step.completed && (
+                          <CaretRight className="size-3.5 text-muted-foreground opacity-0 transition-all group-hover:opacity-100 group-hover:translate-x-0.5" />
+                        )}
+                      </Link>
+                    ))}
+                  </nav>
+                </>
+              )}
             </div>
             
-            <div className="bg-muted/30 p-4 text-center">
-              <Button 
-                variant="ghost" 
-                size="sm" 
-                className="w-full text-xs font-medium text-muted-foreground hover:text-foreground"
-                onClick={handleSkip}
-              >
-                Skip this for now
-              </Button>
-            </div>
+            {completedCount < steps.length && (
+              <div className="bg-muted/30 p-4 text-center">
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="w-full text-xs font-medium text-muted-foreground hover:text-foreground"
+                  onClick={handleSkip}
+                >
+                  Skip this for now
+                </Button>
+              </div>
+            )}
           </motion.div>
         ) : null}
       </AnimatePresence>
