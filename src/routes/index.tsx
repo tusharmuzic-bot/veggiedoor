@@ -22,7 +22,7 @@
  * - Implement an onboarding completion email that confirms I finished and includes a link to the store.
  * - Update the Start shopping button to send me to a recommended store category instead of only the homepage.
  * 
- * Admin Features: Download/Print Invoice, Update Order Status, Add Internal Notes, Resend Invoice, View Customer History.
+ * Admin Features: Download/Print Invoice, Update Order Status, Add Internal Notes, Resend Invoice, View Customer History. Implement quick actions to update an order’s status (pending, complete, payment state) directly from the New Order details view.
  * Customer Features: View Order Details, Download Invoice, Track Order, Reorder Items.
  * 
  * Final Goal: Build a complete, enterprise-grade order management system fully synchronized between Customer Dashboard and Admin CMS.
