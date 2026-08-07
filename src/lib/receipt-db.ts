@@ -126,12 +126,15 @@ export async function generateDbInvoice(
   doc.setFontSize(8);
   doc.setTextColor(80);
   doc.setFont("helvetica", "normal");
-  const fromLines = doc.splitTextToSize(config.address || "123, Green Street, Gandhi Nagar, Jammu, J&K - 180001", colW - 40);
-  doc.text(fromLines, margin + 30, y + 28, { lineHeightFactor: 1.2 });
-  doc.text(`+91 ${config.support_phone || "98765 43210"}`, margin + 30, y + 55);
-  doc.text(config.support_email || "hello@veggiedoor.com", margin + 30, y + 68);
-  doc.text(config.website || "www.veggiedoor.com", margin + 30, y + 81);
-  if (config.gstin) doc.text(`GSTIN: ${config.gstin}`, margin + 30, y + 94);
+  const fromAddress = config.address || "123, Green Street, Gandhi Nagar, Jammu, J&K - 180001";
+  const fromLines = doc.splitTextToSize(fromAddress, colW - 40);
+  doc.text(fromLines, margin + 30, y + 28, { lineHeightFactor: 1.15 });
+  
+  const fromY = y + 28 + (fromLines.length * 10);
+  doc.text(`+91 ${config.support_phone || "98765 43210"}`, margin + 30, fromY + 5);
+  doc.text(config.support_email || "hello@veggiedoor.com", margin + 30, fromY + 15);
+  doc.text(config.website || "www.veggiedoor.com", margin + 30, fromY + 25);
+  if (config.gstin) doc.text(`GSTIN: ${config.gstin}`, margin + 30, fromY + 35);
 
   // BILL TO
   const addr = (order.address_snapshot ?? {}) as Record<string, string | undefined>;
