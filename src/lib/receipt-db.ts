@@ -32,6 +32,9 @@ export type DbOrderItem = {
   product_slug?: string | null;
   product_name?: string | null;
   product_image?: string | null; // Added for product images
+  product_name?: string | null;
+  product_slug?: string | null;
+  product_id: string | null;
   quantity: number | null;
   weight_grams: number | null;
   unit_price: number | null;
