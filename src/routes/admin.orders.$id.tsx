@@ -69,6 +69,7 @@ type OrderRow = {
   delivered_at: string | null;
   admin_notes: string | null;
   notes: string | null;
+  special_instructions: string | null;
   address_snapshot: Record<string, string | number | undefined> & {
     name?: string;
     phone?: string;
