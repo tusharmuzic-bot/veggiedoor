@@ -148,10 +148,13 @@ export async function generateDbInvoice(
   doc.setFontSize(8);
   doc.setTextColor(80);
   doc.setFont("helvetica", "normal");
-  const billLines = doc.splitTextToSize(`${addr.line1}, ${addr.line2 ? addr.line2 + ', ' : ''}${addr.city}, ${addr.state} - ${addr.pincode}`, colW - 40);
-  doc.text(billLines, margin + colW + 30, y + 28, { lineHeightFactor: 1.2 });
-  doc.text(`+91 ${addr.phone || "—"}`, margin + colW + 30, y + 55);
-  if (addr.email) doc.text(addr.email, margin + colW + 30, y + 68);
+  const billAddress = `${addr.line1}, ${addr.line2 ? addr.line2 + ', ' : ''}${addr.city}, ${addr.state} - ${addr.pincode}`;
+  const billLines = doc.splitTextToSize(billAddress, colW - 40);
+  doc.text(billLines, margin + colW + 30, y + 28, { lineHeightFactor: 1.15 });
+  
+  const billY = y + 28 + (billLines.length * 10);
+  doc.text(`+91 ${addr.phone || "—"}`, margin + colW + 30, billY + 5);
+  if (addr.email) doc.text(addr.email, margin + colW + 30, billY + 15);
 
   // DELIVERY TO
   doc.setFontSize(9);
@@ -164,13 +167,16 @@ export async function generateDbInvoice(
   doc.setFontSize(8);
   doc.setTextColor(80);
   doc.setFont("helvetica", "normal");
-  doc.text(billLines, margin + 2 * colW + 30, y + 28, { lineHeightFactor: 1.2 });
-  doc.text(`+91 ${addr.phone || "—"}`, margin + 2 * colW + 30, y + 55);
+  doc.text(billLines, margin + 2 * colW + 30, y + 28, { lineHeightFactor: 1.15 });
+  
+  const delY = y + 28 + (billLines.length * 10);
+  doc.text(`+91 ${addr.phone || "—"}`, margin + 2 * colW + 30, delY + 5);
   if (order.special_instructions) {
     doc.setFont("helvetica", "bold");
-    doc.text("Delivery Instructions:", margin + 2 * colW + 30, y + 85);
+    doc.text("Instructions:", margin + 2 * colW + 30, delY + 25);
     doc.setFont("helvetica", "normal");
-    doc.text(order.special_instructions, margin + 2 * colW + 30, y + 95, { maxWidth: colW - 40 });
+    const instLines = doc.splitTextToSize(order.special_instructions, colW - 40);
+    doc.text(instLines, margin + 2 * colW + 30, delY + 35, { lineHeightFactor: 1.1 });
   }
 
   y += 120;
