@@ -28,6 +28,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { formatINR } from "@/lib/veggie-data";
 import { paymentLabel } from "@/lib/razorpay-settlement";
 import { useUserPreferences } from "@/hooks/use-preferences";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin/orders")({
   validateSearch: (search: Record<string, unknown>) => ({
