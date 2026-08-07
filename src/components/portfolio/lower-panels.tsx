@@ -31,23 +31,29 @@ export function ActivityFeed({ loading = false }: { loading?: boolean }) {
         Live Activity
       </h3>
       <div className="space-y-6">
-        {activities.map(([time, title, sub], i) => (
-          <div key={i} className="flex gap-4 group cursor-default">
-            <div className="flex flex-col items-center">
-              <div className="size-2 rounded-full bg-primary ring-4 ring-primary/10 group-hover:scale-110 transition-transform" />
-              {i < activities.length - 1 && <div className="w-px h-full bg-border/50 my-1" />}
-            </div>
-            <div className="flex-1 pb-1">
-              <div className="flex items-center justify-between mb-0.5">
-                <p className="text-sm font-semibold">{title}</p>
-                <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-                  {time}
-                </span>
-              </div>
-              <p className="text-xs text-muted-foreground leading-relaxed">{sub}</p>
-            </div>
+        {activities.length === 0 ? (
+          <div className="text-center py-8">
+            <p className="text-xs text-muted-foreground">No recent activity found.</p>
           </div>
-        ))}
+        ) : (
+          activities.map(([time, title, sub], i) => (
+            <div key={i} className="flex gap-4 group cursor-default">
+              <div className="flex flex-col items-center">
+                <div className="size-2 rounded-full bg-primary ring-4 ring-primary/10 group-hover:scale-110 transition-transform" />
+                {i < activities.length - 1 && <div className="w-px h-full bg-border/50 my-1" />}
+              </div>
+              <div className="flex-1 pb-1">
+                <div className="flex items-center justify-between mb-0.5">
+                  <p className="text-sm font-semibold">{title}</p>
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                    {time}
+                  </span>
+                </div>
+                <p className="text-xs text-muted-foreground leading-relaxed">{sub}</p>
+              </div>
+            </div>
+          ))
+        )}
       </div>
     </Card>
   );
