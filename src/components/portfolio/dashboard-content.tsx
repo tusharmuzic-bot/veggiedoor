@@ -1,0 +1,201 @@
+import {
+  AlarmClock,
+  ArrowRight,
+  Download,
+  Plus,
+  SlidersHorizontal,
+  TriangleAlert,
+  Search,
+  ShoppingCart,
+  TrendingUp,
+  Package,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { StatsGrid } from "./stats";
+import { PolicyCard } from "./policy-card";
+import { policies } from "./data"; 
+import { ActivityFeed, RiskPanel, UpcomingRenewals } from "./lower-panels";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { SyncHealthWidget } from "@/components/admin/SyncHealthWidget";
+
+export function DashboardContent() {
+  const navigate = useNavigate();
+  
+  const { data: stats } = useQuery({
+    queryKey: ["admin-dashboard-summary"],
+    queryFn: async () => {
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
+      
+      const [orders, inventory, customers] = await Promise.all([
+        supabase.from("orders").select("id, status, created_at").gte("created_at", today),
+        supabase.from("products").select("id, stock").lt("stock", 10).eq("is_active", true),
+        supabase.from("profiles").select("id", { count: 'exact', head: true })
+      ]);
+
+      return {
+        todayOrders: orders.data?.length ?? 0,
+        lowStock: inventory.data?.length ?? 0,
+        totalCustomers: customers.count ?? 0,
+        pendingOrders: orders.data?.filter(o => o.status === 'pending').length ?? 0
+      };
+    }
+  });
+
+  return (
+    <div className="p-4 lg:p-8 space-y-8 max-w-[1600px] mx-auto">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <div className="flex-1">
+          <h1 className="text-4xl font-serif font-normal tracking-tight">
+            Admin Dashboard
+          </h1>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <div className="flex items-center gap-2 rounded-full border border-border bg-card/50 px-3 py-1.5 text-xs font-semibold shadow-sm">
+              <ShoppingCart className="size-3.5 text-primary" />
+              {stats?.todayOrders ?? 0} orders today
+            </div>
+            {stats && stats.lowStock > 0 && (
+              <div className="flex items-center gap-2 rounded-full border border-border bg-card/50 px-3 py-1.5 text-xs font-semibold shadow-sm text-rose-600">
+                <TriangleAlert className="size-3.5" />
+                {stats.lowStock} products low on stock
+              </div>
+            )}
+            <SyncHealthWidget />
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <div className="relative mr-2 hidden sm:block">
+            <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <input
+              type="text"
+              placeholder="Search orders..."
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  const val = e.currentTarget.value.trim();
+                  if (val) navigate({ to: "/admin/orders", search: { q: val } } as any);
+                }
+              }}
+              className="w-full min-w-[200px] rounded-full border border-border bg-card px-9 py-2 text-sm focus:ring-2 focus:ring-primary/20 outline-none"
+            />
+          </div>
+          <Button asChild className="rounded-full shadow-lg shadow-primary/20">
+            <Link to="/admin/orders">
+              <Plus className="size-4" /> New Order
+            </Link>
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" className="rounded-full">
+                <SlidersHorizontal className="size-4" /> Views
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56 rounded-2xl">
+              <DropdownMenuLabel>Dashboard Views</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => navigate({ to: "/admin/orders" } as any)}>Order Manager</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => navigate({ to: "/admin/products" } as any)}>Inventory</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => navigate({ to: "/admin/customers" } as any)}>Customers</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </div>
+
+      <StatsGrid />
+
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-8">
+        <div className="space-y-6">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xl font-serif font-normal">Recent Performance</h3>
+            <Button variant="ghost" size="sm" asChild className="text-primary font-bold rounded-full">
+              <Link to="/admin/orders">
+                View all orders <ArrowRight className="size-3.5 ml-1" />
+              </Link>
+            </Button>
+          </div>
+          
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Card className="p-6 rounded-3xl border-border/50 bg-card hover:shadow-md transition-shadow">
+               <div className="flex items-center justify-between mb-4">
+                 <div className="size-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+                   <TrendingUp className="size-5" />
+                 </div>
+                 <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-600">Trending Up</span>
+               </div>
+               <h4 className="text-sm font-semibold text-muted-foreground mb-1">Growth Forecast</h4>
+               <p className="text-2xl font-serif font-medium">+24.8%</p>
+               <p className="text-xs text-muted-foreground mt-2">Vs previous 30 days performance</p>
+            </Card>
+            
+            <Card className="p-6 rounded-3xl border-border/50 bg-card hover:shadow-md transition-shadow">
+               <div className="flex items-center justify-between mb-4">
+                 <div className="size-10 rounded-xl bg-amber-100 flex items-center justify-center text-amber-600">
+                   <Package className="size-5" />
+                 </div>
+                 <span className="text-[10px] font-bold uppercase tracking-widest text-amber-600">Attention</span>
+               </div>
+               <h4 className="text-sm font-semibold text-muted-foreground mb-1">Stock Health</h4>
+               <p className="text-2xl font-serif font-medium">{stats?.lowStock ?? 0} Low</p>
+               <p className="text-xs text-muted-foreground mt-2">Active products near threshold</p>
+            </Card>
+          </div>
+
+          <div className="space-y-4">
+             <h3 className="text-xl font-serif font-normal mt-8">Latest Updates</h3>
+             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {policies.map((policy, i) => (
+                  <PolicyCard key={i} policy={policy} />
+                ))}
+             </div>
+          </div>
+        </div>
+
+        <div className="space-y-6">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xl font-serif font-normal">Business Insights</h3>
+            <div className="size-2 rounded-full bg-primary animate-pulse" />
+          </div>
+          <Card className="bg-primary/5 border-primary/20 p-6 rounded-3xl relative overflow-hidden">
+            <div className="absolute top-0 right-0 p-4">
+              <div className="size-12 rounded-full bg-primary/10 grid place-items-center blur-2xl" />
+            </div>
+            <div className="space-y-6 relative z-10">
+              <p className="text-sm font-medium leading-relaxed italic text-foreground/80">
+                “Organic Tomatoes and Bell Peppers are trending this week. Consider restock as inventory levels are dropping faster than seasonal average.”
+              </p>
+              <p className="text-sm font-medium leading-relaxed italic text-foreground/80 border-t border-primary/10 pt-4">
+                “New customer acquisition is up by 12%. Recommend launching a retention campaign for first-time buyers within the next 48 hours.”
+              </p>
+              <div className="flex items-center gap-2 pt-2">
+                <Button variant="ghost" size="sm" className="h-8 rounded-full text-xs text-muted-foreground hover:bg-muted">
+                  Dismiss ×
+                </Button>
+                <Button size="sm" className="h-8 rounded-full text-xs shadow-none">
+                  Open full report <ArrowRight className="size-3 ml-1" />
+                </Button>
+              </div>
+            </div>
+          </Card>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <ActivityFeed />
+        <RiskPanel />
+        <UpcomingRenewals />
+      </div>
+    </div>
+  );
+}
