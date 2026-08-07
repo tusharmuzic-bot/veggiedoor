@@ -309,7 +309,7 @@ function AdminOrderDetail() {
     return (
       <div className="rounded-3xl border border-dashed border-border bg-card p-12 text-center">
         <p className="text-muted-foreground">Order not found.</p>
-        <Link to="/admin/orders" className="mt-4 inline-block text-sm font-semibold text-primary">
+        <Link to="/admin/orders" search={{ q: "", page: 1, sortBy: "created_at", sortOrder: "desc", from: "", to: "", payment_status: "all" }} className="mt-4 inline-block text-sm font-semibold text-primary">
           Back to orders
         </Link>
       </div>
@@ -343,6 +343,7 @@ function AdminOrderDetail() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           to="/admin/orders"
+          search={{ q: "", page: 1, sortBy: "created_at", sortOrder: "desc", from: "", to: "", payment_status: "all" }}
           className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="size-4" /> All orders
