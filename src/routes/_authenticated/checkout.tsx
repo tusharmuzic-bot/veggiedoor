@@ -823,17 +823,7 @@ function CheckoutPage() {
                       paymentLabel={paymentLabel}
                       items={items}
                     />
-                    <div className="mt-6 rounded-2xl border border-border/70 bg-muted/40 p-4 text-xs text-muted-foreground">
-                      <p className="font-semibold text-foreground">
-                        Final price is verified on our servers.
-                      </p>
-                      <p className="mt-1">
-                        When you place the order we recompute the total using the latest product
-                        prices and coupon rules. If anything has changed — or your coupon is no
-                        longer valid — you'll see the corrected breakdown here and can confirm
-                        before paying.
-                      </p>
-                    </div>
+                    {/* Removed the "Final price is verified" card as it was deemed "weird" and cluttered the review step. */}
                     {adjustment && (
                       <ServerAdjustmentNotice
                         adjustment={adjustment}
