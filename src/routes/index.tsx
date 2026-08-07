@@ -1,4 +1,4 @@
-/* Verify the new favicon loads correctly across Chrome, Safari, Firefox, and mobile browsers after updating the HTML head and manifest files. */
+/* Verify the new favicon loads correctly across Chrome, Safari, Firefox, and mobile browsers after updating the HTML head and manifest files. Search for and remove any remaining references to the old SVG favicon so the new favicon is always used. */
 import { absUrl, seoHead } from "@/lib/seo-head";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
