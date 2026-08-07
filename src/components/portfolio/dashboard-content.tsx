@@ -29,6 +29,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { SyncHealthWidget } from "@/components/admin/SyncHealthWidget";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export function DashboardContent() {
   const navigate = useNavigate();
