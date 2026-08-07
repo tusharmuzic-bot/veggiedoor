@@ -88,9 +88,9 @@ export function AdminSearchModal({
       
       // We search across 3 tables
       const [productsRes, customersRes, ordersRes] = await Promise.all([
-        supabase.from("products").select("id, name, category, slug").ilike("name", `%${q}%`).limit(5),
-        supabase.from("profiles").select("id, full_name, email").or(`full_name.ilike.%${q}%,email.ilike.%${q}%`).limit(5),
-        supabase.from("orders").select("id, order_number, status, total_amount").ilike("order_number", `%${q}%`).limit(5),
+        supabase.from("products").select("id, name, tagline, slug").ilike("name", `%${q}%`).limit(5),
+        supabase.from("profiles").select("id, display_name, phone").or(`display_name.ilike.%${q}%,phone.ilike.%${q}%`).limit(5),
+        supabase.from("orders").select("id, order_number, status, total").ilike("order_number", `%${q}%`).limit(5),
       ]);
 
       const items: SearchResult[] = [];
@@ -99,7 +99,7 @@ export function AdminSearchModal({
         items.push({
           id: p.id,
           title: p.name,
-          subtitle: `Product in ${p.category}`,
+          subtitle: p.tagline || 'Fresh Produce',
           type: 'product',
           href: `/admin/products?search=${p.name}`,
           icon: <Package className="size-4" />
@@ -109,10 +109,10 @@ export function AdminSearchModal({
       customersRes.data?.forEach(c => {
         items.push({
           id: c.id,
-          title: c.full_name || 'Anonymous Customer',
-          subtitle: c.email || 'No email',
+          title: c.display_name || 'Anonymous Customer',
+          subtitle: c.phone || 'No phone',
           type: 'customer',
-          href: `/admin/customers?search=${c.full_name || c.email}`,
+          href: `/admin/customers?search=${c.display_name || c.phone}`,
           icon: <User className="size-4" />
         });
       });
@@ -121,7 +121,7 @@ export function AdminSearchModal({
         items.push({
           id: o.id,
           title: `Order #${o.order_number}`,
-          subtitle: `${o.status.toUpperCase()} · ₹${o.total_amount}`,
+          subtitle: `${o.status.toUpperCase()} · ₹${o.total}`,
           type: 'order',
           href: `/admin/orders/${o.id}`,
           icon: <ShoppingBag className="size-4" />
