@@ -848,15 +848,19 @@ function CheckoutPage() {
 
             {step < 4 && (
               <>
+                {/* 
+                  The user explicitly asked to remove the visual "Order status" block 
+                  from the checkout flow to keep it clean. It is now screen-reader 
+                  only inside FlowProgress to maintain accessibility without the 
+                  visual clutter.
+                */}
                 {step === 3 && (
-                  <div className="mt-6">
-                    <FlowProgress
-                      flow={flow}
-                      method={payment}
-                      live={livePollEnabled ? live : undefined}
-                      errorInfo={errorInfo}
-                    />
-                  </div>
+                  <FlowProgress
+                    flow={flow}
+                    method={payment}
+                    live={livePollEnabled ? live : undefined}
+                    errorInfo={errorInfo}
+                  />
                 )}
                 <div className="mt-6 flex items-center justify-between gap-3">
                   <button
