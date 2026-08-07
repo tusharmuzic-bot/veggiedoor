@@ -225,11 +225,23 @@ export async function generateDbInvoice(
   doc.setTextColor(40);
   doc.setFont("helvetica", "normal");
 
-  items.forEach((item, i) => {
-    const itemH = 45;
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
+    const itemH = 55; // Slightly taller for image
     if (y + itemH > 750) {
       doc.addPage();
       y = margin;
+      // Redraw header on new page
+      doc.setFillColor(20, 83, 45);
+      doc.rect(margin, y, pageW - 2 * margin, 25, "F");
+      doc.setFontSize(9);
+      doc.setTextColor(255);
+      doc.setFont("helvetica", "bold");
+      doc.text("ITEM", margin + 15, y + 16);
+      doc.text("QTY", pageW - margin - 180, y + 16, { align: "right" });
+      doc.text("UNIT PRICE", pageW - margin - 80, y + 16, { align: "right" });
+      doc.text("TOTAL", pageW - margin - 15, y + 16, { align: "right" });
+      y += 25;
     }
     
     // Alt row background
@@ -239,15 +251,29 @@ export async function generateDbInvoice(
     }
 
     const name = item.product_name || (item.product_slug ? productName(item.product_slug) : "Item");
+    const imageUrl = item.product_image;
+
+    if (imageUrl) {
+      try {
+        // Use a safe image loading approach - for PDF we usually need the image as base64 or direct URL
+        // In a browser environment, we can draw it to a canvas or just addImage with the URL
+        doc.addImage(imageUrl, "JPEG", margin + 15, y + 5, 45, 45);
+      } catch (e) {
+        console.warn("Failed to add product image to PDF", e);
+      }
+    }
+
+    const textOffset = imageUrl ? 70 : 15;
+    doc.setFontSize(9);
     doc.setFont("helvetica", "bold");
     doc.setTextColor(20, 83, 45);
-    doc.text(name, margin + 15, y + 18);
+    doc.text(name, margin + textOffset, y + 18);
     
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
     doc.setTextColor(120);
     const weight = item.weight_grams ? (item.weight_grams >= 1000 ? `${item.weight_grams/1000} kg` : `${item.weight_grams} g`) : "—";
-    doc.text(`Farm fresh products · ${weight}`, margin + 15, y + 30);
+    doc.text(`Farm fresh products · ${weight}`, margin + textOffset, y + 30);
 
     doc.setFontSize(9);
     doc.setTextColor(40);
@@ -258,7 +284,7 @@ export async function generateDbInvoice(
     y += itemH;
     doc.setDrawColor(245);
     doc.line(margin, y, pageW - margin, y);
-  });
+  }
 
   y += 20;
 
