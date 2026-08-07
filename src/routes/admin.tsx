@@ -503,7 +503,7 @@ function AdminGate() {
   if (status === "signed_out") return <AdminLoginScreen onSuccess={refresh} />;
   if (status === "denied") return <AccessDeniedScreen email={email} onSignedOut={refresh} />;
   return (
-    <AdminGateContext.Provider value={{ roles }}>
+    <AdminGateContext.Provider value={{ roles, email }}>
       <AdminLayout />
     </AdminGateContext.Provider>
   );
