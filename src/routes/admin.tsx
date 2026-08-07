@@ -335,9 +335,33 @@ function AdminLayout() {
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-x-hidden">
           <AdminRouteBoundary routeKey={path}>
-            <Outlet />
+            {(() => {
+              const currentSection = sectionForPath(path);
+              if (currentSection && !canAccess(roles, currentSection)) {
+                return (
+                  <div className="flex min-h-[400px] flex-col items-center justify-center rounded-3xl border border-dashed border-border bg-card/50 p-12 text-center">
+                    <div className="mb-4 grid size-12 place-items-center rounded-full bg-destructive/10 text-destructive">
+                      <ShieldCheck className="size-6" />
+                    </div>
+                    <h3 className="text-xl font-bold">Access Denied</h3>
+                    <p className="mt-2 text-sm text-muted-foreground">
+                      You do not have permission to access the{" "}
+                      <span className="font-semibold text-foreground">{activeLabel}</span> section.
+                    </p>
+                    <Link
+                      to="/admin"
+                      className="mt-6 rounded-full bg-primary px-6 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90"
+                    >
+                      Return to Dashboard
+                    </Link>
+                  </div>
+                );
+              }
+              return <Outlet />;
+            })()}
           </AdminRouteBoundary>
         </main>
+
       </div>
 
       {/* Mobile Overlay */}
