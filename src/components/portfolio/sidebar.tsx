@@ -9,6 +9,12 @@ import {
   ChevronRight,
   LogOut,
   X,
+  Ticket,
+  LayoutGrid,
+  Layers,
+  Activity,
+  Radio,
+  Stethoscope,
 } from "lucide-react";
 import {
   Sidebar,
@@ -41,8 +47,19 @@ const menuItems = [
   {
     label: "Management",
     items: [
+      { icon: Ticket, label: "Coupons", href: "/admin/coupons" },
+      { icon: LayoutGrid, label: "Categories", href: "/admin/categories" },
+      { icon: Layers, label: "Bulk Edit", href: "/admin/bulk" },
+      { icon: Activity, label: "Activity Log", href: "/admin/activity" },
+    ],
+  },
+  {
+    label: "System",
+    items: [
       { icon: ShieldCheck, label: "Security & Logs", href: "/admin/security-content" },
       { icon: Settings, label: "System Settings", href: "/admin/settings" },
+      { icon: Radio, label: "Sync Health", href: "/admin/sync-health" },
+      { icon: Stethoscope, label: "Diagnostics", href: "/admin/diagnostics" },
     ],
   },
 ];
