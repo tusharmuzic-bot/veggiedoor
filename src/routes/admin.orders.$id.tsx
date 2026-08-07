@@ -111,7 +111,7 @@ function AdminOrderDetail() {
           supabase.from("orders").select("*").eq("id", id).maybeSingle(),
           supabase
             .from("order_items")
-            .select("id, product_name, quantity, weight_grams, unit_price, line_total")
+            .select("*, products(image_url)")
             .eq("order_id", id)
             .order("created_at", { ascending: true }),
           supabase
@@ -122,10 +122,16 @@ function AdminOrderDetail() {
         ]);
       if (e1) throw e1;
       if (e2) throw e2;
-      // order_status_events is new — tolerate missing table without breaking the page.
+
+      // Map product image from relation
+      const mappedItems = (items ?? []).map((it: any) => ({
+        ...it,
+        product_image: it.products?.image_url,
+      }));
+
       return {
         order: order as OrderRow | null,
-        items: (items ?? []) as ItemRow[],
+        items: mappedItems as ItemRow[],
         events: (e3 ? [] : (events ?? [])) as EventRow[],
       };
     },
