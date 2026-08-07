@@ -538,11 +538,22 @@ function AdminOrders() {
                 </thead>
                 <tbody className="divide-y divide-border/40">
                   {q.data?.data.map((o) => (
-                    <tr key={o.id} className={`group transition-colors hover:bg-muted/10 ${selectedIds.has(o.id) ? "bg-primary/5" : ""}`}>
+                    <tr
+                      key={o.id}
+                      onClick={() =>
+                        navigate({
+                          to: "/admin/orders/$id",
+                          params: { id: o.id },
+                          search: { q: search } as any,
+                        })
+                      }
+                      className={`group cursor-pointer transition-colors hover:bg-muted/10 ${selectedIds.has(o.id) ? "bg-primary/5" : ""}`}
+                    >
                       <td className="px-6 py-4">
                         <input
                           type="checkbox"
                           checked={selectedIds.has(o.id)}
+                          onClick={(e) => e.stopPropagation()}
                           onChange={() => toggleSelection(o.id)}
                           className="size-4 rounded border-border/60 bg-background text-primary focus:ring-primary/20"
                         />
