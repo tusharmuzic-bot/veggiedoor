@@ -31,7 +31,7 @@ import {
   CartesianGrid,
 } from "recharts";
 import { SyncHealthWidget } from "@/components/admin/SyncHealthWidget";
-import { DashboardContent } from "@/components/portfolio/dashboard-content";
+import DashboardView from "@/components/portfolio/dashboardView";
 
 export const Route = createFileRoute("/admin/")({
   component: AdminDashboard,
@@ -217,5 +217,5 @@ function AdminDashboard() {
 
   const navigate = useNavigate();
 
-  return <DashboardContent />;
+  return <DashboardView />;
 }
