@@ -224,6 +224,7 @@ function AdminLayout() {
     toast.success("Signed out of Admin");
   };
 
+  const active = (t: NavItem) => (t.exact ? path === t.to : path.startsWith(t.to));
   const navItems = NAV.filter((t) => canAccess(roles, t.section));
   const activeLabel = navItems.find(active)?.label ?? "Admin";
 
