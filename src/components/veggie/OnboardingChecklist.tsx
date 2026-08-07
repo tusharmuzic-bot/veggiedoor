@@ -136,13 +136,14 @@ export function OnboardingChecklist() {
                     </div>
 
                     <Button
+                      asChild
                       className="w-full h-12 rounded-xl text-sm font-bold shadow-lg shadow-primary/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
                       onClick={() => {
                         setIsOpen(false);
                         handleSkip();
                       }}
                     >
-                      Start Shopping Now
+                      <Link to="/">Start Shopping Now</Link>
                     </Button>
                   </div>
                 </motion.div>
