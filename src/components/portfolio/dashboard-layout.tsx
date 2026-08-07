@@ -27,10 +27,10 @@ export default function DashboardLayout({
         <div className="absolute -top-24 -left-24 size-96 rounded-full bg-primary/5 blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 right-0 size-96 rounded-full bg-primary/5 blur-3xl pointer-events-none" />
         
-        {/* Render topbar for all sub-pages, index handles its own or we can unify here */}
+        {/* The index (DashboardView) includes its own topbar. Sub-pages need one. */}
         {!isIndex && <DashboardTopbar />}
         
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1">
           {children}
         </div>
       </SidebarInset>
