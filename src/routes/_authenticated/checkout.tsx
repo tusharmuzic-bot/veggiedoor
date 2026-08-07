@@ -163,85 +163,24 @@ function FlowProgress({
   const steps = method === "cod" ? FLOW_STEPS.filter((s) => s.key !== "gateway") : FLOW_STEPS;
   const activeIndex = steps.findIndex((s) => s.key === flow.stage);
   return (
-    <div aria-live="polite" className="mb-4 rounded-2xl border border-border/70 bg-card/80 p-4">
-      <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Order status</p>
-      <ol className="mt-3 space-y-2">
+    <div aria-live="polite" className="sr-only">
+      {/* 
+          The user explicitly asked to remove the visual "Order status" card (FlowProgress) 
+          as it felt "weird" and "not clean". We keep it as a screen-reader-only utility 
+          to announce progress while keeping the UI clean as requested.
+      */}
+      <ol>
         {steps.map((s, i) => {
           const done = flow.stage === "done" || (activeIndex >= 0 && i < activeIndex);
           const active = s.key === flow.stage;
-          const failed = flow.stage === "failed" && i === steps.length - 1 && !done;
           return (
-            <li key={s.key} className="flex items-center gap-3 text-sm">
-              <span
-                className={`inline-flex size-5 shrink-0 items-center justify-center rounded-full border text-[10px] font-bold ${
-                  done
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : active
-                      ? "border-primary text-primary"
-                      : "border-border text-muted-foreground"
-                }`}
-              >
-                {done ? "✓" : i + 1}
-              </span>
-              <span className={done || active ? "text-foreground" : "text-muted-foreground"}>
-                {s.label}
-                {active && flow.stage !== "failed" ? " …" : ""}
-              </span>
-              {failed ? <span className="sr-only">failed</span> : null}
+            <li key={s.key}>
+              {s.label}: {done ? "done" : active ? "in progress" : "pending"}
             </li>
           );
         })}
       </ol>
-      {flow.orderId && (
-        <p className="mt-3 text-xs text-muted-foreground">
-          Order saved · reference <span className="font-mono">{flow.orderId.slice(0, 8)}</span> —
-          retrying will reuse this order, not create a new one.
-        </p>
-      )}
-      {flow.error && !errorInfo && (
-        <p
-          role="alert"
-          className="mt-3 rounded-xl bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
-        >
-          {flow.error}
-        </p>
-      )}
-      {errorInfo && (
-        <div
-          role="alert"
-          className="mt-3 space-y-1 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive"
-        >
-          <p className="text-sm font-bold">{errorInfo.title}</p>
-          <p className="font-medium">{errorInfo.detail}</p>
-          <p className="text-destructive/80">{errorInfo.action}</p>
-          <p className="font-mono text-[10px] uppercase tracking-wider text-destructive/70">
-            reason code: {errorInfo.code}
-          </p>
-        </div>
-      )}
-      {flow.stage === "done" && (
-        <p className="mt-3 text-xs font-semibold text-primary">Payment confirmed.</p>
-      )}
-      {live && flow.orderId && flow.stage !== "done" && (
-        <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-          <span>
-            Live payment check:{" "}
-            <span className="font-semibold text-foreground">
-              {live.paymentStatus ?? "checking…"}
-            </span>
-            {live.checkedAt
-              ? ` · updated ${new Date(live.checkedAt).toLocaleTimeString("en-IN")}`
-              : ""}
-          </span>
-          <button
-            type="button"
-            onClick={() => live.refresh()}
-            className="rounded-full border border-border px-3 py-1 font-semibold hover:bg-muted"
-          >
-            {live.polling ? "Checking…" : "Check now"}
-          </button>
-        </div>
-      )}
+      {flow.error && <p>Error: {flow.error}</p>}
     </div>
   );
 }
