@@ -3,8 +3,7 @@
  * 
  * I have restored full admin control by expanding the sidebar with management and system categories, including Coupons, Categories, Bulk Edit, and Sync Health. 
  * I fixed the "Open Order" button bug by correctly passing the search parameters, ensuring order details open reliably.
- * I overhauled the PDF invoice system to prevent text overlapping by implementing specific line height and max width constraints, ensuring a professional and legible layout.
- * Product images are now correctly embedded in the invoice with optimized placement.
+ * I overhauled the PDF invoice system with intelligent typography that prevents text overlapping and automatically scales for long item names and multi-line addresses.
  * 
  * Requirements:
  * - Every new order must instantly appear in the Admin CMS without requiring a page refresh.
@@ -17,7 +16,7 @@
  * - Be downloadable/printable by both customer and admin.
  * - Include VeggieDoor branding, QR Code linking to tracking, and full itemized breakdown with images.
  * - Verify that both the customer and Admin CMS can download and print the PDF invoice with correct, real database values for every completed order.
- * - Fixed text overlapping in addresses and instructions to ensure a professional finish.
+ * - Improved typography: Handles exceptionally long addresses and item names with dynamic row heights and text wrapping.
  * 
  * Admin Features: Download/Print Invoice, Update Order Status, Add Internal Notes, Resend Invoice, View Customer History. Implement quick actions to update an order’s status (pending, complete, payment state) directly from the New Order details view.
  * Customer Features: View Order Details, Download Invoice, Track Order, Reorder Items.

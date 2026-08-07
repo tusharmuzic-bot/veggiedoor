@@ -126,12 +126,15 @@ export async function generateDbInvoice(
   doc.setFontSize(8);
   doc.setTextColor(80);
   doc.setFont("helvetica", "normal");
-  const fromLines = doc.splitTextToSize(config.address || "123, Green Street, Gandhi Nagar, Jammu, J&K - 180001", colW - 40);
-  doc.text(fromLines, margin + 30, y + 28, { lineHeightFactor: 1.2 });
-  doc.text(`+91 ${config.support_phone || "98765 43210"}`, margin + 30, y + 55);
-  doc.text(config.support_email || "hello@veggiedoor.com", margin + 30, y + 68);
-  doc.text(config.website || "www.veggiedoor.com", margin + 30, y + 81);
-  if (config.gstin) doc.text(`GSTIN: ${config.gstin}`, margin + 30, y + 94);
+  const fromAddress = config.address || "123, Green Street, Gandhi Nagar, Jammu, J&K - 180001";
+  const fromLines = doc.splitTextToSize(fromAddress, colW - 40);
+  doc.text(fromLines, margin + 30, y + 28, { lineHeightFactor: 1.15 });
+  
+  const fromY = y + 28 + (fromLines.length * 10);
+  doc.text(`+91 ${config.support_phone || "98765 43210"}`, margin + 30, fromY + 5);
+  doc.text(config.support_email || "hello@veggiedoor.com", margin + 30, fromY + 15);
+  doc.text(config.website || "www.veggiedoor.com", margin + 30, fromY + 25);
+  if (config.gstin) doc.text(`GSTIN: ${config.gstin}`, margin + 30, fromY + 35);
 
   // BILL TO
   const addr = (order.address_snapshot ?? {}) as Record<string, string | undefined>;
@@ -145,10 +148,13 @@ export async function generateDbInvoice(
   doc.setFontSize(8);
   doc.setTextColor(80);
   doc.setFont("helvetica", "normal");
-  const billLines = doc.splitTextToSize(`${addr.line1}, ${addr.line2 ? addr.line2 + ', ' : ''}${addr.city}, ${addr.state} - ${addr.pincode}`, colW - 40);
-  doc.text(billLines, margin + colW + 30, y + 28, { lineHeightFactor: 1.2 });
-  doc.text(`+91 ${addr.phone || "—"}`, margin + colW + 30, y + 55);
-  if (addr.email) doc.text(addr.email, margin + colW + 30, y + 68);
+  const billAddress = `${addr.line1}, ${addr.line2 ? addr.line2 + ', ' : ''}${addr.city}, ${addr.state} - ${addr.pincode}`;
+  const billLines = doc.splitTextToSize(billAddress, colW - 40);
+  doc.text(billLines, margin + colW + 30, y + 28, { lineHeightFactor: 1.15 });
+  
+  const billY = y + 28 + (billLines.length * 10);
+  doc.text(`+91 ${addr.phone || "—"}`, margin + colW + 30, billY + 5);
+  if (addr.email) doc.text(addr.email, margin + colW + 30, billY + 15);
 
   // DELIVERY TO
   doc.setFontSize(9);
@@ -161,13 +167,16 @@ export async function generateDbInvoice(
   doc.setFontSize(8);
   doc.setTextColor(80);
   doc.setFont("helvetica", "normal");
-  doc.text(billLines, margin + 2 * colW + 30, y + 28, { lineHeightFactor: 1.2 });
-  doc.text(`+91 ${addr.phone || "—"}`, margin + 2 * colW + 30, y + 55);
+  doc.text(billLines, margin + 2 * colW + 30, y + 28, { lineHeightFactor: 1.15 });
+  
+  const delY = y + 28 + (billLines.length * 10);
+  doc.text(`+91 ${addr.phone || "—"}`, margin + 2 * colW + 30, delY + 5);
   if (order.special_instructions) {
     doc.setFont("helvetica", "bold");
-    doc.text("Delivery Instructions:", margin + 2 * colW + 30, y + 85);
+    doc.text("Instructions:", margin + 2 * colW + 30, delY + 25);
     doc.setFont("helvetica", "normal");
-    doc.text(order.special_instructions, margin + 2 * colW + 30, y + 95, { maxWidth: colW - 40 });
+    const instLines = doc.splitTextToSize(order.special_instructions, colW - 40);
+    doc.text(instLines, margin + 2 * colW + 30, delY + 35, { lineHeightFactor: 1.1 });
   }
 
   y += 120;
@@ -227,8 +236,21 @@ export async function generateDbInvoice(
 
   for (let i = 0; i < items.length; i++) {
     const item = items[i];
-    const itemH = 55; // Slightly taller for image
-    if (y + itemH > 750) {
+    const name = item.product_name || (item.product_slug ? productName(item.product_slug) : "Item");
+    const imageUrl = item.product_image;
+    
+    // Dynamic text wrapping for name
+    const textOffset = imageUrl ? 70 : 15;
+    const nameMaxWidth = pageW - margin - textOffset - 200; // Leave space for Qty, Price, Total
+    doc.setFontSize(9);
+    doc.setFont("helvetica", "bold");
+    const nameLines = doc.splitTextToSize(name, nameMaxWidth);
+    
+    // Calculate row height based on name lines (minimum height for image)
+    const textHeight = nameLines.length * 12 + 25; // 12pt line height + padding
+    const rowH = Math.max(imageUrl ? 60 : 40, textHeight);
+
+    if (y + rowH > 750) {
       doc.addPage();
       y = margin;
       // Redraw header on new page
@@ -247,41 +269,35 @@ export async function generateDbInvoice(
     // Alt row background
     if (i % 2 === 1) {
       doc.setFillColor(252, 252, 252);
-      doc.rect(margin, y, pageW - 2 * margin, itemH, "F");
+      doc.rect(margin, y, pageW - 2 * margin, rowH, "F");
     }
-
-    const name = item.product_name || (item.product_slug ? productName(item.product_slug) : "Item");
-    const imageUrl = item.product_image;
 
     if (imageUrl) {
       try {
-        // Use a safe image loading approach - for PDF we usually need the image as base64 or direct URL
-        // In a browser environment, we can draw it to a canvas or just addImage with the URL
         doc.addImage(imageUrl, "JPEG", margin + 15, y + 5, 45, 45, undefined, 'FAST');
       } catch (e) {
         console.warn("Failed to add product image to PDF", e);
       }
     }
 
-    const textOffset = imageUrl ? 70 : 15;
     doc.setFontSize(9);
     doc.setFont("helvetica", "bold");
     doc.setTextColor(20, 83, 45);
-    doc.text(name, margin + textOffset, y + 18);
+    doc.text(nameLines, margin + textOffset, y + 18);
     
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
     doc.setTextColor(120);
     const weight = item.weight_grams ? (item.weight_grams >= 1000 ? `${item.weight_grams/1000} kg` : `${item.weight_grams} g`) : "—";
-    doc.text(`Farm fresh products · ${weight}`, margin + textOffset, y + 30);
+    doc.text(`Farm fresh products · ${weight}`, margin + textOffset, y + 18 + (nameLines.length * 10) + 5);
 
     doc.setFontSize(9);
     doc.setTextColor(40);
-    doc.text(`${item.quantity} units`, pageW - margin - 180, y + 25, { align: "right" });
-    doc.text(formatINR(item.unit_price || 0), pageW - margin - 80, y + 25, { align: "right" });
-    doc.text(formatINR(item.line_total || 0), pageW - margin - 15, y + 25, { align: "right" });
+    doc.text(`${item.quantity} units`, pageW - margin - 180, y + (rowH / 2), { align: "right" });
+    doc.text(formatINR(item.unit_price || 0), pageW - margin - 80, y + (rowH / 2), { align: "right" });
+    doc.text(formatINR(item.line_total || 0), pageW - margin - 15, y + (rowH / 2), { align: "right" });
 
-    y += itemH;
+    y += rowH;
     doc.setDrawColor(245);
     doc.line(margin, y, pageW - margin, y);
   }
