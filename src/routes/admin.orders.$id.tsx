@@ -5,6 +5,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import {
   ArrowLeft,
@@ -17,12 +18,18 @@ import {
   ShieldCheck,
   Camera,
   CheckCircle2,
+  FileDown,
+  Mail,
+  ExternalLink,
+  History,
+  CreditCard,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatINR } from "@/lib/veggie-data";
 import { PaymentTimeline } from "@/components/veggie/PaymentTimeline";
 import { PaymentRecoveryPanel } from "@/components/veggie/PaymentRecoveryPanel";
 import { paymentLabel } from "@/lib/razorpay-settlement";
+import { getAdminOrderCustomer, resendOrderInvoice } from "@/lib/admin-order.functions";
 
 export const Route = createFileRoute("/admin/orders/$id")({
   component: AdminOrderDetail,
@@ -87,6 +94,8 @@ type OrderRow = {
 type ItemRow = {
   id: string;
   product_name: string;
+  product_slug?: string | null;
+  product_image?: string | null;
   quantity: number;
   weight_grams: number | null;
   unit_price: number;
@@ -103,6 +112,8 @@ type EventRow = {
 function AdminOrderDetail() {
   const { id } = Route.useParams();
   const qc = useQueryClient();
+  const fetchCustomer = useServerFn(getAdminOrderCustomer);
+  const resendInvoice = useServerFn(resendOrderInvoice);
 
   const q = useQuery({
     queryKey: ["admin-order-detail", id],
@@ -141,7 +152,8 @@ function AdminOrderDetail() {
       }
       const mappedItems = rawItems.map((it) => ({
         ...it,
-        product_image: it.product_id ? (imageMap[it.product_id] ?? null) : null,
+        product_image:
+          it.image_url ?? (it.product_id ? (imageMap[it.product_id] ?? null) : null),
       }));
 
       return {
@@ -158,6 +170,43 @@ function AdminOrderDetail() {
   const [driverPhone, setDriverPhone] = useState("");
   const [otpInput, setOtpInput] = useState("");
   const [uploadingProof, setUploadingProof] = useState(false);
+  const [resending, setResending] = useState(false);
+
+  // Live sync: any change to this order (status, payment, items, timeline)
+  // lands on screen without a refresh.
+  useEffect(() => {
+    const channel = supabase
+      .channel(`admin-order-${id}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "orders", filter: `id=eq.${id}` },
+        () => qc.invalidateQueries({ queryKey: ["admin-order-detail", id] }),
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "order_items", filter: `order_id=eq.${id}` },
+        () => qc.invalidateQueries({ queryKey: ["admin-order-detail", id] }),
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "order_status_events",
+          filter: `order_id=eq.${id}`,
+        },
+        () => qc.invalidateQueries({ queryKey: ["admin-order-detail", id] }),
+      )
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [id, qc]);
+
+  const customerQ = useQuery({
+    queryKey: ["admin-order-customer", id],
+    queryFn: () => fetchCustomer({ data: { orderId: id } }),
+  });
 
   useEffect(() => {
     if (order) {
@@ -340,19 +389,32 @@ function AdminOrderDetail() {
     );
   }
 
-  async function printReceipt() {
+  async function buildInvoice(mode: "save" | "print") {
     if (!order) return;
     try {
       const { generateDbInvoice } = await import("@/lib/receipt-db");
       const { getProduct } = await import("@/lib/veggie-data");
-      
       await generateDbInvoice(
         order as unknown as any,
         q.data!.items as unknown as any,
-        (slug) => getProduct(slug)?.name || slug
+        (slug) => getProduct(slug)?.name || slug,
+        mode,
       );
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not generate invoice");
+    }
+  }
+
+  async function handleResendInvoice() {
+    setResending(true);
+    try {
+      const res = await resendInvoice({ data: { orderId: id } });
+      qc.invalidateQueries({ queryKey: ["admin-order-detail", id] });
+      toast.success(`Invoice ${res.invoiceNumber} re-sent to the customer`);
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setResending(false);
     }
   }
 
@@ -372,12 +434,28 @@ function AdminOrderDetail() {
         >
           <ArrowLeft className="size-4" /> All orders
         </Link>
-        <button
-          onClick={printReceipt}
-          className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold hover:bg-muted/40"
-        >
-          <Printer className="size-3.5" /> Invoice PDF
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => buildInvoice("save")}
+            className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold hover:bg-muted/40"
+          >
+            <FileDown className="size-3.5" /> Download invoice
+          </button>
+          <button
+            onClick={() => buildInvoice("print")}
+            className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold hover:bg-muted/40"
+          >
+            <Printer className="size-3.5" /> Print invoice
+          </button>
+          <button
+            onClick={handleResendInvoice}
+            disabled={resending}
+            className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-60"
+          >
+            {resending ? <Loader2 className="size-3.5 animate-spin" /> : <Mail className="size-3.5" />}{" "}
+            Resend invoice
+          </button>
+        </div>
       </div>
 
       <header className="rounded-3xl border border-border/60 bg-card p-6">
@@ -386,6 +464,14 @@ function AdminOrderDetail() {
         <p className="mt-1 text-xs text-muted-foreground">
           Invoice: {order.invoice_number ?? "—"} · Placed{" "}
           {new Date(order.created_at).toLocaleString()}
+        </p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Order ID: <span className="font-mono">{order.id}</span> · Delivery slot:{" "}
+          {order.scheduled_at
+            ? new Date(order.scheduled_at).toLocaleString()
+            : (order.estimated_delivery_at
+                ? `ETA ${new Date(order.estimated_delivery_at).toLocaleString()}`
+                : "Instant delivery")}
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <label className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
@@ -523,6 +609,20 @@ function AdminOrderDetail() {
                   {order.transaction_id && (
                     <Row label="Ref ID" value={<span className="font-mono text-[10px]">{order.transaction_id}</span>} />
                   )}
+                  {order.transaction_id?.startsWith("pay_") && (
+                    <a
+                      href={`https://dashboard.razorpay.com/app/payments/${order.transaction_id}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                    >
+                      <ExternalLink className="size-3" /> View Razorpay transaction
+                    </a>
+                  )}
+                  <Row
+                    label="Coupon"
+                    value={order.coupon_code ? `${order.coupon_code} (−${formatINR(Number(order.discount ?? 0))})` : "—"}
+                  />
                 </div>
 
                 <h3 className="text-xs font-bold uppercase text-muted-foreground">Delivery Admin</h3>
@@ -587,8 +687,54 @@ function AdminOrderDetail() {
             <h2 className="mb-3 flex items-center gap-2 font-semibold">
               <User className="size-4 text-primary" /> Customer
             </h2>
-            <p className="font-semibold">{addr?.name ?? "—"}</p>
-            <p className="text-sm text-muted-foreground">{addr?.phone ?? ""}</p>
+            {customerQ.isLoading ? (
+              <Loader2 className="size-4 animate-spin text-muted-foreground" />
+            ) : (
+              <>
+                <p className="font-semibold">
+                  {customerQ.data?.name ?? addr?.recipient_name ?? addr?.name ?? "—"}
+                </p>
+                <p className="text-sm text-muted-foreground break-all">
+                  {customerQ.data?.email ?? "—"}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  {customerQ.data?.phone ?? addr?.phone ?? "—"}
+                </p>
+                {customerQ.data?.memberSince && (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Customer since {new Date(customerQ.data.memberSince).toLocaleDateString()}
+                  </p>
+                )}
+                <div className="mt-3 flex items-center gap-3 text-xs text-muted-foreground">
+                  <span className="inline-flex items-center gap-1">
+                    <History className="size-3" /> {customerQ.data?.orderCount ?? 0} orders
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <CreditCard className="size-3" />{" "}
+                    {formatINR(Number(customerQ.data?.lifetimeValue ?? 0))} lifetime
+                  </span>
+                </div>
+                {(customerQ.data?.history.length ?? 0) > 0 && (
+                  <ul className="mt-3 space-y-1.5 border-t border-border/60 pt-3 text-xs">
+                    {customerQ.data!.history.map((h) => (
+                      <li key={h.id} className="flex items-center justify-between gap-2">
+                        <Link
+                          to="/admin/orders/$id"
+                          params={{ id: h.id }}
+                          className={`font-semibold hover:underline ${h.id === order.id ? "text-primary" : ""}`}
+                        >
+                          {h.order_number}
+                        </Link>
+                        <span className="text-muted-foreground">
+                          {new Date(h.created_at).toLocaleDateString()} ·{" "}
+                          {formatINR(Number(h.total ?? 0))}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            )}
           </section>
 
           <section className="rounded-3xl border border-border/60 bg-card p-6">

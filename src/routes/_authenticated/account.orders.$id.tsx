@@ -10,6 +10,7 @@ import {
   FileDown,
   XCircle,
   ShieldCheck,
+  Printer,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
@@ -53,7 +54,7 @@ function OrderDetail() {
         .maybeSingle();
       const { data: it } = await supabase
         .from("order_items")
-        .select("*, products(image_url)")
+        .select("*")
         .eq("order_id", id);
       const { data: ev } = await supabase
         .from("order_status_events")
@@ -61,9 +62,24 @@ function OrderDetail() {
         .eq("order_id", id)
         .order("created_at", { ascending: true });
 
-      const mappedItems = (it ?? []).map((item: any) => ({
+      // Product images are resolved separately so a missing/blocked products
+      // row can never blank out the order.
+      const rawItems: any[] = it ?? [];
+      const productIds = Array.from(
+        new Set(rawItems.map((r) => r.product_id).filter(Boolean)),
+      ) as string[];
+      let imageMap: Record<string, string | null> = {};
+      if (productIds.length) {
+        const { data: prods } = await supabase
+          .from("products")
+          .select("id, image_url")
+          .in("id", productIds);
+        imageMap = Object.fromEntries((prods ?? []).map((p: any) => [p.id, p.image_url]));
+      }
+      const mappedItems = rawItems.map((item: any) => ({
         ...item,
-        product_image: item.products?.image_url,
+        product_image:
+          item.image_url ?? (item.product_id ? (imageMap[item.product_id] ?? null) : null),
       }));
 
       setOrder(o as Record<string, unknown> | null);
@@ -97,6 +113,8 @@ function OrderDetail() {
   const subtotal = Number(order.subtotal ?? 0);
   const fee = Number(order.delivery_fee ?? 0);
   const discount = Number(order.discount ?? 0);
+  const taxes = Number(order.taxes ?? 0);
+  const platformFee = Number(order.platform_fee ?? 0);
 
   function reorder() {
     let added = 0;
@@ -115,13 +133,14 @@ function OrderDetail() {
     }
   }
 
-  async function downloadInvoice() {
+  async function downloadInvoice(mode: "save" | "print" = "save") {
     if (!order) return;
     try {
       await downloadDbInvoice(
         order as unknown as DbOrder,
         items as unknown as DbOrderItem[],
         (slug) => getProduct(slug)?.name ?? slug,
+        mode,
       );
     } catch (e) {
       toast.error("Could not generate invoice", { description: (e as Error).message });
@@ -291,6 +310,18 @@ function OrderDetail() {
                 <dt className="text-muted-foreground">Delivery</dt>
                 <dd>{formatINR(fee)}</dd>
               </div>
+              {platformFee > 0 && (
+                <div className="flex justify-between">
+                  <dt className="text-muted-foreground">Platform fee</dt>
+                  <dd>{formatINR(platformFee)}</dd>
+                </div>
+              )}
+              {taxes > 0 && (
+                <div className="flex justify-between">
+                  <dt className="text-muted-foreground">Taxes</dt>
+                  <dd>{formatINR(taxes)}</dd>
+                </div>
+              )}
               {discount > 0 && (
                 <div className="flex justify-between text-primary">
                   <dt>Discount</dt>
@@ -311,10 +342,16 @@ function OrderDetail() {
                 <Radar className="size-3.5" /> Live tracking
               </Link>
               <button
-                onClick={downloadInvoice}
+                onClick={() => void downloadInvoice("save")}
                 className="inline-flex items-center justify-center gap-2 rounded-full border border-border/60 bg-card px-4 py-2 text-xs font-semibold hover:bg-muted"
               >
                 <FileDown className="size-3.5" /> Download invoice
+              </button>
+              <button
+                onClick={() => void downloadInvoice("print")}
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-border/60 bg-card px-4 py-2 text-xs font-semibold hover:bg-muted"
+              >
+                <Printer className="size-3.5" /> Print invoice
               </button>
               {canCancel && (
                 <button
