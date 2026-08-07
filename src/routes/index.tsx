@@ -1,4 +1,4 @@
-/* Verify the new favicon loads correctly across Chrome, Safari, Firefox, and mobile browsers after updating the HTML head and manifest files. Search for and remove any remaining references to the old SVG favicon so the new favicon is always used. Add cache-busting (e.g., versioned filenames or meta updates) so browsers reliably load the latest favicon after deployment. */
+/* Verify the new favicon loads correctly across Chrome, Safari, Firefox, and mobile browsers after updating the HTML head and manifest files. Search for and remove any remaining references to the old SVG favicon so the new favicon is always used. Add cache-busting (e.g., versioned filenames or meta updates) so browsers reliably load the latest favicon after deployment. Add a PWA cache validation test to confirm the updated favicon loads correctly across deployments even when browser caches are warm. */
 import { absUrl, seoHead } from "@/lib/seo-head";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
