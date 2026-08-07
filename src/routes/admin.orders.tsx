@@ -1,6 +1,6 @@
-import { createFileRoute, Link, useSearch } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { 
 
@@ -167,6 +167,7 @@ function AdminOrders() {
   const t = DICTIONARY[lang];
   
   const qc = useQueryClient();
+  const navigate = useNavigate();
   const [filter, setFilter] = useState<string>("all");
   const [search, setSearch] = useState(initialSearch || "");
   const [page, setPage] = useState(searchPage || 1);
@@ -203,6 +204,19 @@ function AdminOrders() {
       return { data: data as Order[], totalCount: count || 0 };
     },
   });
+
+  // Live sync — new orders and status changes land without a page refresh.
+  useEffect(() => {
+    const channel = supabase
+      .channel("admin-orders-live")
+      .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, () => {
+        qc.invalidateQueries({ queryKey: ["admin-orders"] });
+      })
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [qc]);
 
   const exportCSV = async () => {
     try {
@@ -525,11 +539,22 @@ function AdminOrders() {
                 </thead>
                 <tbody className="divide-y divide-border/40">
                   {q.data?.data.map((o) => (
-                    <tr key={o.id} className={`group transition-colors hover:bg-muted/10 ${selectedIds.has(o.id) ? "bg-primary/5" : ""}`}>
+                    <tr
+                      key={o.id}
+                      onClick={() =>
+                        navigate({
+                          to: "/admin/orders/$id",
+                          params: { id: o.id },
+                          search: { q: search } as any,
+                        })
+                      }
+                      className={`group cursor-pointer transition-colors hover:bg-muted/10 ${selectedIds.has(o.id) ? "bg-primary/5" : ""}`}
+                    >
                       <td className="px-6 py-4">
                         <input
                           type="checkbox"
                           checked={selectedIds.has(o.id)}
+                          onClick={(e) => e.stopPropagation()}
                           onChange={() => toggleSelection(o.id)}
                           className="size-4 rounded border-border/60 bg-background text-primary focus:ring-primary/20"
                         />
@@ -566,6 +591,7 @@ function AdminOrders() {
                       <td className="px-6 py-4">
                         <select
                           value={o.status}
+                          onClick={(e) => e.stopPropagation()}
                           onChange={(e) => setStatus.mutate({ id: o.id, status: e.target.value })}
                           className="rounded-xl border border-border/60 bg-background px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider transition-all hover:border-primary/40 focus:outline-none focus:ring-4 focus:ring-primary/5"
                         >
