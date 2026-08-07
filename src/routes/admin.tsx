@@ -229,7 +229,6 @@ function AdminLayout() {
   const activeLabel = navItems.find(active)?.label ?? "Admin";
 
   return (
-  return (
     <div className="flex min-h-screen bg-muted/30">
       {/* Sidebar: Mobile (Drawer) and Desktop (Sticky Column) */}
       <aside
@@ -351,7 +350,6 @@ function AdminLayout() {
       <MediaJobsPanel />
       <AdminNotificationProvider />
     </div>
-  );
   );
 }
 // -------------------- Admin Gate (dedicated login) --------------------
