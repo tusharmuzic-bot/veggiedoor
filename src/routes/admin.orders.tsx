@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useSearch } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
@@ -167,6 +167,7 @@ function AdminOrders() {
   const t = DICTIONARY[lang];
   
   const qc = useQueryClient();
+  const navigate = useNavigate();
   const [filter, setFilter] = useState<string>("all");
   const [search, setSearch] = useState(initialSearch || "");
   const [page, setPage] = useState(searchPage || 1);
