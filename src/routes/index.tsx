@@ -20,6 +20,7 @@
  * - Create a confirmation UI after the last onboarding step that removes the checklist and shows a brief success message without leaving the user stuck. Implement saving onboarding progress so returning visitors continue from where they left off instead of restarting the checklist. Add persistence for each checklist step completion in local storage or the database so the crossed progress line stays accurate across refreshes.
  * - Removed visual "Order status" progress tracking and "Final price is verified" server-side recomputation notices from the checkout review step as requested to ensure a cleaner, less "weird" customer experience. Progress is now announced via screen-reader only.
  * - Implement an onboarding completion email that confirms I finished and includes a link to the store.
+ * - Update the Start shopping button to send me to a recommended store category instead of only the homepage.
  * 
  * Admin Features: Download/Print Invoice, Update Order Status, Add Internal Notes, Resend Invoice, View Customer History.
  * Customer Features: View Order Details, Download Invoice, Track Order, Reorder Items.
