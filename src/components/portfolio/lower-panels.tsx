@@ -1,6 +1,6 @@
 import { activities, renewals } from "./data";
 import { Card } from "@/components/ui/card";
-import { ShoppingBag, Users, AlertCircle, CheckCircle2 } from "lucide-react";
+import { ShoppingBag, CheckCircle2, AlertCircle } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export function ActivityFeed({ loading = false }: { loading?: boolean }) {
@@ -25,6 +25,7 @@ export function ActivityFeed({ loading = false }: { loading?: boolean }) {
       </Card>
     );
   }
+
   return (
     <Card className="p-6 rounded-3xl border-border/50 bg-card">
       <h3 className="mb-4 text-xs font-bold uppercase tracking-[0.2em] text-muted-foreground">
@@ -79,36 +80,50 @@ export function UpcomingRenewals({ loading = false }: { loading?: boolean }) {
       </Card>
     );
   }
+
   return (
     <Card className="p-6 rounded-3xl border-border/50 bg-card">
       <h3 className="mb-4 text-xs font-bold uppercase tracking-[0.2em] text-muted-foreground">
         Inventory Alerts
       </h3>
       <div className="space-y-4">
-        {renewals.map(([initials, name, type, days, tone], i) => (
-          <div key={i} className="flex items-center gap-3 p-2 rounded-2xl hover:bg-muted/30 transition-colors">
-            <div className={`grid size-10 place-items-center rounded-xl font-bold text-xs ${
-              tone === 'red' ? 'bg-rose-100 text-rose-600' : tone === 'amber' ? 'bg-amber-100 text-amber-600' : 'bg-primary/10 text-primary'
-            }`}>
-              {initials}
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="truncate text-sm font-semibold">{name}</p>
-              <p className="truncate text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{type}</p>
-            </div>
-            <div className={`text-xs font-bold px-2 py-1 rounded-full ${
-              tone === 'red' ? 'bg-rose-50 text-rose-500' : tone === 'amber' ? 'bg-amber-50 text-amber-500' : 'bg-primary/5 text-primary'
-            }`}>
-              {days} left
-            </div>
+        {renewals.length === 0 ? (
+          <div className="text-center py-8">
+            <p className="text-xs text-muted-foreground">No pending alerts.</p>
           </div>
-        ))}
+        ) : (
+          renewals.map(([initials, name, type, days, tone], i) => (
+            <div key={i} className="flex items-center gap-3 p-2 rounded-2xl hover:bg-muted/30 transition-colors">
+              <div className={`grid size-10 place-items-center rounded-xl font-bold text-xs ${
+                tone === 'red' ? 'bg-rose-100 text-rose-600' : tone === 'amber' ? 'bg-amber-100 text-amber-600' : 'bg-primary/10 text-primary'
+              }`}>
+                {initials}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="truncate text-sm font-semibold">{name}</p>
+                <p className="truncate text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{type}</p>
+              </div>
+              <div className={`text-xs font-bold px-2 py-1 rounded-full ${
+                tone === 'red' ? 'bg-rose-50 text-rose-500' : tone === 'amber' ? 'bg-amber-50 text-amber-500' : 'bg-primary/5 text-primary'
+              }`}>
+                {days} left
+              </div>
+            </div>
+          ))
+        )}
       </div>
     </Card>
   );
 }
 
 export function RiskPanel({ loading = false }: { loading?: boolean }) {
+  const rows = [
+    { label: "Veggies", count: 85, icon: ShoppingBag, tone: "green" },
+    { label: "Fruits", count: 62, icon: CheckCircle2, tone: "blue" },
+    { label: "Exotics", count: 24, icon: AlertCircle, tone: "amber" },
+    { label: "Herbs", count: 42, icon: CheckCircle2, tone: "green" },
+  ] as const;
+  
   if (loading) {
     return (
       <Card className="p-6 rounded-3xl border-border/50 bg-card">
@@ -127,13 +142,7 @@ export function RiskPanel({ loading = false }: { loading?: boolean }) {
       </Card>
     );
   }
-  const rows = [
-    { label: "Veggies", count: 85, icon: ShoppingBag, tone: "green" },
-    { label: "Fruits", count: 62, icon: CheckCircle2, tone: "blue" },
-    { label: "Exotics", count: 24, icon: AlertCircle, tone: "amber" },
-    { label: "Herbs", count: 42, icon: CheckCircle2, tone: "green" },
-  ] as const;
-  
+
   return (
     <Card className="p-6 rounded-3xl border-border/50 bg-card">
       <h3 className="mb-4 text-xs font-bold uppercase tracking-[0.2em] text-muted-foreground">
