@@ -15,6 +15,7 @@
  * - Create a professional, production-ready PDF invoice generated automatically after a successful order.
  * - Be downloadable/printable by both customer and admin.
  * - Include VeggieDoor branding, QR Code linking to tracking, and full itemized breakdown with images.
+ * - Verify that both the customer and Admin CMS can download and print the PDF invoice with correct, real database values for every completed order.
  * 
  * Admin Features: Download/Print Invoice, Update Order Status, Add Internal Notes, Resend Invoice, View Customer History.
  * Customer Features: View Order Details, Download Invoice, Track Order, Reorder Items.
