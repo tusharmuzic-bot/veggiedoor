@@ -404,14 +404,25 @@ function AdminOrderDetail() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/60">
-                {q.data!.items.map((it) => (
+                {q.data!.items.map((it: any) => (
                   <tr key={it.id}>
-                    <td className="py-2">{it.product_name}</td>
-                    <td className="py-2 text-right tabular-nums">{it.quantity}</td>
-                    <td className="py-2 text-right tabular-nums text-muted-foreground">
+                    <td className="py-3">
+                      <div className="flex items-center gap-3">
+                        {it.product_image && (
+                          <img 
+                            src={it.product_image} 
+                            alt={it.product_name} 
+                            className="size-10 rounded-lg object-cover" 
+                          />
+                        )}
+                        <span>{it.product_name}</span>
+                      </div>
+                    </td>
+                    <td className="py-3 text-right tabular-nums">{it.quantity}</td>
+                    <td className="py-3 text-right tabular-nums text-muted-foreground">
                       {it.weight_grams ?? "—"} g
                     </td>
-                    <td className="py-2 text-right tabular-nums">
+                    <td className="py-3 text-right tabular-nums">
                       {formatINR(Number(it.line_total))}
                     </td>
                   </tr>
