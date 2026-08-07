@@ -231,115 +231,14 @@ function AdminLayout() {
     // Stay on /admin — the gate will re-render the AdminLoginScreen.
   };
 
-  const asideWidth = collapsed ? "lg:w-16" : "lg:w-64";
-  const mainOffset = collapsed ? "lg:pl-16" : "lg:pl-64";
-
   return (
-    <div className="min-h-screen bg-muted/30" data-admin-shell>
-      {/* Sidebar */}
-      <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-border/60 bg-card transition-all duration-200 lg:translate-x-0 ${asideWidth} ${open ? "translate-x-0" : "-translate-x-full"}`}
-      >
-        <div
-          className={`flex items-center gap-2 border-b border-border/60 py-3 ${collapsed ? "px-2 justify-center" : "px-4"}`}
-        >
-          {!collapsed && <Logo className="h-9 w-auto" />}
-          {!collapsed && (
-            <span className="ml-1 rounded-full bg-primary/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.18em] text-primary">
-              Admin
-            </span>
-          )}
-          <button
-            onClick={() => setCollapsed((c) => !c)}
-            className={`hidden lg:grid size-8 place-items-center rounded-full hover:bg-muted ${collapsed ? "" : "ml-auto"}`}
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            title={`${collapsed ? "Expand" : "Collapse"} sidebar (Ctrl/Cmd+B)`}
-          >
-            {collapsed ? <ChevronRight className="size-4" /> : <ChevronLeft className="size-4" />}
-          </button>
-          <button
-            onClick={() => setOpen(false)}
-            className="ml-auto grid size-8 place-items-center rounded-full hover:bg-muted lg:hidden"
-          >
-            <X className="size-4" />
-          </button>
-        </div>
-        <nav className={`flex-1 overflow-y-auto ${collapsed ? "p-2" : "p-3"}`}>
-          {items.map((t) => (
-            <Link
-              key={t.to}
-              to={t.to as never}
-              onClick={() => setOpen(false)}
-              title={collapsed ? t.label : undefined}
-              className={`mb-0.5 flex items-center gap-3 rounded-xl py-2.5 text-sm font-semibold transition-colors ${
-                collapsed ? "justify-center px-2" : "px-3"
-              } ${
-                active(t)
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted"
-              }`}
-            >
-              <t.icon className="size-4" /> {!collapsed && t.label}
-            </Link>
-          ))}
-        </nav>
-        <div className={`border-t border-border/60 ${collapsed ? "p-2" : "p-3"}`}>
-          <a
-            href="/?preview=1"
-            target="_blank"
-            rel="noreferrer"
-            title={collapsed ? "Preview storefront" : undefined}
-            className={`mb-1 flex items-center gap-3 rounded-xl py-2.5 text-sm font-semibold text-amber-700 hover:bg-amber-500/10 ${collapsed ? "justify-center px-2" : "px-3"}`}
-          >
-            <Eye className="size-4" /> {!collapsed && "Preview storefront"}
-          </a>
-          <Link
-            to="/"
-            title={collapsed ? "View storefront" : undefined}
-            className={`mb-1 flex items-center gap-3 rounded-xl py-2.5 text-sm font-semibold text-muted-foreground hover:bg-muted hover:text-foreground ${collapsed ? "justify-center px-2" : "px-3"}`}
-          >
-            <Home className="size-4" /> {!collapsed && "View storefront"}
-          </Link>
-          <button
-            onClick={signOut}
-            title={collapsed ? "Sign out" : undefined}
-            className={`flex w-full items-center gap-3 rounded-xl py-2.5 text-sm font-semibold text-muted-foreground hover:bg-destructive/10 hover:text-destructive ${collapsed ? "justify-center px-2" : "px-3"}`}
-          >
-            <LogOut className="size-4" /> {!collapsed && "Sign out"}
-          </button>
-        </div>
-      </aside>
-      {open && (
-        <div className="fixed inset-0 z-30 bg-black/40 lg:hidden" onClick={() => setOpen(false)} />
-      )}
-
-      {/* Main */}
-      <div className={`transition-all duration-200 ${mainOffset}`}>
-        <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-border/60 bg-card/90 px-4 py-3 backdrop-blur lg:px-8">
-          <button
-            onClick={() => setOpen(true)}
-            className="grid size-9 place-items-center rounded-full hover:bg-muted lg:hidden"
-          >
-            <Menu className="size-4" />
-          </button>
-          <p className="text-sm text-muted-foreground">{items.find(active)?.label ?? "Admin"}</p>
-          <div className="ml-auto flex items-center gap-4">
-            <AdminLanguageSwitcher />
-            <NotificationBell />
-            <span className="hidden text-xs font-semibold uppercase tracking-wider text-muted-foreground sm:inline-block">
-              {label.replace(/_/g, " ")}
-            </span>
-          </div>
-        </header>
-        <main className="px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-          <AdminRouteBoundary routeKey={path}>
-            <Outlet />
-          </AdminRouteBoundary>
-        </main>
-      </div>
+    <DashboardLayout>
+      <AdminRouteBoundary routeKey={path}>
+        <Outlet />
+      </AdminRouteBoundary>
       <MediaJobsPanel />
       <AdminNotificationProvider />
-    </div>
+    </DashboardLayout>
   );
 }
 // -------------------- Admin Gate (dedicated login) --------------------
