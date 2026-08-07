@@ -34,7 +34,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 export function DashboardContent() {
   const navigate = useNavigate();
   
-  const { data: stats } = useQuery({
+  const { data: stats, isLoading } = useQuery({
     queryKey: ["admin-dashboard-summary"],
     queryFn: async () => {
       const now = new Date();
@@ -203,9 +203,9 @@ export function DashboardContent() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-        <ActivityFeed />
-        <RiskPanel />
-        <UpcomingRenewals />
+        <ActivityFeed loading={isLoading} />
+        <RiskPanel loading={isLoading} />
+        <UpcomingRenewals loading={isLoading} />
       </div>
     </div>
   );

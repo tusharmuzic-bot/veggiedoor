@@ -53,7 +53,26 @@ export function ActivityFeed({ loading = false }: { loading?: boolean }) {
   );
 }
 
-export function UpcomingRenewals() {
+export function UpcomingRenewals({ loading = false }: { loading?: boolean }) {
+  if (loading) {
+    return (
+      <Card className="p-6 rounded-3xl border-border/50 bg-card">
+        <Skeleton className="h-4 w-32 mb-6" />
+        <div className="space-y-4">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="flex items-center gap-3 p-2">
+              <Skeleton className="size-10 rounded-xl" />
+              <div className="flex-1 space-y-2">
+                <Skeleton className="h-3 w-24" />
+                <Skeleton className="h-2 w-16" />
+              </div>
+              <Skeleton className="h-5 w-12 rounded-full" />
+            </div>
+          ))}
+        </div>
+      </Card>
+    );
+  }
   return (
     <Card className="p-6 rounded-3xl border-border/50 bg-card">
       <h3 className="mb-4 text-xs font-bold uppercase tracking-[0.2em] text-muted-foreground">
@@ -83,7 +102,25 @@ export function UpcomingRenewals() {
   );
 }
 
-export function RiskPanel() {
+export function RiskPanel({ loading = false }: { loading?: boolean }) {
+  if (loading) {
+    return (
+      <Card className="p-6 rounded-3xl border-border/50 bg-card">
+        <Skeleton className="h-4 w-36 mb-6" />
+        <div className="space-y-5">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="space-y-2">
+              <div className="flex justify-between">
+                <Skeleton className="h-3 w-20" />
+                <Skeleton className="h-3 w-8" />
+              </div>
+              <Skeleton className="h-2 w-full rounded-full" />
+            </div>
+          ))}
+        </div>
+      </Card>
+    );
+  }
   const rows = [
     { label: "Veggies", count: 85, icon: ShoppingBag, tone: "green" },
     { label: "Fruits", count: 62, icon: CheckCircle2, tone: "blue" },
