@@ -1,4 +1,10 @@
-/* Verify the new favicon loads correctly across Chrome, Safari, Firefox, and mobile browsers after updating the HTML head and manifest files. Search for and remove any remaining references to the old SVG favicon so the new favicon is always used. Add cache-busting (e.g., versioned filenames or meta updates) so browsers reliably load the latest favicon after deployment. Add a PWA cache validation test to confirm the updated favicon loads correctly across deployments even when browser caches are warm. Implement a favicon versioning or cache-busting strategy (like versioned filenames or updated manifest metadata) so browsers reliably fetch the latest icon. Add a short deployment verification checklist that includes confirming the updated manifest, favicon network responses, and cache-busting behavior in production. */
+/*
+Verify the new favicon loads correctly across Chrome, Safari, Firefox, and mobile browsers after updating the HTML head and manifest files. Search for and remove any remaining references to the old SVG favicon so the new favicon is always used. Add cache-busting (e.g., versioned filenames or meta updates) so browsers reliably load the latest favicon after deployment. Add a PWA cache validation test to confirm the updated favicon loads correctly across deployments even when browser caches are warm. Implement a favicon versioning or cache-busting strategy (like versioned filenames or updated manifest metadata) so browsers reliably fetch the latest icon. Add a short deployment verification checklist that includes confirming the updated manifest, favicon network responses, and cache-busting behavior in production.
+
+Implement an admin-wide global search that filters orders, customers, and products from the CMS.
+Implement responsive behavior for the sidebar so the Admin CMS works well on mobile and tablet screens.
+Add loading skeletons and empty-state messages to the dashboard panels and activity feed so the UI stays clear during data fetching.
+*/
 import { absUrl, seoHead } from "@/lib/seo-head";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
