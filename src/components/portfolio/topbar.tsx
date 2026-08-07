@@ -14,6 +14,9 @@ import {
 import { NotificationBell } from "@/components/admin/NotificationBell";
 import { AdminLanguageSwitcher } from "@/components/admin/LanguageSwitcher";
 import { useLocation, Link } from "@tanstack/react-router";
+import { useState, useEffect } from "react";
+import { AdminSearchModal } from "../admin/AdminSearchModal";
+
 
 export function DashboardTopbar() {
   const location = useLocation();
