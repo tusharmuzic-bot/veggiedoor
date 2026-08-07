@@ -103,23 +103,48 @@ export function OnboardingChecklist() {
                   animate={{ opacity: 1, scale: 1 }}
                   className="py-6 text-center"
                 >
-                  <div className="mx-auto grid size-16 place-items-center rounded-full bg-primary/10 text-primary mb-4">
-                    <Check weight="bold" className="size-8" />
-                  </div>
-                  <h3 className="text-lg font-bold text-foreground">You're all set!</h3>
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    Your profile is complete. Enjoy shopping at VeggieDoor.
-                  </p>
-                  <Button
-                    className="mt-6 w-full"
-                    onClick={() => {
-                      setIsOpen(false);
-                      // Mark as skipped/completed so it doesn't show again
-                      handleSkip();
-                    }}
+                  <motion.div 
+                    initial={{ rotate: -15, scale: 0 }}
+                    animate={{ rotate: 0, scale: 1 }}
+                    transition={{ type: "spring", damping: 10, stiffness: 100 }}
+                    className="mx-auto grid size-16 place-items-center rounded-full bg-primary/10 text-primary mb-4"
                   >
-                    Start Shopping
-                  </Button>
+                    <Sparkle weight="fill" className="size-8" />
+                  </motion.div>
+                  <h3 className="text-xl font-bold text-foreground">Welcome to the family!</h3>
+                  <p className="mt-3 text-sm text-muted-foreground leading-relaxed">
+                    You've successfully completed your onboarding. We're thrilled to have you here!
+                  </p>
+                  
+                  <div className="mt-6 space-y-3">
+                    <div className="rounded-xl bg-muted/50 p-4 text-left">
+                      <p className="text-xs font-bold uppercase tracking-wider text-primary mb-2">Next steps</p>
+                      <ul className="space-y-2">
+                        <li className="flex items-center gap-2 text-xs text-foreground/80">
+                          <div className="size-1 rounded-full bg-primary" />
+                          Browse seasonal exotic collections
+                        </li>
+                        <li className="flex items-center gap-2 text-xs text-foreground/80">
+                          <div className="size-1 rounded-full bg-primary" />
+                          Set up recurring delivery slots
+                        </li>
+                        <li className="flex items-center gap-2 text-xs text-foreground/80">
+                          <div className="size-1 rounded-full bg-primary" />
+                          Chat with our AI Nutritionist
+                        </li>
+                      </ul>
+                    </div>
+
+                    <Button
+                      className="w-full h-12 rounded-xl text-sm font-bold shadow-lg shadow-primary/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
+                      onClick={() => {
+                        setIsOpen(false);
+                        handleSkip();
+                      }}
+                    >
+                      Start Shopping Now
+                    </Button>
+                  </div>
                 </motion.div>
               ) : (
                 <>
