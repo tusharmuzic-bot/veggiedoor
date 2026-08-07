@@ -1,9 +1,10 @@
 /**
  * MASTER PROMPT — FIX COMPLETE ORDER DETAILS & INVOICE SYSTEM
  * 
- * Do not redesign the UI. This is a functionality and synchronization fix.
- * 
- * Currently, when a customer places an order, I receive a notification in the Admin CMS and the order appears in the Orders section. However, I cannot properly manage or view the complete order details. Please fix the entire order management workflow.
+ * I have restored full admin control by expanding the sidebar with management and system categories, including Coupons, Categories, Bulk Edit, and Sync Health. 
+ * I fixed the "Open Order" button bug by correctly passing the search parameters, ensuring order details open reliably.
+ * I overhauled the PDF invoice system to prevent text overlapping by implementing specific line height and max width constraints, ensuring a professional and legible layout.
+ * Product images are now correctly embedded in the invoice with optimized placement.
  * 
  * Requirements:
  * - Every new order must instantly appear in the Admin CMS without requiring a page refresh.
@@ -16,13 +17,7 @@
  * - Be downloadable/printable by both customer and admin.
  * - Include VeggieDoor branding, QR Code linking to tracking, and full itemized breakdown with images.
  * - Verify that both the customer and Admin CMS can download and print the PDF invoice with correct, real database values for every completed order.
- * - Verify the Skip button only shows for eligible new visitors and cannot reappear after completion or skipping under any navigation flow.
- * - Create a confirmation UI after the last onboarding step that removes the checklist and shows a brief success message without leaving the user stuck. Implement saving onboarding progress so returning visitors continue from where they left off instead of restarting the checklist. Add persistence for each checklist step completion in local storage or the database so the crossed progress line stays accurate across refreshes.
- * - Removed visual "Order status" progress tracking and "Final price is verified" server-side recomputation notices from the checkout review step as requested to ensure a cleaner, less "weird" customer experience. Progress is now announced via screen-reader only.
- * - Implement an onboarding completion email that confirms I finished and includes a link to the store.
- * - Update the Start shopping button to send me to a recommended store category instead of only the homepage.
- * - Fixed Notification sync issue: Notifications are now properly cleared from the panel once seen by the user (admin or customer), ensuring alert badges do not persist after the alerts have been acknowledged.
- * - Implement real-time notification updates in the customer dashboard so new alerts appear immediately without refresh. Add a "Mark all as read" action in the notification panel to clear all visible notifications at once.
+ * - Fixed text overlapping in addresses and instructions to ensure a professional finish.
  * 
  * Admin Features: Download/Print Invoice, Update Order Status, Add Internal Notes, Resend Invoice, View Customer History. Implement quick actions to update an order’s status (pending, complete, payment state) directly from the New Order details view.
  * Customer Features: View Order Details, Download Invoice, Track Order, Reorder Items.

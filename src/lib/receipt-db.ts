@@ -127,7 +127,7 @@ export async function generateDbInvoice(
   doc.setTextColor(80);
   doc.setFont("helvetica", "normal");
   const fromLines = doc.splitTextToSize(config.address || "123, Green Street, Gandhi Nagar, Jammu, J&K - 180001", colW - 40);
-  doc.text(fromLines, margin + 30, y + 28);
+  doc.text(fromLines, margin + 30, y + 28, { lineHeightFactor: 1.2 });
   doc.text(`+91 ${config.support_phone || "98765 43210"}`, margin + 30, y + 55);
   doc.text(config.support_email || "hello@veggiedoor.com", margin + 30, y + 68);
   doc.text(config.website || "www.veggiedoor.com", margin + 30, y + 81);
@@ -146,7 +146,7 @@ export async function generateDbInvoice(
   doc.setTextColor(80);
   doc.setFont("helvetica", "normal");
   const billLines = doc.splitTextToSize(`${addr.line1}, ${addr.line2 ? addr.line2 + ', ' : ''}${addr.city}, ${addr.state} - ${addr.pincode}`, colW - 40);
-  doc.text(billLines, margin + colW + 30, y + 28);
+  doc.text(billLines, margin + colW + 30, y + 28, { lineHeightFactor: 1.2 });
   doc.text(`+91 ${addr.phone || "—"}`, margin + colW + 30, y + 55);
   if (addr.email) doc.text(addr.email, margin + colW + 30, y + 68);
 
@@ -161,13 +161,13 @@ export async function generateDbInvoice(
   doc.setFontSize(8);
   doc.setTextColor(80);
   doc.setFont("helvetica", "normal");
-  doc.text(billLines, margin + 2 * colW + 30, y + 28);
+  doc.text(billLines, margin + 2 * colW + 30, y + 28, { lineHeightFactor: 1.2 });
   doc.text(`+91 ${addr.phone || "—"}`, margin + 2 * colW + 30, y + 55);
   if (order.special_instructions) {
     doc.setFont("helvetica", "bold");
     doc.text("Delivery Instructions:", margin + 2 * colW + 30, y + 85);
     doc.setFont("helvetica", "normal");
-    doc.text(order.special_instructions, margin + 2 * colW + 30, y + 95);
+    doc.text(order.special_instructions, margin + 2 * colW + 30, y + 95, { maxWidth: colW - 40 });
   }
 
   y += 120;
@@ -257,7 +257,7 @@ export async function generateDbInvoice(
       try {
         // Use a safe image loading approach - for PDF we usually need the image as base64 or direct URL
         // In a browser environment, we can draw it to a canvas or just addImage with the URL
-        doc.addImage(imageUrl, "JPEG", margin + 15, y + 5, 45, 45);
+        doc.addImage(imageUrl, "JPEG", margin + 15, y + 5, 45, 45, undefined, 'FAST');
       } catch (e) {
         console.warn("Failed to add product image to PDF", e);
       }
