@@ -16,6 +16,7 @@
  * - Be downloadable/printable by both customer and admin.
  * - Include VeggieDoor branding, QR Code linking to tracking, and full itemized breakdown with images.
  * - Verify that both the customer and Admin CMS can download and print the PDF invoice with correct, real database values for every completed order.
+ * - Verify the Skip button only shows for eligible new visitors and cannot reappear after completion or skipping under any navigation flow.
  * 
  * Admin Features: Download/Print Invoice, Update Order Status, Add Internal Notes, Resend Invoice, View Customer History.
  * Customer Features: View Order Details, Download Invoice, Track Order, Reorder Items.
