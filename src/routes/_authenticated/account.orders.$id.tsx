@@ -310,6 +310,18 @@ function OrderDetail() {
                 <dt className="text-muted-foreground">Delivery</dt>
                 <dd>{formatINR(fee)}</dd>
               </div>
+              {platformFee > 0 && (
+                <div className="flex justify-between">
+                  <dt className="text-muted-foreground">Platform fee</dt>
+                  <dd>{formatINR(platformFee)}</dd>
+                </div>
+              )}
+              {taxes > 0 && (
+                <div className="flex justify-between">
+                  <dt className="text-muted-foreground">Taxes</dt>
+                  <dd>{formatINR(taxes)}</dd>
+                </div>
+              )}
               {discount > 0 && (
                 <div className="flex justify-between text-primary">
                   <dt>Discount</dt>
