@@ -1,10 +1,26 @@
-/*
-Verify the new favicon loads correctly across Chrome, Safari, Firefox, and mobile browsers after updating the HTML head and manifest files. Search for and remove any remaining references to the old SVG favicon so the new favicon is always used. Add cache-busting (e.g., versioned filenames or meta updates) so browsers reliably load the latest favicon after deployment. Add a PWA cache validation test to confirm the updated favicon loads correctly across deployments even when browser caches are warm. Implement a favicon versioning or cache-busting strategy (like versioned filenames or updated manifest metadata) so browsers reliably fetch the latest icon. Add a short deployment verification checklist that includes confirming the updated manifest, favicon network responses, and cache-busting behavior in production.
-
-Implement debounced search with keyboard shortcuts (like Ctrl/⌘ K), result highlighting, and clear no-results messaging for the global search.  Implement an admin-wide global search UI that searches orders, customers, and products and shows grouped results with click-through to each record.
-Implement responsive behavior for the sidebar so the Admin CMS works well on mobile and tablet screens.
-Add loading skeletons and empty-state messages to the dashboard panels and activity feed so the UI stays clear during data fetching.
-*/
+/**
+ * MASTER PROMPT — FIX COMPLETE ORDER DETAILS & INVOICE SYSTEM
+ * 
+ * Do not redesign the UI. This is a functionality and synchronization fix.
+ * 
+ * Currently, when a customer places an order, I receive a notification in the Admin CMS and the order appears in the Orders section. However, I cannot properly manage or view the complete order details. Please fix the entire order management workflow.
+ * 
+ * Requirements:
+ * - Every new order must instantly appear in the Admin CMS without requiring a page refresh.
+ * - Each order card should be fully clickable and open a dedicated Order Details page.
+ * - The Order Details page must display: Order ID, Invoice Number, Order Date & Time, Customer Details (Name, Email, Phone), Billing & Delivery Address, Delivery Instructions, Google Maps Location, Payment Details (Method, Status, Razorpay IDs), Coupon, Taxes, Charges, Grand Total, Status, Slot, and a Complete Order Timeline.
+ * - Every product ordered must show: Product Image, Name, Weight/Variant, Quantity, Unit Price, and Total Price.
+ * 
+ * Invoice System:
+ * - Create a professional, production-ready PDF invoice generated automatically after a successful order.
+ * - Be downloadable/printable by both customer and admin.
+ * - Include VeggieDoor branding, QR Code linking to tracking, and full itemized breakdown with images.
+ * 
+ * Admin Features: Download/Print Invoice, Update Order Status, Add Internal Notes, Resend Invoice, View Customer History.
+ * Customer Features: View Order Details, Download Invoice, Track Order, Reorder Items.
+ * 
+ * Final Goal: Build a complete, enterprise-grade order management system fully synchronized between Customer Dashboard and Admin CMS.
+ */
 import { absUrl, seoHead } from "@/lib/seo-head";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {

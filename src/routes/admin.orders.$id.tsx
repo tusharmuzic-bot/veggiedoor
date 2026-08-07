@@ -69,6 +69,7 @@ type OrderRow = {
   delivered_at: string | null;
   admin_notes: string | null;
   notes: string | null;
+  special_instructions: string | null;
   address_snapshot: Record<string, string | number | undefined> & {
     name?: string;
     phone?: string;
@@ -111,7 +112,7 @@ function AdminOrderDetail() {
           supabase.from("orders").select("*").eq("id", id).maybeSingle(),
           supabase
             .from("order_items")
-            .select("id, product_name, quantity, weight_grams, unit_price, line_total")
+            .select("*, products(image_url)")
             .eq("order_id", id)
             .order("created_at", { ascending: true }),
           supabase
@@ -122,10 +123,16 @@ function AdminOrderDetail() {
         ]);
       if (e1) throw e1;
       if (e2) throw e2;
-      // order_status_events is new — tolerate missing table without breaking the page.
+
+      // Map product image from relation
+      const mappedItems = (items ?? []).map((it: any) => ({
+        ...it,
+        product_image: it.products?.image_url,
+      }));
+
       return {
         order: order as OrderRow | null,
-        items: (items ?? []) as ItemRow[],
+        items: mappedItems as ItemRow[],
         events: (e3 ? [] : (events ?? [])) as EventRow[],
       };
     },
@@ -312,45 +319,14 @@ function AdminOrderDetail() {
   async function printReceipt() {
     if (!order) return;
     try {
-      const { downloadOrderReceipt } = await import("@/lib/receipt");
-      // Adapt DB order into the shape the receipt module expects.
-      await downloadOrderReceipt({
-        id: order.invoice_number || order.order_number || order.id,
-        createdAt: new Date(order.created_at).getTime(),
-        status: order.status as never,
-        items: q.data!.items.map((i) => ({
-          slug: i.product_name.toLowerCase().replace(/\s+/g, "-"),
-          qty: i.quantity,
-          weightGrams: i.weight_grams ?? 1000,
-        })) as never,
-        address: {
-          name: order.address_snapshot?.name ?? "",
-          phone: String(order.address_snapshot?.phone ?? ""),
-          line1: String(order.address_snapshot?.line1 ?? ""),
-          line2: String(order.address_snapshot?.line2 ?? ""),
-          city: String(order.address_snapshot?.city ?? ""),
-          pincode: String(order.address_snapshot?.pincode ?? ""),
-        } as never,
-        delivery: {
-          mode: order.delivery_type as never,
-          etaMinutes: undefined,
-          date: order.scheduled_at ?? undefined,
-          slot: order.notes ?? undefined,
-        } as never,
-        payment: {
-          method: order.payment_method as never,
-          reference: order.transaction_id ?? undefined,
-        } as never,
-        totals: {
-          subtotal: Number(order.subtotal),
-          delivery: Number(order.delivery_fee),
-          discount: Number(order.discount),
-          platformFee: order.platform_fee != null ? Number(order.platform_fee) : undefined,
-          taxes: order.taxes != null ? Number(order.taxes) : undefined,
-          couponCode: order.coupon_code ?? undefined,
-          total: Number(order.total),
-        } as never,
-      } as never);
+      const { generateDbInvoice } = await import("@/lib/receipt-db");
+      const { getProduct } = await import("@/lib/veggie-data");
+      
+      await generateDbInvoice(
+        order as unknown as any,
+        q.data!.items as unknown as any,
+        (slug) => getProduct(slug)?.name || slug
+      );
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not generate invoice");
     }
@@ -428,14 +404,25 @@ function AdminOrderDetail() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/60">
-                {q.data!.items.map((it) => (
+                {q.data!.items.map((it: any) => (
                   <tr key={it.id}>
-                    <td className="py-2">{it.product_name}</td>
-                    <td className="py-2 text-right tabular-nums">{it.quantity}</td>
-                    <td className="py-2 text-right tabular-nums text-muted-foreground">
+                    <td className="py-3">
+                      <div className="flex items-center gap-3">
+                        {it.product_image && (
+                          <img 
+                            src={it.product_image} 
+                            alt={it.product_name} 
+                            className="size-10 rounded-lg object-cover" 
+                          />
+                        )}
+                        <span>{it.product_name}</span>
+                      </div>
+                    </td>
+                    <td className="py-3 text-right tabular-nums">{it.quantity}</td>
+                    <td className="py-3 text-right tabular-nums text-muted-foreground">
                       {it.weight_grams ?? "—"} g
                     </td>
-                    <td className="py-2 text-right tabular-nums">
+                    <td className="py-3 text-right tabular-nums">
                       {formatINR(Number(it.line_total))}
                     </td>
                   </tr>
@@ -465,6 +452,72 @@ function AdminOrderDetail() {
               )}
               <Row label="Total" value={formatINR(Number(order.total))} bold />
             </dl>
+          </section>
+
+          <section className="rounded-3xl border border-border/60 bg-card p-6">
+            <h2 className="mb-4 flex items-center gap-2 font-semibold">
+              <Phone className="size-4 text-primary" /> Customer & Delivery
+            </h2>
+            <div className="grid gap-6 md:grid-cols-2">
+              <div className="space-y-3">
+                <h3 className="text-xs font-bold uppercase text-muted-foreground">Customer Details</h3>
+                <div className="space-y-1 text-sm">
+                  <p className="flex items-center gap-2"><User className="size-3.5" /> {addr?.recipient_name || "—"}</p>
+                  <p className="flex items-center gap-2 text-muted-foreground"><Phone className="size-3.5" /> {addr?.phone || "—"}</p>
+                </div>
+                
+                <h3 className="mt-4 text-xs font-bold uppercase text-muted-foreground">Addresses</h3>
+                <div className="space-y-3 text-sm">
+                  <div>
+                    <p className="font-semibold text-xs text-primary/80">Delivery Address</p>
+                    <p>{addr?.line1}{addr?.line2 ? `, ${addr?.line2}` : ""}</p>
+                    <p>{addr?.city}, {addr?.pincode}</p>
+                    <a 
+                      href={mapsUrl} 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
+                    >
+                      <MapPin className="size-3" /> View on Google Maps
+                    </a>
+                  </div>
+                  {order.special_instructions && (
+                    <div className="rounded-xl bg-muted/50 p-3">
+                      <p className="font-semibold text-xs text-muted-foreground uppercase">Instructions</p>
+                      <p className="italic">{order.special_instructions}</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <h3 className="text-xs font-bold uppercase text-muted-foreground">Payment Details</h3>
+                <div className="rounded-2xl border border-border/60 bg-muted/20 p-4 space-y-2 text-sm">
+                  <Row label="Method" value={order.payment_method?.toUpperCase() || "—"} />
+                  <Row label="Status" value={order.payment_status?.toUpperCase() || "—"} />
+                  {order.transaction_id && (
+                    <Row label="Ref ID" value={<span className="font-mono text-[10px]">{order.transaction_id}</span>} />
+                  )}
+                </div>
+
+                <h3 className="text-xs font-bold uppercase text-muted-foreground">Delivery Admin</h3>
+                <div className="space-y-3">
+                  <input
+                    placeholder="Driver Name"
+                    value={driverName}
+                    onChange={(e) => setDriverName(e.target.value)}
+                    className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm"
+                  />
+                  <button
+                    onClick={() => saveMeta.mutate()}
+                    disabled={saveMeta.isPending}
+                    className="w-full rounded-full bg-foreground text-background py-2 text-xs font-bold hover:opacity-90 disabled:opacity-50"
+                  >
+                    {saveMeta.isPending ? "Saving..." : "Update Details"}
+                  </button>
+                </div>
+              </div>
+            </div>
           </section>
 
           <section className="rounded-3xl border border-border/60 bg-card p-6">
@@ -718,7 +771,7 @@ function AdminOrderDetail() {
   );
 }
 
-function Row({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
+function Row({ label, value, bold }: { label: string; value: React.ReactNode; bold?: boolean }) {
   return (
     <div
       className={`flex items-center justify-between ${bold ? "border-t border-border pt-2 font-semibold text-base" : "text-muted-foreground"}`}
