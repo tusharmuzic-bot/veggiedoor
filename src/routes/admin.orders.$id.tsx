@@ -107,12 +107,12 @@ function AdminOrderDetail() {
   const q = useQuery({
     queryKey: ["admin-order-detail", id],
     queryFn: async () => {
-      const [{ data: order, error: e1 }, { data: items, error: e2 }, { data: events, error: e3 }] =
+      const [{ data: order, error: e1 }, itemsRes, { data: events, error: e3 }] =
         await Promise.all([
           supabase.from("orders").select("*").eq("id", id).maybeSingle(),
           supabase
             .from("order_items")
-            .select("*, products(image_url)")
+            .select("*")
             .eq("order_id", id)
             .order("created_at", { ascending: true }),
           supabase
@@ -122,12 +122,26 @@ function AdminOrderDetail() {
             .order("created_at", { ascending: true }),
         ]);
       if (e1) throw e1;
-      if (e2) throw e2;
+      // Item rows must never block the page: if the read fails we still show
+      // the order header, payment, address and timeline.
+      const rawItems: any[] = itemsRes.error ? [] : (itemsRes.data ?? []);
 
-      // Map product image from relation
-      const mappedItems = (items ?? []).map((it: any) => ({
+      // Product images are resolved in a separate, failure-tolerant read so a
+      // missing/blocked products row can't take down the whole detail page.
+      let imageMap: Record<string, string | null> = {};
+      const productIds = Array.from(
+        new Set(rawItems.map((it) => it.product_id).filter(Boolean)),
+      ) as string[];
+      if (productIds.length) {
+        const { data: prods } = await supabase
+          .from("products")
+          .select("id, image_url")
+          .in("id", productIds);
+        imageMap = Object.fromEntries((prods ?? []).map((p: any) => [p.id, p.image_url]));
+      }
+      const mappedItems = rawItems.map((it) => ({
         ...it,
-        product_image: it.products?.image_url,
+        product_image: it.product_id ? (imageMap[it.product_id] ?? null) : null,
       }));
 
       return {
