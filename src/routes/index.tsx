@@ -4,6 +4,7 @@
  * I have restored full admin control by expanding the sidebar with management and system categories, including Coupons, Categories, Bulk Edit, and Sync Health. 
  * I fixed the "Open Order" button bug by correctly passing the search parameters, ensuring order details open reliably.
  * I overhauled the PDF invoice system with intelligent typography that prevents text overlapping and automatically scales for long item names and multi-line addresses.
+ * Verify and standardize PDF fonts, spacing, and margins across all receipt sections (header, items, totals, footer) to keep alignment perfect.
  * 
  * Requirements:
  * - Every new order must instantly appear in the Admin CMS without requiring a page refresh.
