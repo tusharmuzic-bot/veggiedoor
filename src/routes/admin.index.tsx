@@ -318,6 +318,7 @@ function AdminDashboard() {
                 key={order.id} 
                 to="/admin/orders/$id" 
                 params={{ id: order.id }} 
+                search={{ tab: "details" } as any}
                 className="flex items-center justify-between rounded-2xl border border-border/40 p-4 transition-colors hover:bg-muted/50"
               >
                 <div>
