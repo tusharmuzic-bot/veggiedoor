@@ -1,151 +1,153 @@
 import {
-  ArrowUpRight,
-  BadgeHelp,
-  FileText,
-  FolderOpen,
-  HelpCircle,
-  LayoutGrid,
-  Link2,
-  MessageSquareMore,
-  RefreshCcw,
-  Settings,
-  UserRound,
-  UsersRound,
+  LayoutDashboard,
   ShoppingBag,
+  Users,
+  Package,
+  Settings,
+  ShieldCheck,
   Store,
+  ChevronRight,
   LogOut,
-  Bell,
-  Languages,
-} from 'lucide-react';
+  X,
+} from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
-  SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuButton,
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarGroupContent,
+  useSidebar,
 } from "@/components/ui/sidebar";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import LogoIcon from "./logo-icon";
 import { Link, useLocation } from "@tanstack/react-router";
-import { adminSupabase } from "@/integrations/supabase/admin-client";
-import { clearAdminCookie, restoreCustomerSession } from "@/routes/admin";
-import { toast } from "sonner";
-import { AdminLanguageSwitcher } from "@/components/admin/LanguageSwitcher";
-import { NotificationBell } from "@/components/admin/NotificationBell";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
-const groups = [
+const menuItems = [
   {
-    label: "WORKSPACE",
+    label: "Core Workspace",
     items: [
-      { icon: LayoutGrid, label: "Overview", to: "/admin" },
-      { icon: ShoppingBag, label: "Orders", to: "/admin/orders" },
-      { icon: Store, label: "Inventory", to: "/admin/products" },
-      { icon: FileText, label: "CMS / Media", to: "/admin/media" },
+      { icon: LayoutDashboard, label: "Overview", href: "/admin" },
+      { icon: ShoppingBag, label: "Orders", href: "/admin/orders" },
+      { icon: Package, label: "Inventory", href: "/admin/products" },
+      { icon: Users, label: "Customers", href: "/admin/customers" },
     ],
   },
   {
-    label: "TEAM & CLIENTS",
+    label: "Management",
     items: [
-      { icon: UsersRound, label: "Customers", to: "/admin/customers" },
-      { icon: FolderOpen, label: "Storefront", to: "/admin/homepage" },
+      { icon: ShieldCheck, label: "Security & Logs", href: "/admin/security-content" },
+      { icon: Settings, label: "System Settings", href: "/admin/settings" },
     ],
   },
-  {
-    label: "CONFIGURE",
-    items: [
-      { icon: Link2, label: "Integrations", to: "/admin/webhooks" },
-      { icon: Settings, label: "Settings", to: "/admin/settings" },
-    ],
-  },
-] as const;
-
-function Logo() {
-  return (
-    <div className="flex items-center gap-3 px-2 py-4">
-      <div className="grid size-9 place-items-center rounded-xl bg-primary text-primary-foreground shadow-lg shadow-primary/20">
-        <LogoIcon className="size-5" />
-      </div>
-      <div className="flex flex-col">
-        <span className="font-serif text-lg leading-tight tracking-tight">VeggieDoor</span>
-        <span className="text-[10px] font-bold uppercase tracking-widest text-primary/70">Admin CMS</span>
-      </div>
-    </div>
-  );
-}
+];
 
 export function DashboardSidebar() {
   const location = useLocation();
+  const { isMobile, setOpenMobile } = useSidebar();
 
-  const signOut = async () => {
-    await adminSupabase.auth.signOut();
-    await clearAdminCookie();
-    await restoreCustomerSession();
-    toast.success("Signed out of Admin");
+  const isActive = (href: string) => {
+    if (href === "/admin") return location.pathname === "/admin";
+    return location.pathname.startsWith(href);
   };
 
   return (
-    <Sidebar className="border-r border-border/50 bg-card">
-      <SidebarHeader>
-        <Logo />
+    <Sidebar className="border-r border-border/50 bg-background/50 backdrop-blur-xl">
+      <SidebarHeader className="p-6 border-b border-border/50">
+        <div className="flex items-center gap-3">
+          <div className="grid size-10 place-items-center rounded-xl bg-primary shadow-lg shadow-primary/20">
+            <Store className="size-6 text-primary-foreground" />
+          </div>
+          <div>
+            <h1 className="text-sm font-bold tracking-tight">VeggieDoor</h1>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">
+              Admin Center
+            </p>
+          </div>
+          {isMobile && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="ml-auto rounded-full"
+              onClick={() => setOpenMobile(false)}
+            >
+              <X className="size-5" />
+            </Button>
+          )}
+        </div>
       </SidebarHeader>
-      
-      <SidebarContent className="px-4 py-2">
-        {groups.map((group) => (
+
+      <SidebarContent className="px-4 py-6">
+        {menuItems.map((group) => (
           <SidebarGroup key={group.label} className="mb-6">
-            <SidebarGroupLabel className="px-2 text-[10px] font-bold tracking-[0.2em] text-muted-foreground uppercase mb-2">
+            <SidebarGroupLabel className="px-2 text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground/50 mb-2">
               {group.label}
             </SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
-                {group.items.map((item) => {
-                  const isActive = location.pathname === item.to || (item.to !== '/admin' && location.pathname.startsWith(item.to));
-                  return (
-                    <SidebarMenuItem key={item.label} className="mb-1">
-                      <SidebarMenuButton asChild isActive={isActive} className={`rounded-xl px-3 py-5 transition-all duration-200 ${isActive ? 'bg-primary/10 text-primary hover:bg-primary/20' : 'hover:bg-muted/50'}`}>
-                        <Link to={item.to as any}>
-                          <item.icon className={`size-4 ${isActive ? 'text-primary' : 'text-muted-foreground'}`} />
-                          <span className="font-semibold text-sm">{item.label}</span>
-                        </Link>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  );
-                })}
+                {group.items.map((item) => (
+                  <SidebarMenuItem key={item.label}>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={isActive(item.href)}
+                      tooltip={item.label}
+                      className={cn(
+                        "rounded-xl px-3 py-6 transition-all duration-200 group/item",
+                        isActive(item.href)
+                          ? "bg-primary text-primary-foreground shadow-lg shadow-primary/10"
+                          : "hover:bg-muted"
+                      )}
+                      onClick={() => isMobile && setOpenMobile(false)}
+                    >
+                      <Link to={item.href as any}>
+                        <item.icon className={cn("size-5 mr-3 transition-transform group-hover/item:scale-110", 
+                          isActive(item.href) ? "text-primary-foreground" : "text-muted-foreground"
+                        )} />
+                        <span className="font-semibold">{item.label}</span>
+                        {isActive(item.href) && (
+                          <ChevronRight className="ml-auto size-4 animate-in fade-in slide-in-from-left-2" />
+                        )}
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
         ))}
-      </SidebarContent>
-      
-      <SidebarFooter className="p-4 gap-4">
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center justify-between px-3 py-2">
-            <AdminLanguageSwitcher />
-            <NotificationBell />
+
+        <div className="mt-auto px-2">
+          <div className="rounded-2xl bg-primary/5 p-4 border border-primary/10">
+            <div className="flex items-center gap-3 mb-3">
+              <div className="size-2 rounded-full bg-primary animate-pulse" />
+              <span className="text-[10px] font-bold uppercase tracking-widest text-primary">Live Store</span>
+            </div>
+            <p className="text-xs text-muted-foreground leading-relaxed mb-3">
+              Viewing latest production build of VeggieDoor Storefront.
+            </p>
+            <Button asChild variant="secondary" size="sm" className="w-full rounded-xl text-xs font-bold shadow-none border-none">
+              <a href="/" target="_blank">View Live Site</a>
+            </Button>
           </div>
-          
-          <Button 
-            variant="ghost" 
-            onClick={() => window.open('/?preview=1', '_blank')}
-            className="justify-start gap-3 rounded-xl px-3 py-5 text-muted-foreground hover:text-foreground hover:bg-muted/50"
-          >
-            <Store className="size-4" />
-            <span className="font-semibold text-sm">Live Store</span>
-          </Button>
-          
-          <Button 
-            variant="ghost" 
-            onClick={signOut}
-            className="justify-start gap-3 rounded-xl px-3 py-5 text-rose-500 hover:text-rose-600 hover:bg-rose-50"
-          >
-            <LogOut className="size-4" />
-            <span className="font-semibold text-sm">Sign Out</span>
-          </Button>
+        </div>
+      </SidebarContent>
+
+      <SidebarFooter className="p-6 border-t border-border/50">
+        <div className="flex items-center gap-3 group cursor-pointer">
+          <Avatar className="size-10 border-2 border-background ring-2 ring-primary/20 transition-transform group-hover:scale-105">
+            <AvatarImage src="" />
+            <AvatarFallback className="bg-primary text-primary-foreground font-bold">AD</AvatarFallback>
+          </Avatar>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-bold truncate">Administrator</p>
+            <p className="text-[10px] font-medium text-muted-foreground truncate">admin@veggiedoor.com</p>
+          </div>
+          <LogOut className="size-4 text-muted-foreground group-hover:text-rose-500 transition-colors" />
         </div>
       </SidebarFooter>
     </Sidebar>

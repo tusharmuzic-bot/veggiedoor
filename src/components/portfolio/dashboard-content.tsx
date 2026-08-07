@@ -29,11 +29,12 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { SyncHealthWidget } from "@/components/admin/SyncHealthWidget";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export function DashboardContent() {
   const navigate = useNavigate();
   
-  const { data: stats } = useQuery({
+  const { data: stats, isLoading } = useQuery({
     queryKey: ["admin-dashboard-summary"],
     queryFn: async () => {
       const now = new Date();
@@ -62,35 +63,39 @@ export function DashboardContent() {
             Admin Dashboard
           </h1>
           <div className="mt-4 flex flex-wrap gap-3">
-            <div className="flex items-center gap-2 rounded-full border border-border bg-card/50 px-3 py-1.5 text-xs font-semibold shadow-sm">
-              <ShoppingCart className="size-3.5 text-primary" />
-              {stats?.todayOrders ?? 0} orders today
-            </div>
-            {stats && stats.lowStock > 0 && (
-              <div className="flex items-center gap-2 rounded-full border border-border bg-card/50 px-3 py-1.5 text-xs font-semibold shadow-sm text-rose-600">
-                <TriangleAlert className="size-3.5" />
-                {stats.lowStock} products low on stock
-              </div>
+            {!stats ? (
+              <Skeleton className="h-8 w-40 rounded-full" />
+            ) : (
+              <>
+                <div className="flex items-center gap-2 rounded-full border border-border bg-card/50 px-3 py-1.5 text-xs font-semibold shadow-sm">
+                  <ShoppingCart className="size-3.5 text-primary" />
+                  {stats.todayOrders} orders today
+                </div>
+                {stats.lowStock > 0 && (
+                  <div className="flex items-center gap-2 rounded-full border border-border bg-card/50 px-3 py-1.5 text-xs font-semibold shadow-sm text-rose-600">
+                    <TriangleAlert className="size-3.5" />
+                    {stats.lowStock} products low on stock
+                  </div>
+                )}
+              </>
             )}
             <SyncHealthWidget />
           </div>
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="relative mr-2 hidden sm:block">
-            <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <input
-              type="text"
-              placeholder="Search orders..."
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  const val = e.currentTarget.value.trim();
-                  if (val) navigate({ to: "/admin/orders", search: { q: val } } as any);
-                }
-              }}
-              className="w-full min-w-[200px] rounded-full border border-border bg-card px-9 py-2 text-sm focus:ring-2 focus:ring-primary/20 outline-none"
-            />
-          </div>
+          <button
+            onClick={() => {
+              const el = document.querySelector('[data-search-trigger="true"]') as HTMLButtonElement;
+              el?.click();
+            }}
+            className="flex items-center gap-3 rounded-full bg-card border border-border px-4 py-2 text-sm text-muted-foreground shadow-sm hover:bg-muted/50 transition-colors"
+          >
+            <Search className="size-4" />
+            Quick search...
+            <kbd className="hidden sm:inline rounded bg-muted px-1.5 py-0.5 text-[10px] font-mono">⌘K</kbd>
+          </button>
+          
           <Button asChild className="rounded-full shadow-lg shadow-primary/20">
             <Link to="/admin/orders">
               <Plus className="size-4" /> New Order
@@ -127,29 +132,35 @@ export function DashboardContent() {
           </div>
           
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Card className="p-6 rounded-3xl border-border/50 bg-card hover:shadow-md transition-shadow">
-               <div className="flex items-center justify-between mb-4">
-                 <div className="size-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
-                   <TrendingUp className="size-5" />
-                 </div>
-                 <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-600">Trending Up</span>
-               </div>
-               <h4 className="text-sm font-semibold text-muted-foreground mb-1">Growth Forecast</h4>
-               <p className="text-2xl font-serif font-medium">+24.8%</p>
-               <p className="text-xs text-muted-foreground mt-2">Vs previous 30 days performance</p>
-            </Card>
-            
-            <Card className="p-6 rounded-3xl border-border/50 bg-card hover:shadow-md transition-shadow">
-               <div className="flex items-center justify-between mb-4">
-                 <div className="size-10 rounded-xl bg-amber-100 flex items-center justify-center text-amber-600">
-                   <Package className="size-5" />
-                 </div>
-                 <span className="text-[10px] font-bold uppercase tracking-widest text-amber-600">Attention</span>
-               </div>
-               <h4 className="text-sm font-semibold text-muted-foreground mb-1">Stock Health</h4>
-               <p className="text-2xl font-serif font-medium">{stats?.lowStock ?? 0} Low</p>
-               <p className="text-xs text-muted-foreground mt-2">Active products near threshold</p>
-            </Card>
+            {!stats ? (
+               Array.from({length: 2}).map((_, i) => <Skeleton key={i} className="h-32 rounded-3xl" />)
+            ) : (
+              <>
+                <Card className="p-6 rounded-3xl border-border/50 bg-card hover:shadow-md transition-shadow">
+                   <div className="flex items-center justify-between mb-4">
+                     <div className="size-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+                       <TrendingUp className="size-5" />
+                     </div>
+                     <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-600">Trending Up</span>
+                   </div>
+                   <h4 className="text-sm font-semibold text-muted-foreground mb-1">Growth Forecast</h4>
+                   <p className="text-2xl font-serif font-medium">+24.8%</p>
+                   <p className="text-xs text-muted-foreground mt-2">Vs previous 30 days performance</p>
+                </Card>
+                
+                <Card className="p-6 rounded-3xl border-border/50 bg-card hover:shadow-md transition-shadow">
+                   <div className="flex items-center justify-between mb-4">
+                     <div className="size-10 rounded-xl bg-amber-100 flex items-center justify-center text-amber-600">
+                       <Package className="size-5" />
+                     </div>
+                     <span className="text-[10px] font-bold uppercase tracking-widest text-amber-600">Attention</span>
+                   </div>
+                   <h4 className="text-sm font-semibold text-muted-foreground mb-1">Stock Health</h4>
+                   <p className="text-2xl font-serif font-medium">{stats.lowStock} Low</p>
+                   <p className="text-xs text-muted-foreground mt-2">Active products near threshold</p>
+                </Card>
+              </>
+            )}
           </div>
 
           <div className="space-y-4">
@@ -192,9 +203,9 @@ export function DashboardContent() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-        <ActivityFeed />
-        <RiskPanel />
-        <UpcomingRenewals />
+        <ActivityFeed loading={isLoading} />
+        <RiskPanel loading={isLoading} />
+        <UpcomingRenewals loading={isLoading} />
       </div>
     </div>
   );
