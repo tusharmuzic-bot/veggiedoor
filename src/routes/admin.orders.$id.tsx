@@ -389,19 +389,32 @@ function AdminOrderDetail() {
     );
   }
 
-  async function printReceipt() {
+  async function buildInvoice(mode: "save" | "print") {
     if (!order) return;
     try {
       const { generateDbInvoice } = await import("@/lib/receipt-db");
       const { getProduct } = await import("@/lib/veggie-data");
-      
       await generateDbInvoice(
         order as unknown as any,
         q.data!.items as unknown as any,
-        (slug) => getProduct(slug)?.name || slug
+        (slug) => getProduct(slug)?.name || slug,
+        mode,
       );
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not generate invoice");
+    }
+  }
+
+  async function handleResendInvoice() {
+    setResending(true);
+    try {
+      const res = await resendInvoice({ data: { orderId: id } });
+      qc.invalidateQueries({ queryKey: ["admin-order-detail", id] });
+      toast.success(`Invoice ${res.invoiceNumber} re-sent to the customer`);
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setResending(false);
     }
   }
 
@@ -421,12 +434,28 @@ function AdminOrderDetail() {
         >
           <ArrowLeft className="size-4" /> All orders
         </Link>
-        <button
-          onClick={printReceipt}
-          className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold hover:bg-muted/40"
-        >
-          <Printer className="size-3.5" /> Invoice PDF
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => buildInvoice("save")}
+            className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold hover:bg-muted/40"
+          >
+            <FileDown className="size-3.5" /> Download invoice
+          </button>
+          <button
+            onClick={() => buildInvoice("print")}
+            className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold hover:bg-muted/40"
+          >
+            <Printer className="size-3.5" /> Print invoice
+          </button>
+          <button
+            onClick={handleResendInvoice}
+            disabled={resending}
+            className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-60"
+          >
+            {resending ? <Loader2 className="size-3.5 animate-spin" /> : <Mail className="size-3.5" />}{" "}
+            Resend invoice
+          </button>
+        </div>
       </div>
 
       <header className="rounded-3xl border border-border/60 bg-card p-6">
