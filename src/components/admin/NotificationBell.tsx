@@ -116,11 +116,9 @@ export function NotificationBell() {
           setOpen((o) => !o);
           if (!open) {
             markAllRead();
-            // Clear items entirely once they have been "seen" in the panel,
-            // satisfying the request for notifications to be gone once seen.
-            setTimeout(() => clearNotifications(), 300);
           }
         }}
+
         aria-label={`Notifications${unread ? ` (${unread} unread)` : ""}`}
         className="relative grid size-9 place-items-center rounded-full hover:bg-muted"
       >
