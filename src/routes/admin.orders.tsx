@@ -591,6 +591,7 @@ function AdminOrders() {
                       <td className="px-6 py-4">
                         <select
                           value={o.status}
+                          onClick={(e) => e.stopPropagation()}
                           onChange={(e) => setStatus.mutate({ id: o.id, status: e.target.value })}
                           className="rounded-xl border border-border/60 bg-background px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider transition-all hover:border-primary/40 focus:outline-none focus:ring-4 focus:ring-primary/5"
                         >
