@@ -2,12 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Header } from "@/components/veggie/Header";
 import { Footer } from "@/components/veggie/Footer";
 import { ProductCard } from "@/components/veggie/ProductCard";
-import { AIAssistant } from "@/components/veggie/AIAssistant";
-import { DeliverySection } from "@/components/veggie/DeliverySection";
 import { OnboardingChecklist } from "@/components/veggie/OnboardingChecklist";
 import { BESTSELLERS, PRODUCTS, CATEGORIES } from "@/lib/veggie-data";
 import { motion } from "framer-motion";
-import { ArrowRight, Leaf, Sparkles, Truck } from "lucide-react";
+import { ArrowRight, Leaf, Sparkles, Truck, Brain, Clock } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/")({
@@ -94,7 +92,7 @@ function FeaturesGrid() {
       description: "We source only the finest organic produce from certified sustainable farms."
     },
     {
-      icon: Sparkles,
+      icon: Brain,
       title: "AI Nutritionist",
       description: "Get personalized kitchen essentials and recipe ideas from our AI assistant."
     }
@@ -141,6 +139,88 @@ function ProductCatalogue() {
   );
 }
 
+function AIAssistantHero() {
+  return (
+    <section className="py-20 bg-emerald-900 text-emerald-50 overflow-hidden relative">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 relative z-10">
+        <div className="grid lg:grid-cols-2 gap-12 items-center">
+          <div>
+            <div className="inline-flex items-center gap-2 rounded-full bg-emerald-800 px-4 py-1.5 text-sm font-semibold mb-6">
+              <Brain className="size-4" />
+              <span>Personalized Nutrition</span>
+            </div>
+            <h2 className="font-serif text-4xl md:text-5xl mb-6">Your AI Kitchen Assistant</h2>
+            <p className="text-emerald-100/80 text-lg mb-8">
+              Not sure what to cook? Ask our AI assistant for recipe ideas based on the fresh vegetables in your basket. 
+              Get nutrition facts, storage tips, and personalized recommendations.
+            </p>
+            <Link 
+              to="/account/ai" 
+              className="inline-flex items-center gap-2 rounded-full bg-white text-emerald-900 px-6 py-3 font-bold transition-transform hover:scale-105"
+            >
+              Try AI Assistant <ArrowRight className="size-4" />
+            </Link>
+          </div>
+          <div className="relative aspect-square lg:aspect-video rounded-3xl bg-emerald-800/50 border border-emerald-700/50 backdrop-blur p-8 flex flex-col justify-end">
+             <div className="space-y-4">
+                <div className="bg-emerald-700/40 rounded-2xl p-4 max-w-[80%]">
+                  <p className="text-sm italic">"What can I make with Tuscan kale and cherry tomatoes?"</p>
+                </div>
+                <div className="bg-white rounded-2xl p-4 ml-auto max-w-[80%] text-emerald-900">
+                  <p className="text-sm">"A light Lemon Garlic Kale Pasta would be perfect! You have everything you need in your cart..."</p>
+                </div>
+             </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function DeliveryPromo() {
+  return (
+    <section className="py-20">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+        <div className="rounded-[3rem] bg-muted/50 p-8 md:p-16 flex flex-col md:flex-row items-center gap-12">
+          <div className="flex-1">
+            <h2 className="font-serif text-4xl mb-6 text-foreground">Lightning-fast Delivery</h2>
+            <p className="text-muted-foreground text-lg mb-8">
+              Choose between instant delivery in under 60 minutes or schedule a convenient slot 
+              that fits your lifestyle. Farm-fresh produce, right when you need it.
+            </p>
+            <div className="grid grid-cols-2 gap-6">
+              <div className="flex gap-4">
+                <div className="grid size-12 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">
+                  <Truck className="size-6" />
+                </div>
+                <div>
+                  <h4 className="font-bold">Instant</h4>
+                  <p className="text-sm text-muted-foreground">Under 60 mins</p>
+                </div>
+              </div>
+              <div className="flex gap-4">
+                <div className="grid size-12 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">
+                  <Clock className="size-6" />
+                </div>
+                <div>
+                  <h4 className="font-bold">Scheduled</h4>
+                  <p className="text-sm text-muted-foreground">Pick your slot</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div className="flex-1 w-full aspect-video rounded-3xl bg-card border border-border/60 shadow-xl overflow-hidden relative">
+             <div className="absolute inset-0 bg-gradient-to-br from-emerald-50 to-lime-50 dark:from-emerald-950/20 dark:to-lime-950/20" />
+             <div className="absolute inset-0 flex items-center justify-center">
+                <Truck className="size-24 text-primary/20 animate-pulse" />
+             </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function Home() {
   return (
     <div className="flex min-h-screen flex-col bg-background">
@@ -151,8 +231,8 @@ function Home() {
       <div id="shop" className="scroll-mt-20">
         <ProductCatalogue />
       </div>
-      <AIAssistant />
-      <DeliverySection />
+      <AIAssistantHero />
+      <DeliveryPromo />
       <Footer />
     </div>
   );
