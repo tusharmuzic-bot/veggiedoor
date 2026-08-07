@@ -313,7 +313,7 @@ async function mintAdminCookie(): Promise<void> {
   }
 }
 
-async function clearAdminCookie(): Promise<void> {
+export async function clearAdminCookie(): Promise<void> {
   try {
     await fetch("/api/admin-session", { method: "DELETE", credentials: "same-origin" });
   } catch {
