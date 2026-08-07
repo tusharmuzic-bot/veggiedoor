@@ -17,6 +17,7 @@
  * - Include VeggieDoor branding, QR Code linking to tracking, and full itemized breakdown with images.
  * - Verify that both the customer and Admin CMS can download and print the PDF invoice with correct, real database values for every completed order.
  * - Verify the Skip button only shows for eligible new visitors and cannot reappear after completion or skipping under any navigation flow.
+ * - Create a confirmation UI after the last onboarding step that removes the checklist and shows a brief success message without leaving the user stuck. Implement saving onboarding progress so returning visitors continue from where they left off instead of restarting the checklist. Add persistence for each checklist step completion in local storage or the database so the crossed progress line stays accurate across refreshes.
  * 
  * Admin Features: Download/Print Invoice, Update Order Status, Add Internal Notes, Resend Invoice, View Customer History.
  * Customer Features: View Order Details, Download Invoice, Track Order, Reorder Items.

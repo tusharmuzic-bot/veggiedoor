@@ -97,7 +97,7 @@ export function DashboardContent() {
           </button>
           
           <Button asChild className="rounded-full shadow-lg shadow-primary/20">
-            <Link to="/admin/orders">
+            <Link to="/admin/orders" search={{ q: "", page: 1, sortBy: "created_at", sortOrder: "desc", from: "", to: "", payment_status: "all" }}>
               <Plus className="size-4" /> New Order
             </Link>
           </Button>
@@ -125,7 +125,7 @@ export function DashboardContent() {
           <div className="flex items-center justify-between">
             <h3 className="text-xl font-serif font-normal">Recent Performance</h3>
             <Button variant="ghost" size="sm" asChild className="text-primary font-bold rounded-full">
-              <Link to="/admin/orders">
+              <Link to="/admin/orders" search={{ q: "", page: 1, sortBy: "created_at", sortOrder: "desc", from: "", to: "", payment_status: "all" }}>
                 View all orders <ArrowRight className="size-3.5 ml-1" />
               </Link>
             </Button>
