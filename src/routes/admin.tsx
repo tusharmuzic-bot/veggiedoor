@@ -58,7 +58,7 @@ import { AdminNotificationProvider } from "@/components/admin/AdminNotificationP
 import { AdminRouteBoundary } from "@/components/admin/AdminRouteBoundary";
 import { Logo } from "@/components/veggie/Logo";
 import { AdminLanguageSwitcher } from "@/components/admin/LanguageSwitcher";
-import DashboardLayout from "@/components/portfolio/dashboard-layout";
+import { cn } from "@/lib/utils";
 
 // Server-side gate: reads the httpOnly `vd_admin_at` cookie and returns
 // { phase: 'ok' | 'login' | 'denied' } BEFORE the admin component tree
@@ -210,6 +210,7 @@ function AdminLayout() {
   const path = loc.pathname;
   const gate = useAdminGateCtx();
   const roles = gate.roles;
+  const email = gate.email;
   const items = NAV.filter((t) => canAccess(roles, t.section));
   const label = roles.includes("super_admin")
     ? "Super Admin"
@@ -229,17 +230,131 @@ function AdminLayout() {
   const activeLabel = navItems.find(active)?.label ?? "Admin";
 
   return (
-    <DashboardLayout>
-      <AdminRouteBoundary routeKey={path}>
-        <Outlet />
-      </AdminRouteBoundary>
+    <div className="flex min-h-screen bg-muted/30">
+      {/* Sidebar: Mobile (Drawer) and Desktop (Sticky Column) */}
+      <aside
+        className={cn(
+          "fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-border/60 bg-card transition-transform duration-300 lg:sticky lg:translate-x-0",
+          open ? "translate-x-0" : "-translate-x-full",
+          collapsed && "lg:w-20"
+        )}
+      >
+        <div className="flex h-16 items-center justify-between border-b border-border/60 px-6">
+          <Link to="/" className="flex items-center gap-2.5">
+            <Logo className={cn("h-8 w-auto transition-all", collapsed && "lg:scale-75")} />
+            {!collapsed && (
+              <span className="text-sm font-bold tracking-tight lg:block">VeggieDoor</span>
+            )}
+          </Link>
+          <button onClick={() => setOpen(false)} className="rounded-full p-2 hover:bg-muted lg:hidden">
+            <X className="size-5" />
+          </button>
+        </div>
+
+        <nav className="flex-1 space-y-1 overflow-y-auto p-4 custom-scrollbar">
+          {navItems.map((t) => {
+            const isAct = active(t);
+            return (
+              <Link
+                key={t.to}
+                to={t.to as any}
+                onClick={() => setOpen(false)}
+                className={cn(
+                  "group flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors",
+                  isAct
+                    ? "bg-primary text-primary-foreground shadow-sm shadow-primary/20"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                )}
+                title={collapsed ? t.label : undefined}
+              >
+                <t.icon className={cn("size-5 shrink-0", !isAct && "text-muted-foreground/70 group-hover:text-foreground")} />
+                {!collapsed && <span>{t.label}</span>}
+                {isAct && !collapsed && (
+                  <div className="ml-auto size-1.5 rounded-full bg-primary-foreground/40" />
+                )}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="border-t border-border/60 p-4">
+          <button
+            onClick={signOut}
+            className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+          >
+            <LogOut className="size-5 shrink-0" />
+            {!collapsed && <span>Sign Out</span>}
+          </button>
+        </div>
+
+        {/* Desktop Collapse Toggle */}
+        <button
+          onClick={() => setCollapsed(!collapsed)}
+          className="absolute -right-3 top-20 hidden size-6 place-items-center rounded-full border border-border/60 bg-card text-muted-foreground hover:text-foreground lg:grid"
+        >
+          {collapsed ? <ChevronRight className="size-3.5" /> : <ChevronLeft className="size-3.5" />}
+        </button>
+      </aside>
+
+      {/* Main Content */}
+      <div className="flex flex-1 flex-col min-w-0">
+        <header className="sticky top-0 z-40 flex h-16 shrink-0 items-center justify-between border-b border-border/60 bg-background/80 px-4 backdrop-blur-md sm:px-6">
+          <div className="flex items-center gap-4">
+            <button
+              onClick={() => setOpen(true)}
+              className="rounded-full p-2 hover:bg-muted lg:hidden"
+            >
+              <Menu className="size-5" />
+            </button>
+            <div className="flex items-center gap-2">
+              <h2 className="text-sm font-bold text-foreground">{activeLabel}</h2>
+              <div className="hidden size-1 rounded-full bg-border sm:block" />
+              <div className="hidden text-xs font-medium text-muted-foreground sm:block">
+                {label}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 sm:gap-4">
+            <AdminLanguageSwitcher />
+            <NotificationBell />
+            <div className="h-4 w-px bg-border mx-1 hidden sm:block" />
+            <div className="flex items-center gap-3">
+              <div className="hidden text-right sm:block">
+                <div className="text-xs font-bold text-foreground">Admin</div>
+                <div className="text-[10px] text-muted-foreground truncate max-w-[120px]">
+                  {email}
+                </div>
+              </div>
+              <div className="size-8 rounded-full bg-primary/10 grid place-items-center">
+                <UserCog className="size-4 text-primary" />
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-x-hidden">
+          <AdminRouteBoundary routeKey={path}>
+            <Outlet />
+          </AdminRouteBoundary>
+        </main>
+      </div>
+
+      {/* Mobile Overlay */}
+      {open && (
+        <div
+          className="fixed inset-0 z-40 bg-background/80 backdrop-blur-sm lg:hidden"
+          onClick={() => setOpen(false)}
+        />
+      )}
+      
       <MediaJobsPanel />
       <AdminNotificationProvider />
-    </DashboardLayout>
+    </div>
   );
 }
 // -------------------- Admin Gate (dedicated login) --------------------
-type GateCtx = { roles: AppRole[] };
+type GateCtx = { roles: AppRole[]; email: string | null };
 const AdminGateContext = createContext<GateCtx | null>(null);
 function useAdminGateCtx(): GateCtx {
   const v = useContext(AdminGateContext);
@@ -388,7 +503,7 @@ function AdminGate() {
   if (status === "signed_out") return <AdminLoginScreen onSuccess={refresh} />;
   if (status === "denied") return <AccessDeniedScreen email={email} onSignedOut={refresh} />;
   return (
-    <AdminGateContext.Provider value={{ roles }}>
+    <AdminGateContext.Provider value={{ roles, email }}>
       <AdminLayout />
     </AdminGateContext.Provider>
   );

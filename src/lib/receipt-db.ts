@@ -119,65 +119,63 @@ export async function generateDbInvoice(
   doc.setFontSize(9);
   doc.setTextColor(100);
   doc.setFont("helvetica", "bold");
-  doc.text("FROM", margin + 30, y);
+  doc.text("FROM", margin, y);
   doc.setTextColor(20, 83, 45);
-  doc.setFont("helvetica", "bold");
-  doc.text(config.brand_name || "Veggie Door", margin + 30, y + 15);
+  doc.text(config.brand_name || "Veggie Door", margin, y + 15);
   doc.setFontSize(8);
   doc.setTextColor(80);
   doc.setFont("helvetica", "normal");
   const fromAddress = config.address || "123, Green Street, Gandhi Nagar, Jammu, J&K - 180001";
-  const fromLines = doc.splitTextToSize(fromAddress, colW - 40);
-  doc.text(fromLines, margin + 30, y + 28, { lineHeightFactor: 1.15 });
+  const fromLines = doc.splitTextToSize(fromAddress, colW - 20);
+  doc.text(fromLines, margin, y + 28, { lineHeightFactor: 1.15 });
   
   const fromY = y + 28 + (fromLines.length * 10);
-  doc.text(`+91 ${config.support_phone || "98765 43210"}`, margin + 30, fromY + 5);
-  doc.text(config.support_email || "hello@veggiedoor.com", margin + 30, fromY + 15);
-  doc.text(config.website || "www.veggiedoor.com", margin + 30, fromY + 25);
-  if (config.gstin) doc.text(`GSTIN: ${config.gstin}`, margin + 30, fromY + 35);
+  doc.text(`+91 ${config.support_phone || "98765 43210"}`, margin, fromY + 5);
+  doc.text(config.support_email || "hello@veggiedoor.com", margin, fromY + 15);
+  doc.text(config.website || "www.veggiedoor.com", margin, fromY + 25);
+  if (config.gstin) doc.text(`GSTIN: ${config.gstin}`, margin, fromY + 35);
 
   // BILL TO
   const addr = (order.address_snapshot ?? {}) as Record<string, string | undefined>;
   doc.setFontSize(9);
   doc.setTextColor(100);
   doc.setFont("helvetica", "bold");
-  doc.text("BILL TO", margin + colW + 30, y);
+  doc.text("BILL TO", margin + colW, y);
   doc.setTextColor(20, 83, 45);
-  doc.setFont("helvetica", "bold");
-  doc.text(addr.recipient_name || "Customer", margin + colW + 30, y + 15);
+  doc.text(addr.recipient_name || "Customer", margin + colW, y + 15);
   doc.setFontSize(8);
   doc.setTextColor(80);
   doc.setFont("helvetica", "normal");
   const billAddress = `${addr.line1}, ${addr.line2 ? addr.line2 + ', ' : ''}${addr.city}, ${addr.state} - ${addr.pincode}`;
-  const billLines = doc.splitTextToSize(billAddress, colW - 40);
-  doc.text(billLines, margin + colW + 30, y + 28, { lineHeightFactor: 1.15 });
+  const billLines = doc.splitTextToSize(billAddress, colW - 20);
+  doc.text(billLines, margin + colW, y + 28, { lineHeightFactor: 1.15 });
   
   const billY = y + 28 + (billLines.length * 10);
-  doc.text(`+91 ${addr.phone || "—"}`, margin + colW + 30, billY + 5);
-  if (addr.email) doc.text(addr.email, margin + colW + 30, billY + 15);
+  doc.text(`+91 ${addr.phone || "—"}`, margin + colW, billY + 5);
+  if (addr.email) doc.text(addr.email, margin + colW, billY + 15);
 
   // DELIVERY TO
   doc.setFontSize(9);
   doc.setTextColor(100);
   doc.setFont("helvetica", "bold");
-  doc.text("DELIVERY TO", margin + 2 * colW + 30, y);
+  doc.text("DELIVERY TO", margin + 2 * colW, y);
   doc.setTextColor(20, 83, 45);
-  doc.setFont("helvetica", "bold");
-  doc.text(addr.recipient_name || "Customer", margin + 2 * colW + 30, y + 15);
+  doc.text(addr.recipient_name || "Customer", margin + 2 * colW, y + 15);
   doc.setFontSize(8);
   doc.setTextColor(80);
   doc.setFont("helvetica", "normal");
-  doc.text(billLines, margin + 2 * colW + 30, y + 28, { lineHeightFactor: 1.15 });
+  doc.text(billLines, margin + 2 * colW, y + 28, { lineHeightFactor: 1.15 });
   
   const delY = y + 28 + (billLines.length * 10);
-  doc.text(`+91 ${addr.phone || "—"}`, margin + 2 * colW + 30, delY + 5);
+  doc.text(`+91 ${addr.phone || "—"}`, margin + 2 * colW, delY + 5);
   if (order.special_instructions) {
     doc.setFont("helvetica", "bold");
-    doc.text("Instructions:", margin + 2 * colW + 30, delY + 25);
+    doc.text("Instructions:", margin + 2 * colW, delY + 20);
     doc.setFont("helvetica", "normal");
-    const instLines = doc.splitTextToSize(order.special_instructions, colW - 40);
-    doc.text(instLines, margin + 2 * colW + 30, delY + 35, { lineHeightFactor: 1.1 });
+    const instLines = doc.splitTextToSize(order.special_instructions, colW - 20);
+    doc.text(instLines, margin + 2 * colW, delY + 30, { lineHeightFactor: 1.1 });
   }
+
 
   y += 120;
 
