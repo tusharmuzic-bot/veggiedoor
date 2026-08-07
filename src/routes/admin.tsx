@@ -217,19 +217,15 @@ function AdminLayout() {
       ? "Admin"
       : (roles[0] ?? "Staff");
 
-  const active = (t: NavItem) => (t.exact ? path === t.to : path.startsWith(t.to));
-
   const signOut = async () => {
-    // Sign out ONLY the admin session. The customer session (stored under a
-    // separate localStorage key by the shared supabase client) is untouched.
     await adminSupabase.auth.signOut();
-    // Clear the server-side admin cookie so SSR shows the login screen next request.
     await clearAdminCookie();
-    // Restore any customer session that we bridged over when admin signed in.
     await restoreCustomerSession();
     toast.success("Signed out of Admin");
-    // Stay on /admin — the gate will re-render the AdminLoginScreen.
   };
+
+  const navItems = NAV.filter((t) => canAccess(roles, t.section));
+  const activeLabel = navItems.find(active)?.label ?? "Admin";
 
   return (
     <DashboardLayout>
