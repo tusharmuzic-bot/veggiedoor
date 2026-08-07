@@ -2,51 +2,14 @@ import {
   ArrowDownRight,
   ArrowRight,
   ArrowUpRight,
-  File,
-  RefreshCcw,
-  ShieldCheck,
-  WalletCards,
+  Package,
+  ShoppingCart,
+  TrendingUp,
+  Users,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
-
-const stats = [
-  {
-    icon: ShieldCheck,
-    label: "Active orders",
-    value: "1,392",
-    delta: "23",
-    period: "this month",
-    trend: "up",
-    bars: [8, 10, 9, 13, 12, 15, 18, 22, 28, 35],
-  },
-  {
-    icon: WalletCards,
-    label: "Total Revenue",
-    value: "₹94.2K",
-    delta: "8.4%",
-    period: "vs last month",
-    trend: "up",
-    bars: [9, 14, 18, 17, 14, 16, 22, 21, 28, 35],
-  },
-  {
-    icon: File,
-    label: "Open Claims",
-    value: "17",
-    delta: "4",
-    period: "this week",
-    trend: "down",
-    bars: [14, 11, 9, 12, 10, 15, 28, 13, 20, 18],
-  },
-  {
-    icon: RefreshCcw,
-    label: "Retention Rate",
-    value: "91%",
-    delta: "Stable",
-    period: "",
-    trend: "stable",
-    bars: [30, 30, 30, 30, 30, 30, 30, 30, 30, 30],
-  },
-] as const;
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 
 const trendStyles = {
   up: {
@@ -67,6 +30,57 @@ const trendStyles = {
 } as const;
 
 export function StatsGrid() {
+  const { data: stats } = useQuery({
+    queryKey: ["admin-stats-cards"],
+    queryFn: async () => {
+       // Mock stats combined with some real counts
+       const { count: productsCount } = await supabase.from("products").select("id", { count: 'exact', head: true });
+       const { count: customersCount } = await supabase.from("profiles").select("id", { count: 'exact', head: true });
+       const { count: ordersCount } = await supabase.from("orders").select("id", { count: 'exact', head: true });
+
+       return [
+         {
+           icon: ShoppingCart,
+           label: "Total Orders",
+           value: ordersCount?.toString() ?? "0",
+           delta: "12%",
+           period: "this month",
+           trend: "up" as const,
+           bars: [8, 10, 9, 13, 12, 15, 18, 22, 28, 35],
+         },
+         {
+           icon: TrendingUp,
+           label: "Est. Revenue",
+           value: "₹84.2K",
+           delta: "8.4%",
+           period: "vs last month",
+           trend: "up" as const,
+           bars: [9, 14, 18, 17, 14, 16, 22, 21, 28, 35],
+         },
+         {
+           icon: Package,
+           label: "Live Products",
+           value: productsCount?.toString() ?? "0",
+           delta: "2 new",
+           period: "this week",
+           trend: "stable" as const,
+           bars: [30, 30, 30, 30, 30, 30, 30, 30, 30, 30],
+         },
+         {
+           icon: Users,
+           label: "Customers",
+           value: customersCount?.toString() ?? "0",
+           delta: "5.2%",
+           period: "growth",
+           trend: "up" as const,
+           bars: [14, 11, 9, 12, 10, 15, 28, 13, 20, 18],
+         },
+       ];
+    }
+  });
+
+  if (!stats) return null;
+
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {stats.map((stat, index) => {
@@ -74,7 +88,7 @@ export function StatsGrid() {
         const TrendIcon = styles.icon;
 
         return (
-          <Card key={index} className="p-6 overflow-hidden">
+          <Card key={index} className="p-6 overflow-hidden border-border/50 bg-card hover:shadow-md transition-shadow">
             <div className="flex items-center gap-3">
               <div className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary">
                 <stat.icon className="size-5" />
