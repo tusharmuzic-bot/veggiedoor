@@ -73,7 +73,7 @@ export const Route = createFileRoute("/videos/$slug")({
               name: "VeggieDoor",
               logo: {
                 "@type": "ImageObject",
-                url: "https://www.veggiedoor.com/favicon.svg",
+                url: "https://www.veggiedoor.com/favicon.png",
               },
             },
             ...(v.category ? { genre: v.category } : {}),
