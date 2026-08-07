@@ -90,7 +90,7 @@ export function AdminSearchModal({
       const [productsRes, customersRes, ordersRes] = await Promise.all([
         supabase.from("products").select("id, name, tagline, slug").ilike("name", `%${q}%`).limit(5),
         supabase.from("profiles").select("id, display_name, phone").or(`display_name.ilike.%${q}%,phone.ilike.%${q}%`).limit(5),
-        supabase.from("orders").select("id, order_number, status, total").ilike("order_number", `%${q}%`).limit(5),
+        supabase.from("orders").select("id, order_number, status, total, payment_status").or(`order_number.ilike.%${q}%,id.ilike.%${q}%`).limit(5),
       ]);
 
       const items: SearchResult[] = [];
@@ -121,7 +121,7 @@ export function AdminSearchModal({
         items.push({
           id: o.id,
           title: `Order #${o.order_number}`,
-          subtitle: `${o.status.toUpperCase()} · ₹${o.total}`,
+          subtitle: `${o.status.toUpperCase()} · ${o.payment_status?.toUpperCase() || 'UNPAID'} · ₹${o.total}`,
           type: 'order',
           href: `/admin/orders/${o.id}`,
           icon: <ShoppingBag className="size-4" />

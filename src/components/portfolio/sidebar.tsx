@@ -121,10 +121,20 @@ export function DashboardSidebar() {
           </SidebarGroup>
         ))}
 
-        <div className="mt-auto px-2">
+        <div className="mt-auto px-2 space-y-4">
+          <div className="rounded-2xl bg-amber-500/5 p-4 border border-amber-500/10">
+            <div className="flex items-center gap-3 mb-2">
+              <div className="size-2 rounded-full bg-amber-500 animate-pulse" />
+              <span className="text-[10px] font-bold uppercase tracking-widest text-amber-600">Real-time Sync</span>
+            </div>
+            <p className="text-[11px] text-muted-foreground leading-tight">
+              Connected to live order stream. Automated invoices enabled.
+            </p>
+          </div>
+
           <div className="rounded-2xl bg-primary/5 p-4 border border-primary/10">
             <div className="flex items-center gap-3 mb-3">
-              <div className="size-2 rounded-full bg-primary animate-pulse" />
+              <div className="size-2 rounded-full bg-primary" />
               <span className="text-[10px] font-bold uppercase tracking-widest text-primary">Live Store</span>
             </div>
             <p className="text-xs text-muted-foreground leading-relaxed mb-3">

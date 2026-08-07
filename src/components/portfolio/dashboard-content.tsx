@@ -96,10 +96,15 @@ export function DashboardContent() {
             <kbd className="hidden sm:inline rounded bg-muted px-1.5 py-0.5 text-[10px] font-mono">⌘K</kbd>
           </button>
           
-          <Button asChild className="rounded-full shadow-lg shadow-primary/20">
-            <Link to="/admin/orders" search={{ q: "", page: 1, sortBy: "created_at", sortOrder: "desc", from: "", to: "", payment_status: "all" }}>
-              <Plus className="size-4" /> New Order
-            </Link>
+          <Button 
+            onClick={() => {
+              // Trigger the search modal but we'll improve this to open a "New Order" flow if it existed.
+              // For now, it takes them to the orders list as requested.
+              navigate({ to: "/admin/orders" } as any);
+            }} 
+            className="rounded-full shadow-lg shadow-primary/20"
+          >
+            <Plus className="size-4" /> New Order
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
