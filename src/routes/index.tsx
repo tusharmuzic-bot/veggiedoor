@@ -21,6 +21,7 @@
  * - Removed visual "Order status" progress tracking and "Final price is verified" server-side recomputation notices from the checkout review step as requested to ensure a cleaner, less "weird" customer experience. Progress is now announced via screen-reader only.
  * - Implement an onboarding completion email that confirms I finished and includes a link to the store.
  * - Update the Start shopping button to send me to a recommended store category instead of only the homepage.
+ * - Fixed Notification sync issue: Notifications are now properly cleared from the panel once seen by the user (admin or customer), ensuring alert badges do not persist after the alerts have been acknowledged.
  * 
  * Admin Features: Download/Print Invoice, Update Order Status, Add Internal Notes, Resend Invoice, View Customer History. Implement quick actions to update an order’s status (pending, complete, payment state) directly from the New Order details view.
  * Customer Features: View Order Details, Download Invoice, Track Order, Reorder Items.
