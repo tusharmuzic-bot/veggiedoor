@@ -21,6 +21,7 @@ import { AdminSearchModal } from "../admin/AdminSearchModal";
 export function DashboardTopbar() {
   const location = useLocation();
   const path = location.pathname;
+  const [searchOpen, setSearchOpen] = useState(false);
   
   const getBreadcrumb = () => {
     if (path === "/admin") return "Overview";
@@ -44,12 +45,19 @@ export function DashboardTopbar() {
 
       <div className="ml-auto flex items-center gap-2 lg:gap-4">
         <div className="relative w-48 lg:w-64 hidden md:block">
-          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            placeholder="Quick search..."
-            className="rounded-full pl-9 pr-8 bg-muted/50 border-none shadow-none focus-visible:ring-2 focus-visible:ring-primary/20 h-9"
-          />
+          <button
+            onClick={() => setSearchOpen(true)}
+            className="flex w-full items-center gap-3 rounded-full bg-muted/50 px-3 py-1.5 text-left text-sm text-muted-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
+          >
+            <Search className="size-4" />
+            <span className="flex-1">Quick search...</span>
+            <kbd className="pointer-events-none hidden h-5 select-none items-center gap-1 rounded border border-border/50 bg-background px-1.5 font-mono text-[10px] font-medium opacity-100 sm:flex">
+              <span className="text-xs">⌘</span>K
+            </kbd>
+          </button>
         </div>
+        
+        <AdminSearchModal open={searchOpen} onOpenChange={setSearchOpen} />
 
         <div className="flex items-center gap-1">
           <AdminLanguageSwitcher />
