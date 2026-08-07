@@ -87,7 +87,7 @@ export function RiskPanel() {
             <div className="relative h-2 w-full rounded-full bg-muted/50 overflow-hidden">
               <div
                 className={`absolute left-0 top-0 h-full rounded-full transition-all duration-500 ${
-                  tone === "rose" ? "bg-rose-500" : tone === "blue" ? "bg-sky-500" : tone === "amber" ? "bg-amber-500" : "bg-primary"
+                  tone === "blue" ? "bg-sky-500" : tone === "amber" ? "bg-amber-500" : "bg-primary"
                 }`}
                 style={{ width: `${count}%` }}
               />
