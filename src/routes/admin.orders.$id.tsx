@@ -312,45 +312,14 @@ function AdminOrderDetail() {
   async function printReceipt() {
     if (!order) return;
     try {
-      const { downloadOrderReceipt } = await import("@/lib/receipt");
-      // Adapt DB order into the shape the receipt module expects.
-      await downloadOrderReceipt({
-        id: order.invoice_number || order.order_number || order.id,
-        createdAt: new Date(order.created_at).getTime(),
-        status: order.status as never,
-        items: q.data!.items.map((i) => ({
-          slug: i.product_name.toLowerCase().replace(/\s+/g, "-"),
-          qty: i.quantity,
-          weightGrams: i.weight_grams ?? 1000,
-        })) as never,
-        address: {
-          name: order.address_snapshot?.name ?? "",
-          phone: String(order.address_snapshot?.phone ?? ""),
-          line1: String(order.address_snapshot?.line1 ?? ""),
-          line2: String(order.address_snapshot?.line2 ?? ""),
-          city: String(order.address_snapshot?.city ?? ""),
-          pincode: String(order.address_snapshot?.pincode ?? ""),
-        } as never,
-        delivery: {
-          mode: order.delivery_type as never,
-          etaMinutes: undefined,
-          date: order.scheduled_at ?? undefined,
-          slot: order.notes ?? undefined,
-        } as never,
-        payment: {
-          method: order.payment_method as never,
-          reference: order.transaction_id ?? undefined,
-        } as never,
-        totals: {
-          subtotal: Number(order.subtotal),
-          delivery: Number(order.delivery_fee),
-          discount: Number(order.discount),
-          platformFee: order.platform_fee != null ? Number(order.platform_fee) : undefined,
-          taxes: order.taxes != null ? Number(order.taxes) : undefined,
-          couponCode: order.coupon_code ?? undefined,
-          total: Number(order.total),
-        } as never,
-      } as never);
+      const { generateDbInvoice } = await import("@/lib/receipt-db");
+      const { getProduct } = await import("@/lib/veggie-data");
+      
+      await generateDbInvoice(
+        order as unknown as any,
+        q.data!.items as unknown as any,
+        (slug) => getProduct(slug)?.name || slug
+      );
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not generate invoice");
     }
