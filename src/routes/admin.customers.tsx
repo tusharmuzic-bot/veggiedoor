@@ -1,56 +1,31 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { useServerFn } from "@tanstack/react-start";
 import { Users, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { formatINR } from "@/lib/veggie-data";
+import { listAdminCustomers, type AdminCustomerRow } from "@/lib/admin-customers.functions";
 
 export const Route = createFileRoute("/admin/customers")({
   component: AdminCustomers,
 });
 
-type Row = {
-  id: string;
-  display_name: string | null;
-  phone: string | null;
-  created_at: string;
-  orders: number;
-  spend: number;
-  last_order: string | null;
-};
+type Row = AdminCustomerRow;
 
 function AdminCustomers() {
   const [search, setSearch] = useState("");
-  const q = useQuery({
-    queryKey: ["admin-customers"],
-    queryFn: async () => {
-      const [{ data: profiles }, { data: orders }] = await Promise.all([
-        supabase
-          .from("profiles")
-          .select("id, display_name, phone, created_at")
-          .order("created_at", { ascending: false })
-          .limit(500),
-        supabase.from("orders").select("user_id, total, created_at, payment_status").limit(2000),
-      ]);
-      const grouped = new Map<string, { orders: number; spend: number; last: string | null }>();
-      (orders ?? []).forEach((o) => {
-        const g = grouped.get(o.user_id) ?? { orders: 0, spend: 0, last: null };
-        g.orders += 1;
-        if (o.payment_status !== "refunded") g.spend += Number(o.total || 0);
-        if (!g.last || o.created_at > g.last) g.last = o.created_at;
-        grouped.set(o.user_id, g);
-      });
-      return (profiles ?? []).map<Row>((p) => {
-        const g = grouped.get(p.id);
-        return { ...p, orders: g?.orders ?? 0, spend: g?.spend ?? 0, last_order: g?.last ?? null };
-      });
-    },
-  });
+  const navigate = useNavigate();
+  const fetchCustomers = useServerFn(listAdminCustomers);
+  const q = useQuery({ queryKey: ["admin-customers"], queryFn: () => fetchCustomers() });
 
-  const rows = (q.data ?? []).filter((r) => {
+  const rows = ((q.data ?? []) as Row[]).filter((r) => {
     if (!search) return true;
     const s = search.toLowerCase();
-    return r.display_name?.toLowerCase().includes(s) || r.phone?.toLowerCase().includes(s);
+    return (
+      r.name?.toLowerCase().includes(s) ||
+      r.email?.toLowerCase().includes(s) ||
+      r.phone?.toLowerCase().includes(s)
+    );
   });
 
   return (
@@ -60,7 +35,7 @@ function AdminCustomers() {
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search name or phone…"
+          placeholder="Search name, email or phone…"
           className="rounded-full border border-border bg-background px-4 py-2 text-sm"
         />
       </div>
@@ -79,6 +54,7 @@ function AdminCustomers() {
             <thead className="bg-muted/40 text-xs uppercase text-muted-foreground">
               <tr>
                 <th className="px-4 py-3 text-left">Name</th>
+                <th className="px-4 py-3 text-left">Email</th>
                 <th className="px-4 py-3 text-left">Phone</th>
                 <th className="px-4 py-3 text-left">Orders</th>
                 <th className="px-4 py-3 text-left">Spend</th>
@@ -88,8 +64,13 @@ function AdminCustomers() {
             </thead>
             <tbody className="divide-y divide-border/60">
               {rows.map((r) => (
-                <tr key={r.id}>
-                  <td className="px-4 py-3 font-semibold">{r.display_name ?? "—"}</td>
+                <tr
+                  key={r.id}
+                  onClick={() => navigate({ to: "/admin/customers/$id", params: { id: r.id } })}
+                  className="cursor-pointer transition-colors hover:bg-muted/20"
+                >
+                  <td className="px-4 py-3 font-semibold">{r.name ?? "—"}</td>
+                  <td className="px-4 py-3 text-muted-foreground">{r.email ?? "—"}</td>
                   <td className="px-4 py-3 text-muted-foreground">{r.phone ?? "—"}</td>
                   <td className="px-4 py-3 tabular-nums">{r.orders}</td>
                   <td className="px-4 py-3 tabular-nums">{formatINR(r.spend)}</td>
