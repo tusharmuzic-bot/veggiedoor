@@ -167,7 +167,9 @@ export const getAdminCustomerDetail = createServerFn({ method: "POST" })
 
     const paid = history.filter((h) => h.payment_status !== "refunded");
     const spend = paid.reduce((s, h) => s + Number(h.total ?? 0), 0);
-    const addr = (addresses ?? [])[0] as Record<string, string | null> | undefined;
+    const addr = (addresses ?? [])[0] as
+      | { line1?: string | null; line2?: string | null; city?: string | null; state?: string | null; pincode?: string | null }
+      | undefined;
 
     return {
       id: userId,
@@ -180,9 +182,7 @@ export const getAdminCustomerDetail = createServerFn({ method: "POST" })
       lastActivity:
         (authUser?.user?.last_sign_in_at as string | undefined) ?? history[0]?.created_at ?? null,
       defaultAddress: addr
-        ? [addr["line1"], addr["line2"], addr["city"], addr["state"], addr["pincode"]]
-            .filter(Boolean)
-            .join(", ")
+        ? [addr.line1, addr.line2, addr.city, addr.state, addr.pincode].filter(Boolean).join(", ")
         : null,
       stats: {
         orders: history.length,
