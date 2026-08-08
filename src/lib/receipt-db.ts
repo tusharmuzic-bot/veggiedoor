@@ -115,7 +115,7 @@ export async function generateDbInvoice(
   
   doc.setTextColor(40);
   doc.setFont("helvetica", "normal");
-  doc.text(order.invoice_number || "VD-2026-PENDING", pageW - margin - 10, y + 18, { align: "right" });
+  doc.text(order.invoice_number || order.order_number, pageW - margin - 10, y + 18, { align: "right" });
   doc.text(fmtDate(order.created_at), pageW - margin - 10, y + 36, { align: "right" });
   doc.text(order.delivery_type === "scheduled" ? "Scheduled" : "Instant", pageW - margin - 10, y + 54, { align: "right" });
 
@@ -197,7 +197,7 @@ export async function generateDbInvoice(
     { label: "ORDER NUMBER", value: order.order_number },
     { label: "ORDER DATE", value: `${fmtDate(order.created_at)}\n${fmtTime(order.created_at)}` },
     { label: "DELIVERY SLOT", value: order.scheduled_at ? `${fmtDate(order.scheduled_at)}\n${fmtTime(order.scheduled_at)}` : "Instant\nDelivery" },
-    { label: "PAYMENT METHOD", value: order.payment_method === 'cod' ? "Cash on Delivery" : `Paid Online\n(${order.payment_method})` },
+    { label: "PAYMENT METHOD", value: order.payment_method === 'cod' ? "Cash on Delivery" : `${(order.payment_method || "Online").toUpperCase()}\n${(order.payment_status || "pending").toUpperCase()}` },
     { label: "ORDER STATUS", value: order.status.replace(/_/g, " ").toUpperCase(), isBadge: true }
   ];
 
@@ -296,7 +296,7 @@ export async function generateDbInvoice(
     doc.setFontSize(8);
     doc.setTextColor(120);
     const weight = item.weight_grams ? (item.weight_grams >= 1000 ? `${item.weight_grams/1000} kg` : `${item.weight_grams} g`) : "—";
-    doc.text(`Farm fresh products · ${weight}`, margin + textOffset, y + 18 + (nameLines.length * 10) + 5);
+    doc.text(weight === "—" ? "" : weight, margin + textOffset, y + 18 + (nameLines.length * 10) + 5);
 
     doc.setFontSize(9);
     doc.setTextColor(40);
@@ -337,12 +337,20 @@ export async function generateDbInvoice(
     doc.text("OFF", margin + 135, y + 32, { align: "center" });
   }
 
-  const totals = [
+  const totals: Array<{ label: string; value: string; isRed?: boolean }> = [
     { label: "SUBTOTAL", value: formatINR(order.subtotal || 0) },
-    { label: "DELIVERY CHARGES", value: order.delivery_fee === 0 ? "FREE" : formatINR(order.delivery_fee || 0) },
-    { label: `COUPON DISCOUNT (${order.coupon_code || ''})`, value: `- ${formatINR(order.discount || 0)}`, isRed: true },
-    { label: "TAXES", value: formatINR(order.taxes || 0) }
-  ].filter(t => t.value !== "—");
+    { label: "DELIVERY CHARGES", value: Number(order.delivery_fee || 0) === 0 ? "FREE" : formatINR(order.delivery_fee || 0) },
+  ];
+  if (Number(order.discount || 0) > 0) {
+    totals.push({
+      label: order.coupon_code ? `COUPON DISCOUNT (${order.coupon_code})` : "DISCOUNT",
+      value: `- ${formatINR(order.discount || 0)}`,
+      isRed: true,
+    });
+  }
+  if (Number(order.taxes || 0) > 0) {
+    totals.push({ label: "TAXES", value: formatINR(order.taxes || 0) });
+  }
 
   totals.forEach((t, i) => {
     doc.setFontSize(8);
@@ -376,9 +384,10 @@ export async function generateDbInvoice(
   // --- Payment details ---
   y += Number(order.discount) > 0 ? 60 : 45;
   const payLines = [
-    `Payment method: ${order.payment_method === "cod" ? "Cash on delivery" : (order.payment_method || "—").toUpperCase()}`,
+    `Payment method: ${order.payment_method === "cod" ? "Cash on delivery" : (order.payment_method || "Online").toUpperCase()}`,
     `Payment status: ${(order.payment_status || "pending").toUpperCase()}`,
-    order.transaction_id ? `Transaction / Razorpay ID: ${order.transaction_id}` : null,
+    order.transaction_id ? `Razorpay payment ID: ${order.transaction_id}` : null,
+    order.invoice_number ? `Invoice number: ${order.invoice_number}` : null,
     `Order status: ${order.status.replace(/_/g, " ").toUpperCase()}`,
   ].filter(Boolean) as string[];
   doc.setFontSize(8);

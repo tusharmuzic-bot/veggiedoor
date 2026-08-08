@@ -27,6 +27,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { formatINR } from "@/lib/veggie-data";
 import { PaymentTimeline } from "@/components/veggie/PaymentTimeline";
+import { PaymentDetailsCard } from "@/components/veggie/PaymentDetailsCard";
 import { PaymentRecoveryPanel } from "@/components/veggie/PaymentRecoveryPanel";
 import { paymentLabel } from "@/lib/razorpay-settlement";
 import { getAdminOrderCustomer, resendOrderInvoice } from "@/lib/admin-order.functions";
@@ -609,22 +610,15 @@ function AdminOrderDetail() {
 
               <div className="space-y-4">
                 <h3 className="text-xs font-bold uppercase text-muted-foreground">Payment Details</h3>
-                <div className="rounded-2xl border border-border/60 bg-muted/20 p-4 space-y-2 text-sm">
-                  <Row label="Method" value={order.payment_method?.toUpperCase() || "—"} />
-                  <Row label="Status" value={order.payment_status?.toUpperCase() || "—"} />
-                  {order.transaction_id && (
-                    <Row label="Ref ID" value={<span className="font-mono text-[10px]">{order.transaction_id}</span>} />
-                  )}
-                  {order.transaction_id?.startsWith("pay_") && (
-                    <a
-                      href={`https://dashboard.razorpay.com/app/payments/${order.transaction_id}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-                    >
-                      <ExternalLink className="size-3" /> View Razorpay transaction
-                    </a>
-                  )}
+                <PaymentDetailsCard
+                  orderId={order.id}
+                  paymentMethod={order.payment_method}
+                  paymentStatus={order.payment_status}
+                  transactionId={order.transaction_id}
+                  total={Number(order.total ?? 0)}
+                  showDashboardLink
+                />
+                <div className="rounded-2xl border border-border/60 bg-muted/20 p-4 text-sm">
                   <Row
                     label="Coupon"
                     value={order.coupon_code ? `${order.coupon_code} (−${formatINR(Number(order.discount ?? 0))})` : "—"}
