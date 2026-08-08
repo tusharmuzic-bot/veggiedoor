@@ -76,6 +76,15 @@ const STATUSES = [
 
 const PAGE_SIZE = 15;
 
+/** An order is "new" until this browser has been notified about it, and while
+ *  it is still awaiting action within the last 48h. */
+function isNewOrder(o: { id: string; status: string; created_at: string }): boolean {
+  if (!["pending", "confirmed"].includes(o.status)) return false;
+  const age = Date.now() - new Date(o.created_at).getTime();
+  if (age > 48 * 60 * 60 * 1000) return false;
+  return !getSeenOrderIds().includes(o.id);
+}
+
 const DICTIONARY = {
   en: {
     orders: "Orders",
