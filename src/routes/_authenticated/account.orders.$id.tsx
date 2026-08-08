@@ -19,6 +19,7 @@ import { AccountShell, GlassPanel, SectionHeading } from "@/components/veggie/Ac
 import { formatINR, getProduct } from "@/lib/veggie-data";
 import { downloadDbInvoice, type DbOrder, type DbOrderItem } from "@/lib/receipt-db";
 import { PaymentTimeline } from "@/components/veggie/PaymentTimeline";
+import { PaymentDetailsCard } from "@/components/veggie/PaymentDetailsCard";
 import { canCancelOrder, paymentLabel } from "@/lib/razorpay-settlement";
 import { recheckOrderPayment } from "@/lib/order-confirm.functions";
 import { toast } from "sonner";
@@ -42,6 +43,7 @@ function OrderDetail() {
   const [rechecking, setRechecking] = useState(false);
   const [auditKey, setAuditKey] = useState(0);
   const recheck = useServerFn(recheckOrderPayment);
+  const [syncKey, setSyncKey] = useState(0);
 
   useEffect(() => {
     if (!user || !id) return;
@@ -87,7 +89,36 @@ function OrderDetail() {
       setEvents((ev ?? []) as Array<Record<string, unknown>>);
       setLoading(false);
     })();
-  }, [id, user]);
+  }, [id, user, syncKey]);
+
+  // Live sync: an admin status/slot/payment change lands here without a reload.
+  useEffect(() => {
+    if (!id) return;
+    const channel = supabase
+      .channel(`customer-order-${id}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "orders", filter: `id=eq.${id}` },
+        () => setSyncKey((k) => k + 1),
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "order_status_events", filter: `order_id=eq.${id}` },
+        () => setSyncKey((k) => k + 1),
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "payment_events", filter: `order_id=eq.${id}` },
+        () => {
+          setSyncKey((k) => k + 1);
+          setAuditKey((k) => k + 1);
+        },
+      )
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [id]);
 
   if (loading)
     return (
@@ -252,6 +283,14 @@ function OrderDetail() {
 
           <GlassPanel>
             <SectionHeading title="Status timeline" />
+            <p className="mb-3 text-xs text-muted-foreground">
+              {order.scheduled_at
+                ? `Delivery slot: ${new Date(order.scheduled_at as string).toLocaleString("en-IN")}`
+                : "Delivery: as soon as possible"}
+              {order.estimated_delivery_at
+                ? ` · ETA ${new Date(order.estimated_delivery_at as string).toLocaleString("en-IN")}`
+                : ""}
+            </p>
             <ol className="relative space-y-3 border-l border-border/60 pl-4">
               {events.map((e) => (
                 <li key={e.id as string} className="relative">
@@ -292,6 +331,18 @@ function OrderDetail() {
               }
             />
             <PaymentTimeline orderId={order.id as string} refreshKey={auditKey} />
+          </GlassPanel>
+
+          <GlassPanel>
+            <SectionHeading title="Payment details" />
+            <PaymentDetailsCard
+              orderId={order.id as string}
+              paymentMethod={(order.payment_method as string | null) ?? null}
+              paymentStatus={paymentStatus}
+              transactionId={(order.transaction_id as string | null) ?? null}
+              total={total}
+              refreshKey={auditKey}
+            />
           </GlassPanel>
         </div>
 
