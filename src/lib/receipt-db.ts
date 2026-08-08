@@ -197,7 +197,7 @@ export async function generateDbInvoice(
     { label: "ORDER NUMBER", value: order.order_number },
     { label: "ORDER DATE", value: `${fmtDate(order.created_at)}\n${fmtTime(order.created_at)}` },
     { label: "DELIVERY SLOT", value: order.scheduled_at ? `${fmtDate(order.scheduled_at)}\n${fmtTime(order.scheduled_at)}` : "Instant\nDelivery" },
-    { label: "PAYMENT METHOD", value: order.payment_method === 'cod' ? "Cash on Delivery" : `Paid Online\n(${order.payment_method})` },
+    { label: "PAYMENT METHOD", value: order.payment_method === 'cod' ? "Cash on Delivery" : `${(order.payment_method || "Online").toUpperCase()}\n${(order.payment_status || "pending").toUpperCase()}` },
     { label: "ORDER STATUS", value: order.status.replace(/_/g, " ").toUpperCase(), isBadge: true }
   ];
 
