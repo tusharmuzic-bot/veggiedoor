@@ -12,6 +12,41 @@ import { playSfx } from "@/lib/sfx";
 import { formatINR } from "@/lib/veggie-data";
 
 const SOUND_KEY = "veggiedoor:admin-sound-enabled";
+const SEEN_KEY = "veggiedoor:admin-seen-orders";
+const SEEN_LIMIT = 300;
+
+/** Order ids this admin browser has already been notified about (persisted). */
+export function getSeenOrderIds(): string[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(SEEN_KEY);
+    return raw ? (JSON.parse(raw) as string[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function rememberOrderId(id: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    const next = [id, ...getSeenOrderIds().filter((x) => x !== id)].slice(0, SEEN_LIMIT);
+    window.localStorage.setItem(SEEN_KEY, JSON.stringify(next));
+  } catch {
+    /* quota */
+  }
+}
+
+/** Requests browser push permission once; safe to call repeatedly. */
+export async function ensurePushPermission(): Promise<boolean> {
+  if (typeof window === "undefined" || !("Notification" in window)) return false;
+  if (Notification.permission === "granted") return true;
+  if (Notification.permission === "denied") return false;
+  try {
+    return (await Notification.requestPermission()) === "granted";
+  } catch {
+    return false;
+  }
+}
 
 export function isAdminSoundEnabled(): boolean {
   if (typeof window === "undefined") return true;
@@ -39,16 +74,20 @@ type NewOrderPayload = {
 
 export function AdminNotificationProvider() {
   const qc = useQueryClient();
-  // Guard against React 18 StrictMode double-mount duplicating notifications.
-  const seen = useRef<Set<string>>(new Set());
+  // Guard against StrictMode double-mount AND page reloads duplicating
+  // notifications for the same order.
+  const seen = useRef<Set<string>>(new Set(getSeenOrderIds()));
 
   useEffect(() => {
+    // Ask for browser push permission once so out-of-tab alerts work.
+    void ensurePushPermission();
     const channel = supabase
       .channel("admin-order-events")
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "orders" }, (msg) => {
         const row = msg.new as NewOrderPayload;
         if (!row?.id || seen.current.has(row.id)) return;
         seen.current.add(row.id);
+        rememberOrderId(row.id);
 
         const customer =
           row.address_snapshot?.name || row.address_snapshot?.recipient_name || "Customer";
@@ -94,6 +133,25 @@ export function AdminNotificationProvider() {
         );
 
         if (isAdminSoundEnabled()) playSfx("notify");
+
+        // Browser push (only when the admin already granted permission).
+        if (typeof window !== "undefined" && "Notification" in window) {
+          if (Notification.permission === "granted") {
+            try {
+              const n = new Notification(`New order ${row.order_number}`, {
+                body: `${customer} · ${total} · ${row.payment_status}`,
+                tag: `order-${row.id}`,
+                icon: "/favicon.png",
+              });
+              n.onclick = () => {
+                window.focus();
+                window.location.assign(`/admin/orders/${row.id}`);
+              };
+            } catch {
+              /* push unsupported */
+            }
+          }
+        }
 
         qc.invalidateQueries({ queryKey: ["admin-orders"] });
         qc.invalidateQueries({ queryKey: ["admin-dashboard-stats"] });
