@@ -30,6 +30,7 @@ import { PaymentTimeline } from "@/components/veggie/PaymentTimeline";
 import { PaymentRecoveryPanel } from "@/components/veggie/PaymentRecoveryPanel";
 import { paymentLabel } from "@/lib/razorpay-settlement";
 import { getAdminOrderCustomer, resendOrderInvoice } from "@/lib/admin-order.functions";
+import { markOrderSeen } from "@/components/admin/AdminNotificationProvider";
 
 export const Route = createFileRoute("/admin/orders/$id")({
   component: AdminOrderDetail,
@@ -207,6 +208,11 @@ function AdminOrderDetail() {
     queryKey: ["admin-order-customer", id],
     queryFn: () => fetchCustomer({ data: { orderId: id } }),
   });
+
+  // Opening the order clears its "New" badge in the orders list.
+  useEffect(() => {
+    markOrderSeen(id);
+  }, [id]);
 
   useEffect(() => {
     if (order) {
@@ -705,6 +711,15 @@ function AdminOrderDetail() {
                     Customer since {new Date(customerQ.data.memberSince).toLocaleDateString()}
                   </p>
                 )}
+                {customerQ.data?.userId && (
+                  <Link
+                    to="/admin/customers/$id"
+                    params={{ id: customerQ.data.userId }}
+                    className="mt-2 inline-block text-xs font-semibold text-primary hover:underline"
+                  >
+                    View full customer profile →
+                  </Link>
+                )}
                 <div className="mt-3 flex items-center gap-3 text-xs text-muted-foreground">
                   <span className="inline-flex items-center gap-1">
                     <History className="size-3" /> {customerQ.data?.orderCount ?? 0} orders
@@ -721,6 +736,7 @@ function AdminOrderDetail() {
                         <Link
                           to="/admin/orders/$id"
                           params={{ id: h.id }}
+                          search={{ q: "" } as never}
                           className={`font-semibold hover:underline ${h.id === order.id ? "text-primary" : ""}`}
                         >
                           {h.order_number}

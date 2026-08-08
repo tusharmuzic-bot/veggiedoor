@@ -79,6 +79,7 @@ import { Route as ApiPublicRazorpayWebhookRouteImport } from './routes/api/publi
 import { Route as ApiPublicPaymentReconcileRouteImport } from './routes/api/public/payment-reconcile'
 import { Route as ApiPublicHealthRouteImport } from './routes/api/public/health'
 import { Route as AdminOrdersIdRouteImport } from './routes/admin.orders.$id'
+import { Route as AdminCustomersIdRouteImport } from './routes/admin.customers.$id'
 import { Route as AuthenticatedOrderStatusIdRouteImport } from './routes/_authenticated/order-status.$id'
 import { Route as AuthenticatedAccountWishlistRouteImport } from './routes/_authenticated/account.wishlist'
 import { Route as AuthenticatedAccountTrackRouteImport } from './routes/_authenticated/account.track'
@@ -454,6 +455,11 @@ const AdminOrdersIdRoute = AdminOrdersIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => AdminOrdersRoute,
 } as any)
+const AdminCustomersIdRoute = AdminCustomersIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => AdminCustomersRoute,
+} as any)
 const AuthenticatedOrderStatusIdRoute =
   AuthenticatedOrderStatusIdRouteImport.update({
     id: '/order-status/$id',
@@ -617,7 +623,7 @@ export interface FileRoutesByFullPath {
   '/admin/bulk': typeof AdminBulkRoute
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/coupons': typeof AdminCouponsRoute
-  '/admin/customers': typeof AdminCustomersRoute
+  '/admin/customers': typeof AdminCustomersRouteWithChildren
   '/admin/diagnostics': typeof AdminDiagnosticsRoute
   '/admin/errors': typeof AdminErrorsRoute
   '/admin/homepage': typeof AdminHomepageRoute
@@ -666,6 +672,7 @@ export interface FileRoutesByFullPath {
   '/account/track': typeof AuthenticatedAccountTrackRoute
   '/account/wishlist': typeof AuthenticatedAccountWishlistRoute
   '/order-status/$id': typeof AuthenticatedOrderStatusIdRoute
+  '/admin/customers/$id': typeof AdminCustomersIdRoute
   '/admin/orders/$id': typeof AdminOrdersIdRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/payment-reconcile': typeof ApiPublicPaymentReconcileRoute
@@ -709,7 +716,7 @@ export interface FileRoutesByTo {
   '/admin/bulk': typeof AdminBulkRoute
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/coupons': typeof AdminCouponsRoute
-  '/admin/customers': typeof AdminCustomersRoute
+  '/admin/customers': typeof AdminCustomersRouteWithChildren
   '/admin/diagnostics': typeof AdminDiagnosticsRoute
   '/admin/errors': typeof AdminErrorsRoute
   '/admin/homepage': typeof AdminHomepageRoute
@@ -758,6 +765,7 @@ export interface FileRoutesByTo {
   '/account/track': typeof AuthenticatedAccountTrackRoute
   '/account/wishlist': typeof AuthenticatedAccountWishlistRoute
   '/order-status/$id': typeof AuthenticatedOrderStatusIdRoute
+  '/admin/customers/$id': typeof AdminCustomersIdRoute
   '/admin/orders/$id': typeof AdminOrdersIdRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/payment-reconcile': typeof ApiPublicPaymentReconcileRoute
@@ -804,7 +812,7 @@ export interface FileRoutesById {
   '/admin/bulk': typeof AdminBulkRoute
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/coupons': typeof AdminCouponsRoute
-  '/admin/customers': typeof AdminCustomersRoute
+  '/admin/customers': typeof AdminCustomersRouteWithChildren
   '/admin/diagnostics': typeof AdminDiagnosticsRoute
   '/admin/errors': typeof AdminErrorsRoute
   '/admin/homepage': typeof AdminHomepageRoute
@@ -853,6 +861,7 @@ export interface FileRoutesById {
   '/_authenticated/account/track': typeof AuthenticatedAccountTrackRoute
   '/_authenticated/account/wishlist': typeof AuthenticatedAccountWishlistRoute
   '/_authenticated/order-status/$id': typeof AuthenticatedOrderStatusIdRoute
+  '/admin/customers/$id': typeof AdminCustomersIdRoute
   '/admin/orders/$id': typeof AdminOrdersIdRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/payment-reconcile': typeof ApiPublicPaymentReconcileRoute
@@ -948,6 +957,7 @@ export interface FileRouteTypes {
     | '/account/track'
     | '/account/wishlist'
     | '/order-status/$id'
+    | '/admin/customers/$id'
     | '/admin/orders/$id'
     | '/api/public/health'
     | '/api/public/payment-reconcile'
@@ -1040,6 +1050,7 @@ export interface FileRouteTypes {
     | '/account/track'
     | '/account/wishlist'
     | '/order-status/$id'
+    | '/admin/customers/$id'
     | '/admin/orders/$id'
     | '/api/public/health'
     | '/api/public/payment-reconcile'
@@ -1134,6 +1145,7 @@ export interface FileRouteTypes {
     | '/_authenticated/account/track'
     | '/_authenticated/account/wishlist'
     | '/_authenticated/order-status/$id'
+    | '/admin/customers/$id'
     | '/admin/orders/$id'
     | '/api/public/health'
     | '/api/public/payment-reconcile'
@@ -1680,6 +1692,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminOrdersIdRouteImport
       parentRoute: typeof AdminOrdersRoute
     }
+    '/admin/customers/$id': {
+      id: '/admin/customers/$id'
+      path: '/$id'
+      fullPath: '/admin/customers/$id'
+      preLoaderRoute: typeof AdminCustomersIdRouteImport
+      parentRoute: typeof AdminCustomersRoute
+    }
     '/_authenticated/order-status/$id': {
       id: '/_authenticated/order-status/$id'
       path: '/order-status/$id'
@@ -1902,6 +1921,18 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
 const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
+interface AdminCustomersRouteChildren {
+  AdminCustomersIdRoute: typeof AdminCustomersIdRoute
+}
+
+const AdminCustomersRouteChildren: AdminCustomersRouteChildren = {
+  AdminCustomersIdRoute: AdminCustomersIdRoute,
+}
+
+const AdminCustomersRouteWithChildren = AdminCustomersRoute._addFileChildren(
+  AdminCustomersRouteChildren,
+)
+
 interface AdminOrdersRouteChildren {
   AdminOrdersIdRoute: typeof AdminOrdersIdRoute
 }
@@ -1921,7 +1952,7 @@ interface AdminRouteChildren {
   AdminBulkRoute: typeof AdminBulkRoute
   AdminCategoriesRoute: typeof AdminCategoriesRoute
   AdminCouponsRoute: typeof AdminCouponsRoute
-  AdminCustomersRoute: typeof AdminCustomersRoute
+  AdminCustomersRoute: typeof AdminCustomersRouteWithChildren
   AdminDiagnosticsRoute: typeof AdminDiagnosticsRoute
   AdminErrorsRoute: typeof AdminErrorsRoute
   AdminHomepageRoute: typeof AdminHomepageRoute
@@ -1953,7 +1984,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminBulkRoute: AdminBulkRoute,
   AdminCategoriesRoute: AdminCategoriesRoute,
   AdminCouponsRoute: AdminCouponsRoute,
-  AdminCustomersRoute: AdminCustomersRoute,
+  AdminCustomersRoute: AdminCustomersRouteWithChildren,
   AdminDiagnosticsRoute: AdminDiagnosticsRoute,
   AdminErrorsRoute: AdminErrorsRoute,
   AdminHomepageRoute: AdminHomepageRoute,
