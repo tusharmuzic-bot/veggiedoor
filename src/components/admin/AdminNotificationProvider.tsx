@@ -26,7 +26,8 @@ export function getSeenOrderIds(): string[] {
   }
 }
 
-function rememberOrderId(id: string): void {
+/** Marks an order as seen by this admin (clears its New badge). */
+export function markOrderSeen(id: string): void {
   if (typeof window === "undefined") return;
   try {
     const next = [id, ...getSeenOrderIds().filter((x) => x !== id)].slice(0, SEEN_LIMIT);
@@ -87,7 +88,7 @@ export function AdminNotificationProvider() {
         const row = msg.new as NewOrderPayload;
         if (!row?.id || seen.current.has(row.id)) return;
         seen.current.add(row.id);
-        rememberOrderId(row.id);
+        markOrderSeen(row.id);
 
         const customer =
           row.address_snapshot?.name || row.address_snapshot?.recipient_name || "Customer";
