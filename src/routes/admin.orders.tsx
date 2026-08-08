@@ -27,6 +27,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { formatINR } from "@/lib/veggie-data";
 import { paymentLabel } from "@/lib/razorpay-settlement";
+import { getSeenOrderIds } from "@/components/admin/AdminNotificationProvider";
 import { useUserPreferences } from "@/hooks/use-preferences";
 import { cn } from "@/lib/utils";
 
@@ -51,6 +52,9 @@ type Order = {
   delivery_type: string;
   payment_status: string;
   created_at: string;
+  scheduled_at?: string | null;
+  estimated_delivery_at?: string | null;
+  user_id?: string | null;
   address_snapshot: Record<string, string> & {
     name?: string;
     recipient_name?: string;
@@ -529,6 +533,7 @@ function AdminOrders() {
                     </th>
                     <th className="px-6 py-4 text-left">{t.table_recipient}</th>
                     <th className="px-6 py-4 text-left">{t.table_delivery}</th>
+                    <th className="px-6 py-4 text-left">Slot</th>
                     <th className="cursor-pointer px-6 py-4 text-left transition-colors hover:text-foreground" onClick={() => toggleSort("total")}>
                       <div className="flex items-center gap-2">{t.table_total} {getSortIcon("total")}</div>
                     </th>
@@ -561,6 +566,11 @@ function AdminOrders() {
                       </td>
                       <td className="px-6 py-4">
                         <p className="font-bold text-foreground">{o.order_number}</p>
+                        {isNewOrder(o) && (
+                          <span className="mt-1 inline-flex items-center rounded-full bg-primary px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-primary-foreground">
+                            New
+                          </span>
+                        )}
                         <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                           {new Date(o.created_at).toLocaleString(lang === "hi" ? "hi-IN" : "en-IN", {
                             dateStyle: "medium",
@@ -578,6 +588,16 @@ function AdminOrders() {
                         </p>
                       </td>
                       <td className="px-6 py-4 font-bold text-muted-foreground">{o.delivery_type}</td>
+                      <td className="px-6 py-4 text-[11px] font-medium text-muted-foreground">
+                        {o.scheduled_at || o.estimated_delivery_at
+                          ? new Date(
+                              (o.scheduled_at ?? o.estimated_delivery_at) as string,
+                            ).toLocaleString(lang === "hi" ? "hi-IN" : "en-IN", {
+                              dateStyle: "medium",
+                              timeStyle: "short",
+                            })
+                          : "—"}
+                      </td>
                       <td className="px-6 py-4 font-bold tabular-nums text-foreground">
                         {formatINR(Number(o.total))}
                       </td>
