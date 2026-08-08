@@ -721,6 +721,7 @@ function AdminOrderDetail() {
                         <Link
                           to="/admin/orders/$id"
                           params={{ id: h.id }}
+                          search={{ q: "" } as never}
                           className={`font-semibold hover:underline ${h.id === order.id ? "text-primary" : ""}`}
                         >
                           {h.order_number}
