@@ -1,26 +1,317 @@
 /**
  * '''Do not make any visual modifications. The phrases I write are commands to understand what I want, not to be written down. Understand their content well, then execute what is required.'''
                                             
-                                            Copy-paste this component to /components/ui folder:
-```tsx
-switch-01.tsx
-import { Label } from '@/components/base-ui/label';
-import { Switch } from '@/components/base-ui/switch';
+                                            Use this code for the footer in our website, but make sure that it should be, uh, according to our website and, uh, there should be a logo of Vegito clearly visible and, uh, make that. You can customize it accordingly                      Install dependencies:
+```bash
+npm: npm install react-icons clsx tailwind-merge
+yarn: yarn add react-icons clsx tailwind-merge
+pnpm: pnpm add react-icons clsx tailwind-merge
+bun: bun add react-icons clsx tailwind-merge
+```
 
-const Switch1 = () => {
+Copy-paste this component to /components/ui folder:
+```tsx
+demo.tsx
+import { Footer2 } from './index';
+import { FaDiscord, FaGithub, FaLinkedin, FaXTwitter } from 'react-icons/fa6';
+import LogoIcon from '@/assets/logo-icon';
+
+export default function Footer2Demo() {
+  return (
+    
+
+
+      }
+        brandName="Watermelon"
+        tagline="Elevating teamwork to unprecedented heights."
+        socialText="Connect with us"
+        socialLinks={[
+          {
+            icon: ,
+            href: '#',
+            label: 'Discord',
+          },
+          {
+            icon: ,
+            href: '#',
+            label: 'X (Twitter)',
+          },
+          {
+            icon: ,
+            href: '#',
+            label: 'LinkedIn',
+          },
+          {
+            icon: ,
+            href: '#',
+            label: 'GitHub',
+          },
+        ]}
+        linkGroups={[
+          {
+            title: 'Explore',
+            links: [
+              { label: 'Platform', href: '#' },
+              { label: 'Solutions', href: '#' },
+              { label: 'Integrations', href: '#' },
+              { label: 'Pricing', href: '#' },
+              { label: 'Changelog', href: '#' },
+            ],
+          },
+          {
+            title: 'Organization',
+            links: [
+              { label: 'About Us', href: '#' },
+              { label: 'Careers', href: '#' },
+              { label: 'Legal', href: '#' },
+              { label: 'Privacy Policy', href: '#' },
+            ],
+          },
+        ]}
+        newsletterSubtitle="The future of work is here."
+        newsletterTitle="Join the Watermelon platform."
+        newsletterPlaceholder="Enter email address"
+        newsletterButtonText="Subscribe"
+        copyright="© 2026 Watermelon Inc. All rights reserved."
+        floatingIcon={}
+      />
+    
+
+
+  );
+}
+
+
+index.tsx
+import React from 'react';
+import { Input } from '@/components/base-ui/input';
+import { Button } from '@/components/base-ui/button';
+
+export interface FooterLink {
+  label: string;
+  href: string;
+}
+
+export interface FooterLinkGroup {
+  title: string;
+  links: FooterLink[];
+}
+
+export interface SocialLink {
+  icon: React.ReactNode;
+  href: string;
+  label: string;
+}
+
+export interface Footer2Props {
+  logo: React.ReactNode;
+  brandName: string;
+  tagline: string;
+  socialLinks: SocialLink[];
+  socialText: string;
+  linkGroups: FooterLinkGroup[];
+  newsletterTitle: string;
+  newsletterSubtitle: string;
+  newsletterPlaceholder?: string;
+  newsletterButtonText?: string;
+  copyright: string;
+  floatingIcon?: React.ReactNode;
+}
+
+export function Footer2({
+  logo,
+  brandName,
+  tagline,
+  socialLinks,
+  socialText,
+  linkGroups,
+  newsletterTitle,
+  newsletterSubtitle,
+  newsletterPlaceholder = 'Enter email address',
+  newsletterButtonText = 'Subscribe',
+  copyright,
+  floatingIcon,
+}: Footer2Props) {
   return (
     
 
 
       
-      Enable Notifications
+
+
+
+        
+
+
+          
+
+
+            
+
+
+              
+
+{logo}
+
+
+              
+                {brandName}
+              
+            
+
+
+
+            
+
+
+              
+
+
+                {tagline}
+              
+
+
+            
+
+
+          
+
+
+
+          
+
+
+            {socialText}
+            
+
+
+              {socialLinks.map((social, idx) => (
+                
+                  {social.icon}
+                
+              ))}
+            
+
+
+          
+
+
+        
+
+
+
+        
+
+
+          {floatingIcon && (
+            
+
+
+              {floatingIcon}
+            
+
+
+          )}
+
+          
+
+
+            {linkGroups.map((group, idx) => (
+              
+
+
+                
+
+{group.title}
+
+
+                
+
+
+                  {group.links.map((link, lIdx) => (
+                    
+
+
+                      
+                        {link.label}
+                      
+                    
+
+
+                  ))}
+                
+
+
+              
+
+
+            ))}
+          
+
+
+
+          
+
+
+            
+
+
+              {copyright}
+            
+
+
+
+            
+
+
+              
+
+
+                
+
+
+                  {newsletterSubtitle}
+                
+
+
+                
+
+
+                  {newsletterTitle}
+                
+
+
+              
+
+
+              
+
+ e.preventDefault()}
+              >
+                
+                
+                  {newsletterButtonText}
+                
+              
+
+
+            
+
+
+          
+
+
+        
+
+
+      
+
+
     
 
 
   );
-};
-
-export default Switch1;
+}
 ```
  */
 import { absUrl, seoHead } from "@/lib/seo-head";
