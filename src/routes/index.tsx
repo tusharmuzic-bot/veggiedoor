@@ -1,7 +1,7 @@
 /**
  * '''Do not make any visual modifications. The phrases I write are commands to understand what I want, not to be written down. Understand their content well, then execute what is required.'''
                                             
-                                            Use this code for the footer in our website, but make sure that it should be, uh, according to our website and, uh, there should be a logo of Vegito clearly visible and, uh, make that. You can customize it accordingly                      Install dependencies:
+                                            Uh, there is a text of Veggie Door in the footer. Please remove that. It's so weird. And add a social media, like follow The Harvest, the logos behind, uh, below the... It could be like first I-Instagram, then Y-- uh, then Facebook, then YouTube, then, uh, LinkedIn only. Also improve the whole, uh, uh, whole, uh, foot-footer.
 ```bash
 npm: npm install react-icons clsx tailwind-merge
 yarn: yarn add react-icons clsx tailwind-merge
