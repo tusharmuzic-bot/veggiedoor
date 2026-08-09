@@ -5,6 +5,10 @@ import {
   FaMoon,
   FaSignOutAlt,
 } from 'react-icons/fa';
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 
 import { Button } from '@/components/ui/button';
 import {
@@ -20,31 +24,47 @@ const listItems = [
     icon: FaUserCircle,
     label: 'View Profile',
     desc: 'See your public profile',
+    to: '/account/profile',
   },
   {
     icon: FaWallet,
     label: 'Wallet',
     desc: 'Manage balance & payments',
+    to: '/account/payment-methods',
   },
   {
     icon: FaShieldAlt,
     label: 'Security',
     desc: 'Password & 2FA settings',
+    to: '/account/security',
   },
   {
     icon: FaMoon,
     label: 'Appearance',
     desc: 'Theme & display',
+    to: '/account/settings',
   },
   {
     icon: FaSignOutAlt,
     label: 'Logout',
     desc: 'End your session',
     danger: true,
+    action: 'logout',
   },
 ];
 
 const DropdownMenu2 = () => {
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+
+  async function handleSignOut() {
+    await qc.cancelQueries();
+    qc.clear();
+    await supabase.auth.signOut();
+    toast.success("Signed out");
+    navigate({ to: "/", replace: true });
+  }
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -68,25 +88,44 @@ const DropdownMenu2 = () => {
         <div className="h-px bg-border my-1" />
 
         <div className="space-y-1">
-          {listItems.map((item, index) => (
-            <DropdownMenuItem
-              key={index}
-              className={cn(
-                "flex items-start gap-3 p-2.5 cursor-pointer rounded-md transition-colors",
-                item.danger 
-                  ? "text-destructive hover:bg-destructive/10 hover:text-destructive focus:bg-destructive/10 focus:text-destructive" 
-                  : "hover:bg-muted focus:bg-muted"
-              )}
-            >
-              <item.icon className={cn("size-4 mt-0.5", item.danger ? "text-destructive" : "text-muted-foreground")} />
-              <div className="flex flex-col gap-0.5">
-                <span className="text-sm font-medium">{item.label}</span>
-                <span className="text-[11px] text-muted-foreground leading-tight">
-                  {item.desc}
-                </span>
+          {listItems.map((item, index) => {
+            const isLogout = item.action === 'logout';
+            const content = (
+              <div className="flex items-start gap-3 w-full">
+                <item.icon className={cn("size-4 mt-0.5", item.danger ? "text-destructive" : "text-muted-foreground")} />
+                <div className="flex flex-col gap-0.5 min-w-0">
+                  <span className="text-sm font-medium">{item.label}</span>
+                  <span className="text-[11px] text-muted-foreground leading-tight truncate">
+                    {item.desc}
+                  </span>
+                </div>
               </div>
-            </DropdownMenuItem>
-          ))}
+            );
+
+            if (isLogout) {
+              return (
+                <DropdownMenuItem
+                  key={index}
+                  onClick={handleSignOut}
+                  className="flex items-start p-2.5 cursor-pointer rounded-md transition-colors text-destructive hover:bg-destructive/10 hover:text-destructive focus:bg-destructive/10 focus:text-destructive"
+                >
+                  {content}
+                </DropdownMenuItem>
+              );
+            }
+
+            return (
+              <DropdownMenuItem
+                key={index}
+                asChild
+                className="flex items-start p-2.5 cursor-pointer rounded-md transition-colors hover:bg-muted focus:bg-muted"
+              >
+                <Link to={item.to as any}>
+                  {content}
+                </Link>
+              </DropdownMenuItem>
+            );
+          })}
         </div>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -94,3 +133,4 @@ const DropdownMenu2 = () => {
 };
 
 export default DropdownMenu2;
+
