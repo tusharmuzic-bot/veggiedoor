@@ -690,28 +690,28 @@ function AdminOrderDetail() {
             <h2 className="mb-3 flex items-center gap-2 font-semibold">
               <User className="size-4 text-primary" /> Customer
             </h2>
-            {customerQ.isLoading ? (
-              <Loader2 className="size-4 animate-spin text-muted-foreground" />
+            {!customer ? (
+              <p className="text-sm text-muted-foreground">No customer information available.</p>
             ) : (
               <>
                 <p className="font-semibold">
-                  {customerQ.data?.name ?? addr?.recipient_name ?? addr?.name ?? "—"}
+                  {customer.name || addr?.recipient_name || addr?.name || "—"}
                 </p>
                 <p className="text-sm text-muted-foreground break-all">
-                  {customerQ.data?.email ?? "—"}
+                  {customer.email || "—"}
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  {customerQ.data?.phone ?? addr?.phone ?? "—"}
+                  {customer.phone || addr?.phone || "—"}
                 </p>
-                {customerQ.data?.memberSince && (
+                {customer.memberSince && (
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Customer since {new Date(customerQ.data.memberSince).toLocaleDateString()}
+                    Customer since {new Date(customer.memberSince).toLocaleDateString()}
                   </p>
                 )}
-                {customerQ.data?.userId && (
+                {customer.userId && (
                   <Link
                     to="/admin/customers/$id"
-                    params={{ id: customerQ.data.userId }}
+                    params={{ id: customer.userId }}
                     className="mt-2 inline-block text-xs font-semibold text-primary hover:underline"
                   >
                     View full customer profile →
@@ -719,16 +719,16 @@ function AdminOrderDetail() {
                 )}
                 <div className="mt-3 flex items-center gap-3 text-xs text-muted-foreground">
                   <span className="inline-flex items-center gap-1">
-                    <History className="size-3" /> {customerQ.data?.orderCount ?? 0} orders
+                    <History className="size-3" /> {customer.orderCount || 0} orders
                   </span>
                   <span className="inline-flex items-center gap-1">
                     <CreditCard className="size-3" />{" "}
-                    {formatINR(Number(customerQ.data?.lifetimeValue ?? 0))} lifetime
+                    {formatINR(Number(customer.lifetimeValue || 0))} lifetime
                   </span>
                 </div>
-                {(customerQ.data?.history.length ?? 0) > 0 && (
+                {(customer.history?.length || 0) > 0 && (
                   <ul className="mt-3 space-y-1.5 border-t border-border/60 pt-3 text-xs">
-                    {customerQ.data!.history.map((h) => (
+                    {customer.history.map((h: any) => (
                       <li key={h.id} className="flex items-center justify-between gap-2">
                         <Link
                           to="/admin/orders/$id"
