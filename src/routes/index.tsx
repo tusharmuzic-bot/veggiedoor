@@ -3,49 +3,24 @@
                                             
                                             Copy-paste this component to /components/ui folder:
 ```tsx
-checkbox-03.tsx
-'use client'
+switch-01.tsx
+import { Label } from '@/components/base-ui/label';
+import { Switch } from '@/components/base-ui/switch';
 
-import { useId, useState } from 'react'
-
-import { Checkbox } from '@/components/base-ui/checkbox'
-import { Label } from '@/components/base-ui/label'
-
-type CheckboxCopy = {
-  label: string
-}
-
-const checkboxCopy: CheckboxCopy = {
-  label: 'Subscribe to product updates',
-}
-
-const Checkbox3 = () => {
-  const id = useId()
-  const [isChecked, setIsChecked] = useState(false)
-
+const Switch1 = () => {
   return (
     
 
 
-       setIsChecked(checked === true)}
-        className='mt-0.5 border-dashed border-input data-checked:border-sky-600 data-checked:bg-sky-600 dark:border-input dark:data-checked:border-sky-500 dark:data-checked:bg-sky-500'
-      />
       
-
-
-        
-          {checkboxCopy.label}
-        
-      
-
-
+      Enable Notifications
     
 
 
-  )
-}
+  );
+};
 
-export default Checkbox3
+export default Switch1;
 ```
  */
 import { absUrl, seoHead } from "@/lib/seo-head";
