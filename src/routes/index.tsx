@@ -1,17 +1,94 @@
 /**
  * '''Do not make any visual modifications. The phrases I write are commands to understand what I want, not to be written down. Understand their content well, then execute what is required.'''
                                             
-                                            Uh, there is a text of Veggie Door in the footer. Please remove that. It's so weird. And add a social media, like follow The Harvest, the logos behind, uh, below the... It could be like first I-Instagram, then Y-- uh, then Facebook, then YouTube, then, uh, LinkedIn only. Also improve the whole, uh, uh, whole, uh, foot-footer.
-```bash
-npm: npm install react-icons clsx tailwind-merge
-yarn: yarn add react-icons clsx tailwind-merge
-pnpm: pnpm add react-icons clsx tailwind-merge
-bun: bun add react-icons clsx tailwind-merge
+                                            Copy-paste this component to /components/ui folder:
+```tsx
+dropdown-menu-02.tsx
+import {
+  FaUserCircle,
+  FaWallet,
+  FaShieldAlt,
+  FaMoon,
+  FaSignOutAlt,
+} from 'react-icons/fa';
+
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+
+const listItems = [
+  {
+    icon: FaUserCircle,
+    label: 'View Profile',
+    desc: 'See your public profile',
+  },
+  {
+    icon: FaWallet,
+    label: 'Wallet',
+    desc: 'Manage balance & payments',
+  },
+  {
+    icon: FaShieldAlt,
+    label: 'Security',
+    desc: 'Password & 2FA settings',
+  },
+  {
+    icon: FaMoon,
+    label: 'Appearance',
+    desc: 'Theme & display',
+  },
+  {
+    icon: FaSignOutAlt,
+    label: 'Logout',
+    desc: 'End your session',
+    danger: true,
+  },
+];
+
+const DropdownMenu2 = () => {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant='outline' size='icon'>
+          <FaUserCircle />
+        </Button>
+      </DropdownMenuTrigger>
+
+      <DropdownMenuContent align='end' className='w-56'>
+        <div className='flex flex-col space-y-1 p-2'>
+          <p className='text-sm font-medium leading-none'>Welcome back</p>
+          <p className='text-xs leading-none text-muted-foreground'>
+            Manage your account & settings
+          </p>
+        </div>
+
+        <div className='h-px bg-border' />
+
+        <div className='p-1'>
+          {listItems.map((item, index) => (
+            <DropdownMenuItem key={index} className='cursor-pointer'>
+              <item.icon className='mr-2 h-4 w-4' />
+              <div className='flex flex-col'>
+                <span>{item.label}</span>
+                <span className='text-[10px] text-muted-foreground'>
+                  {item.desc}
+                </span>
+              </div>
+            </DropdownMenuItem>
+          ))}
+        </div>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+};
+
+export default DropdownMenu2;
 ```
 
-Copy-paste this component to /components/ui folder:
-```tsx
-demo.tsx
 import { Footer2 } from './index';
 import { FaDiscord, FaGithub, FaLinkedin, FaXTwitter } from 'react-icons/fa6';
 import LogoIcon from '@/assets/logo-icon';
