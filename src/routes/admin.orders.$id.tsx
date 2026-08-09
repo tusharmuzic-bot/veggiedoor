@@ -120,6 +120,7 @@ function AdminOrderDetail() {
   const q = useQuery({
     queryKey: ["admin-order-detail", id],
     queryFn: async () => {
+      // 1. Fetch Order with Items and Events
       const [{ data: order, error: e1 }, itemsRes, { data: events, error: e3 }] =
         await Promise.all([
           supabase.from("orders").select("*").eq("id", id).maybeSingle(),
@@ -134,24 +135,28 @@ function AdminOrderDetail() {
             .eq("order_id", id)
             .order("created_at", { ascending: true }),
         ]);
-      if (e1) throw e1;
-      // Item rows must never block the page: if the read fails we still show
-      // the order header, payment, address and timeline.
-      const rawItems: any[] = itemsRes.error ? [] : (itemsRes.data ?? []);
 
-      // Product images are resolved in a separate, failure-tolerant read so a
-      // missing/blocked products row can't take down the whole detail page.
+      if (e1) throw e1;
+      if (!order) return { order: null, items: [], events: [], customer: null };
+
+      // 2. Fetch Customer Details (using the customerQ logic but in loader for consistency)
+      const { data: customerData } = await fetchCustomer({ data: { orderId: id } });
+
+      // 3. Resolve Product Images
+      const rawItems: any[] = itemsRes.error ? [] : (itemsRes.data ?? []);
       let imageMap: Record<string, string | null> = {};
       const productIds = Array.from(
         new Set(rawItems.map((it) => it.product_id).filter(Boolean)),
       ) as string[];
+
       if (productIds.length) {
         const { data: prods } = await supabase
           .from("products")
-          .select("id, image_url")
+          .select("id, image_url, category")
           .in("id", productIds);
         imageMap = Object.fromEntries((prods ?? []).map((p: any) => [p.id, p.image_url]));
       }
+
       const mappedItems = rawItems.map((it) => ({
         ...it,
         product_image:
@@ -159,9 +164,10 @@ function AdminOrderDetail() {
       }));
 
       return {
-        order: order as OrderRow | null,
+        order: order as OrderRow,
         items: mappedItems as ItemRow[],
         events: (e3 ? [] : (events ?? [])) as EventRow[],
+        customer: customerData,
       };
     },
   });
