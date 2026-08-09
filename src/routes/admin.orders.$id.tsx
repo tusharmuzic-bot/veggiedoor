@@ -98,6 +98,7 @@ type ItemRow = {
   product_name: string;
   product_slug?: string | null;
   product_image?: string | null;
+  category?: string | null;
   quantity: number;
   weight_grams: number | null;
   unit_price: number;
