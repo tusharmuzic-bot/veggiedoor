@@ -338,8 +338,9 @@ import { Suspense, lazy, useCallback, useDeferredValue, useEffect, useMemo, useS
 import { Sparkle, Plus, FileArrowDown } from "@phosphor-icons/react";
 import heroImage from "@/assets/hero-harvest.jpg";
 import { Header } from "@/components/veggie/Header";
-import { Footer } from "@/components/veggie/Footer";
+import Footer2Demo from "@/components/ui/footer-v2/demo";
 import { ProductCard } from "@/components/veggie/ProductCard";
+
 import { type SearchResult, type RecentQuery } from "@/components/veggie/SearchModal";
 import { Reveal } from "@/components/veggie/Reveal";
 import { HeroPlayer } from "@/components/veggie/HeroPlayer";
@@ -983,7 +984,8 @@ function Home() {
           </div>
         </section>
       </main>
-      <Footer />
+      <Footer2Demo />
+
       {searchOpen && (
         <Suspense fallback={null}>
           <SearchModal
