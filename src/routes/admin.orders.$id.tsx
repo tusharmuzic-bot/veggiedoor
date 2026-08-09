@@ -122,8 +122,11 @@ function AdminOrderDetail() {
   const fetchCustomer = useServerFn(getAdminOrderCustomer);
   const resendInvoice = useServerFn(resendOrderInvoice);
 
+  const isMalformedId = !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
+
   const q = useQuery({
     queryKey: ["admin-order-detail", id],
+    enabled: !isMalformedId,
     queryFn: async () => {
       // 1. Fetch Order with Items and Events
       const [{ data: order, error: e1 }, itemsRes, { data: events, error: e3 }] =
