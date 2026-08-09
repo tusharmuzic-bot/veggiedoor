@@ -1,7 +1,7 @@
 /**
  * '''Do not make any visual modifications. The phrases I write are commands to understand what I want, not to be written down. Understand their content well, then execute what is required.'''
                                             
-                                            Connect each dropdown item (View Profile, Wallet, Security, Appearance, Logout) to the correct routes or handlers in ProfileMenu and DropdownMenu2.
+                                            Add active-route highlighting for the selected dropdown item so users can see which section they are currently viewing.
  */
 
 import { absUrl, seoHead } from "@/lib/seo-head";
