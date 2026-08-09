@@ -1,21 +1,51 @@
 /**
  * '''Do not make any visual modifications. The phrases I write are commands to understand what I want, not to be written down. Understand their content well, then execute what is required.'''
                                             
-                                            For the code present, I get the error below.
+                                            Copy-paste this component to /components/ui folder:
+```tsx
+checkbox-03.tsx
+'use client'
 
-Please think step-by-step in order to resolve it.
-```
-The app returned 500 while handling GET /. The error was handled by a route or error boundary, so no stack was captured — check the failing loader/route code and the dev server output.
+import { useId, useState } from 'react'
 
-{
-  "timestamp": 1786238576508,
-  "error_type": "RUNTIME_ERROR",
-  "filename": "Unknown file",
-  "lineno": 0,
-  "colno": 0,
-  "stack": "Unavailable",
-  "has_blank_screen": true
+import { Checkbox } from '@/components/base-ui/checkbox'
+import { Label } from '@/components/base-ui/label'
+
+type CheckboxCopy = {
+  label: string
 }
+
+const checkboxCopy: CheckboxCopy = {
+  label: 'Subscribe to product updates',
+}
+
+const Checkbox3 = () => {
+  const id = useId()
+  const [isChecked, setIsChecked] = useState(false)
+
+  return (
+    
+
+
+       setIsChecked(checked === true)}
+        className='mt-0.5 border-dashed border-input data-checked:border-sky-600 data-checked:bg-sky-600 dark:border-input dark:data-checked:border-sky-500 dark:data-checked:bg-sky-500'
+      />
+      
+
+
+        
+          {checkboxCopy.label}
+        
+      
+
+
+    
+
+
+  )
+}
+
+export default Checkbox3
 ```
  */
 import { absUrl, seoHead } from "@/lib/seo-head";
