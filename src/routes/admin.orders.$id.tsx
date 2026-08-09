@@ -393,7 +393,7 @@ function AdminOrderDetail() {
       <ChevronRight className="size-3" />
       <Link 
         to="/admin/orders" 
-        search={{ q: "", page: 1, sortBy: "created_at", sortOrder: "desc", from: "", to: "", payment_status: "all" }}
+        search={search}
         className="hover:text-foreground"
       >
         Orders
