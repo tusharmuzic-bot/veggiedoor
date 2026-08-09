@@ -465,7 +465,7 @@ function AdminOrderDetail() {
             
             <Link 
               to="/admin/orders" 
-              search={{ q: "", page: 1, sortBy: "created_at", sortOrder: "desc", from: "", to: "", payment_status: "all" }}
+              search={search}
               className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl border border-border/60 bg-card px-8 text-sm font-semibold transition-all hover:bg-muted/50 active:scale-[0.98]"
             >
               <ArrowLeft className="size-4" />
