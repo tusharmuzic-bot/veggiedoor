@@ -541,13 +541,19 @@ function AdminOrderDetail() {
                         <span>{it.product_name}</span>
                       </div>
                     </td>
-                    <td className="py-3 text-right tabular-nums">{it.quantity}</td>
-                    <td className="py-3 text-right tabular-nums text-muted-foreground">
-                      {it.weight_grams ?? "—"} g
-                    </td>
-                    <td className="py-3 text-right tabular-nums">
-                      {formatINR(Number(it.line_total))}
-                    </td>
+                     <td className="py-3 text-right tabular-nums text-muted-foreground">
+                       {it.category || "—"}
+                     </td>
+                     <td className="py-3 text-right tabular-nums">{it.quantity}</td>
+                     <td className="py-3 text-right tabular-nums text-muted-foreground">
+                       {it.weight_grams ?? "—"} g
+                     </td>
+                     <td className="py-3 text-right tabular-nums text-muted-foreground">
+                       {formatINR(Number(it.unit_price))}
+                     </td>
+                     <td className="py-3 text-right tabular-nums font-semibold">
+                       {formatINR(Number(it.line_total))}
+                     </td>
                   </tr>
                 ))}
               </tbody>
