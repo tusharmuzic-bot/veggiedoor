@@ -454,21 +454,33 @@ function AdminOrderDetail() {
             onClick={() => buildInvoice("save")}
             className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold hover:bg-muted/40"
           >
-            <FileDown className="size-3.5" /> Download invoice
+            <FileDown className="size-3.5" /> Download PDF
           </button>
           <button
             onClick={() => buildInvoice("print")}
             className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold hover:bg-muted/40"
           >
-            <Printer className="size-3.5" /> Print invoice
+            <Printer className="size-3.5" /> Print
           </button>
           <button
             onClick={handleResendInvoice}
             disabled={resending}
-            className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold hover:bg-muted/40 disabled:opacity-60"
           >
-            {resending ? <Loader2 className="size-3.5 animate-spin" /> : <Mail className="size-3.5" />}{" "}
-            Resend invoice
+            {resending ? <Loader2 className="size-3.5 animate-spin" /> : <Mail className="size-3.5" />}
+            Resend Invoice
+          </button>
+          <button
+            onClick={() => toast.info("Notification feature coming soon")}
+            className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold hover:bg-muted/40"
+          >
+            <Bell className="size-3.5" /> Notify Customer
+          </button>
+          <button
+            onClick={() => updateStatus.mutate("cancelled")}
+            className="inline-flex items-center gap-2 rounded-full border border-destructive/20 bg-destructive/5 px-4 py-2 text-xs font-semibold text-destructive hover:bg-destructive/10"
+          >
+            <X className="size-3.5" /> Cancel Order
           </button>
         </div>
       </div>
