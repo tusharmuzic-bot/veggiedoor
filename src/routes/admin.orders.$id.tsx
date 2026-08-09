@@ -139,8 +139,8 @@ function AdminOrderDetail() {
       if (e1) throw e1;
       if (!order) return { order: null, items: [], events: [], customer: null };
 
-      // 2. Fetch Customer Details (using the customerQ logic but in loader for consistency)
-      const { data: customerData } = await fetchCustomer({ data: { orderId: id } });
+      // 2. Fetch Customer Details
+      const customerData = await fetchCustomer({ data: { orderId: id } });
 
       // 3. Resolve Product Images
       const rawItems: any[] = itemsRes.error ? [] : (itemsRes.data ?? []);
