@@ -23,6 +23,8 @@ import {
   ExternalLink,
   History,
   CreditCard,
+  Bell,
+  X,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatINR } from "@/lib/veggie-data";
@@ -98,6 +100,7 @@ type ItemRow = {
   product_name: string;
   product_slug?: string | null;
   product_image?: string | null;
+  category?: string | null;
   quantity: number;
   weight_grams: number | null;
   unit_price: number;
@@ -120,6 +123,7 @@ function AdminOrderDetail() {
   const q = useQuery({
     queryKey: ["admin-order-detail", id],
     queryFn: async () => {
+      // 1. Fetch Order with Items and Events
       const [{ data: order, error: e1 }, itemsRes, { data: events, error: e3 }] =
         await Promise.all([
           supabase.from("orders").select("*").eq("id", id).maybeSingle(),
@@ -134,34 +138,43 @@ function AdminOrderDetail() {
             .eq("order_id", id)
             .order("created_at", { ascending: true }),
         ]);
-      if (e1) throw e1;
-      // Item rows must never block the page: if the read fails we still show
-      // the order header, payment, address and timeline.
-      const rawItems: any[] = itemsRes.error ? [] : (itemsRes.data ?? []);
 
-      // Product images are resolved in a separate, failure-tolerant read so a
-      // missing/blocked products row can't take down the whole detail page.
+      if (e1) throw e1;
+      if (!order) return { order: null, items: [], events: [], customer: null };
+
+      // 2. Fetch Customer Details
+      const customerData = await fetchCustomer({ data: { orderId: id } });
+
+      // 3. Resolve Product Images
+      const rawItems: any[] = itemsRes.error ? [] : (itemsRes.data ?? []);
       let imageMap: Record<string, string | null> = {};
       const productIds = Array.from(
         new Set(rawItems.map((it) => it.product_id).filter(Boolean)),
       ) as string[];
+
       if (productIds.length) {
         const { data: prods } = await supabase
           .from("products")
-          .select("id, image_url")
+          .select("id, image_url, category")
           .in("id", productIds);
-        imageMap = Object.fromEntries((prods ?? []).map((p: any) => [p.id, p.image_url]));
+        imageMap = Object.fromEntries((prods ?? []).flatMap((p: any) => [
+          [p.id, p.image_url],
+          [`${p.id}_cat`, p.category]
+        ]));
       }
+
       const mappedItems = rawItems.map((it) => ({
         ...it,
         product_image:
           it.image_url ?? (it.product_id ? (imageMap[it.product_id] ?? null) : null),
+        category: (it.product_id && (imageMap as any)[`${it.product_id}_cat`]) || null,
       }));
 
       return {
-        order: order as OrderRow | null,
+        order: order as OrderRow,
         items: mappedItems as ItemRow[],
         events: (e3 ? [] : (events ?? [])) as EventRow[],
+        customer: customerData,
       };
     },
   });
@@ -205,10 +218,7 @@ function AdminOrderDetail() {
     };
   }, [id, qc]);
 
-  const customerQ = useQuery({
-    queryKey: ["admin-order-customer", id],
-    queryFn: () => fetchCustomer({ data: { orderId: id } }),
-  });
+  const customer = q.data?.customer;
 
   // Opening the order clears its "New" badge in the orders list.
   useEffect(() => {
@@ -446,21 +456,33 @@ function AdminOrderDetail() {
             onClick={() => buildInvoice("save")}
             className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold hover:bg-muted/40"
           >
-            <FileDown className="size-3.5" /> Download invoice
+            <FileDown className="size-3.5" /> Download PDF
           </button>
           <button
             onClick={() => buildInvoice("print")}
             className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold hover:bg-muted/40"
           >
-            <Printer className="size-3.5" /> Print invoice
+            <Printer className="size-3.5" /> Print
           </button>
           <button
             onClick={handleResendInvoice}
             disabled={resending}
-            className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold hover:bg-muted/40 disabled:opacity-60"
           >
-            {resending ? <Loader2 className="size-3.5 animate-spin" /> : <Mail className="size-3.5" />}{" "}
-            Resend invoice
+            {resending ? <Loader2 className="size-3.5 animate-spin" /> : <Mail className="size-3.5" />}
+            Resend Invoice
+          </button>
+          <button
+            onClick={() => toast.info("Notification feature coming soon")}
+            className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold hover:bg-muted/40"
+          >
+            <Bell className="size-3.5" /> Notify Customer
+          </button>
+          <button
+            onClick={() => updateStatus.mutate("cancelled")}
+            className="inline-flex items-center gap-2 rounded-full border border-destructive/20 bg-destructive/5 px-4 py-2 text-xs font-semibold text-destructive hover:bg-destructive/10"
+          >
+            <X className="size-3.5" /> Cancel Order
           </button>
         </div>
       </div>
@@ -515,10 +537,12 @@ function AdminOrderDetail() {
             <table className="w-full text-sm">
               <thead className="text-left text-xs uppercase text-muted-foreground">
                 <tr>
-                  <th className="pb-2">Item</th>
-                  <th className="pb-2 text-right">Qty</th>
-                  <th className="pb-2 text-right">Weight</th>
-                  <th className="pb-2 text-right">Line</th>
+                   <th className="pb-2">Item</th>
+                   <th className="pb-2 text-right">Category</th>
+                   <th className="pb-2 text-right">Qty</th>
+                   <th className="pb-2 text-right">Weight</th>
+                   <th className="pb-2 text-right">Price</th>
+                   <th className="pb-2 text-right">Line</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/60">
@@ -536,13 +560,19 @@ function AdminOrderDetail() {
                         <span>{it.product_name}</span>
                       </div>
                     </td>
-                    <td className="py-3 text-right tabular-nums">{it.quantity}</td>
-                    <td className="py-3 text-right tabular-nums text-muted-foreground">
-                      {it.weight_grams ?? "—"} g
-                    </td>
-                    <td className="py-3 text-right tabular-nums">
-                      {formatINR(Number(it.line_total))}
-                    </td>
+                     <td className="py-3 text-right tabular-nums text-muted-foreground">
+                       {it.category || "—"}
+                     </td>
+                     <td className="py-3 text-right tabular-nums">{it.quantity}</td>
+                     <td className="py-3 text-right tabular-nums text-muted-foreground">
+                       {it.weight_grams ?? "—"} g
+                     </td>
+                     <td className="py-3 text-right tabular-nums text-muted-foreground">
+                       {formatINR(Number(it.unit_price))}
+                     </td>
+                     <td className="py-3 text-right tabular-nums font-semibold">
+                       {formatINR(Number(it.line_total))}
+                     </td>
                   </tr>
                 ))}
               </tbody>
@@ -687,28 +717,28 @@ function AdminOrderDetail() {
             <h2 className="mb-3 flex items-center gap-2 font-semibold">
               <User className="size-4 text-primary" /> Customer
             </h2>
-            {customerQ.isLoading ? (
-              <Loader2 className="size-4 animate-spin text-muted-foreground" />
+            {!customer ? (
+              <p className="text-sm text-muted-foreground">No customer information available.</p>
             ) : (
               <>
                 <p className="font-semibold">
-                  {customerQ.data?.name ?? addr?.recipient_name ?? addr?.name ?? "—"}
+                  {customer.name || addr?.recipient_name || addr?.name || "—"}
                 </p>
                 <p className="text-sm text-muted-foreground break-all">
-                  {customerQ.data?.email ?? "—"}
+                  {customer.email || "—"}
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  {customerQ.data?.phone ?? addr?.phone ?? "—"}
+                  {customer.phone || addr?.phone || "—"}
                 </p>
-                {customerQ.data?.memberSince && (
+                {customer.memberSince && (
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Customer since {new Date(customerQ.data.memberSince).toLocaleDateString()}
+                    Customer since {new Date(customer.memberSince).toLocaleDateString()}
                   </p>
                 )}
-                {customerQ.data?.userId && (
+                {customer.userId && (
                   <Link
                     to="/admin/customers/$id"
-                    params={{ id: customerQ.data.userId }}
+                    params={{ id: customer.userId }}
                     className="mt-2 inline-block text-xs font-semibold text-primary hover:underline"
                   >
                     View full customer profile →
@@ -716,16 +746,16 @@ function AdminOrderDetail() {
                 )}
                 <div className="mt-3 flex items-center gap-3 text-xs text-muted-foreground">
                   <span className="inline-flex items-center gap-1">
-                    <History className="size-3" /> {customerQ.data?.orderCount ?? 0} orders
+                    <History className="size-3" /> {customer.orderCount || 0} orders
                   </span>
                   <span className="inline-flex items-center gap-1">
                     <CreditCard className="size-3" />{" "}
-                    {formatINR(Number(customerQ.data?.lifetimeValue ?? 0))} lifetime
+                    {formatINR(Number(customer.lifetimeValue || 0))} lifetime
                   </span>
                 </div>
-                {(customerQ.data?.history.length ?? 0) > 0 && (
+                {(customer.history?.length || 0) > 0 && (
                   <ul className="mt-3 space-y-1.5 border-t border-border/60 pt-3 text-xs">
-                    {customerQ.data!.history.map((h) => (
+                    {customer.history.map((h: any) => (
                       <li key={h.id} className="flex items-center justify-between gap-2">
                         <Link
                           to="/admin/orders/$id"

@@ -555,13 +555,9 @@ function AdminOrders() {
                   {q.data?.data.map((o) => (
                     <tr
                       key={o.id}
-                      onClick={() =>
-                        navigate({
-                          to: "/admin/orders/$id",
-                          params: { id: o.id },
-                          search: { q: search } as any,
-                        })
-                      }
+                      onClick={() => {
+                        window.location.href = `/admin/orders/${o.id}`;
+                      }}
                       className={`group cursor-pointer transition-colors hover:bg-muted/10 ${selectedIds.has(o.id) ? "bg-primary/5" : ""}`}
                     >
                       <td className="px-6 py-4">
@@ -635,7 +631,9 @@ function AdminOrders() {
                         <Link
                           to="/admin/orders/$id"
                           params={{ id: o.id }}
-                          search={(prev: any) => ({ ...prev, q: search })}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                          }}
                           className="inline-flex items-center gap-2 rounded-xl border border-border/60 bg-background px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground transition-all hover:border-primary/40 hover:text-primary active:scale-95"
                         >
                           {t.open} <ExternalLink className="size-3.5" />
