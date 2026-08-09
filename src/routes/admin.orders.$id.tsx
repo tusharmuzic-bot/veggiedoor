@@ -118,6 +118,7 @@ type EventRow = {
 
 function AdminOrderDetail() {
   const { id } = Route.useParams();
+  const search = Route.useSearch() as any;
   const qc = useQueryClient();
   const fetchCustomer = useServerFn(getAdminOrderCustomer);
   const resendInvoice = useServerFn(resendOrderInvoice);
