@@ -631,6 +631,7 @@ function AdminOrders() {
                         <Link
                           to="/admin/orders/$id"
                           params={{ id: o.id }}
+                          search={(prev: any) => prev}
                           onClick={(e) => {
                             e.stopPropagation();
                           }}
