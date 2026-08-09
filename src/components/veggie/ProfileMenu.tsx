@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useLocation } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
@@ -54,6 +54,7 @@ const listItems = [
 
 export function ProfileMenu({ user }: { user: SbUser }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const qc = useQueryClient();
 
   async function signOut() {
@@ -99,12 +100,16 @@ export function ProfileMenu({ user }: { user: SbUser }) {
         <div className="space-y-1">
           {listItems.map((item, index) => {
             const isLogout = item.action === 'logout';
+            const isActive = !isLogout && location.pathname === item.to;
             
             const content = (
               <div className="flex items-start gap-3 w-full">
-                <item.icon className={cn("size-4 mt-0.5 shrink-0", item.danger ? "text-destructive" : "text-primary/80")} />
+                <item.icon className={cn(
+                  "size-4 mt-0.5 shrink-0", 
+                  item.danger ? "text-destructive" : (isActive ? "text-primary" : "text-primary/80")
+                )} />
                 <div className="flex flex-col gap-0.5 min-w-0">
-                  <span className="text-sm font-medium">{item.label}</span>
+                  <span className={cn("text-sm font-medium", isActive && "text-primary")}>{item.label}</span>
                   <span className="text-[11px] text-muted-foreground leading-tight truncate">
                     {item.desc}
                   </span>
@@ -128,7 +133,10 @@ export function ProfileMenu({ user }: { user: SbUser }) {
               <DropdownMenuItem
                 key={index}
                 asChild
-                className="flex items-start p-2.5 cursor-pointer rounded-xl transition-colors hover:bg-muted focus:bg-muted"
+                className={cn(
+                  "flex items-start p-2.5 cursor-pointer rounded-xl transition-colors hover:bg-muted focus:bg-muted",
+                  isActive && "bg-primary/5 hover:bg-primary/10"
+                )}
               >
                 <Link to={item.to as any}>
                   {content}
@@ -141,3 +149,4 @@ export function ProfileMenu({ user }: { user: SbUser }) {
     </DropdownMenu>
   );
 }
+
