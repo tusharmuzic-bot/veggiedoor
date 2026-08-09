@@ -211,10 +211,7 @@ function AdminOrderDetail() {
     };
   }, [id, qc]);
 
-  const customerQ = useQuery({
-    queryKey: ["admin-order-customer", id],
-    queryFn: () => fetchCustomer({ data: { orderId: id } }),
-  });
+  const customer = q.data?.customer;
 
   // Opening the order clears its "New" badge in the orders list.
   useEffect(() => {
