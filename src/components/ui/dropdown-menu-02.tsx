@@ -5,7 +5,7 @@ import {
   FaMoon,
   FaSignOutAlt,
 } from 'react-icons/fa';
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useLocation } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -55,6 +55,7 @@ const listItems = [
 
 const DropdownMenu2 = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const qc = useQueryClient();
 
   async function handleSignOut() {
@@ -77,7 +78,7 @@ const DropdownMenu2 = () => {
         </Button>
       </DropdownMenuTrigger>
 
-      <DropdownMenuContent align="end" className="w-64 p-2">
+      <DropdownMenuContent align="end" className="w-64 p-2 bg-popover/90 backdrop-blur-xl border-border/60 shadow-2xl rounded-2xl">
         <div className="px-3 py-2">
           <p className="text-sm font-semibold text-foreground">Welcome back</p>
           <p className="text-xs text-muted-foreground mt-0.5">
@@ -90,11 +91,16 @@ const DropdownMenu2 = () => {
         <div className="space-y-1">
           {listItems.map((item, index) => {
             const isLogout = item.action === 'logout';
+            const isActive = !isLogout && location.pathname === item.to;
+            
             const content = (
               <div className="flex items-start gap-3 w-full">
-                <item.icon className={cn("size-4 mt-0.5", item.danger ? "text-destructive" : "text-muted-foreground")} />
+                <item.icon className={cn(
+                  "size-4 mt-0.5 shrink-0", 
+                  item.danger ? "text-destructive" : (isActive ? "text-primary" : "text-muted-foreground")
+                )} />
                 <div className="flex flex-col gap-0.5 min-w-0">
-                  <span className="text-sm font-medium">{item.label}</span>
+                  <span className={cn("text-sm font-medium", isActive && "text-primary")}>{item.label}</span>
                   <span className="text-[11px] text-muted-foreground leading-tight truncate">
                     {item.desc}
                   </span>
@@ -107,7 +113,7 @@ const DropdownMenu2 = () => {
                 <DropdownMenuItem
                   key={index}
                   onClick={handleSignOut}
-                  className="flex items-start p-2.5 cursor-pointer rounded-md transition-colors text-destructive hover:bg-destructive/10 hover:text-destructive focus:bg-destructive/10 focus:text-destructive"
+                  className="flex items-start p-2.5 cursor-pointer rounded-xl transition-colors text-destructive hover:bg-destructive/10 hover:text-destructive focus:bg-destructive/10 focus:text-destructive"
                 >
                   {content}
                 </DropdownMenuItem>
@@ -118,7 +124,10 @@ const DropdownMenu2 = () => {
               <DropdownMenuItem
                 key={index}
                 asChild
-                className="flex items-start p-2.5 cursor-pointer rounded-md transition-colors hover:bg-muted focus:bg-muted"
+                className={cn(
+                  "flex items-start p-2.5 cursor-pointer rounded-xl transition-colors hover:bg-muted focus:bg-muted",
+                  isActive && "bg-primary/5 hover:bg-primary/10"
+                )}
               >
                 <Link to={item.to as any}>
                   {content}
@@ -133,4 +142,5 @@ const DropdownMenu2 = () => {
 };
 
 export default DropdownMenu2;
+
 
