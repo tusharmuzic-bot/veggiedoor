@@ -519,13 +519,14 @@ function AdminOrderDetail() {
 
   return (
     <section className="space-y-6">
+      <Breadcrumbs />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           to="/admin/orders"
           search={{ q: "", page: 1, sortBy: "created_at", sortOrder: "desc", from: "", to: "", payment_status: "all" }}
           className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
         >
-          <ArrowLeft className="size-4" /> All orders
+          <ArrowLeft className="size-4" /> Back to list
         </Link>
         <div className="flex flex-wrap items-center gap-2">
           <button
