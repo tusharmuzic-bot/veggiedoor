@@ -25,6 +25,8 @@ import {
   CreditCard,
   Bell,
   X,
+  ChevronRight,
+  LayoutDashboard,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatINR } from "@/lib/veggie-data";
@@ -120,8 +122,11 @@ function AdminOrderDetail() {
   const fetchCustomer = useServerFn(getAdminOrderCustomer);
   const resendInvoice = useServerFn(resendOrderInvoice);
 
+  const isMalformedId = !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
+
   const q = useQuery({
     queryKey: ["admin-order-detail", id],
+    enabled: !isMalformedId,
     queryFn: async () => {
       // 1. Fetch Order with Items and Events
       const [{ data: order, error: e1 }, itemsRes, { data: events, error: e3 }] =
@@ -378,54 +383,101 @@ function AdminOrderDetail() {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  if (q.isLoading) {
+  const Breadcrumbs = () => (
+    <nav className="flex items-center gap-2 text-xs font-medium text-muted-foreground/60">
+      <Link to="/admin" className="flex items-center gap-1 hover:text-foreground">
+        <LayoutDashboard className="size-3" />
+        Admin
+      </Link>
+      <ChevronRight className="size-3" />
+      <Link 
+        to="/admin/orders" 
+        search={{ q: "", page: 1, sortBy: "created_at", sortOrder: "desc", from: "", to: "", payment_status: "all" }}
+        className="hover:text-foreground"
+      >
+        Orders
+      </Link>
+      <ChevronRight className="size-3" />
+      <span className="text-foreground">{order?.order_number || "Order Details"}</span>
+    </nav>
+  );
+
+  if (q.isLoading || (q.isPending && !isMalformedId)) {
     return (
-      <div className="grid place-items-center p-16">
-        <Loader2 className="size-5 animate-spin text-muted-foreground" />
+      <div className="space-y-6">
+        <Breadcrumbs />
+        <div className="flex animate-pulse flex-col space-y-8">
+          <div className="h-32 rounded-3xl bg-muted/40" />
+          <div className="grid gap-6 lg:grid-cols-3">
+            <div className="lg:col-span-2 space-y-6">
+              <div className="h-64 rounded-3xl bg-muted/40" />
+              <div className="h-48 rounded-3xl bg-muted/40" />
+            </div>
+            <div className="space-y-6">
+              <div className="h-48 rounded-3xl bg-muted/40" />
+              <div className="h-96 rounded-3xl bg-muted/40" />
+            </div>
+          </div>
+        </div>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/20 backdrop-blur-[2px]">
+          <div className="flex flex-col items-center gap-4 rounded-3xl bg-card p-8 shadow-2xl border border-border/40">
+            <Loader2 className="size-8 animate-spin text-primary" />
+            <p className="text-sm font-medium animate-pulse">Loading order details...</p>
+          </div>
+        </div>
       </div>
     );
   }
-  if (!order) {
-    return (
-      <div className="flex min-h-[60vh] flex-col items-center justify-center space-y-8 rounded-3xl border border-dashed border-border/60 bg-card/50 p-12 text-center backdrop-blur-sm">
-        <div className="relative">
-          <div className="absolute inset-0 -z-10 animate-pulse rounded-full bg-primary/10 blur-2xl" />
-          <Package className="size-20 text-muted-foreground/40" />
-        </div>
-        
-        <div className="max-w-md space-y-2">
-          <h2 className="font-serif text-3xl font-medium tracking-tight">Order not found</h2>
-          <p className="text-muted-foreground">
-            {q.error 
-              ? `We encountered an issue while retrieving this order: ${(q.error as Error).message}`
-              : "The order you're looking for doesn't exist or has been removed from the system."}
-          </p>
-        </div>
 
-        <div className="flex items-center gap-4">
-          <button
-            onClick={() => q.refetch()}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-primary px-8 text-sm font-semibold text-white shadow-lg shadow-primary/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
-          >
-            <History className="size-4" />
-            Retry
-          </button>
+  if (!order || isMalformedId) {
+    return (
+      <div className="space-y-6">
+        <Breadcrumbs />
+        <div className="flex min-h-[60vh] flex-col items-center justify-center space-y-8 rounded-3xl border border-dashed border-border/60 bg-card/50 p-12 text-center backdrop-blur-sm">
+          <div className="relative">
+            <div className="absolute inset-0 -z-10 animate-pulse rounded-full bg-primary/10 blur-2xl" />
+            <Package className="size-20 text-muted-foreground/40" />
+          </div>
           
-          <Link 
-            to="/admin/orders" 
-            search={{ q: "", page: 1, sortBy: "created_at", sortOrder: "desc", from: "", to: "", payment_status: "all" }}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl border border-border/60 bg-card px-8 text-sm font-semibold transition-all hover:bg-muted/50 active:scale-[0.98]"
-          >
-            <ArrowLeft className="size-4" />
-            Back to Orders
-          </Link>
+          <div className="max-w-md space-y-2">
+            <h2 className="font-serif text-3xl font-medium tracking-tight">
+              {isMalformedId ? "Invalid Order ID" : "Order not found"}
+            </h2>
+            <p className="text-muted-foreground">
+              {isMalformedId 
+                ? "The order ID provided is not in the correct format. Please check the URL and try again."
+                : q.error 
+                  ? `We encountered an issue while retrieving this order: ${(q.error as Error).message}`
+                  : "The order you're looking for doesn't exist or has been removed from the system."}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-4">
+            <button
+              onClick={() => q.refetch()}
+              disabled={isMalformedId}
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-primary px-8 text-sm font-semibold text-white shadow-lg shadow-primary/20 transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:hover:scale-100"
+            >
+              <History className="size-4" />
+              Retry
+            </button>
+            
+            <Link 
+              to="/admin/orders" 
+              search={{ q: "", page: 1, sortBy: "created_at", sortOrder: "desc", from: "", to: "", payment_status: "all" }}
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl border border-border/60 bg-card px-8 text-sm font-semibold transition-all hover:bg-muted/50 active:scale-[0.98]"
+            >
+              <ArrowLeft className="size-4" />
+              Back to Orders
+            </Link>
+          </div>
+          
+          {(order === null || isMalformedId) && !q.error && (
+            <p className="text-xs text-muted-foreground/60">
+              Order ID: <span className="font-mono">{id}</span>
+            </p>
+          )}
         </div>
-        
-        {order === null && !q.error && (
-          <p className="text-xs text-muted-foreground/60">
-            Order ID: <span className="font-mono">{id}</span>
-          </p>
-        )}
       </div>
     );
   }
@@ -467,13 +519,14 @@ function AdminOrderDetail() {
 
   return (
     <section className="space-y-6">
+      <Breadcrumbs />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           to="/admin/orders"
           search={{ q: "", page: 1, sortBy: "created_at", sortOrder: "desc", from: "", to: "", payment_status: "all" }}
           className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
         >
-          <ArrowLeft className="size-4" /> All orders
+          <ArrowLeft className="size-4" /> Back to list
         </Link>
         <div className="flex flex-wrap items-center gap-2">
           <button
