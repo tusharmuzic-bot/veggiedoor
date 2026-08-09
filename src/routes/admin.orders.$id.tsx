@@ -518,10 +518,12 @@ function AdminOrderDetail() {
             <table className="w-full text-sm">
               <thead className="text-left text-xs uppercase text-muted-foreground">
                 <tr>
-                  <th className="pb-2">Item</th>
-                  <th className="pb-2 text-right">Qty</th>
-                  <th className="pb-2 text-right">Weight</th>
-                  <th className="pb-2 text-right">Line</th>
+                   <th className="pb-2">Item</th>
+                   <th className="pb-2 text-right">Category</th>
+                   <th className="pb-2 text-right">Qty</th>
+                   <th className="pb-2 text-right">Weight</th>
+                   <th className="pb-2 text-right">Price</th>
+                   <th className="pb-2 text-right">Line</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/60">
