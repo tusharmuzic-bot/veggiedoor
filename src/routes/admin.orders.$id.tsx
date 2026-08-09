@@ -155,7 +155,10 @@ function AdminOrderDetail() {
           .from("products")
           .select("id, image_url, category")
           .in("id", productIds);
-        imageMap = Object.fromEntries((prods ?? []).map((p: any) => [p.id, p.image_url]));
+        imageMap = Object.fromEntries((prods ?? []).flatMap((p: any) => [
+          [p.id, p.image_url],
+          [`${p.id}_cat`, p.category]
+        ]));
       }
 
       const mappedItems = rawItems.map((it) => ({
