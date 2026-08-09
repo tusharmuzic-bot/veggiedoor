@@ -1,7 +1,7 @@
 /**
  * '''Do not make any visual modifications. The phrases I write are commands to understand what I want, not to be written down. Understand their content well, then execute what is required.'''
                                             
-                                            Add a clear loading spinner and an empty-state skeleton while the order details are being fetched, then show the proper not-found UI if no record exists. Add breadcrumbs on the Order Details and Order not found pages so I can easily navigate back to Orders and confirm where I am in the admin flow.  Implement stricter validation so non-numeric or malformed orderId values are handled gracefully before querying the database.
+                                            Implement navigation that preserves the Orders list page, search query, and filters when I go back from Order Details.
  */
 import { absUrl, seoHead } from "@/lib/seo-head";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
