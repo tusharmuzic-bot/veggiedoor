@@ -162,6 +162,7 @@ function AdminOrderDetail() {
         ...it,
         product_image:
           it.image_url ?? (it.product_id ? (imageMap[it.product_id] ?? null) : null),
+        category: (it.product_id && (imageMap as any)[`${it.product_id}_cat`]) || null,
       }));
 
       return {
