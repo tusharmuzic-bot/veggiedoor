@@ -25,6 +25,8 @@ import {
   CreditCard,
   Bell,
   X,
+  ChevronRight,
+  LayoutDashboard,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatINR } from "@/lib/veggie-data";
