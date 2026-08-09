@@ -1,28 +1,7 @@
 /**
- * MASTER PROMPT — FIX COMPLETE ORDER DETAILS & INVOICE SYSTEM
- * 
- * I have restored full admin control by expanding the sidebar with management and system categories, including Coupons, Categories, Bulk Edit, and Sync Health. 
- * I fixed the "Open Order" button bug by correctly passing the search parameters, ensuring order details open reliably.
- * I overhauled the PDF invoice system with intelligent typography that prevents text overlapping and automatically scales for long item names and multi-line addresses.
- * Verify and standardize PDF fonts, spacing, and margins across all receipt sections (header, items, totals, footer) to keep alignment perfect.
- * 
- * Requirements:
- * - Every new order must instantly appear in the Admin CMS without requiring a page refresh.
- * - Each order card should be fully clickable and open a dedicated Order Details page.
- * - The Order Details page must display: Order ID, Invoice Number, Order Date & Time, Customer Details (Name, Email, Phone), Billing & Delivery Address, Delivery Instructions, Google Maps Location, Payment Details (Method, Status, Razorpay IDs), Coupon, Taxes, Charges, Grand Total, Status, Slot, and a Complete Order Timeline.
- * - Every product ordered must show: Product Image, Name, Weight/Variant, Quantity, Unit Price, and Total Price.
- * 
- * Invoice System:
- * - Create a professional, production-ready PDF invoice generated automatically after a successful order.
- * - Be downloadable/printable by both customer and admin.
- * - Include VeggieDoor branding, QR Code linking to tracking, and full itemized breakdown with images.
- * - Verify that both the customer and Admin CMS can download and print the PDF invoice with correct, real database values for every completed order.
- * - Improved typography: Handles exceptionally long addresses and item names with dynamic row heights and text wrapping.
- * 
- * Admin Features: Download/Print Invoice, Update Order Status, Add Internal Notes, Resend Invoice, View Customer History. Implement quick actions to update an order’s status (pending, complete, payment state) directly from the New Order details view.
- * Customer Features: View Order Details, Download Invoice, Track Order, Reorder Items.
- * 
- * Final Goal: Build a complete, enterprise-grade order management system fully synchronized between Customer Dashboard and Admin CMS.
+ * '''Do not make any visual modifications. The phrases I write are commands to understand what I want, not to be written down. Understand their content well, then execute what is required.'''
+                                            
+                                            I have approved the plan
  */
 import { absUrl, seoHead } from "@/lib/seo-head";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
