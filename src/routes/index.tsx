@@ -1,7 +1,249 @@
 /**
  * '''Do not make any visual modifications. The phrases I write are commands to understand what I want, not to be written down. Understand their content well, then execute what is required.'''
                                             
-                                            I have approved the plan
+                                            MASTER PROMPT — FIX CMS ORDER OPENING & BUILD DEDICATED ORDER DETAILS PAGE
+
+Focus only on this issue. Do not redesign the entire CMS.
+
+The main problem is in CMS Admin → Orders.
+
+The Orders list is showing the orders correctly, but when I click an order or the OPEN button, nothing properly opens. The page remains stuck on the Orders listing.
+
+I need every order to open into a separate dedicated Order Details page for that exact order.
+
+REQUIRED FLOW
+
+CMS → Orders → Click/Open Order → /admin/orders/:orderId → Complete Order Details
+
+When I click OPEN on any order, use that exact Order ID to load the corresponding order from the database.
+
+Do not show a generic page, placeholder, modal with incomplete data, or the Orders page again.
+
+ORDER DETAILS PAGE
+
+Create a dedicated, professional Order Details page showing:
+
+Customer
+
+ Customer name
+
+ Email
+
+ Phone
+
+ Customer ID
+
+ Customer account information
+
+ Total previous orders
+
+ Customer order history
+
+Order
+
+ Order ID
+
+ Invoice number
+
+ Order date
+
+ Exact order time
+
+ Instant or Scheduled order
+
+ Scheduled delivery date/time
+
+ Current order status
+
+ Complete order timeline
+
+Products
+
+For every item:
+
+ Product image
+
+ Product name
+
+ Category
+
+ Weight
+
+ Quantity
+
+ Unit price
+
+ Discount
+
+ Tax
+
+ Item total
+
+Payment
+
+ Payment method
+
+ Payment status
+
+ Amount paid
+
+ Subtotal
+
+ Coupon
+
+ Coupon discount
+
+ Taxes
+
+ Delivery charges
+
+ Grand total
+
+ Razorpay Payment ID
+
+ Transaction ID
+
+Delivery
+
+ Customer delivery address
+
+ Phone number
+
+ Delivery instructions
+
+ Google Maps location
+
+ Delivery date
+
+ Delivery slot
+
+ Delivery status
+
+ADMIN ACTIONS
+
+From the Order Details page, allow the admin to:
+
+ Change order status
+
+ View payment details
+
+ Download invoice PDF
+
+ Print invoice
+
+ Resend invoice
+
+ Send customer notification
+
+ Add internal notes
+
+ View customer history
+
+ View live tracking
+
+ Cancel order
+
+ Process/refund order where applicable
+
+Every action must actually work and update the database.
+
+FIX THE ROUTING
+
+Investigate why clicking OPEN currently does not navigate away from the Orders page.
+
+Check:
+
+ React Router configuration
+
+ Admin route configuration
+
+ Dynamic orderId parameter
+
+ Navigation handler
+
+ Protected admin routes
+
+ Database query
+
+ Order ID mapping
+
+ Loading state
+
+ Error handling
+
+Create a proper route such as:
+
+/admin/orders/:orderId
+
+or use the existing Admin routing architecture if a better equivalent already exists.
+
+Do not create conflicting routes.
+
+IMPORTANT
+
+Do not simply make the button visually appear clickable.
+
+The complete workflow must work:
+
+Click OPEN → Navigate → Read Order ID → Fetch Exact Order → Display Details
+
+If the order cannot be found, show a proper error page with:
+
+Order not found
+
+and buttons for:
+
+ Retry
+
+ Back to Orders
+
+Do not leave the screen blank or stuck.
+
+REAL DATABASE DATA
+
+The Order Details page must use the actual order record from the database.
+
+No mock data.
+
+No hardcoded customer.
+
+No fake products.
+
+No placeholder payment information.
+
+The selected Order ID must always correspond to the exact order that I clicked.
+
+FINAL TEST
+
+Test with multiple real orders.
+
+For example:
+
+Order A → OPEN → Order A details
+
+Order B → ORDER B details
+
+Order C → ORDER C details
+
+Make sure one order never displays another order's information.
+
+Also test:
+
+ Directly opening /admin/orders/:orderId
+
+ Refreshing the Order Details page
+
+ Going back to Orders
+
+ Opening another order
+
+ Opening orders with different statuses
+
+ Opening old and new orders
+
+FINAL GOAL
+
+The CMS Orders section must behave like a professional e-commerce administration system: every order in the list must open into its own dedicated Order Details page containing the complete customer, product, payment, delivery, invoice, and status information for that exact order. The current issue where clicking an order leaves me stuck on the Orders page must be completely fixed.
  */
 import { absUrl, seoHead } from "@/lib/seo-head";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
