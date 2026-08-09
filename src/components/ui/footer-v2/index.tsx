@@ -57,8 +57,7 @@ export function Footer2({
           {/* Brand Column */}
           <div className="md:col-span-4 flex flex-col space-y-6">
             <div className="flex items-center space-x-3">
-              <div className="text-primary">{logo}</div>
-              <span className="text-xl font-bold tracking-tight">{brandName}</span>
+              <div className="text-primary scale-110">{logo}</div>
             </div>
             <p className="text-muted-foreground text-sm leading-relaxed max-w-xs">
               {tagline}

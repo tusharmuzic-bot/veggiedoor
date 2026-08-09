@@ -1,5 +1,5 @@
 import { Footer2 } from './index';
-import { FaDiscord, FaGithub, FaLinkedin, FaXTwitter } from 'react-icons/fa6';
+import { FaInstagram, FaFacebook, FaYoutube, FaLinkedin } from 'react-icons/fa6';
 import { Logo } from '@/components/veggie/Logo';
 import { Leaf } from 'lucide-react';
 
@@ -8,28 +8,28 @@ export default function Footer2Demo() {
     <Footer2
       logo={<Logo />}
       brandName="VeggieDoor"
-      tagline="Real food, still warm from the field. Fresh vegetables, fruits, and herbs sourced direct from farms."
+      tagline="Real food, still warm from the field. Fresh vegetables, fruits, and herbs sourced direct from 40+ regional farms."
       socialText="Follow the Harvest"
       socialLinks={[
         {
-          icon: <FaDiscord size={20} />,
+          icon: <FaInstagram size={20} />,
           href: '#',
-          label: 'Discord',
+          label: 'Instagram',
         },
         {
-          icon: <FaXTwitter size={20} />,
+          icon: <FaFacebook size={20} />,
           href: '#',
-          label: 'X (Twitter)',
+          label: 'Facebook',
+        },
+        {
+          icon: <FaYoutube size={20} />,
+          href: '#',
+          label: 'YouTube',
         },
         {
           icon: <FaLinkedin size={20} />,
           href: '#',
           label: 'LinkedIn',
-        },
-        {
-          icon: <FaGithub size={20} />,
-          href: '#',
-          label: 'GitHub',
         },
       ]}
       linkGroups={[
@@ -49,7 +49,7 @@ export default function Footer2Demo() {
             { label: 'Our Story', href: '/about' },
             { label: 'Partner Farms', href: '/farms' },
             { label: 'Careers', href: '/careers' },
-            { label: 'Press', href: '/press' },
+            { label: 'Sustainability', href: '/sustainability' },
           ],
         },
       ]}
@@ -57,7 +57,7 @@ export default function Footer2Demo() {
       newsletterTitle="Join our Harvest Club"
       newsletterPlaceholder="Enter email for weekly picks"
       newsletterButtonText="Subscribe"
-      copyright={`© ${new Date().getFullYear()} VeggieDoor Inc. All rights reserved.`}
+      copyright={`© ${new Date().getFullYear()} VeggieDoor. All rights reserved.`}
       floatingIcon={<Leaf className="text-primary" size={24} />}
     />
   );
