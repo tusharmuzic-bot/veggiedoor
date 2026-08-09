@@ -387,21 +387,45 @@ function AdminOrderDetail() {
   }
   if (!order) {
     return (
-      <div className="rounded-3xl border border-dashed border-border bg-card p-12 text-center">
-        <p className="text-muted-foreground">
-          {q.error ? `Could not load this order: ${(q.error as Error).message}` : "Order not found."}
-        </p>
-        {q.error ? (
+      <div className="flex min-h-[60vh] flex-col items-center justify-center space-y-8 rounded-3xl border border-dashed border-border/60 bg-card/50 p-12 text-center backdrop-blur-sm">
+        <div className="relative">
+          <div className="absolute inset-0 -z-10 animate-pulse rounded-full bg-primary/10 blur-2xl" />
+          <Package className="size-20 text-muted-foreground/40" />
+        </div>
+        
+        <div className="max-w-md space-y-2">
+          <h2 className="font-serif text-3xl font-medium tracking-tight">Order not found</h2>
+          <p className="text-muted-foreground">
+            {q.error 
+              ? `We encountered an issue while retrieving this order: ${(q.error as Error).message}`
+              : "The order you're looking for doesn't exist or has been removed from the system."}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-4">
           <button
             onClick={() => q.refetch()}
-            className="mt-4 mr-4 inline-block rounded-xl border border-border/60 px-4 py-2 text-sm font-semibold"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-primary px-8 text-sm font-semibold text-white shadow-lg shadow-primary/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
           >
+            <History className="size-4" />
             Retry
           </button>
-        ) : null}
-        <Link to="/admin/orders" search={{ q: "", page: 1, sortBy: "created_at", sortOrder: "desc", from: "", to: "", payment_status: "all" }} className="mt-4 inline-block text-sm font-semibold text-primary">
-          Back to orders
-        </Link>
+          
+          <Link 
+            to="/admin/orders" 
+            search={{ q: "", page: 1, sortBy: "created_at", sortOrder: "desc", from: "", to: "", payment_status: "all" }}
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl border border-border/60 bg-card px-8 text-sm font-semibold transition-all hover:bg-muted/50 active:scale-[0.98]"
+          >
+            <ArrowLeft className="size-4" />
+            Back to Orders
+          </Link>
+        </div>
+        
+        {order === null && !q.error && (
+          <p className="text-xs text-muted-foreground/60">
+            Order ID: <span className="font-mono">{id}</span>
+          </p>
+        )}
       </div>
     );
   }
