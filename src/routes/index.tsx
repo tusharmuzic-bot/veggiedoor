@@ -1,7 +1,22 @@
 /**
  * '''Do not make any visual modifications. The phrases I write are commands to understand what I want, not to be written down. Understand their content well, then execute what is required.'''
                                             
-                                            Implement navigation that preserves the Orders list page, search query, and filters when I go back from Order Details.
+                                            For the code present, I get the error below.
+
+Please think step-by-step in order to resolve it.
+```
+The app returned 500 while handling GET /. The error was handled by a route or error boundary, so no stack was captured — check the failing loader/route code and the dev server output.
+
+{
+  "timestamp": 1786238576508,
+  "error_type": "RUNTIME_ERROR",
+  "filename": "Unknown file",
+  "lineno": 0,
+  "colno": 0,
+  "stack": "Unavailable",
+  "has_blank_screen": true
+}
+```
  */
 import { absUrl, seoHead } from "@/lib/seo-head";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
