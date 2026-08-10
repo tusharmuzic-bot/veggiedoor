@@ -12,7 +12,7 @@ export function NotificationPreferencesPanel() {
   
   const handleToggle = (source: NotifSource, channel: 'toast' | 'bell', enabled: boolean) => {
     setChannelEnabled(source, channel, enabled);
-    toast.success(\`\${SOURCE_LABELS[source]} \${channel} notifications \${enabled ? 'enabled' : 'disabled'}\`);
+    toast.success(`${SOURCE_LABELS[source]} ${channel} notifications ${enabled ? 'enabled' : 'disabled'}`);
   };
 
   const sources: NotifSource[] = ['media-job', 'scheduled-import', 'system'];
@@ -39,22 +39,22 @@ export function NotificationPreferencesPanel() {
               <div className="grid gap-4 pl-6">
                 <div className="flex items-center justify-between">
                   <div className="space-y-0.5">
-                    <Label htmlFor={`\${source}-bell`}>In-app Bell</Label>
+                    <Label htmlFor={`${source}-bell`}>In-app Bell</Label>
                     <p className="text-xs text-muted-foreground">Show in the notification dropdown</p>
                   </div>
                   <Switch
-                    id={`\${source}-bell`}
+                    id={`${source}-bell`}
                     checked={prefs[source].bell}
                     onCheckedChange={(checked) => handleToggle(source, 'bell', checked)}
                   />
                 </div>
                 <div className="flex items-center justify-between">
                   <div className="space-y-0.5">
-                    <Label htmlFor={`\${source}-toast`}>Desktop Toasts</Label>
+                    <Label htmlFor={`${source}-toast`}>Desktop Toasts</Label>
                     <p className="text-xs text-muted-foreground">Show temporary popup alerts</p>
                   </div>
                   <Switch
-                    id={`\${source}-toast`}
+                    id={`${source}-toast`}
                     checked={prefs[source].toast}
                     onCheckedChange={(checked) => handleToggle(source, 'toast', checked)}
                   />
