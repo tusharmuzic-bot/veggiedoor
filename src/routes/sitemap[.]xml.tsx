@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { CATEGORIES, PRODUCTS } from "@/lib/veggie-data";
+import { AREAS } from "@/lib/delivery-areas";
 
 const BASE_URL = "https://www.veggiedoor.com";
 
@@ -86,6 +87,11 @@ export const Route = createFileRoute("/sitemap.xml")({
           { path: "/faq", changefreq: "monthly" as const, priority: "0.4" },
           { path: "/help", changefreq: "monthly" as const, priority: "0.4" },
           { path: "/delivery-areas", changefreq: "monthly" as const, priority: "0.4" },
+          ...AREAS.map((a) => ({
+            path: `/delivery-areas/${a.slug}`,
+            changefreq: "monthly" as const,
+            priority: "0.6",
+          })),
           { path: "/privacy", changefreq: "yearly" as const, priority: "0.3" },
           { path: "/terms", changefreq: "yearly" as const, priority: "0.3" },
           { path: "/cookies", changefreq: "yearly" as const, priority: "0.2" },
