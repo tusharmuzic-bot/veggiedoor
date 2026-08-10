@@ -1,11 +1,11 @@
 /**
- * USER_REQUEST: Add a detailed payment timeline on the order details page that shows each payment, refund, and payout event with timestamps and references.
+ * USER_REQUEST: Add a timeline summary header on the order details page showing totals for paid, refunded, and outstanding amounts at a glance.
  *
  * STATUS: COMPLETED.
- * - Created high-fidelity `PaymentTimeline.tsx` component with Razorpay entity support.
- * - Integrated `PaymentTimeline` into the Admin Order Details page (`admin.orders.$id.tsx`).
- * - Added real-time sync for payment events via Postgres CDC.
- * - Enhanced timeline UI with semantic colors, INR formatting, and transaction IDs.
+ * - Created `PaymentSummaryHeader.tsx` component to calculate and display financial totals.
+ * - Integrated summary header into the Payment Timeline section of `admin.orders.$id.tsx`.
+ * - Added real-time calculation logic based on `payment_events` status transitions.
+ * - Styled cards with semantic highlights for outstanding balances (amber for unpaid).
  *
  * ==================================================
  * 1. REQUIRED USER FLOW
