@@ -463,23 +463,57 @@ function AdminOrderDetail() {
     return (
       <div className="space-y-6">
         <Breadcrumbs />
-        <div className="flex animate-pulse flex-col space-y-8">
-          <div className="h-32 rounded-3xl bg-muted/40" />
-          <div className="grid gap-6 lg:grid-cols-3">
-            <div className="lg:col-span-2 space-y-6">
-              <div className="h-64 rounded-3xl bg-muted/40" />
-              <div className="h-48 rounded-3xl bg-muted/40" />
-            </div>
-            <div className="space-y-6">
-              <div className="h-48 rounded-3xl bg-muted/40" />
-              <div className="h-96 rounded-3xl bg-muted/40" />
-            </div>
+        
+        <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+          <div className="space-y-2">
+            <div className="h-4 w-24 animate-pulse rounded bg-muted/60" />
+            <div className="h-10 w-64 animate-pulse rounded bg-muted/60" />
+          </div>
+          <div className="flex gap-3">
+            <div className="h-10 w-28 animate-pulse rounded-full bg-muted/60" />
+            <div className="h-10 w-28 animate-pulse rounded-full bg-muted/60" />
           </div>
         </div>
+
+        <div className="grid gap-6 lg:grid-cols-3">
+          <div className="lg:col-span-2 space-y-6">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="h-32 animate-pulse rounded-3xl bg-card border border-border/40" />
+              <div className="h-32 animate-pulse rounded-3xl bg-card border border-border/40" />
+            </div>
+
+            <div className="rounded-3xl border border-border/40 bg-card overflow-hidden">
+              <div className="p-6 border-b border-border/40">
+                <div className="h-6 w-32 animate-pulse rounded bg-muted/60" />
+              </div>
+              <div className="p-6 space-y-6">
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="flex items-center gap-4">
+                    <div className="size-16 animate-pulse rounded-2xl bg-muted/60" />
+                    <div className="flex-1 space-y-2">
+                      <div className="h-5 w-48 animate-pulse rounded bg-muted/60" />
+                      <div className="h-4 w-24 animate-pulse rounded bg-muted/60" />
+                    </div>
+                    <div className="h-6 w-16 animate-pulse rounded bg-muted/60" />
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="h-64 animate-pulse rounded-3xl bg-card border border-border/40" />
+          </div>
+
+          <div className="space-y-6">
+            <div className="h-80 animate-pulse rounded-3xl bg-card border border-border/40" />
+            <div className="h-48 animate-pulse rounded-3xl bg-card border border-border/40" />
+            <div className="h-40 animate-pulse rounded-3xl bg-card border border-border/40" />
+          </div>
+        </div>
+
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/20 backdrop-blur-[2px]">
-          <div className="flex flex-col items-center gap-4 rounded-3xl bg-card p-8 shadow-2xl border border-border/40">
+          <div className="flex flex-col items-center gap-4 rounded-3xl bg-card/80 p-8 shadow-2xl border border-border/40 backdrop-blur-md">
             <Loader2 className="size-8 animate-spin text-primary" />
-            <p className="text-sm font-medium animate-pulse">Loading order details...</p>
+            <p className="text-sm font-medium animate-pulse text-muted-foreground">Loading order details...</p>
           </div>
         </div>
       </div>
@@ -493,11 +527,11 @@ function AdminOrderDetail() {
         <div className="flex min-h-[60vh] flex-col items-center justify-center space-y-8 rounded-3xl border border-dashed border-border/60 bg-card/50 p-12 text-center backdrop-blur-sm">
           <div className="relative">
             <div className="absolute inset-0 -z-10 animate-pulse rounded-full bg-primary/10 blur-2xl" />
-            <Package className="size-20 text-muted-foreground/40" />
+            <Package className="size-20 text-muted-foreground/20" />
           </div>
           
           <div className="max-w-md space-y-2">
-            <h2 className="font-serif text-3xl font-medium tracking-tight">
+            <h2 className="font-serif text-3xl font-medium tracking-tight text-foreground">
               {isMalformedId ? "Invalid Order ID" : "Order not found"}
             </h2>
             <p className="text-muted-foreground">
@@ -538,6 +572,7 @@ function AdminOrderDetail() {
       </div>
     );
   }
+
 
   async function buildInvoice(mode: "save" | "print") {
     if (!order) return;
