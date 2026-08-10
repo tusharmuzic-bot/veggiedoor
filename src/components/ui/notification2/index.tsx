@@ -3,6 +3,7 @@ import {
   RiBellFill,
   RiCheckDoubleFill,
   RiCircleFill,
+  RiSettings4Line,
 } from 'react-icons/ri';
 import { cn } from '@/lib/utils';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
@@ -162,8 +163,31 @@ export default function Notification2({
   onMarkAllRead,
   onUpdateClick,
   onTabChange,
-}: Notification2Props) {
+  showPreferences = false,
+  onTogglePreferences,
+}: Notification2Props & { 
+  showPreferences?: boolean; 
+  onTogglePreferences?: () => void;
+}) {
   const unreadCount = updates.filter((u) => u.isUnread).length;
+
+  if (showPreferences) {
+    return (
+      <Card className={cn('w-full max-w-md border-none shadow-none bg-transparent', className)}>
+        <CardHeader className="px-6 py-4 border-b">
+          <div className="flex items-center justify-between">
+            <h3 className="font-semibold text-foreground">Preferences</h3>
+            <Button variant="ghost" size="sm" onClick={onTogglePreferences}>
+              Back
+            </Button>
+          </div>
+        </CardHeader>
+        <div className="p-0">
+          {/* This will be rendered inside the bell components using the new panel */}
+        </div>
+      </Card>
+    );
+  }
 
   return (
     <Card className={cn('w-full max-w-md border-none shadow-none bg-transparent', className)}>
@@ -191,6 +215,18 @@ export default function Notification2({
           >
             <RiCheckDoubleFill className="w-4 h-4" />
             Mark all read
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="text-muted-foreground hover:text-foreground h-8 w-8"
+            onClick={(e) => {
+              e.stopPropagation();
+              onTogglePreferences?.();
+            }}
+            aria-label="Notification Preferences"
+          >
+            <RiSettings4Line className="w-4 h-4" />
           </Button>
         </div>
       </CardHeader>
