@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { Bell, Check, Trash2, Bookmark, ExternalLink } from "lucide-react";
+import { Bell } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { playSfx } from "@/lib/sfx";
+import Notification2, { type TeamUpdate, type UpdateType, type UpdatePriority } from "@/components/ui/notification2";
 
 /**
  * Customer-facing notification center. Reads from `notification_deliveries`
@@ -294,106 +295,25 @@ export function NotificationBell() {
           role="menu"
           className="absolute right-0 mt-2 w-[22rem] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-border/60 bg-popover/95 shadow-2xl backdrop-blur-xl"
         >
-          <div className="flex items-center justify-between border-b border-border/60 px-4 py-3">
-            <p className="text-sm font-semibold text-foreground">Notifications</p>
-            {unread > 0 && (
-              <button
-                onClick={markAll}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-              >
-                <Check className="size-3" /> Mark all read
-              </button>
-            )}
-          </div>
-          {categories.length > 1 && (
-            <div className="flex gap-1 overflow-x-auto border-b border-border/60 px-3 py-2">
-              <button
-                onClick={() => setFilter("all")}
-                className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider ${filter === "all" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}
-              >
-                All
-              </button>
-              {categories.map((c) => (
-                <button
-                  key={c}
-                  onClick={() => setFilter(c)}
-                  className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider ${filter === c ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}
-                >
-                  {CAT_LABELS[c] ?? c}
-                </button>
-              ))}
-            </div>
-          )}
-          <div className="max-h-[26rem] overflow-y-auto">
-            {visible.length === 0 ? (
-              <p className="p-8 text-center text-sm text-muted-foreground">You're all caught up.</p>
-            ) : (
-              <ul className="divide-y divide-border/60">
-                {visible.map((n) => (
-                  <li
-                    key={n.id}
-                    className={`group relative px-4 py-3 text-sm transition-colors ${!n.opened_at ? "bg-primary/5" : ""} hover:bg-muted/50`}
-                  >
-                    <div className="flex gap-3">
-                      {n.image_url && (
-                        <img
-                          src={n.image_url}
-                          alt=""
-                          className="size-12 shrink-0 rounded-lg object-cover"
-                          loading="lazy"
-                        />
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-start justify-between gap-2">
-                          <p className="font-semibold text-foreground">{n.title}</p>
-                          {!n.opened_at && (
-                            <span
-                              className="mt-1 size-2 shrink-0 rounded-full bg-primary"
-                              aria-label="unread"
-                            />
-                          )}
-                        </div>
-                        {n.body && (
-                          <p className="mt-0.5 text-xs text-muted-foreground line-clamp-2">
-                            {n.body}
-                          </p>
-                        )}
-                        <p className="mt-1 text-[10px] uppercase tracking-wider text-muted-foreground/70">
-                          {CAT_LABELS[n.category] ?? n.category} · {timeAgo(n.sent_at)}
-                        </p>
-                        <div className="mt-2 flex items-center gap-1">
-                          {n.cta_link && (
-                            <button
-                              onClick={() => handleClick(n)}
-                              className="inline-flex items-center gap-1 rounded-full bg-primary px-3 py-1 text-[11px] font-semibold text-primary-foreground hover:bg-primary/90"
-                            >
-                              <ExternalLink className="size-3" /> {n.cta_label ?? "Open"}
-                            </button>
-                          )}
-                          <button
-                            onClick={() => toggleSave(n)}
-                            aria-label={n.saved ? "Unsave notification" : "Save notification"}
-                            title={n.saved ? "Unsave" : "Save"}
-                            className={`grid size-7 place-items-center rounded-full hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary/40 ${n.saved ? "text-primary" : "text-muted-foreground"}`}
-                          >
-                            <Bookmark className="size-3.5" />
-                          </button>
-                          <button
-                            onClick={() => dismiss(n)}
-                            aria-label="Delete notification"
-                            title="Delete"
-                            className="grid size-7 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-destructive focus-visible:ring-2 focus-visible:ring-primary/40"
-                          >
-                            <Trash2 className="size-3.5" />
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+          <Notification2
+            heading="Your Notifications"
+            updates={visible.map(n => ({
+              id: n.id,
+              type: (n.category === 'emergency' ? 'alert' : 'team') as UpdateType,
+              priority: (n.category === 'emergency' ? 'urgent' : 'normal') as UpdatePriority,
+              author: {
+                name: CAT_LABELS[n.category] ?? n.category,
+                initials: (CAT_LABELS[n.category] ?? n.category).substring(0, 2).toUpperCase(),
+                avatar: n.image_url ?? undefined,
+              },
+              project: n.title,
+              message: n.body ?? "",
+              detail: n.cta_link ? `Link: ${n.cta_label || 'Open'}` : undefined,
+              timestamp: timeAgo(n.sent_at),
+              isUnread: !n.opened_at,
+              isMention: false,
+            }))}
+          />
         </div>
       )}
     </div>
