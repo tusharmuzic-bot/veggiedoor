@@ -391,7 +391,9 @@ export function NotificationBell() {
               const raw = items.find(i => i.id === u.id);
               if (raw) handleClick(raw);
             }}
-            updates={(filter === 'unread' ? visible.filter(n => !n.opened_at) : visible).map(n => ({
+            updates={visible
+              .filter(n => filter !== 'unread' || !n.opened_at)
+              .map(n => ({
               id: n.id,
               type: (n.category === 'emergency' ? 'alert' : 'team') as UpdateType,
               priority: (n.category === 'emergency' ? 'urgent' : 'normal') as UpdatePriority,
