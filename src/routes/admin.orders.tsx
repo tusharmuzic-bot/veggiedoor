@@ -604,7 +604,10 @@ function AdminOrders() {
                   {q.data?.data.map((o) => (
                     <tr
                       key={o.id}
-                      onClick={() => {
+                      onClick={(e) => {
+                        // Avoid double navigation if the user clicks the row vs the button
+                        if ((e.target as HTMLElement).closest('button, a')) return;
+                        
                         navigate({ 
                           to: "/admin/orders/$id", 
                           params: { id: o.id },

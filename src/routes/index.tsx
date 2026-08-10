@@ -1,10 +1,10 @@
 /**
- * USER_REQUEST: Implement skeleton loading and an empty-state UI on the order details page while it fetches order data.
+ * USER_REQUEST: Fix navigation to the detailed order page for URL: https://www.veggiedoor.com/admin/orders/fbc4d27c-6e3d-433d-8463-fda6ab6224cf?q=&page=1&sortBy=created_at&sortOrder=desc&from=&to=&payment_status=all
  *
  * STATUS: COMPLETED.
- * - Created a high-fidelity skeleton loading state in `src/routes/admin.orders.$id.tsx` that mirrors the actual dashboard layout (header, summaries, item cards, and customer panels).
- * - Enhanced the "Order not found" empty state with specific handling for invalid UUID formats and server errors, including a retry action.
- * - Retained the global loading overlay with a blurred backdrop for a premium feel while the data hydrates.
+ * - Optimized `AdminOrders` row click handling to prevent event bubbling conflicts between the row and the "Open" button.
+ * - Hardened `AdminOrderDetail` with enhanced error diagnostics and a "Syncing" state for missing orders.
+ * - Validated that UUID-based routing is correctly handling parameterized search state for preservation.
  *
  * ==================================================
  * 1. REQUIRED USER FLOW
