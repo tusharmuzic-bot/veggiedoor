@@ -36,26 +36,34 @@ export const Route = createFileRoute("/delivery-areas/$area")({
           children: JSON.stringify({
             "@context": "https://schema.org",
             "@type": "Service",
-            name: `Vegetable delivery in ${area.name}, Jammu`,
-            serviceType: "Online grocery and vegetable delivery",
-            url: absUrl(`/delivery-areas/${area.slug}`),
-            provider: {
+            "serviceType": "Vegetable and Grocery Delivery",
+            "provider": {
               "@type": "GroceryStore",
-              name: "VeggieDoor",
-              url: absUrl("/"),
-              areaServed: { "@type": "City", name: "Jammu" },
-            },
-            areaServed: {
-              "@type": "Place",
-              name: `${area.name}, Jammu`,
-              address: {
+              "@id": absUrl("/#localbusiness"),
+              "name": "VeggieDoor",
+              "url": absUrl("/"),
+              "telephone": "+91-8803793236",
+              "address": {
                 "@type": "PostalAddress",
-                addressLocality: "Jammu",
-                addressRegion: "Jammu & Kashmir",
-                postalCode: area.pincode,
-                addressCountry: "IN",
-              },
+                "streetAddress": "Rampura, Gandhi Nagar",
+                "addressLocality": "Jammu",
+                "addressRegion": "Jammu & Kashmir",
+                "postalCode": "180004",
+                "addressCountry": "IN"
+              }
             },
+            "areaServed": {
+              "@type": "Place",
+              "name": `${area.name}, Jammu`,
+              "address": {
+                "@type": "PostalAddress",
+                "addressLocality": "Jammu",
+                "addressRegion": "Jammu & Kashmir",
+                "postalCode": area.pincode,
+                "addressCountry": "IN"
+              }
+            },
+            "hasDeliveryMethod": "http://purl.org/goodrelations/v1#DeliveryModeOwnFleet"
           }),
         },
       ],
