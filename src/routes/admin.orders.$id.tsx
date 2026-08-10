@@ -854,9 +854,15 @@ function AdminOrderDetail() {
                       <p className="font-semibold capitalize">{e.status.replace(/_/g, " ")}</p>
                       {e.note && <p className="text-xs text-muted-foreground">{e.note}</p>}
                     </div>
-                    <span className="text-xs text-muted-foreground">
-                      {new Date(e.created_at).toLocaleString()}
-                    </span>
+                    <div className="text-right">
+                      <p className="text-[10px] font-bold text-muted-foreground">
+                        {new Date(e.created_at).toLocaleDateString()}
+                      </p>
+                      <p className="text-[10px] text-muted-foreground/60">
+                        {new Date(e.created_at).toLocaleTimeString()}
+                      </p>
+                    </div>
+
                   </li>
                 ))}
               </ol>
