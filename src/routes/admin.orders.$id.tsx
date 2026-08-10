@@ -939,7 +939,10 @@ function AdminOrderDetail() {
           </section>
 
           <section className="rounded-3xl border border-border/60 bg-card p-6">
-            <h2 className="mb-3 font-semibold">Payment history</h2>
+            <h2 className="mb-4 font-semibold flex items-center gap-2">
+              <History className="size-4 text-primary" /> Payment timeline
+            </h2>
+            <PaymentSummaryHeader orderId={order.id} total={Number(order.total ?? 0)} />
             <PaymentTimeline orderId={order.id} />
           </section>
 
