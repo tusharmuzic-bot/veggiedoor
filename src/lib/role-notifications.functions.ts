@@ -59,8 +59,9 @@ export const getRoleEmailTemplates = createServerFn({ method: "GET" })
       },
     };
 
-    if (!data) return defaultTemplates;
-    return { ...defaultTemplates, ...(data.value as any) } as RoleEmailTemplates;
+    if (!row) return defaultTemplates;
+    return { ...defaultTemplates, ...(row.value as any) } as RoleEmailTemplates;
+
   });
 
 export const saveRoleEmailTemplates = createServerFn({ method: "POST" })
