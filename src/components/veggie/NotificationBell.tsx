@@ -304,12 +304,17 @@ export function NotificationBell() {
             (window as any).posthog?.capture('notification_bell_opened');
           }
         }}
-        aria-label={`Notifications, ${unread} unread`}
+        aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
+        aria-haspopup="dialog"
+        aria-expanded={open}
         className="relative grid size-11 place-items-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus-visible:ring-2 focus-visible:ring-primary/40"
       >
-        <Bell className="size-4" />
+        <Bell className="size-4" aria-hidden="true" />
         {unread > 0 && (
-          <span className="absolute right-1.5 top-1.5 grid min-w-4 h-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
+          <span 
+            className="absolute right-1.5 top-1.5 grid min-w-4 h-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground"
+            aria-hidden="true"
+          >
             {unread > 9 ? "9+" : unread}
           </span>
         )}
