@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrders, type Order, type OrderStatus } from "@/lib/store";
+// `Order` remains referenced by PatchPayload below.
 import { supabase as sb } from "@/integrations/supabase/client";
 
 /**
