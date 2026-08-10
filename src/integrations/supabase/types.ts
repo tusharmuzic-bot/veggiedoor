@@ -3043,20 +3043,29 @@ export type Database = {
       user_roles: {
         Row: {
           created_at: string
+          expires_at: string | null
           id: string
+          invited_at: string | null
           role: Database["public"]["Enums"]["app_role"]
+          status: string | null
           user_id: string
         }
         Insert: {
           created_at?: string
+          expires_at?: string | null
           id?: string
+          invited_at?: string | null
           role: Database["public"]["Enums"]["app_role"]
+          status?: string | null
           user_id: string
         }
         Update: {
           created_at?: string
+          expires_at?: string | null
           id?: string
+          invited_at?: string | null
           role?: Database["public"]["Enums"]["app_role"]
+          status?: string | null
           user_id?: string
         }
         Relationships: []
@@ -3306,6 +3315,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      cleanup_expired_roles: { Args: never; Returns: undefined }
       generate_invoice_number: { Args: never; Returns: string }
       get_public_page_seo: {
         Args: never

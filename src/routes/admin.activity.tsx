@@ -185,9 +185,9 @@ function AdminActivity() {
     <section>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="font-serif text-2xl">Activity Log</h2>
+          <h2 className="font-serif text-2xl">Access & Action Audit</h2>
           <p className="text-xs text-muted-foreground">
-            Who changed what, when, from which route — and revert specific edits.
+            Track exactly who changed access, when, and from which route.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
