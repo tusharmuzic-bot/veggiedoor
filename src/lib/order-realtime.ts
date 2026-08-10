@@ -1,21 +1,21 @@
 import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrders, type Order, type OrderStatus } from "@/lib/store";
+// `Order` remains referenced by PatchPayload below.
 import { supabase as sb } from "@/integrations/supabase/client";
 
 /**
  * Cross-device live order sync.
  *
- * Orders live client-side (localStorage), so we can't just subscribe to a DB
- * row. Instead every device that has an order id joins a Supabase Realtime
- * broadcast channel `order:<id>` and gossips:
- *   - `hello`    — "I just joined, does anyone have the current state?"
- *   - `snapshot` — full Order payload (reply to hello)
- *   - `patch`    — partial update (status change, reschedule, cancel, eta)
+ * Every device that has an order id joins a Supabase Realtime broadcast
+ * channel `order:<id>` and exchanges only *non-sensitive* progress signals:
+ *   - `patch` — status / delivery-slot change
+ *   - `rider` — map progress + ETA
  *
- * This keeps the LiveTrackingMap position, ETA, and stage perfectly synced
- * across tabs, phone + laptop, etc. as long as both devices know the id
- * (which the customer gets from checkout / order history).
+ * SECURITY: broadcast topics are not access-controlled, so nothing that
+ * identifies a customer (name, phone, address, items, totals) may ever be
+ * sent over this channel. Full order state is always re-read from the
+ * database, where RLS scopes it to the owner.
  */
 
 type PatchPayload = {
@@ -82,13 +82,6 @@ export function broadcastOrderPatch(id: string, patch: PatchPayload) {
   void ch.send({ type: "broadcast", event: "patch", payload: { id, ...patch } });
 }
 
-/** Broadcast a full order snapshot (used to onboard a newly-joined device). */
-function broadcastSnapshot(id: string, order: Order) {
-  const ch = channels.get(id);
-  if (!ch) return;
-  void ch.send({ type: "broadcast", event: "snapshot", payload: order });
-}
-
 function applyPatch(id: string, patch: PatchPayload) {
   useOrders.setState((st) => ({
     orders: st.orders.map((o) => {
@@ -105,15 +98,20 @@ function applyPatch(id: string, patch: PatchPayload) {
   }));
 }
 
-function upsertSnapshot(order: Order) {
-  useOrders.setState((st) => {
-    const idx = st.orders.findIndex((o) => o.id === order.id);
-    if (idx === -1) return { orders: [order, ...st.orders] };
-    // Prefer the freshest status/delivery info from the snapshot.
-    const next = [...st.orders];
-    next[idx] = { ...next[idx], ...order };
-    return { orders: next };
-  });
+/**
+ * Re-read authoritative order state from the database (RLS-scoped to the
+ * owner). Replaces the old peer-to-peer "hello/snapshot" gossip, which put
+ * full customer order payloads on an unauthenticated broadcast topic.
+ */
+async function reconcileFromDb(id: string) {
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+  if (!isUuid) return;
+  try {
+    const { data } = await sb.from("orders").select("status").eq("id", id).maybeSingle();
+    if (data?.status) applyPatch(id, { status: data.status as OrderStatus });
+  } catch {
+    /* offline, ignore */
+  }
 }
 
 /**
@@ -131,18 +129,8 @@ export function useOrderRealtime(id: string | undefined) {
       if (!msg.payload || msg.payload.id !== id) return;
       applyPatch(id, msg.payload);
     };
-    const handleHello = () => {
-      const local = useOrders.getState().orders.find((o) => o.id === id);
-      if (local) broadcastSnapshot(id, local);
-    };
-    const handleSnapshot = (msg: { payload: Order }) => {
-      if (!msg.payload || msg.payload.id !== id) return;
-      upsertSnapshot(msg.payload);
-    };
 
     ch.on("broadcast", { event: "patch" }, handlePatch);
-    ch.on("broadcast", { event: "hello" }, handleHello);
-    ch.on("broadcast", { event: "snapshot" }, handleSnapshot);
     const handleRider = (msg: { payload: RiderProgressPayload }) => {
       if (!msg.payload || msg.payload.id !== id) return;
       riderListeners.get(id)?.forEach((cb) => cb(msg.payload));
@@ -177,12 +165,11 @@ export function useOrderRealtime(id: string | undefined) {
     if (count === 1) {
       ch.subscribe((status) => {
         if (status === "SUBSCRIBED") {
-          void ch.send({ type: "broadcast", event: "hello", payload: { id } });
+          void reconcileFromDb(id);
         }
       });
     } else {
-      // Already subscribed on this device — just say hi so peers resnapshot.
-      void ch.send({ type: "broadcast", event: "hello", payload: { id } });
+      void reconcileFromDb(id);
     }
 
     return () => {
