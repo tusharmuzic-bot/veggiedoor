@@ -557,7 +557,10 @@ function AdminOrderDetail() {
 
           <div className="flex items-center gap-4">
             <button
-              onClick={() => q.refetch()}
+              onClick={() => {
+                window.posthog?.capture('admin_order_retry_clicked', { order_id: id });
+                q.refetch();
+              }}
               disabled={isMalformedId}
               className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-primary px-8 text-sm font-semibold text-white shadow-lg shadow-primary/20 transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:hover:scale-100"
             >
@@ -568,6 +571,9 @@ function AdminOrderDetail() {
             <Link 
               to="/admin/orders" 
               search={search}
+              onClick={() => {
+                window.posthog?.capture('admin_order_back_to_list_clicked', { from_order_id: id });
+              }}
               className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl border border-border/60 bg-card px-8 text-sm font-semibold transition-all hover:bg-muted/50 active:scale-[0.98]"
             >
               <ArrowLeft className="size-4" />
