@@ -12,6 +12,7 @@ import {
   clearNotifications,
   dismissNotification,
   type AdminNotifKind,
+  type AdminNotif,
 } from "@/lib/admin-notifications";
 import { SOURCE_LABELS, type NotifSource } from "@/lib/notif-prefs";
 import Notification2, { type TeamUpdate, type UpdateType, type UpdatePriority } from "@/components/ui/notification2";
@@ -129,8 +130,8 @@ export function NotificationBell() {
               type: (n.kind === 'error' ? 'alert' : n.kind === 'warning' ? 'alert' : 'team') as UpdateType,
               priority: (n.kind === 'error' ? 'urgent' : n.kind === 'warning' ? 'normal' : 'low') as UpdatePriority,
               author: {
-                name: SOURCE_LABELS[n.source] ?? n.source,
-                initials: (SOURCE_LABELS[n.source] ?? n.source).substring(0, 2).toUpperCase(),
+                name: (SOURCE_LABELS as any)[n.source] ?? n.source,
+                initials: ((SOURCE_LABELS as any)[n.source] ?? n.source).substring(0, 2).toUpperCase(),
               },
               project: "System",
               message: n.title,
