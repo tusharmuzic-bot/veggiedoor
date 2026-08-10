@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { PageShell } from "@/components/veggie/PageShell";
 import { AREAS } from "@/lib/delivery-areas";
 
-export const Route = createFileRoute("/delivery-areas")({
+export const Route = createFileRoute("/delivery-areas/")({
   head: () =>
     seoHead({
       path: "/delivery-areas",

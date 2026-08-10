@@ -41,6 +41,7 @@ import { Route as TrackIdRouteImport } from './routes/track.$id'
 import { Route as QaSessionRouteImport } from './routes/qa.session'
 import { Route as QaReportRouteImport } from './routes/qa.report'
 import { Route as ProductSlugRouteImport } from './routes/product.$slug'
+import { Route as DeliveryAreasAreaRouteImport } from './routes/delivery-areas.$area'
 import { Route as DebugSocialRouteImport } from './routes/debug.social'
 import { Route as CategorySlugRouteImport } from './routes/category.$slug'
 import { Route as ApiAdminSessionRouteImport } from './routes/api/admin-session'
@@ -261,6 +262,11 @@ const ProductSlugRoute = ProductSlugRouteImport.update({
   id: '/product/$slug',
   path: '/product/$slug',
   getParentRoute: () => rootRouteImport,
+} as any)
+const DeliveryAreasAreaRoute = DeliveryAreasAreaRouteImport.update({
+  id: '/$area',
+  path: '/$area',
+  getParentRoute: () => DeliveryAreasRoute,
 } as any)
 const DebugSocialRoute = DebugSocialRouteImport.update({
   id: '/debug/social',
@@ -600,7 +606,7 @@ export interface FileRoutesByFullPath {
   '/cart': typeof CartRoute
   '/contact': typeof ContactRoute
   '/cookies': typeof CookiesRoute
-  '/delivery-areas': typeof DeliveryAreasRoute
+  '/delivery-areas': typeof DeliveryAreasRouteWithChildren
   '/faq': typeof FaqRoute
   '/farms': typeof FarmsRoute
   '/help': typeof HelpRoute
@@ -648,6 +654,7 @@ export interface FileRoutesByFullPath {
   '/api/admin-session': typeof ApiAdminSessionRoute
   '/category/$slug': typeof CategorySlugRoute
   '/debug/social': typeof DebugSocialRoute
+  '/delivery-areas/$area': typeof DeliveryAreasAreaRoute
   '/product/$slug': typeof ProductSlugRoute
   '/qa/report': typeof QaReportRoute
   '/qa/session': typeof QaSessionRoute
@@ -693,7 +700,7 @@ export interface FileRoutesByTo {
   '/cart': typeof CartRoute
   '/contact': typeof ContactRoute
   '/cookies': typeof CookiesRoute
-  '/delivery-areas': typeof DeliveryAreasRoute
+  '/delivery-areas': typeof DeliveryAreasRouteWithChildren
   '/faq': typeof FaqRoute
   '/farms': typeof FarmsRoute
   '/help': typeof HelpRoute
@@ -741,6 +748,7 @@ export interface FileRoutesByTo {
   '/api/admin-session': typeof ApiAdminSessionRoute
   '/category/$slug': typeof CategorySlugRoute
   '/debug/social': typeof DebugSocialRoute
+  '/delivery-areas/$area': typeof DeliveryAreasAreaRoute
   '/product/$slug': typeof ProductSlugRoute
   '/qa/report': typeof QaReportRoute
   '/qa/session': typeof QaSessionRoute
@@ -789,7 +797,7 @@ export interface FileRoutesById {
   '/cart': typeof CartRoute
   '/contact': typeof ContactRoute
   '/cookies': typeof CookiesRoute
-  '/delivery-areas': typeof DeliveryAreasRoute
+  '/delivery-areas': typeof DeliveryAreasRouteWithChildren
   '/faq': typeof FaqRoute
   '/farms': typeof FarmsRoute
   '/help': typeof HelpRoute
@@ -837,6 +845,7 @@ export interface FileRoutesById {
   '/api/admin-session': typeof ApiAdminSessionRoute
   '/category/$slug': typeof CategorySlugRoute
   '/debug/social': typeof DebugSocialRoute
+  '/delivery-areas/$area': typeof DeliveryAreasAreaRoute
   '/product/$slug': typeof ProductSlugRoute
   '/qa/report': typeof QaReportRoute
   '/qa/session': typeof QaSessionRoute
@@ -933,6 +942,7 @@ export interface FileRouteTypes {
     | '/api/admin-session'
     | '/category/$slug'
     | '/debug/social'
+    | '/delivery-areas/$area'
     | '/product/$slug'
     | '/qa/report'
     | '/qa/session'
@@ -1026,6 +1036,7 @@ export interface FileRouteTypes {
     | '/api/admin-session'
     | '/category/$slug'
     | '/debug/social'
+    | '/delivery-areas/$area'
     | '/product/$slug'
     | '/qa/report'
     | '/qa/session'
@@ -1121,6 +1132,7 @@ export interface FileRouteTypes {
     | '/api/admin-session'
     | '/category/$slug'
     | '/debug/social'
+    | '/delivery-areas/$area'
     | '/product/$slug'
     | '/qa/report'
     | '/qa/session'
@@ -1169,7 +1181,7 @@ export interface RootRouteChildren {
   CartRoute: typeof CartRoute
   ContactRoute: typeof ContactRoute
   CookiesRoute: typeof CookiesRoute
-  DeliveryAreasRoute: typeof DeliveryAreasRoute
+  DeliveryAreasRoute: typeof DeliveryAreasRouteWithChildren
   FaqRoute: typeof FaqRoute
   FarmsRoute: typeof FarmsRoute
   HelpRoute: typeof HelpRoute
@@ -1425,6 +1437,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/product/$slug'
       preLoaderRoute: typeof ProductSlugRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/delivery-areas/$area': {
+      id: '/delivery-areas/$area'
+      path: '/$area'
+      fullPath: '/delivery-areas/$area'
+      preLoaderRoute: typeof DeliveryAreasAreaRouteImport
+      parentRoute: typeof DeliveryAreasRoute
     }
     '/debug/social': {
       id: '/debug/social'
@@ -2011,6 +2030,18 @@ const AdminRouteChildren: AdminRouteChildren = {
 
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
+interface DeliveryAreasRouteChildren {
+  DeliveryAreasAreaRoute: typeof DeliveryAreasAreaRoute
+}
+
+const DeliveryAreasRouteChildren: DeliveryAreasRouteChildren = {
+  DeliveryAreasAreaRoute: DeliveryAreasAreaRoute,
+}
+
+const DeliveryAreasRouteWithChildren = DeliveryAreasRoute._addFileChildren(
+  DeliveryAreasRouteChildren,
+)
+
 interface TrackRouteChildren {
   TrackIdRoute: typeof TrackIdRoute
 }
@@ -2043,7 +2074,7 @@ const rootRouteChildren: RootRouteChildren = {
   CartRoute: CartRoute,
   ContactRoute: ContactRoute,
   CookiesRoute: CookiesRoute,
-  DeliveryAreasRoute: DeliveryAreasRoute,
+  DeliveryAreasRoute: DeliveryAreasRouteWithChildren,
   FaqRoute: FaqRoute,
   FarmsRoute: FarmsRoute,
   HelpRoute: HelpRoute,
@@ -2076,13 +2107,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
