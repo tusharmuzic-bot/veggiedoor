@@ -85,7 +85,7 @@ function CareersPage() {
   return (
     <PageShell
       eyebrow="We're hiring"
-      title="Build the future of fresh"
+      title="Careers at VeggieDoor"
       description="A small, senior team rethinking how a city eats — from farm to door in under 90 minutes."
     >
       <section className="grid gap-4 sm:grid-cols-2 md:grid-cols-4">

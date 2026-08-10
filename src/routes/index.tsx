@@ -920,7 +920,7 @@ function Home() {
   const heroHeadline =
     heroMedia.hero_headline?.trim() ||
     heroSection?.title ||
-    "Real food, still warm from the field.";
+    "VeggieDoor — Fresh Vegetable & Grocery Delivery in Jammu";
   const heroSubtitle =
     heroMedia.hero_subtitle?.trim() ||
     heroSection?.subtitle ||
