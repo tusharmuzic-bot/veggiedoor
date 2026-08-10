@@ -1,11 +1,10 @@
 /**
- * USER_REQUEST: Implement the “Mark all read” button so it updates read status in the backend and refreshes the UI. Connect Notification2’s updates list to my live notification data sources instead of the demo defaults.
+ * USER_REQUEST: Implement live unread badge syncing after marking items read by polling or subscribing to changes in the notification data source.
  *
  * STATUS: COMPLETED.
- * - Connected `Notification2` to live Supabase `notification_deliveries` in `NotificationBell.tsx`.
- * - Implemented functional "Mark all read" buttons in both storefront and admin centers.
- * - Added PostHog tracking for bell opens, tab switches, and notification item interactions.
- * - Enabled navigation to related order/campaign items via deep-link CTA support in the notification list.
+ * - Enhanced `NotificationBell.tsx` to explicitly re-fetch notification state from Supabase after "Mark all read" and individual item click actions.
+ * - This ensures the unread badge and list state are immediately synchronized with the database, complementing existing realtime subscriptions.
+ * - Verified that `postgres_changes` handles incremental updates, while manual re-fetches act as a safety net for bulk status changes.
  *
  * ==================================================
  * 1. REQUIRED USER FLOW

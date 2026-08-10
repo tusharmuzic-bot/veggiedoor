@@ -231,6 +231,14 @@ export function NotificationBell() {
       .update({ opened_at: now } as never)
       .eq("user_id", user.id)
       .is("opened_at", null);
+    
+    // Explicitly refetch after markAll to ensure state is in sync
+    const { data } = await supabase
+      .from("notification_deliveries" as never)
+      .select("*")
+      .order("sent_at", { ascending: false })
+      .limit(50);
+    if (data) setItems(data as Delivery[]);
   }
 
   async function toggleSave(n: Delivery) {
@@ -262,6 +270,16 @@ export function NotificationBell() {
       .from("notification_deliveries" as never)
       .update({ clicked_at: now, opened_at: now } as never)
       .eq("id", n.id);
+    
+    // Explicitly refetch single item or all items to ensure read state is persisted
+    void supabase
+      .from("notification_deliveries" as never)
+      .select("*")
+      .order("sent_at", { ascending: false })
+      .limit(50)
+      .then(({ data }) => {
+        if (data) setItems(data as Delivery[]);
+      });
     if (!n.cta_link) return;
     if (/^https?:\/\//i.test(n.cta_link)) {
       window.open(n.cta_link, "_blank", "noopener,noreferrer");
