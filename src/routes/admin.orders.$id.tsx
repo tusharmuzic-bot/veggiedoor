@@ -631,21 +631,43 @@ function AdminOrderDetail() {
         </div>
       </div>
 
-      <header className="rounded-3xl border border-border/60 bg-card p-6">
-        <p className="text-xs font-bold uppercase tracking-widest text-primary">Order</p>
-        <h1 className="mt-1 font-serif text-3xl">{order.order_number}</h1>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Invoice: {order.invoice_number ?? "—"} · Placed{" "}
-          {new Date(order.created_at).toLocaleString()}
-        </p>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Order ID: <span className="font-mono">{order.id}</span> · Delivery slot:{" "}
-          {order.scheduled_at
-            ? new Date(order.scheduled_at).toLocaleString()
-            : (order.estimated_delivery_at
-                ? `ETA ${new Date(order.estimated_delivery_at).toLocaleString()}`
-                : "Instant delivery")}
-        </p>
+      <header className="rounded-3xl border border-border/60 bg-card p-6 shadow-sm overflow-hidden relative">
+        <div className="absolute top-0 right-0 p-6">
+          <div className="flex flex-col items-end gap-1">
+            <span className={cn(
+              "rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider",
+              order.payment_status === 'paid' ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"
+            )}>
+              {order.payment_status === 'paid' ? 'Paid' : 'Payment Pending'}
+            </span>
+            {order.payment_status === 'failed' && (
+              <span className="rounded-full bg-destructive/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-destructive">
+                Payment Failed
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">Reference {order.order_number}</p>
+          <h1 className="font-serif text-3xl font-medium tracking-tight">
+            Order #{order.invoice_number?.split('/').pop() || order.order_number}
+          </h1>
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+            <span className="flex items-center gap-1.5">
+              <Calendar className="size-3.5" />
+              {new Date(order.created_at).toLocaleDateString()} at {new Date(order.created_at).toLocaleTimeString()}
+            </span>
+            <span className="flex items-center gap-1.5">
+              <Clock className="size-3.5" />
+              {order.scheduled_at 
+                ? `Scheduled: ${new Date(order.scheduled_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` 
+                : "Instant Delivery"}
+            </span>
+            <span className="font-mono text-[10px] opacity-60">ID: {order.id}</span>
+          </div>
+        </div>
+
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <label className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
             Status
