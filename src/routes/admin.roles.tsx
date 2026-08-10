@@ -25,7 +25,7 @@ import {
   Save
 } from "lucide-react";
 
-import { inviteAndGrantRole, listRoleAudit } from "@/lib/admin-role.functions";
+import { inviteAndGrantRole, listRoleAudit, removeUserRole } from "@/lib/admin-role.functions";
 import { 
   getRoleEmailTemplates, 
   saveRoleEmailTemplates, 
