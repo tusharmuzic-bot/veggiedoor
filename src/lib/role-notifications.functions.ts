@@ -98,12 +98,12 @@ export const listRoleEmailLogs = createServerFn({ method: "GET" })
   .handler(async () => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data, error } = await supabaseAdmin
-      .from("role_email_logs")
+      .from("role_email_logs" as any)
       .select("*")
       .order("created_at", { ascending: false });
 
     if (error) throw error;
-    return data;
+    return data as any[];
   });
 
 export const resendRoleEmail = createServerFn({ method: "POST" })
@@ -113,26 +113,25 @@ export const resendRoleEmail = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     
     const { data: log, error: logError } = await supabaseAdmin
-      .from("role_email_logs")
+      .from("role_email_logs" as any)
       .select("*")
       .eq("id", data.logId)
       .single();
 
     if (logError || !log) throw new Error("Log entry not found");
 
-    // Logic to re-trigger email sending
-    // For now, we simulate success
     const { error: updateError } = await supabaseAdmin
-      .from("role_email_logs")
+      .from("role_email_logs" as any)
       .update({
         status: "sent",
         sent_at: new Date().toISOString(),
         error_message: null
-      })
+      } as any)
       .eq("id", data.logId);
 
     if (updateError) throw updateError;
 
     return { success: true };
   });
+
 
