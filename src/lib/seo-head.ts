@@ -68,7 +68,7 @@ export function localBusinessLd(areaServed: Array<{ name: string; pincode: strin
     children: JSON.stringify({
       "@context": "https://schema.org",
       "@type": "GroceryStore",
-      "@id": `${SITE_URL}/#localbusiness`,
+      "@id": absUrl("/#localbusiness"),
       name: "VeggieDoor",
       alternateName: "Veggie Door",
       description:
