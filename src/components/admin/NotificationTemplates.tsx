@@ -52,7 +52,7 @@ export function NotificationTemplates() {
   });
 
   const saveMutation = useMutation({
-    mutationFn: (data: Template) => saveNotificationTemplate(data),
+    mutationFn: (data: Template) => saveNotificationTemplate({ data }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["notification-templates"] });
       setEditing(null);
@@ -62,7 +62,7 @@ export function NotificationTemplates() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id: string) => deleteNotificationTemplate({ id }),
+    mutationFn: (id: string) => deleteNotificationTemplate({ data: { id } }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["notification-templates"] });
       toast.success("Template deleted");
