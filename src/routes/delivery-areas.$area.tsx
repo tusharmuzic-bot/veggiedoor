@@ -1,9 +1,10 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { Clock, MapPin, Truck, Leaf, ArrowRight } from "lucide-react";
+import { Clock, MapPin, Truck, Leaf, ArrowRight, ShoppingBasket, LayoutGrid } from "lucide-react";
 import { PageShell } from "@/components/veggie/PageShell";
 import { seoHead, breadcrumbLd, absUrl } from "@/lib/seo-head";
 import type { Area } from "@/lib/delivery-areas";
 import { AREAS, DELIVERY_SLOTS, findAreaBySlug, nearbyAreas } from "@/lib/delivery-areas";
+import { useEffect } from "react";
 
 export const Route = createFileRoute("/delivery-areas/$area")({
   loader: ({ params }): { area: Area; nearby: Area[] } => {
@@ -66,6 +67,14 @@ export const Route = createFileRoute("/delivery-areas/$area")({
 
 function AreaPage() {
   const { area, nearby } = Route.useLoaderData() as { area: Area; nearby: Area[] };
+
+  useEffect(() => {
+    (window as any).posthog?.capture("delivery_area_viewed", {
+      area_name: area.name,
+      pincode: area.pincode,
+      slug: area.slug,
+    });
+  }, [area.slug]);
 
   return (
     <PageShell
@@ -159,12 +168,35 @@ function AreaPage() {
               rider on the map right up to your door.
             </li>
           </ol>
-          <Link
-            to="/shop"
-            className="mt-6 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-colors"
-          >
-            Start shopping <ArrowRight className="size-4" />
-          </Link>
+          <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Link
+              to="/shop"
+              onClick={() => {
+                (window as any).posthog?.capture("delivery_area_cta_clicked", {
+                  area_name: area.name,
+                  target: "shop",
+                });
+              }}
+              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-primary px-6 py-4 text-sm font-bold text-primary-foreground shadow-lg shadow-primary/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
+            >
+              <ShoppingBasket className="size-4" />
+              Order in {area.name}
+            </Link>
+            <Link
+              to="/shop"
+              search={{ category: "seasonal" }}
+              onClick={() => {
+                (window as any).posthog?.capture("delivery_area_cta_clicked", {
+                  area_name: area.name,
+                  target: "menu",
+                });
+              }}
+              className="inline-flex items-center justify-center gap-2 rounded-2xl border border-border/60 bg-background/60 px-6 py-4 text-sm font-bold text-foreground transition-all hover:bg-accent active:scale-[0.98]"
+            >
+              <LayoutGrid className="size-4" />
+              View Menu
+            </Link>
+          </div>
         </div>
       </section>
 
@@ -207,6 +239,12 @@ function AreaPage() {
               key={a.slug}
               to="/delivery-areas/$area"
               params={{ area: a.slug }}
+              onClick={() => {
+                (window as any).posthog?.capture("delivery_area_nearby_clicked", {
+                  from_area: area.slug,
+                  to_area: a.slug,
+                });
+              }}
               className="flex items-center justify-between gap-3 rounded-2xl border border-border/60 bg-background/60 px-4 py-3 hover:bg-accent transition-colors"
             >
               <span>
@@ -223,6 +261,11 @@ function AreaPage() {
         </div>
         <Link
           to="/delivery-areas"
+          onClick={() => {
+            (window as any).posthog?.capture("delivery_area_back_to_hub_clicked", {
+              from_area: area.slug,
+            });
+          }}
           className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline"
         >
           See all {AREAS.length} areas we cover <ArrowRight className="size-4" />
