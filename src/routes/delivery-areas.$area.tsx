@@ -65,7 +65,7 @@ export const Route = createFileRoute("/delivery-areas/$area")({
 });
 
 function AreaPage() {
-  const { area, nearby } = Route.useLoaderData();
+  const { area, nearby } = Route.useLoaderData() as { area: Area; nearby: Area[] };
 
   return (
     <PageShell
