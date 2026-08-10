@@ -57,6 +57,85 @@ export function seoHead({
 }
 
 /** BreadcrumbList JSON-LD script entry for deep routes. */
+/**
+ * GroceryStore (LocalBusiness) JSON-LD for the Jammu delivery service.
+ * Used on the homepage and the delivery-areas hub so search engines get an
+ * explicit local-business signal with service area, hours and contact details.
+ */
+export function localBusinessLd(areaServed: Array<{ name: string; pincode: string }> = []) {
+  return {
+    type: "application/ld+json",
+    children: JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "GroceryStore",
+      "@id": `${SITE_URL}/#localbusiness`,
+      name: "VeggieDoor",
+      alternateName: "Veggie Door",
+      description:
+        "Farm-to-home vegetable, fruit and grocery delivery service in Jammu with same-day delivery slots and live order tracking.",
+      url: SITE_URL,
+      telephone: "+91-8803793236",
+      email: "help@veggiedoor.com",
+      priceRange: "₹₹",
+      currenciesAccepted: "INR",
+      paymentAccepted: "Cash, UPI, Credit Card, Debit Card, Net Banking",
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: "Rampura, Gandhi Nagar",
+        addressLocality: "Jammu",
+        addressRegion: "Jammu & Kashmir",
+        postalCode: "180004",
+        addressCountry: "IN",
+      },
+      geo: { "@type": "GeoCoordinates", latitude: 32.7266, longitude: 74.857 },
+      openingHoursSpecification: [
+        {
+          "@type": "OpeningHoursSpecification",
+          dayOfWeek: [
+            "Monday",
+            "Tuesday",
+            "Wednesday",
+            "Thursday",
+            "Friday",
+            "Saturday",
+            "Sunday",
+          ],
+          opens: "05:30",
+          closes: "21:00",
+        },
+      ],
+      areaServed: [
+        { "@type": "City", name: "Jammu" },
+        ...areaServed.map((a) => ({
+          "@type": "Place",
+          name: `${a.name}, Jammu`,
+          address: {
+            "@type": "PostalAddress",
+            addressLocality: "Jammu",
+            addressRegion: "Jammu & Kashmir",
+            postalCode: a.pincode,
+            addressCountry: "IN",
+          },
+        })),
+      ],
+      hasDeliveryMethod: "http://purl.org/goodrelations/v1#DeliveryModeOwnFleet",
+      contactPoint: {
+        "@type": "ContactPoint",
+        contactType: "customer service",
+        telephone: "+91-8803793236",
+        email: "help@veggiedoor.com",
+        areaServed: "IN",
+        availableLanguage: ["en", "hi"],
+      },
+      sameAs: [
+        "https://www.facebook.com/veggiedoor",
+        "https://www.instagram.com/veggiedoor",
+        "https://www.x.com/veggiedoor",
+      ],
+    }),
+  };
+}
+
 export function breadcrumbLd(items: Array<{ name: string; path: string }>) {
   return {
     type: "application/ld+json",

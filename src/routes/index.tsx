@@ -737,7 +737,8 @@
  */
 
 
-import { absUrl, seoHead } from "@/lib/seo-head";
+import { absUrl, seoHead, localBusinessLd } from "@/lib/seo-head";
+import { AREAS } from "@/lib/delivery-areas";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   ArrowRight,
@@ -846,6 +847,7 @@ export const Route = createFileRoute("/")({
         { rel: "preload", as: "video", href: "/hero-video.mp4", type: "video/mp4" },
       ],
       scripts: [
+        localBusinessLd(AREAS),
         {
           type: "application/ld+json",
           children: JSON.stringify({
