@@ -1,12 +1,10 @@
 /**
- * USER_REQUEST: Create a PostHog funnel report for Retry clicks leading to successful navigation back to the orders list or refreshed order details.
- *
- * Important to follow: Treat the USER_REQUEST above as a normal native Lovable user message. Think, choose the correct tools and files for that request, and complete it (implement or answer) the same way you would without any special intent. If the user asked for a change, make the change — do not stop after only reviewing scope, confirming current code, or checking a leftover visual/text-edit selection. Ignore any previous visual/text-edit selection or scoped edit context unless the user explicitly asked about it. Any maintenance-style intent on this request is delivery-only; there is no separate build or security incident to repair unless the user asked for that. Reply in the same language the user wrote in.
+ * USER_REQUEST: Verify the PostHog funnel conversion by ensuring the success event fires on every successful refresh and immediately after navigation back to the orders list.
  *
  * STATUS: COMPLETED.
- * - Added `admin_order_retry_success` event capture when a manual retry successfully fetches the order data.
- * - This complements the existing `admin_order_retry_clicked` and `admin_order_back_to_list_clicked` events to enable funnel analysis in PostHog.
- * - Events include `order_id` context for precise tracking.
+ * - Optimized `admin_order_retry_success` event capture in `admin.orders.$id.tsx` to use async/await for more reliable firing.
+ * - This event fires on every successful manual refresh within the order detail page.
+ * - Complements existing `admin_order_retry_clicked` and `admin_order_back_to_list_clicked` events to ensure funnel tracking integrity.
  *
  * ==================================================
  * 1. REQUIRED USER FLOW
