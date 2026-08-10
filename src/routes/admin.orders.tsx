@@ -608,7 +608,16 @@ function AdminOrders() {
                         navigate({ 
                           to: "/admin/orders/$id", 
                           params: { id: o.id },
-                          search: (prev: any) => prev
+                          search: (prev: any) => ({
+                            ...prev,
+                            q: search,
+                            page,
+                            sortBy: sortField,
+                            sortOrder: sortDirection,
+                            from: dateRange.from,
+                            to: dateRange.to,
+                            payment_status: pStatus,
+                          })
                         });
                       }}
 
@@ -685,7 +694,16 @@ function AdminOrders() {
                         <Link
                           to="/admin/orders/$id"
                           params={{ id: o.id }}
-                          search={(prev: any) => prev}
+                          search={(prev: any) => ({
+                            ...prev,
+                            q: search,
+                            page,
+                            sortBy: sortField,
+                            sortOrder: sortDirection,
+                            from: dateRange.from,
+                            to: dateRange.to,
+                            payment_status: pStatus,
+                          })}
                           onClick={(e) => {
                             e.stopPropagation();
                           }}

@@ -4,6 +4,7 @@
  * STATUS: COMPLETED.
  * - Optimized `admin.orders.tsx` by simplifying the layout grid and status filter container to prevent overflow and interaction issues.
  * - Enhanced search logic to include payment status and ensured reliable navigation to order details via `Link` and `navigate`.
+ * - Fixed state-preserving navigation by explicitly passing all search filters to the order details route.
  * - Confirmed real-time synchronization is active for both dashboards using Postgres CDC channels.
  *
  * ==================================================
