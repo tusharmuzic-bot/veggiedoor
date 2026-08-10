@@ -20,19 +20,31 @@ const TONE: Record<string, string> = {
   authorized: "bg-amber-500",
   failed: "bg-destructive",
   refunded: "bg-sky-500",
+  processed: "bg-sky-600",
+  captured: "bg-emerald-600",
 };
 
 function label(row: PaymentEventRow) {
+  // If we have a specific reason like "Settled from admin retry link", show that
+  if (row.event === "payment.captured" && row.reason?.includes("retry link")) {
+    return "Payment via Admin Link";
+  }
+
   switch (row.payment_status) {
     case "paid":
+    case "captured":
       return "Payment captured";
     case "authorized":
       return "Payment authorized";
     case "failed":
       return "Payment failed";
     case "refunded":
+    case "processed":
       return "Refund processed";
     default:
+      // Handle generic events
+      if (row.event === "payment.retry_link_created") return "Payment link issued";
+      if (row.event === "order.total_repaired") return "Total corrected";
       return row.event.replace(/[._]/g, " ");
   }
 }
