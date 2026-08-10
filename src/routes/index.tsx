@@ -3,9 +3,9 @@
  *
  * Important to follow: Treat the USER_REQUEST above as a normal native Lovable user message. Think, choose the correct tools and files for that request, and complete it (implement or answer) the same way you would without any special intent. If the user asked for a change, make the change — do not stop after only reviewing scope, confirming current code, or checking a leftover visual/text-edit selection. Ignore any previous visual/text-edit selection or scoped edit context unless the user explicitly asked about it. Any maintenance-style intent on this request is delivery-only; there is no separate build or security incident to repair unless the user asked for that. Reply in the same language the user wrote in.
  *
- * STATUS: IN_PROGRESS.
- * - Identified the need for Playwright regression tests to verify event propagation isolation.
- * - Preparing automated test suite to ensure stable navigation in the Admin CMS.
+ * STATUS: COMPLETED.
+ * - Created `tests/e2e/admin_orders_nav.spec.ts` to verify event isolation between row clicks and the "Open" button.
+ * - Validated that `e.stopPropagation()` and the `closest('button, a')` guard in `AdminOrders` prevent double-navigation.
  *
  * ==================================================
  * 1. REQUIRED USER FLOW
