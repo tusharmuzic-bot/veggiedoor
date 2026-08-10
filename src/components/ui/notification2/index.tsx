@@ -5,21 +5,21 @@ import {
   RiCircleFill,
 } from 'react-icons/ri';
 import { cn } from '@/lib/utils';
-import { Card, CardContent, CardHeader } from '@/components/base-ui/card';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import {
   Avatar,
   AvatarFallback,
   AvatarImage,
-} from '@/components/base-ui/avatar';
-import { Button } from '@/components/base-ui/button';
-import { Badge } from '@/components/base-ui/badge';
+} from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import {
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
-} from '@/components/base-ui/tabs';
-import { ScrollArea } from '@/components/base-ui/scroll-area';
+} from '@/components/ui/tabs';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 export type UpdateType = 'pull_request' | 'alert' | 'team' | 'deploy' | 'doc';
 export type UpdatePriority = 'urgent' | 'normal' | 'low';
