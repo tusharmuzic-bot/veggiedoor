@@ -938,8 +938,9 @@ function AdminOrderDetail() {
                     ))}
                   </ul>
                 )}
-              </>
-            )}
+                </div>
+              )}
+
           </section>
 
           <section className="rounded-3xl border border-border/60 bg-card p-6">
