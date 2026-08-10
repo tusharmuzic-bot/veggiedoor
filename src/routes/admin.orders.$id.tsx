@@ -44,6 +44,16 @@ import { cn } from "@/lib/utils";
 
 
 export const Route = createFileRoute("/admin/orders/$id")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    // Preserve list filters so "Back to Orders" works exactly as expected.
+    q: (search.q as string) || "",
+    page: Number(search.page) || 1,
+    sortBy: (search.sortBy as string) || "created_at",
+    sortOrder: (search.sortOrder as "asc" | "desc") || "desc",
+    from: (search.from as string) || "",
+    to: (search.to as string) || "",
+    payment_status: (search.payment_status as string) || "all",
+  }),
   component: AdminOrderDetail,
 });
 
