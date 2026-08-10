@@ -2,10 +2,11 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { Clock, MapPin, Truck, Leaf, ArrowRight } from "lucide-react";
 import { PageShell } from "@/components/veggie/PageShell";
 import { seoHead, breadcrumbLd, absUrl } from "@/lib/seo-head";
+import type { Area } from "@/lib/delivery-areas";
 import { AREAS, DELIVERY_SLOTS, findAreaBySlug, nearbyAreas } from "@/lib/delivery-areas";
 
 export const Route = createFileRoute("/delivery-areas/$area")({
-  loader: ({ params }) => {
+  loader: ({ params }): { area: Area; nearby: Area[] } => {
     const area = findAreaBySlug(params.area);
     if (!area) throw notFound();
     return { area, nearby: nearbyAreas(area.slug) };
