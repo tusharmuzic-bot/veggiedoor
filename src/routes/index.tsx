@@ -846,6 +846,7 @@ export const Route = createFileRoute("/")({
         { rel: "preload", as: "video", href: "/hero-video.mp4", type: "video/mp4" },
       ],
       scripts: [
+        localBusinessLd(AREAS),
         {
           type: "application/ld+json",
           children: JSON.stringify({
