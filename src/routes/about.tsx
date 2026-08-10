@@ -25,7 +25,7 @@ function AboutPage() {
   return (
     <PageShell
       eyebrow="Our story"
-      title="Fresh, redefined"
+      title="About VeggieDoor and Our Farm-to-Home Mission"
       description="Started in a Jammu farmhouse in 2024, VeggieDoor pairs a network of regional growers with a modern, AI-guided kitchen for every home."
     >
       <section className="rounded-3xl border border-border/60 bg-card/60 backdrop-blur p-8 md:p-12 space-y-4 text-[15px] leading-relaxed text-foreground/85">
