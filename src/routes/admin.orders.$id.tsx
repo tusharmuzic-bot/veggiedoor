@@ -152,8 +152,10 @@ function AdminOrderDetail() {
 
   const q = useQuery({
     queryKey: ["admin-order-detail", id],
-    enabled: !isMalformedId,
+    // Remove isMalformedId check for diagnostic purposes, or keep it but log it
+    // enabled: !isMalformedId,
     queryFn: async () => {
+      console.log('Fetching order details for ID:', id);
       // 1. Fetch Order with Items and Events
       const [{ data: order, error: e1 }, itemsRes, { data: events, error: e3 }] =
         await Promise.all([
