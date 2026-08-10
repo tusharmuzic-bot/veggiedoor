@@ -671,31 +671,54 @@ function AdminOrderDetail() {
           </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <label className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-            Status
-          </label>
-          <select
-            value={order.status}
-            onChange={(e) => updateStatus.mutate(e.target.value)}
-            className="rounded-full border border-border bg-background px-4 py-1.5 text-sm font-semibold capitalize"
-          >
-            {STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {s.replace(/_/g, " ")}
-              </option>
-            ))}
-          </select>
-          <span
-            className={`rounded-full px-3 py-1 text-xs font-semibold ${order.payment_status === "paid" ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}
-          >
-            {paymentLabel({ status: order.status, payment_status: order.payment_status })}
-          </span>
-          <span className="rounded-full bg-muted px-3 py-1 text-xs font-semibold capitalize text-muted-foreground">
-            {order.delivery_type}
-          </span>
+        <div className="mt-6 flex flex-wrap items-center gap-4 border-t border-border/40 pt-6">
+          <div className="flex items-center gap-2">
+            <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+              Order Status
+            </label>
+            <select
+              value={order.status}
+              onChange={(e) => updateStatus.mutate(e.target.value)}
+              className={cn(
+                "rounded-xl border border-border/60 bg-background px-4 py-2 text-xs font-bold capitalize transition-all focus:ring-4 focus:ring-primary/5",
+                order.status === 'delivered' ? 'text-emerald-600 border-emerald-200' : 
+                order.status === 'cancelled' ? 'text-destructive border-destructive/20' : 
+                'text-foreground'
+              )}
+            >
+              {STATUSES.map((s) => (
+                <option key={s} value={s}>
+                  {s.replace(/_/g, " ")}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="h-4 w-px bg-border/40" />
+
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Payment Status</span>
+            <span
+              className={cn(
+                "rounded-xl px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider",
+                order.payment_status === "paid" ? "bg-emerald-50 text-emerald-600 border border-emerald-100" : "bg-muted text-muted-foreground border border-border/60"
+              )}
+            >
+              {paymentLabel({ status: order.status, payment_status: order.payment_status })}
+            </span>
+          </div>
+
+          <div className="h-4 w-px bg-border/40" />
+
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Delivery</span>
+            <span className="rounded-xl bg-muted/50 border border-border/60 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+              {order.delivery_type}
+            </span>
+          </div>
         </div>
       </header>
+
 
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
         <div className="space-y-6">
