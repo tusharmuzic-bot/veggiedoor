@@ -71,12 +71,13 @@ export const saveRoleEmailTemplates = createServerFn({ method: "POST" })
     const { recordAdminAudit } = await import("./admin-audit.server");
 
     const { error } = await supabaseAdmin
-      .from("site_settings" as never)
+      .from("site_settings")
       .upsert({
         key: "role_email_templates",
         value: data as any,
-        is_public: false as any,
-      } as any, { onConflict: "key" });
+        is_public: false,
+      }, { onConflict: "key" });
+
 
     if (error) throw error;
 
