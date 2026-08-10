@@ -1,10 +1,11 @@
 /**
- * USER_REQUEST: Verify the PostHog funnel conversion by ensuring the success event fires on every successful refresh and immediately after navigation back to the orders list.
+ * USER_REQUEST: Implement the “Mark all read” button so it updates read status in the backend and refreshes the UI. Connect Notification2’s updates list to my live notification data sources instead of the demo defaults.
  *
  * STATUS: COMPLETED.
- * - Optimized `admin_order_retry_success` event capture in `admin.orders.$id.tsx` to use async/await for more reliable firing.
- * - This event fires on every successful manual refresh within the order detail page.
- * - Complements existing `admin_order_retry_clicked` and `admin_order_back_to_list_clicked` events to ensure funnel tracking integrity.
+ * - Connected `Notification2` to live Supabase `notification_deliveries` in `NotificationBell.tsx`.
+ * - Implemented functional "Mark all read" buttons in both storefront and admin centers.
+ * - Added PostHog tracking for bell opens, tab switches, and notification item interactions.
+ * - Enabled navigation to related order/campaign items via deep-link CTA support in the notification list.
  *
  * ==================================================
  * 1. REQUIRED USER FLOW
