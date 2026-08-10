@@ -232,31 +232,51 @@ function AdminOrderDetail() {
         },
         () => qc.invalidateQueries({ queryKey: ["admin-order-detail", id] }),
       )
-        .on(
-          "postgres_changes",
-          {
-            event: "INSERT",
-            schema: "public",
-            table: "order_notifications",
-            filter: `order_id=eq.${id}`,
-          },
-          () => qc.invalidateQueries({ queryKey: ["admin-order-detail", id] }),
-        )
-        .on(
-          "postgres_changes",
-          {
-            event: "INSERT",
-            schema: "public",
-            table: "notification_deliveries",
-          },
-          (msg: any) => {
-            // If this delivery is for the current customer, refresh stats
-            if (msg.new?.user_id === customer?.userId) {
-              qc.invalidateQueries({ queryKey: ["admin-order-detail", id] });
-            }
-          },
-        )
-        .subscribe();
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "payment_events",
+          filter: `order_id=eq.${id}`,
+        },
+        () => qc.invalidateQueries({ queryKey: ["admin-order-detail", id] }),
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "payment_captures",
+          filter: `order_id=eq.${id}`,
+        },
+        () => qc.invalidateQueries({ queryKey: ["admin-order-detail", id] }),
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "order_notifications",
+          filter: `order_id=eq.${id}`,
+        },
+        () => qc.invalidateQueries({ queryKey: ["admin-order-detail", id] }),
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "notification_deliveries",
+        },
+        (msg: any) => {
+          // If this delivery is for the current customer, refresh stats
+          if (msg.new?.user_id === customer?.userId) {
+            qc.invalidateQueries({ queryKey: ["admin-order-detail", id] });
+          }
+        },
+      )
+      .subscribe();
       return () => {
         void supabase.removeChannel(channel);
       };
