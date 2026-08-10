@@ -101,7 +101,7 @@ export function PaymentTimeline({
           <p className="text-sm font-semibold capitalize text-foreground">{label(r)}</p>
           <p className="text-xs text-muted-foreground">
             {new Date(r.created_at).toLocaleString("en-IN")} · via {r.source}
-            {r.amount != null ? ` · ${formatINR(Number(r.amount))}` : ""}
+            {r.amount != null ? ` · ${formatINR(Math.abs(Number(r.amount)))}` : ""}
           </p>
           {r.reason ? <p className="text-xs italic text-muted-foreground/80">{r.reason}</p> : null}
           {r.transaction_id ? (
