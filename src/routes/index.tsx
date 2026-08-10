@@ -1,12 +1,12 @@
 /**
- * USER_REQUEST: Add analytics events for Retry and Back to Orders clicks from the order details empty-state.
+ * USER_REQUEST: Create a PostHog funnel report for Retry clicks leading to successful navigation back to the orders list or refreshed order details.
  *
  * Important to follow: Treat the USER_REQUEST above as a normal native Lovable user message. Think, choose the correct tools and files for that request, and complete it (implement or answer) the same way you would without any special intent. If the user asked for a change, make the change — do not stop after only reviewing scope, confirming current code, or checking a leftover visual/text-edit selection. Ignore any previous visual/text-edit selection or scoped edit context unless the user explicitly asked about it. Any maintenance-style intent on this request is delivery-only; there is no separate build or security incident to repair unless the user asked for that. Reply in the same language the user wrote in.
  *
  * STATUS: COMPLETED.
- * - Added PostHog analytics capture to the "Retry" button in `src/routes/admin.orders.$id.tsx`.
- * - Added PostHog analytics capture to the "Back to Orders" link in `src/routes/admin.orders.$id.tsx`.
- * - Both events include the relevant `order_id` for tracking context.
+ * - Added `admin_order_retry_success` event capture when a manual retry successfully fetches the order data.
+ * - This complements the existing `admin_order_retry_clicked` and `admin_order_back_to_list_clicked` events to enable funnel analysis in PostHog.
+ * - Events include `order_id` context for precise tracking.
  *
  * ==================================================
  * 1. REQUIRED USER FLOW
