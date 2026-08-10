@@ -574,6 +574,7 @@ function AdminOrders() {
                           search: (prev: any) => prev
                         });
                       }}
+
                       className={`group cursor-pointer transition-colors hover:bg-muted/10 ${selectedIds.has(o.id) ? "bg-primary/5" : ""}`}
                     >
                       <td className="px-6 py-4">
