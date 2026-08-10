@@ -115,7 +115,7 @@ export function NotificationBell() {
   const handleClickRef = useRef<(n: Delivery) => void>(() => {});
 
   const visible = useMemo(
-    () => items.filter((i) => !i.dismissed_at && (filter === "all" || i.category === filter)),
+    () => items.filter((i) => !i.dismissed_at && (filter === "all" || filter === "unread" || i.category === filter)),
     [items, filter],
   );
   const categories = useMemo(() => Array.from(new Set(items.map((i) => i.category))), [items]);
@@ -254,6 +254,7 @@ export function NotificationBell() {
     
     // Optimistic UI update
     setItems((prev) => prev.map((i) => (i.opened_at || i.dismissed_at ? i : { ...i, opened_at: now })));
+    setFilter("all"); // Switch back to 'all' to see marked items if desired, or keep current
     setAnnouncement("All notifications marked as read");
     
     // Background request
@@ -374,10 +375,11 @@ export function NotificationBell() {
               </div>
             ) : (
               <Notification2
-                heading="Your Notifications"
+                heading="Notifications"
                 onMarkAllRead={markAll}
                 onTogglePreferences={() => setShowPrefs(true)}
                 onTabChange={(tab) => {
+                  setFilter(tab === "unread" ? "unread" : "all");
                   (window as any).posthog?.capture('notification_tab_switched', { tab, context: 'storefront' });
                 }}
             onUpdateClick={(u) => {
@@ -389,7 +391,7 @@ export function NotificationBell() {
               const raw = items.find(i => i.id === u.id);
               if (raw) handleClick(raw);
             }}
-            updates={visible.map(n => ({
+            updates={(filter === 'unread' ? visible.filter(n => !n.opened_at) : visible).map(n => ({
               id: n.id,
               type: (n.category === 'emergency' ? 'alert' : 'team') as UpdateType,
               priority: (n.category === 'emergency' ? 'urgent' : 'normal') as UpdatePriority,
