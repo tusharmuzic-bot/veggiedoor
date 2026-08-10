@@ -80,6 +80,7 @@ function RolesAdmin() {
   
   const inviteFn = useServerFn(inviteAndGrantRole);
   const auditFn = useServerFn(listRoleAudit);
+  const removeFn = useServerFn(removeUserRole);
 
   // Users & Roles Query
   const { data: users, isLoading: usersLoading } = useQuery({
