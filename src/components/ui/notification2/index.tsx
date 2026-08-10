@@ -48,6 +48,9 @@ export interface Notification2Props {
   heading?: string;
   updates?: TeamUpdate[];
   className?: string;
+  onMarkAllRead?: () => void;
+  onUpdateClick?: (update: TeamUpdate) => void;
+  onTabChange?: (tab: string) => void;
 }
 
 const TypeLabelMap: Record<UpdateType, string> = {
@@ -156,6 +159,9 @@ export default function Notification2({
   heading = 'Team Updates',
   updates = defaultUpdates,
   className,
+  onMarkAllRead,
+  onUpdateClick,
+  onTabChange,
 }: Notification2Props) {
   const unreadCount = updates.filter((u) => u.isUnread).length;
 
@@ -174,14 +180,22 @@ export default function Notification2({
               </p>
             </div>
           </div>
-          <Button variant="ghost" size="sm" className="text-primary hover:text-primary hover:bg-primary/5 gap-2">
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            className="text-primary hover:text-primary hover:bg-primary/5 gap-2"
+            onClick={(e) => {
+              e.stopPropagation();
+              onMarkAllRead?.();
+            }}
+          >
             <RiCheckDoubleFill className="w-4 h-4" />
             Mark all read
           </Button>
         </div>
       </CardHeader>
       
-      <Tabs defaultValue="all" className="w-full">
+      <Tabs defaultValue="all" className="w-full" onValueChange={onTabChange}>
         <div className="px-6 py-2 border-b">
           <TabsList className="h-9 w-full justify-start bg-transparent p-0 gap-6">
             <TabsTrigger 
@@ -206,10 +220,10 @@ export default function Notification2({
 
         <ScrollArea className="h-[400px]">
           <TabsContent value="all" className="m-0">
-            <UpdateList updates={updates} />
+            <UpdateList updates={updates} onUpdateClick={onUpdateClick} />
           </TabsContent>
           <TabsContent value="unread" className="m-0">
-            <UpdateList updates={updates.filter(u => u.isUnread)} />
+            <UpdateList updates={updates.filter(u => u.isUnread)} onUpdateClick={onUpdateClick} />
           </TabsContent>
         </ScrollArea>
       </Tabs>
@@ -217,7 +231,7 @@ export default function Notification2({
   );
 }
 
-function UpdateList({ updates }: { updates: TeamUpdate[] }) {
+function UpdateList({ updates, onUpdateClick }: { updates: TeamUpdate[]; onUpdateClick?: (u: TeamUpdate) => void }) {
   if (updates.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-12 px-6 text-center">
@@ -232,18 +246,18 @@ function UpdateList({ updates }: { updates: TeamUpdate[] }) {
   return (
     <div className="flex flex-col divide-y">
       {updates.map((update) => (
-        <UpdateRow key={update.id} update={update} />
+        <UpdateRow key={update.id} update={update} onClick={() => onUpdateClick?.(update)} />
       ))}
     </div>
   );
 }
 
-function UpdateRow({ update }: { update: TeamUpdate }) {
+function UpdateRow({ update, onClick }: { update: TeamUpdate; onClick?: () => void }) {
   return (
     <div className={cn(
       "flex gap-4 p-6 hover:bg-muted/30 transition-colors cursor-pointer relative",
       update.isUnread && "bg-primary/[0.02]"
-    )}>
+    )} onClick={onClick}>
       <div className="shrink-0">
         <Avatar className="w-10 h-10 border-2 border-background shadow-sm">
           <AvatarImage src={update.author.avatar} />
