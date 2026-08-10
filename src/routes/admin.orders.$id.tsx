@@ -221,11 +221,21 @@ function AdminOrderDetail() {
         },
         () => qc.invalidateQueries({ queryKey: ["admin-order-detail", id] }),
       )
-      .subscribe();
-    return () => {
-      void supabase.removeChannel(channel);
-    };
-  }, [id, qc]);
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "order_notifications",
+            filter: `order_id=eq.${id}`,
+          },
+          () => qc.invalidateQueries({ queryKey: ["admin-order-detail", id] }),
+        )
+        .subscribe();
+      return () => {
+        void supabase.removeChannel(channel);
+      };
+    }, [id, qc]);
 
   const customer = q.data?.customer;
 
