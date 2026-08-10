@@ -1163,13 +1163,18 @@ function AdminOrderDetail() {
   );
 }
 
-function Row({ label, value, bold }: { label: string; value: React.ReactNode; bold?: boolean }) {
+function Row({ label, value, bold, className }: { label: string; value: React.ReactNode; bold?: boolean; className?: string }) {
   return (
     <div
-      className={`flex items-center justify-between ${bold ? "border-t border-border pt-2 font-semibold text-base" : "text-muted-foreground"}`}
+      className={cn(
+        "flex items-center justify-between",
+        bold ? "border-t border-border pt-2 font-semibold text-base" : "text-muted-foreground",
+        className
+      )}
     >
       <dt>{label}</dt>
       <dd className="tabular-nums text-foreground">{value}</dd>
     </div>
   );
 }
+
