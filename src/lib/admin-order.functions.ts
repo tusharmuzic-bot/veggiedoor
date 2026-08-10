@@ -266,10 +266,12 @@ export const updateOrderStatus = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { sendTemplatedNotification } = await import("@/lib/notification-engine.server");
+    const { getAdminOrderCustomer } = await import("@/lib/admin-order.functions");
 
     const { data: order } = await supabaseAdmin
       .from("orders")
-      .select("status, order_number")
+      .select("status, order_number, user_id")
       .eq("id", data.orderId)
       .maybeSingle();
 
@@ -285,6 +287,30 @@ export const updateOrderStatus = createServerFn({ method: "POST" })
       status: data.status,
       note: data.note || `Status updated to ${data.status.replace(/_/g, " ")} by admin`,
     } as never);
+
+    // Trigger templated notification if customer exists
+    if (order.user_id) {
+      try {
+        const { data: profile } = await supabaseAdmin
+          .from("profiles")
+          .select("display_name")
+          .eq("id", order.user_id as string)
+          .maybeSingle();
+
+        await sendTemplatedNotification(
+          order.user_id as string,
+          "order_update",
+          data.status,
+          {
+            name: profile?.display_name || "Customer",
+            order_number: order.order_number,
+            order_id: data.orderId
+          }
+        );
+      } catch (e) {
+        console.error("[AdminOrder] Failed to send templated notification", e);
+      }
+    }
 
     await supabaseAdmin.from("admin_activity_log").insert({
       actor_id: context.userId,
