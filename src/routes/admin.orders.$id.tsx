@@ -859,20 +859,25 @@ function AdminOrderDetail() {
             <h2 className="mb-3 flex items-center gap-2 font-semibold">
               <MapPin className="size-4 text-primary" /> Delivery address
             </h2>
-            <p className="text-sm">
-              {addr?.line1}
-              {addr?.line2 ? `, ${addr.line2}` : ""}
-            </p>
-            <p className="text-sm text-muted-foreground">
-              {addr?.city} {addr?.pincode}
-            </p>
+            <div className="space-y-1">
+              <p className="text-sm font-medium">
+                {addr?.line1}
+                {addr?.line2 ? `, ${addr.line2}` : ""}
+              </p>
+              <p className="text-sm text-muted-foreground">
+                {addr?.city} {addr?.pincode}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {addr?.state || "Jammu & Kashmir"}
+              </p>
+            </div>
             <a
               href={mapsUrl}
               target="_blank"
               rel="noreferrer"
-              className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+              className="mt-4 inline-flex items-center gap-2 rounded-xl bg-primary/10 px-4 py-2 text-xs font-bold text-primary hover:bg-primary/20 transition-colors"
             >
-              Open in Google Maps →
+              <MapPin className="size-3.5" /> Open in Google Maps
             </a>
           </section>
 

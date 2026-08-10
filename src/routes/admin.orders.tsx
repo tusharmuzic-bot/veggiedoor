@@ -42,6 +42,18 @@ export const Route = createFileRoute("/admin/orders")({
     payment_status: (search.payment_status as string) || "all",
   }),
   component: AdminOrders,
+  errorComponent: () => (
+    <div className="flex min-h-[400px] flex-col items-center justify-center space-y-4 rounded-[2rem] border border-dashed border-border bg-card p-12 text-center">
+      <h3 className="text-lg font-bold">Something went wrong</h3>
+      <p className="text-sm text-muted-foreground">We couldn't load the orders list. Please try again.</p>
+      <button 
+        onClick={() => window.location.reload()}
+        className="rounded-full bg-primary px-6 py-2 text-sm font-bold text-white shadow-lg shadow-primary/20"
+      >
+        Retry
+      </button>
+    </div>
+  )
 });
 
 type Order = {
