@@ -498,7 +498,10 @@ function RolesAdmin() {
         )}
 
         {activeTab === "emails" && <RoleEmailEditor />}
+
+        {activeTab === "audit" && (
           <div className="space-y-4">
+
             <div className="flex justify-end">
               <button 
                 onClick={exportAudit}
