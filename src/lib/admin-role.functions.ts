@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireAdmin } from "@/integrations/supabase/admin-auth-middleware";
 import { AppRole } from "./admin-permissions";
-import { getWebRequest } from "@tanstack/react-start/server";
+import { getRequest } from "@tanstack/react-start/server";
 
 const grantRoleSchema = z.object({
   email: z.string().email(),
@@ -30,7 +30,7 @@ export const inviteAndGrantRole = createServerFn({ method: "POST" })
       // 2. Create/Invite user
       // inviteUserByEmail triggers the standard Supabase invite flow.
       // Redirect to admin portal so they land in the right place.
-      const request = getWebRequest();
+      const request = getRequest();
       const origin = request ? new URL(request.url).origin : "http://localhost:8080";
       const { data: invite, error: inviteError } = await supabaseAdmin.auth.admin.inviteUserByEmail(email, {
         redirectTo: `${origin}/admin`
