@@ -740,7 +740,17 @@ function AdminOrderDetail() {
                   value={`− ${formatINR(Number(order.discount))}`}
                 />
               )}
-              <Row label="Total" value={formatINR(Number(order.total))} bold />
+              <div className="mt-2 border-t border-border/60 pt-2 space-y-1">
+                <Row label="Amount Paid" value={order.payment_status === 'paid' ? formatINR(Number(order.total)) : formatINR(0)} />
+                <Row 
+                  label="Amount Pending" 
+                  value={order.payment_status === 'paid' ? formatINR(0) : formatINR(Number(order.total))} 
+                  className={order.payment_status !== 'paid' ? "text-destructive" : ""}
+                />
+                <Row label="Total Savings" value={formatINR(Number(order.discount || 0))} className="text-emerald-600" />
+              </div>
+              <Row label="Grand Total" value={formatINR(Number(order.total))} bold />
+
             </dl>
           </section>
 
