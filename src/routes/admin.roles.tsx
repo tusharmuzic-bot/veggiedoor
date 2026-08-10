@@ -3,7 +3,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { UserCog, Shield, Search, X, Check } from "lucide-react";
+import { UserCog, Shield, Search, X, Check, Mail, Plus, Loader2 } from "lucide-react";
+import { inviteAndGrantRole } from "@/lib/admin-role.functions";
+import { useServerFn } from "@tanstack/react-start";
 
 export const Route = createFileRoute("/admin/roles")({
   component: RolesAdmin,
@@ -40,23 +42,53 @@ const ROLE_DESCRIPTIONS: Record<AppRole, string> = {
 function RolesAdmin() {
   const qc = useQueryClient();
   const [q, setQ] = useState("");
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteRole, setInviteRole] = useState<AppRole>("content_editor");
+  const [isInviting, setIsInviting] = useState(false);
+  const inviteFn = useServerFn(inviteAndGrantRole);
 
-  const { data: users } = useQuery({
+  const { data: users, isLoading } = useQuery({
     queryKey: ["admin-role-users"],
     queryFn: async () => {
       const [profiles, roles] = await Promise.all([
         supabase.from("profiles").select("id, display_name, avatar_url"),
         supabase.from("user_roles").select("user_id, role"),
       ]);
+
+      // Fetch emails for existing users so we can show them
+      const { data: authList } = await supabase.auth.admin.listUsers();
+      const emailMap = new Map<string, string>();
+      authList?.users?.forEach(u => emailMap.set(u.id, u.email || ""));
+
       const byUser = new Map<string, AppRole[]>();
       for (const r of roles.data ?? []) {
         const arr = byUser.get(r.user_id) ?? [];
         arr.push(r.role as AppRole);
         byUser.set(r.user_id, arr);
       }
-      return (profiles.data ?? []).map((p) => ({ ...p, roles: byUser.get(p.id) ?? [] }));
+      return (profiles.data ?? []).map((p) => ({ 
+        ...p, 
+        email: emailMap.get(p.id) || "",
+        roles: byUser.get(p.id) ?? [] 
+      }));
     },
   });
+
+  const onInvite = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!inviteEmail) return;
+    setIsInviting(true);
+    try {
+      const res = await inviteFn({ data: { email: inviteEmail, role: inviteRole } } as any);
+      toast.success(`Invite sent to ${inviteEmail} with ${inviteRole} role`);
+      setInviteEmail("");
+      qc.invalidateQueries({ queryKey: ["admin-role-users"] });
+    } catch (err: any) {
+      toast.error(err.message || "Failed to invite user");
+    } finally {
+      setIsInviting(false);
+    }
+  };
 
   const toggle = async (userId: string, role: AppRole, has: boolean) => {
     if (has) {
@@ -82,7 +114,11 @@ function RolesAdmin() {
   };
 
   const filtered = (users ?? []).filter(
-    (u) => !q || (u.display_name ?? "").toLowerCase().includes(q.toLowerCase()) || u.id.includes(q),
+    (u) => 
+      !q || 
+      (u.display_name ?? "").toLowerCase().includes(q.toLowerCase()) || 
+      (u.email ?? "").toLowerCase().includes(q.toLowerCase()) ||
+      u.id.includes(q),
   );
 
   return (
@@ -110,48 +146,93 @@ function RolesAdmin() {
         </div>
       </section>
 
-      <div className="mb-3 flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2">
-        <Search className="size-4 text-muted-foreground" />
-        <input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Search by name or user id…"
-          className="w-full bg-transparent text-sm outline-none"
-        />
-        {q && (
-          <button onClick={() => setQ("")}>
-            <X className="size-4 text-muted-foreground" />
-          </button>
-        )}
+      <div className="mb-8 grid gap-6 lg:grid-cols-2">
+        {/* Search */}
+        <div className="flex flex-col gap-2">
+          <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Search Users</label>
+          <div className="flex items-center gap-2 rounded-2xl border border-border bg-card px-4 py-2.5 shadow-sm">
+            <Search className="size-4 text-muted-foreground" />
+            <input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Filter by name, email or ID…"
+              className="w-full bg-transparent text-sm outline-none"
+            />
+            {q && (
+              <button onClick={() => setQ("")}>
+                <X className="size-4 text-muted-foreground" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Invite / Grant New */}
+        <div className="flex flex-col gap-2">
+          <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Grant Role to Email</label>
+          <form onSubmit={onInvite} className="flex items-center gap-2 rounded-2xl border border-border bg-card p-1 shadow-sm">
+            <div className="flex flex-1 items-center gap-2 px-3">
+              <Mail className="size-4 text-muted-foreground" />
+              <input
+                type="email"
+                required
+                value={inviteEmail}
+                onChange={(e) => setInviteEmail(e.target.value)}
+                placeholder="Enter user email…"
+                className="w-full bg-transparent text-sm outline-none"
+              />
+            </div>
+            <select
+              value={inviteRole}
+              onChange={(e) => setInviteRole(e.target.value as AppRole)}
+              className="bg-transparent px-2 text-xs font-semibold outline-none border-x border-border/50"
+            >
+              {ALL_ROLES.map(r => (
+                <option key={r} value={r}>{r}</option>
+              ))}
+            </select>
+            <button
+              type="submit"
+              disabled={isInviting || !inviteEmail}
+              className="flex items-center gap-2 rounded-xl bg-primary px-4 py-1.5 text-xs font-bold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
+            >
+              {isInviting ? <Loader2 className="size-3 animate-spin" /> : <Plus className="size-3" />}
+              Grant
+            </button>
+          </form>
+          <p className="px-1 text-[10px] text-muted-foreground">
+            Invited users will receive an email to set their password. Existing users get roles instantly.
+          </p>
+        </div>
       </div>
 
-      <div className="overflow-hidden rounded-3xl border border-border/60 bg-card">
+      <div className="overflow-hidden rounded-3xl border border-border/60 bg-card shadow-sm">
         <table className="w-full text-sm">
           <thead className="bg-muted/50 text-xs uppercase text-muted-foreground">
             <tr>
-              <th className="p-3 text-left">User</th>
-              <th className="p-3 text-left">Roles</th>
+              <th className="p-4 text-left font-bold tracking-wider">User Identity</th>
+              <th className="p-4 text-left font-bold tracking-wider">Assigned Permissions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border/60">
             {filtered.map((u) => (
-              <tr key={u.id}>
-                <td className="p-3">
+              <tr key={u.id} className="group hover:bg-muted/30">
+                <td className="p-4">
                   <div className="flex items-center gap-3">
                     {u.avatar_url ? (
-                      <img src={u.avatar_url} alt="" className="size-9 rounded-full object-cover" />
+                      <img src={u.avatar_url} alt="" className="size-10 rounded-full object-cover shadow-sm" />
                     ) : (
-                      <div className="grid size-9 place-items-center rounded-full bg-primary/15 text-xs font-bold text-primary">
-                        {(u.display_name ?? "?").slice(0, 1).toUpperCase()}
+                      <div className="grid size-10 place-items-center rounded-full bg-primary/10 text-xs font-bold text-primary shadow-inner">
+                        {(u.display_name ?? u.email ?? "?").slice(0, 1).toUpperCase()}
                       </div>
                     )}
                     <div>
-                      <p className="font-semibold">{u.display_name ?? "Unnamed"}</p>
-                      <p className="text-xs text-muted-foreground font-mono">{u.id.slice(0, 8)}…</p>
+                      <p className="font-bold text-foreground">{u.display_name ?? "Unnamed"}</p>
+                      <p className="text-xs text-muted-foreground">{u.email}</p>
+                      <p className="text-[10px] text-muted-foreground/60 font-mono mt-0.5">{u.id}</p>
                     </div>
                   </div>
                 </td>
-                <td className="p-3">
+                <td className="p-4">
                   <div className="flex flex-wrap gap-1.5">
                     {ALL_ROLES.map((r) => {
                       const has = u.roles.includes(r);
