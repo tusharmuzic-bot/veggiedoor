@@ -2,6 +2,7 @@
 // real customer identity (email lives in auth, not in `profiles`), their order
 // history, and re-sending the invoice to the customer.
 import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
 import { requireAdmin } from "@/integrations/supabase/admin-auth-middleware";
 import { validateOrderId } from "@/lib/payment-ops-input";
 
@@ -27,6 +28,22 @@ export const getAdminOrderCustomer = createServerFn({ method: "POST" })
   .middleware([requireAdmin])
   .inputValidator(validateOrderId)
   .handler(async ({ data, context }): Promise<AdminOrderCustomer> => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const request = getRequest();
+
+    // Server-side audit logging for administrative order access.
+    // metadata is stored as JSONB in admin_activity_log.
+    await supabaseAdmin.from("admin_activity_log").insert({
+      actor_id: context.userId,
+      action: "order.viewed",
+      entity: "orders",
+      entity_id: data.orderId,
+      metadata: {
+        roles: context.claims.roles ?? [],
+        ip: request.headers.get("x-real-ip") || request.headers.get("x-forwarded-for") || "unknown",
+      },
+    } as never);
+
     const { data: order } = await context.supabase
       .from("orders")
       .select("user_id")
@@ -46,7 +63,6 @@ export const getAdminOrderCustomer = createServerFn({ method: "POST" })
       };
     }
 
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const [{ data: authUser }, { data: profile }, { data: history }] = await Promise.all([
       supabaseAdmin.auth.admin.getUserById(userId),
       supabaseAdmin
