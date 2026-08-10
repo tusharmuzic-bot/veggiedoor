@@ -63,7 +63,7 @@ const ROLE_DESCRIPTIONS: Record<AppRole, string> = {
 
 function RolesAdmin() {
   const qc = useQueryClient();
-  const [activeTab, setActiveTab] = useState<"users" | "invitations" | "audit">("users");
+  const [activeTab, setActiveTab] = useState<"users" | "invitations" | "audit" | "emails">("users");
   const [q, setQ] = useState("");
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<AppRole>("content_editor");
