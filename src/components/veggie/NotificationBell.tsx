@@ -272,13 +272,14 @@ export function NotificationBell() {
   }
   handleClickRef.current = handleClick;
 
-  if (!user) return null;
   return (
     <div ref={ref} className="relative">
       <button
         onClick={() => {
           setOpen((v) => !v);
-          if (!open) void markAll();
+          if (!open) {
+            (window as any).posthog?.capture('notification_bell_opened');
+          }
         }}
         aria-label={`Notifications, ${unread} unread`}
         className="relative grid size-11 place-items-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus-visible:ring-2 focus-visible:ring-primary/40"
@@ -297,6 +298,19 @@ export function NotificationBell() {
         >
           <Notification2
             heading="Your Notifications"
+            onMarkAllRead={markAll}
+            onTabChange={(tab) => {
+              (window as any).posthog?.capture('notification_tab_switched', { tab, context: 'storefront' });
+            }}
+            onUpdateClick={(u) => {
+              (window as any).posthog?.capture('notification_item_clicked', { 
+                id: u.id, 
+                type: u.type,
+                context: 'storefront'
+              });
+              const raw = items.find(i => i.id === u.id);
+              if (raw) handleClick(raw);
+            }}
             updates={visible.map(n => ({
               id: n.id,
               type: (n.category === 'emergency' ? 'alert' : 'team') as UpdateType,

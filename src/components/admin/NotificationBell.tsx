@@ -107,7 +107,7 @@ export function NotificationBell() {
         onClick={() => {
           setOpen((o) => !o);
           if (!open) {
-            markAllRead();
+            (window as any).posthog?.capture('admin_notification_bell_opened');
           }
         }}
 
@@ -125,6 +125,18 @@ export function NotificationBell() {
         <div className="absolute right-0 top-11 z-50 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-border/60 bg-card shadow-2xl">
           <Notification2
             heading="Admin Notifications"
+            onMarkAllRead={markAllRead}
+            onTabChange={(tab) => {
+              (window as any).posthog?.capture('notification_tab_switched', { tab, context: 'admin' });
+            }}
+            onUpdateClick={(u) => {
+              (window as any).posthog?.capture('notification_item_clicked', { 
+                id: u.id, 
+                type: u.type,
+                context: 'admin'
+              });
+              // Simple dismiss or specific nav can be added here if notifs had CTA links
+            }}
             updates={filtered.map(n => ({
               id: n.id,
               type: (n.kind === 'error' ? 'alert' : n.kind === 'warning' ? 'alert' : 'team') as UpdateType,
