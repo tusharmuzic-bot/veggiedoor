@@ -27,6 +27,21 @@ export const getAdminOrderCustomer = createServerFn({ method: "POST" })
   .middleware([requireAdmin])
   .inputValidator(validateOrderId)
   .handler(async ({ data, context }): Promise<AdminOrderCustomer> => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    // Server-side audit logging for administrative order access.
+    // metadata is stored as JSONB in admin_activity_log.
+    await supabaseAdmin.from("admin_activity_log").insert({
+      actor_id: context.userId,
+      action: "order.viewed",
+      entity: "orders",
+      entity_id: data.orderId,
+      metadata: {
+        roles: context.claims.roles ?? [],
+        ip: context.request.headers.get("x-real-ip") || context.request.headers.get("x-forwarded-for") || "unknown",
+      },
+    } as never);
+
     const { data: order } = await context.supabase
       .from("orders")
       .select("user_id")
