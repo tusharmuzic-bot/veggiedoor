@@ -497,7 +497,7 @@ function RolesAdmin() {
           </div>
         )}
 
-        {activeTab === "audit" && (
+        {activeTab === "emails" && <RoleEmailEditor />}
           <div className="space-y-4">
             <div className="flex justify-end">
               <button 
