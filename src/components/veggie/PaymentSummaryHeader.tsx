@@ -39,7 +39,7 @@ export function PaymentSummaryHeader({ orderId, total, refreshKey = 0 }: { order
     return () => { alive = false; };
   }, [orderId, refreshKey]);
 
-  const outstanding = Math.max(0, total - stats.paid + stats.refunded);
+  const outstanding = total - stats.paid + stats.refunded;
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
@@ -73,7 +73,7 @@ function StatCard({ icon, label, value, loading, highlight }: { icon: React.Reac
         {icon}
         <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{label}</span>
       </div>
-      <div className="text-xl font-serif font-medium tabular-nums">
+      <div className={`text-xl font-serif font-medium tabular-nums ${highlight && Number(value.replace(/[^0-9.-]/g, "")) < 0 ? "text-emerald-600" : ""}`}>
         {loading ? <div className="h-7 w-24 animate-pulse rounded-lg bg-muted/60" /> : value}
       </div>
     </div>

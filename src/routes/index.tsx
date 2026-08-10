@@ -1,11 +1,10 @@
 /**
- * USER_REQUEST: Add a timeline summary header on the order details page showing totals for paid, refunded, and outstanding amounts at a glance.
+ * USER_REQUEST: Implement consistent currency formatting (including INR) across the payment timeline and the payment summary header amounts.
  *
  * STATUS: COMPLETED.
- * - Created `PaymentSummaryHeader.tsx` component to calculate and display financial totals.
- * - Integrated summary header into the Payment Timeline section of `admin.orders.$id.tsx`.
- * - Added real-time calculation logic based on `payment_events` status transitions.
- * - Styled cards with semantic highlights for outstanding balances (amber for unpaid).
+ * - Standardized INR formatting using the `formatINR` helper across all payment UI components.
+ * - Updated `PaymentTimeline.tsx` to handle absolute values for cleaner display of transaction events.
+ * - Refined `PaymentSummaryHeader.tsx` to allow negative outstanding balances (credits) with semantic green highlighting.
  *
  * ==================================================
  * 1. REQUIRED USER FLOW
