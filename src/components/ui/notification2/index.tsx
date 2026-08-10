@@ -253,14 +253,28 @@ function UpdateList({ updates, onUpdateClick }: { updates: TeamUpdate[]; onUpdat
 }
 
 function UpdateRow({ update, onClick }: { update: TeamUpdate; onClick?: () => void }) {
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      onClick?.();
+    }
+  };
+
   return (
-    <div className={cn(
-      "flex gap-4 p-6 hover:bg-muted/30 transition-colors cursor-pointer relative",
-      update.isUnread && "bg-primary/[0.02]"
-    )} onClick={onClick}>
+    <div 
+      className={cn(
+        "flex gap-4 p-6 hover:bg-muted/30 transition-colors cursor-pointer relative focus-visible:bg-muted/50 outline-none",
+        update.isUnread && "bg-primary/[0.02]"
+      )} 
+      onClick={onClick}
+      onKeyDown={handleKeyDown}
+      role="button"
+      tabIndex={0}
+      aria-label={`${update.isUnread ? 'Unread: ' : ''}${update.author.name}, ${update.project}. ${update.message}. Received ${update.timestamp}`}
+    >
       <div className="shrink-0">
         <Avatar className="w-10 h-10 border-2 border-background shadow-sm">
-          <AvatarImage src={update.author.avatar} />
+          <AvatarImage src={update.author.avatar} alt="" />
           <AvatarFallback className="bg-muted text-xs font-semibold">
             {update.author.initials}
           </AvatarFallback>
@@ -271,13 +285,13 @@ function UpdateRow({ update, onClick }: { update: TeamUpdate; onClick?: () => vo
         <div className="flex items-start justify-between gap-2 mb-1">
           <div className="flex items-center gap-2">
             <span className="font-semibold text-sm truncate">{update.author.name}</span>
-            <span className="text-xs text-muted-foreground/60 shrink-0">•</span>
+            <span className="text-xs text-muted-foreground/60 shrink-0" aria-hidden="true">•</span>
             <span className="text-xs font-medium text-muted-foreground">{TypeLabelMap[update.type]}</span>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <span className="text-[11px] text-muted-foreground/60">{update.timestamp}</span>
             {update.isUnread && (
-              <RiCircleFill className="w-2 h-2 text-primary" />
+              <RiCircleFill className="w-2 h-2 text-primary" aria-hidden="true" />
             )}
           </div>
         </div>

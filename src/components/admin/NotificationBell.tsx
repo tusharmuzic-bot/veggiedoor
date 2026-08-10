@@ -112,12 +112,17 @@ export function NotificationBell() {
           }
         }}
 
-        aria-label={`Notifications${unread ? ` (${unread} unread)` : ""}`}
+        aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
+        aria-haspopup="dialog"
+        aria-expanded={open}
         className="relative grid size-9 place-items-center rounded-full hover:bg-muted"
       >
-        <Bell className="size-4" />
+        <Bell className="size-4" aria-hidden="true" />
         {unread > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 grid min-w-[18px] place-items-center rounded-full bg-destructive px-1 text-[10px] font-bold leading-[18px] text-destructive-foreground">
+          <span 
+            className="absolute -right-0.5 -top-0.5 grid min-w-[18px] place-items-center rounded-full bg-destructive px-1 text-[10px] font-bold leading-[18px] text-destructive-foreground"
+            aria-hidden="true"
+          >
             {unread > 9 ? "9+" : unread}
           </span>
         )}
