@@ -20,6 +20,7 @@ import {
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { logAdminAction } from "@/lib/admin-audit";
+import { NotificationTemplates } from "@/components/admin/NotificationTemplates";
 
 export const Route = createFileRoute("/admin/notifications")({
   component: AdminNotifications,
@@ -113,7 +114,7 @@ const CHANNEL_CHOICES: { key: string; label: string }[] = [
 
 function AdminNotifications() {
   const qc = useQueryClient();
-  const [tab, setTab] = useState<"campaigns" | "announcements" | "analytics">("campaigns");
+  const [tab, setTab] = useState<"campaigns" | "announcements" | "templates" | "analytics">("campaigns");
   const [tab2, setTab2] = useState<"main" | "webhooks">("main");
   const [editing, setEditing] = useState<Campaign | null>(null);
   const [previewing, setPreviewing] = useState<Campaign | null>(null);
@@ -289,6 +290,12 @@ function AdminNotifications() {
               <Megaphone className="size-3.5" /> Announcement bar
             </button>
             <button
+              onClick={() => setTab("templates")}
+              className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold ${tab === "templates" ? "bg-background shadow" : "text-muted-foreground"}`}
+            >
+              <Pencil className="size-3.5" /> Templates
+            </button>
+            <button
               onClick={() => setTab("analytics")}
               className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold ${tab === "analytics" ? "bg-background shadow" : "text-muted-foreground"}`}
             >
@@ -418,6 +425,8 @@ function AdminNotifications() {
         </div>
       ) : tab === "announcements" ? (
         <AnnouncementsPanel />
+      ) : tab === "templates" ? (
+        <NotificationTemplates />
       ) : (
         <CampaignAnalytics />
       )}
