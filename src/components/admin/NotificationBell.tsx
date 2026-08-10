@@ -167,7 +167,6 @@ export function NotificationBell() {
                 heading="Admin Notifications"
                 onMarkAllRead={() => {
                   markAllRead();
-                  setKind('all');
                   setPoliteMsg("All notifications marked as read");
                 }}
                 onTogglePreferences={() => setShowPrefs(true)}
