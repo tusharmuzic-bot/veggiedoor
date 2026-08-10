@@ -34,7 +34,7 @@ import { PaymentTimeline } from "@/components/veggie/PaymentTimeline";
 import { PaymentDetailsCard } from "@/components/veggie/PaymentDetailsCard";
 import { PaymentRecoveryPanel } from "@/components/veggie/PaymentRecoveryPanel";
 import { paymentLabel } from "@/lib/razorpay-settlement";
-import { getAdminOrderCustomer, resendOrderInvoice } from "@/lib/admin-order.functions";
+import { getAdminOrderCustomer, resendOrderInvoice, notifyCustomer, cancelOrder, updateOrderStatus } from "@/lib/admin-order.functions";
 import { markOrderSeen } from "@/components/admin/AdminNotificationProvider";
 
 export const Route = createFileRoute("/admin/orders/$id")({
@@ -122,6 +122,9 @@ function AdminOrderDetail() {
   const qc = useQueryClient();
   const fetchCustomer = useServerFn(getAdminOrderCustomer);
   const resendInvoice = useServerFn(resendOrderInvoice);
+  const notifyCustomerFn = useServerFn(notifyCustomer);
+  const cancelOrderFn = useServerFn(cancelOrder);
+  const updateStatusFn = useServerFn(updateOrderStatus);
 
   const isMalformedId = !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
 
@@ -346,16 +349,7 @@ function AdminOrderDetail() {
 
   const updateStatus = useMutation({
     mutationFn: async (status: string) => {
-      const { error } = await supabase.from("orders").update({ status }).eq("id", id);
-      if (error) throw error;
-      // Log to timeline (tolerate missing table so the status still moves).
-      await supabase
-        .from("order_status_events")
-        .insert({ order_id: id, status, note: `Status updated to ${status}` })
-        .then(
-          () => {},
-          () => {},
-        );
+      await updateStatusFn({ data: { orderId: id, status } });
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin-order-detail", id] });
@@ -512,6 +506,39 @@ function AdminOrderDetail() {
     }
   }
 
+  const [cancelling, setCancelling] = useState(false);
+  const [notifying, setNotifying] = useState(false);
+  const [notificationMsg, setNotificationMsg] = useState("");
+
+  async function handleCancelOrder() {
+    if (!confirm("Are you sure you want to cancel this order? This action will notify the customer.")) return;
+    setCancelling(true);
+    try {
+      await cancelOrderFn({ data: { orderId: id } });
+      qc.invalidateQueries({ queryKey: ["admin-order-detail", id] });
+      toast.success("Order cancelled");
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setCancelling(false);
+    }
+  }
+
+  async function handleNotifyCustomer() {
+    const msg = prompt("Enter message for customer:", notificationMsg);
+    if (!msg) return;
+    setNotifying(true);
+    try {
+      await notifyCustomerFn({ data: { orderId: id, message: msg } });
+      toast.success("Notification sent to customer");
+      setNotificationMsg("");
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setNotifying(false);
+    }
+  }
+
   const addr = order.address_snapshot;
   const mapsUrl =
     addr?.latitude && addr?.longitude
@@ -551,17 +578,23 @@ function AdminOrderDetail() {
             Resend Invoice
           </button>
           <button
-            onClick={() => toast.info("Notification feature coming soon")}
-            className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold hover:bg-muted/40"
+            onClick={handleNotifyCustomer}
+            disabled={notifying}
+            className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold hover:bg-muted/40 disabled:opacity-60"
           >
-            <Bell className="size-3.5" /> Notify Customer
+            {notifying ? <Loader2 className="size-3.5 animate-spin" /> : <Bell className="size-3.5" />}
+            Notify Customer
           </button>
-          <button
-            onClick={() => updateStatus.mutate("cancelled")}
-            className="inline-flex items-center gap-2 rounded-full border border-destructive/20 bg-destructive/5 px-4 py-2 text-xs font-semibold text-destructive hover:bg-destructive/10"
-          >
-            <X className="size-3.5" /> Cancel Order
-          </button>
+          {order.status !== "cancelled" && (
+            <button
+              onClick={handleCancelOrder}
+              disabled={cancelling}
+              className="inline-flex items-center gap-2 rounded-full border border-destructive/20 bg-destructive/5 px-4 py-2 text-xs font-semibold text-destructive hover:bg-destructive/10 disabled:opacity-60"
+            >
+              {cancelling ? <Loader2 className="size-3.5 animate-spin" /> : <X className="size-3.5" />}
+              Cancel Order
+            </button>
+          )}
         </div>
       </div>
 
