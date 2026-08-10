@@ -225,20 +225,26 @@ export function NotificationBell() {
   async function markAll() {
     if (!user || items.every((i) => i.opened_at || i.dismissed_at)) return;
     const now = new Date().toISOString();
+    
+    // Optimistic UI update
     setItems((prev) => prev.map((i) => (i.opened_at || i.dismissed_at ? i : { ...i, opened_at: now })));
-    await supabase
+    
+    // Background request
+    const promise = supabase
       .from("notification_deliveries" as never)
       .update({ opened_at: now } as never)
       .eq("user_id", user.id)
       .is("opened_at", null);
     
-    // Explicitly refetch after markAll to ensure state is in sync
-    const { data } = await supabase
-      .from("notification_deliveries" as never)
-      .select("*")
-      .order("sent_at", { ascending: false })
-      .limit(50);
-    if (data) setItems(data as Delivery[]);
+    // We don't await here to keep UI snappy, but we handle the response to ensure sync
+    promise.then(async () => {
+      const { data } = await supabase
+        .from("notification_deliveries" as never)
+        .select("*")
+        .order("sent_at", { ascending: false })
+        .limit(50);
+      if (data) setItems(data as Delivery[]);
+    });
   }
 
   async function toggleSave(n: Delivery) {
@@ -266,20 +272,19 @@ export function NotificationBell() {
         i.id === n.id ? { ...i, clicked_at: now, opened_at: i.opened_at ?? now } : i,
       ),
     );
-    void supabase
+    const promise = supabase
       .from("notification_deliveries" as never)
       .update({ clicked_at: now, opened_at: now } as never)
       .eq("id", n.id);
     
-    // Explicitly refetch single item or all items to ensure read state is persisted
-    void supabase
-      .from("notification_deliveries" as never)
-      .select("*")
-      .order("sent_at", { ascending: false })
-      .limit(50)
-      .then(({ data }) => {
-        if (data) setItems(data as Delivery[]);
-      });
+    promise.then(async () => {
+      const { data } = await supabase
+        .from("notification_deliveries" as never)
+        .select("*")
+        .order("sent_at", { ascending: false })
+        .limit(50);
+      if (data) setItems(data as Delivery[]);
+    });
     if (!n.cta_link) return;
     if (/^https?:\/\//i.test(n.cta_link)) {
       window.open(n.cta_link, "_blank", "noopener,noreferrer");
