@@ -556,7 +556,11 @@ function AdminOrders() {
                     <tr
                       key={o.id}
                       onClick={() => {
-                        window.location.href = `/admin/orders/${o.id}`;
+                        navigate({ 
+                          to: "/admin/orders/$id", 
+                          params: { id: o.id },
+                          search: (prev: any) => prev
+                        });
                       }}
                       className={`group cursor-pointer transition-colors hover:bg-muted/10 ${selectedIds.has(o.id) ? "bg-primary/5" : ""}`}
                     >
