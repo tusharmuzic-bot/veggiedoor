@@ -149,8 +149,9 @@ const NAV: readonly NavItem[] = [
   { to: "/admin/import", label: "Bulk Import", icon: Upload, section: "import" },
   { to: "/admin/seo", label: "SEO", icon: Search, section: "seo" },
   { to: "/admin/roles", label: "Roles & Invitations", icon: UserCog, section: "roles" },
-  { to: "/admin/settings", label: "Settings", icon: Settings, section: "settings" },
   { to: "/admin/activity", label: "Audit Log", icon: Activity, section: "activity" },
+  { to: "/admin/settings", label: "Settings", icon: Settings, section: "settings" },
+
   { to: "/admin/diagnostics", label: "Diagnostics", icon: Stethoscope, section: "diagnostics" },
   { to: "/admin/sync-health", label: "Sync Health", icon: Radio, section: "sync" },
   { to: "/admin/webhooks", label: "Webhook Status", icon: Webhook, section: "payments" },
