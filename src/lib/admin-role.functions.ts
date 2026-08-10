@@ -21,7 +21,9 @@ export const inviteAndGrantRole = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { recordAdminAudit } = await import("./admin-audit.server");
+    const { getRoleEmailTemplates } = await import("./role-notifications.functions");
     const { email, role, expiresAt } = data;
+
 
     // 1. Check if user exists in auth
     const { data: authSearch } = await supabaseAdmin.auth.admin.listUsers();
