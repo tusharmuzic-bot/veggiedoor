@@ -91,7 +91,7 @@ export function NotificationBell() {
     return items.filter(
       (i) =>
         (source === "all" || i.source === source) &&
-        (kind === "all" || i.kind === kind) &&
+        (kind === "all" || kind === "unread" || i.kind === kind) &&
         (cutoff === 0 || i.createdAt >= cutoff),
     );
   }, [items, source, kind, range]);
@@ -167,10 +167,12 @@ export function NotificationBell() {
                 heading="Admin Notifications"
                 onMarkAllRead={() => {
                   markAllRead();
+                  setKind('all');
                   setPoliteMsg("All notifications marked as read");
                 }}
                 onTogglePreferences={() => setShowPrefs(true)}
             onTabChange={(tab) => {
+              setKind(tab === 'unread' ? 'unread' as any : 'all');
               (window as any).posthog?.capture('notification_tab_switched', { tab, context: 'admin' });
             }}
             onUpdateClick={(u) => {
@@ -181,7 +183,9 @@ export function NotificationBell() {
               });
               markNotificationRead(u.id);
             }}
-            updates={filtered.map(n => ({
+            updates={filtered
+              .filter(n => kind !== 'unread' || !n.read)
+              .map(n => ({
               id: n.id,
               type: (n.kind === 'error' ? 'alert' : n.kind === 'warning' ? 'alert' : 'team') as UpdateType,
               priority: (n.kind === 'error' ? 'urgent' : n.kind === 'warning' ? 'normal' : 'low') as UpdatePriority,
