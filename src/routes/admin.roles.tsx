@@ -512,6 +512,8 @@ function RolesAdmin() {
 
         {activeTab === "emails" && <RoleEmailEditor />}
 
+        {activeTab === "logs" && <RoleEmailLogs />}
+
         {activeTab === "audit" && (
           <div className="space-y-4">
 
