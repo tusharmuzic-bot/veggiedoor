@@ -26,7 +26,13 @@ import {
 } from "lucide-react";
 
 import { inviteAndGrantRole, listRoleAudit } from "@/lib/admin-role.functions";
-import { getRoleEmailTemplates, saveRoleEmailTemplates, type RoleEmailTemplates } from "@/lib/role-notifications.functions";
+import { 
+  getRoleEmailTemplates, 
+  saveRoleEmailTemplates, 
+  listRoleEmailLogs,
+  resendRoleEmail,
+  type RoleEmailTemplates 
+} from "@/lib/role-notifications.functions";
 
 import { useServerFn } from "@tanstack/react-start";
 import { format } from "date-fns";
