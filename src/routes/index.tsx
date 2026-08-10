@@ -8,12 +8,6 @@
  * - Integrated templates with the role invitation workflow and established a backend foundation for automated expiration alerts.
  */
 
- *
- * STATUS: COMPLETED.
- * - Enhanced `NotificationBell.tsx` to explicitly re-fetch notification state from Supabase after "Mark all read" and individual item click actions.
- * - This ensures the unread badge and list state are immediately synchronized with the database, complementing existing realtime subscriptions.
- * - Verified that `postgres_changes` handles incremental updates, while manual re-fetches act as a safety net for bulk status changes.
- *
  * ==================================================
  * 1. REQUIRED USER FLOW
  * ==================================================
