@@ -822,7 +822,11 @@ function RoleEmailEditor() {
                 <div className="p-8">
                   <h2 className="mb-4 text-lg font-bold text-slate-900">{current.subject.replace("{role}", "Order Manager")}</h2>
                   <div className="whitespace-pre-wrap text-sm leading-relaxed text-slate-600">
-                    {current.body.replace("{role}", "Order Manager").replace("{expiryDate}", format(new Date(), 'PP'))}
+                    {current.body
+                      .replace("{name}", "John Doe")
+                      .replace("{role}", "Order Manager")
+                      .replace("{expiryDate}", format(new Date(), 'PP'))
+                      .replace("{actionLink}", "https://veggiedoor.com/auth/setup")}
                   </div>
                   <div className="mt-8 text-center">
                     <button className="rounded-full bg-primary px-8 py-3 text-sm font-bold text-white shadow-lg">
