@@ -236,6 +236,13 @@ function RolesAdmin() {
           >
             Audit Log
           </button>
+          <button 
+            onClick={() => setActiveTab("emails")}
+            className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all ${activeTab === 'emails' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+          >
+            Email Templates
+          </button>
+
         </div>
       </div>
 
