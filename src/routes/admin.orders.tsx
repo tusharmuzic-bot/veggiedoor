@@ -652,9 +652,10 @@ function AdminOrders() {
                           onClick={(e) => {
                             e.stopPropagation();
                           }}
-                          className="inline-flex items-center gap-2 rounded-xl border border-border/60 bg-background px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground transition-all hover:border-primary/40 hover:text-primary active:scale-95"
+                          className="inline-flex items-center gap-2 rounded-xl border border-primary/20 bg-primary px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-primary-foreground transition-all hover:scale-105 active:scale-95 shadow-sm shadow-primary/20"
                         >
                           {t.open} <ExternalLink className="size-3.5" />
+
                         </Link>
                       </td>
                     </tr>
