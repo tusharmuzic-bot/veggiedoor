@@ -276,7 +276,7 @@ function AdminOrderDetail() {
           }
         },
       )
-        .subscribe();
+      .subscribe();
       return () => {
         void supabase.removeChannel(channel);
       };
