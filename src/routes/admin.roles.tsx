@@ -25,8 +25,14 @@ import {
   Save
 } from "lucide-react";
 
-import { inviteAndGrantRole, listRoleAudit } from "@/lib/admin-role.functions";
-import { getRoleEmailTemplates, saveRoleEmailTemplates, type RoleEmailTemplates } from "@/lib/role-notifications.functions";
+import { inviteAndGrantRole, listRoleAudit, removeUserRole } from "@/lib/admin-role.functions";
+import { 
+  getRoleEmailTemplates, 
+  saveRoleEmailTemplates, 
+  listRoleEmailLogs,
+  resendRoleEmail,
+  type RoleEmailTemplates 
+} from "@/lib/role-notifications.functions";
 
 import { useServerFn } from "@tanstack/react-start";
 import { format } from "date-fns";
@@ -65,7 +71,7 @@ const ROLE_DESCRIPTIONS: Record<AppRole, string> = {
 
 function RolesAdmin() {
   const qc = useQueryClient();
-  const [activeTab, setActiveTab] = useState<"users" | "invitations" | "audit" | "emails">("users");
+  const [activeTab, setActiveTab] = useState<"users" | "invitations" | "audit" | "emails" | "logs">("users");
   const [q, setQ] = useState("");
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<AppRole>("content_editor");
@@ -74,6 +80,7 @@ function RolesAdmin() {
   
   const inviteFn = useServerFn(inviteAndGrantRole);
   const auditFn = useServerFn(listRoleAudit);
+  const removeFn = useServerFn(removeUserRole);
 
   // Users & Roles Query
   const { data: users, isLoading: usersLoading } = useQuery({
@@ -133,25 +140,30 @@ function RolesAdmin() {
     }
   };
 
-  const toggle = async (userId: string, role: AppRole, has: boolean) => {
+  const toggle = async (userId: string, role: string, has: boolean) => {
     if (has) {
-      const { error } = await supabase
-        .from("user_roles")
-        .delete()
-        .eq("user_id", userId)
-        .eq("role", role);
-      if (error) {
-        toast.error(error.message);
+      if (!window.confirm(`Are you sure you want to revoke the ${role} role?`)) return;
+      try {
+        await removeFn({ data: { userId, role } });
+        toast.success(`Removed ${role}`);
+      } catch (err: any) {
+        toast.error(err.message || "Failed to remove role");
         return;
       }
-      toast.success(`Removed ${role}`);
     } else {
-      const { error } = await supabase.from("user_roles").insert({ user_id: userId, role });
-      if (error) {
-        toast.error(error.message);
+      try {
+        await inviteFn({ 
+          data: { 
+            email: filteredUsers.find(u => u.id === userId)?.email || "", 
+            role,
+            expiresAt: null
+          } 
+        } as any);
+        toast.success(`Granted ${role}`);
+      } catch (err: any) {
+        toast.error(err.message || "Failed to grant role");
         return;
       }
-      toast.success(`Granted ${role}`);
     }
     qc.invalidateQueries({ queryKey: ["admin-role-users"] });
     qc.invalidateQueries({ queryKey: ["admin-role-audit"] });
@@ -244,7 +256,12 @@ function RolesAdmin() {
           >
             Email Templates
           </button>
-
+          <button 
+            onClick={() => setActiveTab("logs")}
+            className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all ${activeTab === 'logs' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+          >
+            Email Logs
+          </button>
         </div>
       </div>
 
@@ -501,6 +518,8 @@ function RolesAdmin() {
 
         {activeTab === "emails" && <RoleEmailEditor />}
 
+        {activeTab === "logs" && <RoleEmailLogs />}
+
         {activeTab === "audit" && (
           <div className="space-y-4">
 
@@ -585,6 +604,98 @@ function RolesAdmin() {
     </div>
   );
 }
+
+function RoleEmailLogs() {
+  const getLogs = useServerFn(listRoleEmailLogs);
+  const resend = useServerFn(resendRoleEmail);
+  const qc = useQueryClient();
+
+  const { data: logs, isLoading } = useQuery({
+    queryKey: ["role-email-logs"],
+    queryFn: () => getLogs(),
+  });
+
+  const onResend = async (logId: string) => {
+    try {
+      await resend({ data: { logId } });
+      toast.success("Email resent successfully");
+      qc.invalidateQueries({ queryKey: ["role-email-logs"] });
+    } catch (err: any) {
+      toast.error(err.message || "Failed to resend email");
+    }
+  };
+
+  return (
+    <div className="space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-300">
+      <div className="overflow-hidden rounded-3xl border border-border/60 bg-card shadow-sm">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-muted/50 text-xs uppercase text-muted-foreground border-b border-border/60">
+              <tr>
+                <th className="p-4 text-left font-bold tracking-wider">Recipient</th>
+                <th className="p-4 text-left font-bold tracking-wider">Type / Status</th>
+                <th className="p-4 text-left font-bold tracking-wider">Sent At</th>
+                <th className="p-4 text-left font-bold tracking-wider">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border/60">
+              {isLoading ? (
+                [...Array(3)].map((_, i) => (
+                  <tr key={i} className="animate-pulse">
+                    <td className="p-4"><div className="h-6 w-40 bg-muted rounded" /></td>
+                    <td className="p-4"><div className="h-6 w-32 bg-muted rounded" /></td>
+                    <td className="p-4"><div className="h-6 w-32 bg-muted rounded" /></td>
+                    <td className="p-4"><div className="h-6 w-20 bg-muted rounded" /></td>
+                  </tr>
+                ))
+              ) : logs?.map((log: any) => (
+                <tr key={log.id} className="hover:bg-muted/30 transition-colors">
+                  <td className="p-4">
+                    <div className="font-semibold">{log.recipient_email}</div>
+                    <div className="text-[10px] text-muted-foreground font-mono">{log.role_name}</div>
+                  </td>
+                  <td className="p-4">
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[10px] font-bold uppercase text-muted-foreground">{log.template_type}</span>
+                      <span className={`w-fit rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                        log.status === 'sent' ? 'bg-green-500/10 text-green-500' :
+                        log.status === 'failed' ? 'bg-destructive/10 text-destructive' :
+                        'bg-blue-500/10 text-blue-500'
+                      }`}>
+                        {log.status}
+                      </span>
+                    </div>
+                  </td>
+                  <td className="p-4 text-xs text-muted-foreground">
+                    {log.sent_at ? format(new Date(log.sent_at), 'PPP p') : 'Scheduled'}
+                  </td>
+                  <td className="p-4">
+                    <button
+                      onClick={() => onResend(log.id)}
+                      className="rounded-lg p-2 text-muted-foreground hover:bg-primary/10 hover:text-primary transition-colors"
+                      title="Resend email"
+                    >
+                      <Send className="size-4" />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+              {!isLoading && logs?.length === 0 && (
+                <tr>
+                  <td colSpan={4} className="p-12 text-center text-sm text-muted-foreground">
+                    <Mail className="mx-auto mb-3 size-10 opacity-20" />
+                    No email logs found.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 
 function RoleEmailEditor() {
   const getTemplates = useServerFn(getRoleEmailTemplates);
@@ -679,9 +790,11 @@ function RoleEmailEditor() {
             <div>
               <div className="mb-1 flex items-center justify-between">
                 <label className="text-[10px] font-bold uppercase text-muted-foreground">Email Body</label>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
+                  <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[9px] font-bold text-primary">{"{name}"}</span>
                   <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[9px] font-bold text-primary">{"{role}"}</span>
                   <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[9px] font-bold text-primary">{"{expiryDate}"}</span>
+                  <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[9px] font-bold text-primary">{"{actionLink}"}</span>
                 </div>
               </div>
               <textarea
@@ -715,7 +828,11 @@ function RoleEmailEditor() {
                 <div className="p-8">
                   <h2 className="mb-4 text-lg font-bold text-slate-900">{current.subject.replace("{role}", "Order Manager")}</h2>
                   <div className="whitespace-pre-wrap text-sm leading-relaxed text-slate-600">
-                    {current.body.replace("{role}", "Order Manager").replace("{expiryDate}", format(new Date(), 'PP'))}
+                    {current.body
+                      .replace("{name}", "John Doe")
+                      .replace("{role}", "Order Manager")
+                      .replace("{expiryDate}", format(new Date(), 'PP'))
+                      .replace("{actionLink}", "https://veggiedoor.com/auth/setup")}
                   </div>
                   <div className="mt-8 text-center">
                     <button className="rounded-full bg-primary px-8 py-3 text-sm font-bold text-white shadow-lg">

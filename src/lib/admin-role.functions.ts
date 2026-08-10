@@ -41,26 +41,33 @@ export const inviteAndGrantRole = createServerFn({ method: "POST" })
       if (inviteError) throw inviteError;
       user = invite.user;
       status = "sent";
-    }
 
-    if (!user) throw new Error("Failed to resolve user for " + email);
-
-    // 2.5 Send Invitation Email if new user
-    if (status === "sent") {
+      // 2.5 Log and process custom notification if needed (the actual delivery log)
       try {
         const templates = await getRoleEmailTemplates();
         const template = templates.invitation;
         
-        const subject = template.subject.replace("{role}", role);
+        const subject = template.subject.replace("{role}", role).replace("{name}", email.split('@')[0]);
         const body = template.body
+          .replace("{name}", email.split('@')[0])
           .replace("{role}", role)
-          .replace("{expiryDate}", expiresAt ? new Date(expiresAt).toLocaleDateString() : "Never");
+          .replace("{expiryDate}", expiresAt ? new Date(expiresAt).toLocaleDateString() : "Never")
+          .replace("{actionLink}", `${origin}/auth/setup?email=${encodeURIComponent(email)}`);
 
-        // Note: supabaseAdmin.auth.admin.inviteUserByEmail handles the standard invite.
-        // We log that we're using our custom templates for branding context.
-        console.log(`Custom invitation context for ${email}: ${subject}`);
+        // Record the delivery attempt in our logs
+        await supabaseAdmin.from("role_email_logs" as any).insert({
+          recipient_email: email,
+          template_type: "invitation",
+          status: "sent",
+          subject,
+          body,
+          role_name: role,
+          sent_at: new Date().toISOString()
+        } as any);
+
+        console.log(`Custom invitation logged for ${email}: ${subject}`);
       } catch (err) {
-        console.error("Failed to process custom email template for invitation", err);
+        console.error("Failed to log custom email delivery", err);
       }
     }
 

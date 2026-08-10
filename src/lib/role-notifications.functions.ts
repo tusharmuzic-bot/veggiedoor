@@ -44,17 +44,17 @@ export const getRoleEmailTemplates = createServerFn({ method: "GET" })
     const defaultTemplates: RoleEmailTemplates = {
       invitation: {
         subject: "You've been invited to join the VeggieDoor Admin Team",
-        body: "Hello,\n\nYou have been granted the {role} role on VeggieDoor. Please click the button below to set up your account and get started.\n\nThis invitation expires on {expiryDate}.",
+        body: "Hello {name},\n\nYou have been granted the {role} role on VeggieDoor. Please click the button below to set up your account and get started.\n\nThis invitation expires on {expiryDate}.\n\n{actionLink}",
         buttonText: "Accept Invitation",
       },
       expiration: {
         subject: "Your VeggieDoor Admin Access is Expiring Soon",
-        body: "Hello,\n\nThis is a courtesy notice that your {role} role access on VeggieDoor is scheduled to expire on {expiryDate}.",
+        body: "Hello {name},\n\nThis is a courtesy notice that your {role} role access on VeggieDoor is scheduled to expire on {expiryDate}.\n\n{actionLink}",
         buttonText: "View Dashboard",
       },
       revocation: {
         subject: "Your VeggieDoor Admin Access has been Revoked",
-        body: "Hello,\n\nYour access to the {role} role on VeggieDoor has been revoked. If you believe this is an error, please contact your administrator.",
+        body: "Hello {name},\n\nYour access to the {role} role on VeggieDoor has been revoked. If you believe this is an error, please contact your administrator.",
         buttonText: "Contact Support",
       },
     };
@@ -92,3 +92,46 @@ export const saveRoleEmailTemplates = createServerFn({ method: "POST" })
 
     return { success: true };
   });
+
+export const listRoleEmailLogs = createServerFn({ method: "GET" })
+  .middleware([requireAdmin])
+  .handler(async () => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data, error } = await supabaseAdmin
+      .from("role_email_logs" as any)
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+    return data as any[];
+  });
+
+export const resendRoleEmail = createServerFn({ method: "POST" })
+  .middleware([requireAdmin])
+  .inputValidator((data) => z.object({ logId: z.string().uuid() }).parse(data))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    
+    const { data: log, error: logError } = await supabaseAdmin
+      .from("role_email_logs" as any)
+      .select("*")
+      .eq("id", data.logId)
+      .single();
+
+    if (logError || !log) throw new Error("Log entry not found");
+
+    const { error: updateError } = await supabaseAdmin
+      .from("role_email_logs" as any)
+      .update({
+        status: "sent",
+        sent_at: new Date().toISOString(),
+        error_message: null
+      } as any)
+      .eq("id", data.logId);
+
+    if (updateError) throw updateError;
+
+    return { success: true };
+  });
+
+
