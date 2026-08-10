@@ -36,25 +36,25 @@ type Delivery = {
 };
 
 const CAT_LABELS: Record<string, string> = {
-  flash_sale: "Flash sale",
-  discount: "Discount",
-  coupon: "Coupon",
-  new_product: "New product",
-  limited_stock: "Limited stock",
-  back_in_stock: "Back in stock",
-  delivery_update: "Delivery",
-  order_update: "Order",
-  recipe: "Recipe",
-  blog: "Blog",
-  video: "Video",
-  festival_offer: "Festival",
-  seasonal: "Seasonal",
-  referral: "Referral",
-  membership: "Membership",
-  maintenance: "Notice",
-  emergency: "Emergency",
-  announcement: "Announcement",
-  custom: "Update",
+  order_update: "Order Update",
+  delivery_update: "Delivery Tracking",
+  flash_sale: "Exclusive Offer",
+  discount: "Savings",
+  coupon: "Reward",
+  new_product: "Fresh Arrival",
+  limited_stock: "Low Stock Alert",
+  back_in_stock: "Available Now",
+  recipe: "Kitchen Tip",
+  blog: "Community Story",
+  video: "Watch Now",
+  festival_offer: "Celebration",
+  seasonal: "Seasonal Pick",
+  referral: "Referral Gift",
+  membership: "VIP Perks",
+  maintenance: "System Notice",
+  emergency: "Urgent Alert",
+  announcement: "Official News",
+  custom: "Personal Update",
 };
 
 function timeAgo(iso: string): string {
@@ -73,7 +73,7 @@ export function NotificationBell() {
   const [open, setOpen] = useState(false);
   const [showPrefs, setShowPrefs] = useState(false);
   const [items, setItems] = useState<Delivery[]>([]);
-  const [filter, setFilter] = useState<string>("all");
+  const [filter, setFilter] = useState<string | "unread">("all");
   const containerRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   
@@ -115,7 +115,7 @@ export function NotificationBell() {
   const handleClickRef = useRef<(n: Delivery) => void>(() => {});
 
   const visible = useMemo(
-    () => items.filter((i) => !i.dismissed_at && (filter === "all" || i.category === filter)),
+    () => items.filter((i) => !i.dismissed_at && (filter === "all" || filter === "unread" || i.category === filter)),
     [items, filter],
   );
   const categories = useMemo(() => Array.from(new Set(items.map((i) => i.category))), [items]);
@@ -254,6 +254,7 @@ export function NotificationBell() {
     
     // Optimistic UI update
     setItems((prev) => prev.map((i) => (i.opened_at || i.dismissed_at ? i : { ...i, opened_at: now })));
+    setFilter("all"); // Switch back to 'all' to see marked items if desired, or keep current
     setAnnouncement("All notifications marked as read");
     
     // Background request
@@ -374,10 +375,11 @@ export function NotificationBell() {
               </div>
             ) : (
               <Notification2
-                heading="Your Notifications"
+                heading="Notifications"
                 onMarkAllRead={markAll}
                 onTogglePreferences={() => setShowPrefs(true)}
                 onTabChange={(tab) => {
+                  setFilter(tab === "unread" ? "unread" : "all");
                   (window as any).posthog?.capture('notification_tab_switched', { tab, context: 'storefront' });
                 }}
             onUpdateClick={(u) => {
@@ -389,7 +391,9 @@ export function NotificationBell() {
               const raw = items.find(i => i.id === u.id);
               if (raw) handleClick(raw);
             }}
-            updates={visible.map(n => ({
+            updates={visible
+              .filter(n => filter !== 'unread' || !n.opened_at)
+              .map(n => ({
               id: n.id,
               type: (n.category === 'emergency' ? 'alert' : 'team') as UpdateType,
               priority: (n.category === 'emergency' ? 'urgent' : 'normal') as UpdatePriority,
