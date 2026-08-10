@@ -254,7 +254,7 @@ export function NotificationBell() {
     
     // Optimistic UI update
     setItems((prev) => prev.map((i) => (i.opened_at || i.dismissed_at ? i : { ...i, opened_at: now })));
-    setFilter("all"); // Switch back to 'all' to see marked items if desired, or keep current
+    // Removed: setFilter("all"); // Maintain current tab view to allow filtering logic to apply properly
     setAnnouncement("All notifications marked as read");
     
     // Background request
