@@ -259,10 +259,6 @@ function AdminOrderDetail() {
 
   const customer = q.data?.customer;
 
-  // Opening the order clears its "New" badge in the orders list.
-  useEffect(() => {
-    markOrderSeen(id);
-  }, [id]);
 
   useEffect(() => {
     if (order) {
@@ -579,13 +575,18 @@ function AdminOrderDetail() {
     <section className="space-y-6">
       <Breadcrumbs />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link
-          to="/admin/orders"
-          search={search}
-          className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="size-4" /> Back to list
-        </Link>
+        <div className="flex items-center gap-3">
+          <Link
+            to="/admin/orders"
+            search={search}
+            className="inline-flex h-9 items-center gap-2 rounded-xl border border-border/60 bg-card px-4 text-sm font-semibold text-muted-foreground transition-all hover:bg-muted/50 hover:text-foreground"
+          >
+            <ArrowLeft className="size-4" /> Back to Orders
+          </Link>
+          <div className="h-4 w-px bg-border/60" />
+          <h1 className="font-serif text-xl font-medium tracking-tight">Order Details</h1>
+        </div>
+
         <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => buildInvoice("save")}
@@ -855,45 +856,68 @@ function AdminOrderDetail() {
 
         <aside className="space-y-4">
           <section className="rounded-3xl border border-border/60 bg-card p-6">
-            <h2 className="mb-3 flex items-center gap-2 font-semibold">
-              <User className="size-4 text-primary" /> Customer
-            </h2>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="flex items-center gap-2 font-semibold">
+                <User className="size-4 text-primary" /> Customer Profile
+              </h2>
+              {customer?.userId && (
+                <Link
+                  to="/admin/customers/$id"
+                  params={{ id: customer.userId }}
+                  className="rounded-xl border border-primary/20 bg-primary/5 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-primary hover:bg-primary/10 transition-all"
+                >
+                  View Profile
+                </Link>
+              )}
+            </div>
             {!customer ? (
               <p className="text-sm text-muted-foreground">No customer information available.</p>
             ) : (
-              <>
-                <p className="font-semibold">
-                  {customer.name || addr?.recipient_name || addr?.name || "—"}
-                </p>
-                <p className="text-sm text-muted-foreground break-all">
-                  {customer.email || "—"}
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  {customer.phone || addr?.phone || "—"}
-                </p>
-                {customer.memberSince && (
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Customer since {new Date(customer.memberSince).toLocaleDateString()}
+              <div className="space-y-4">
+                <div className="space-y-1">
+                  <p className="text-lg font-serif font-medium">
+                    {customer.name || addr?.recipient_name || addr?.name || "—"}
                   </p>
-                )}
-                {customer.userId && (
-                  <Link
-                    to="/admin/customers/$id"
-                    params={{ id: customer.userId }}
-                    className="mt-2 inline-block text-xs font-semibold text-primary hover:underline"
-                  >
-                    View full customer profile →
-                  </Link>
-                )}
-                <div className="mt-3 flex items-center gap-3 text-xs text-muted-foreground">
-                  <span className="inline-flex items-center gap-1">
-                    <History className="size-3" /> {customer.orderCount || 0} orders
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <CreditCard className="size-3" />{" "}
-                    {formatINR(Number(customer.lifetimeValue || 0))} lifetime
-                  </span>
+                  <p className="text-xs font-mono text-muted-foreground uppercase tracking-widest">
+                    ID: {customer.userId?.slice(0, 8) || "—"}
+                  </p>
                 </div>
+
+                <div className="grid gap-3 pt-2">
+                  <div className="space-y-0.5">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Contact</p>
+                    <p className="text-sm font-medium">{customer.email || "—"}</p>
+                    <p className="text-sm text-muted-foreground">{customer.phone || addr?.phone || "—"}</p>
+                  </div>
+                  
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-0.5">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Member Since</p>
+                      <p className="text-sm font-medium">
+                        {customer.memberSince ? new Date(customer.memberSince).toLocaleDateString() : "—"}
+                      </p>
+                    </div>
+                    <div className="space-y-0.5">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Status</p>
+                      <span className="inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-600">Active</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3 rounded-2xl bg-muted/30 p-4">
+                  <div className="flex-1 space-y-1">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Total Orders</p>
+                    <p className="text-lg font-serif font-medium">{customer.orderCount || 0}</p>
+                  </div>
+                  <div className="h-8 w-px bg-border/40" />
+                  <div className="flex-1 space-y-1 text-right">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Lifetime Spent</p>
+                    <p className="text-lg font-serif font-medium text-primary">
+                      {formatINR(Number(customer.lifetimeValue || 0))}
+                    </p>
+                  </div>
+                </div>
+
                 {(customer.history?.length || 0) > 0 && (
                   <ul className="mt-3 space-y-1.5 border-t border-border/60 pt-3 text-xs">
                     {customer.history.map((h: any) => (
