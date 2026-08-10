@@ -41,11 +41,12 @@ import { paymentLabel } from "@/lib/razorpay-settlement";
 import { getAdminOrderCustomer, resendOrderInvoice, notifyCustomer, cancelOrder, updateOrderStatus } from "@/lib/admin-order.functions";
 import { markOrderSeen } from "@/components/admin/AdminNotificationProvider";
 import { cn } from "@/lib/utils";
-import { type PostHog } from "posthog-js";
 
 declare global {
   interface Window {
-    posthog?: PostHog;
+    posthog?: {
+      capture: (event: string, properties?: Record<string, any>) => void;
+    };
   }
 }
 
