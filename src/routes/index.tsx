@@ -13,12 +13,11 @@
  * 1. REQUIRED USER FLOW
  * ==================================================
  *
-
-
  * The workflow must be:
  *
  * CMS LOGIN
  * ↓
+
  * ADMIN DASHBOARD
  * ↓
  * ORDERS
