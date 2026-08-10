@@ -392,7 +392,7 @@ export function NotificationBell() {
               if (raw) handleClick(raw);
             }}
             updates={visible
-              .filter(n => filter !== 'unread' || !n.opened_at)
+              .filter(n => filter !== 'unread' || (!n.opened_at && !n.dismissed_at))
               .map(n => ({
               id: n.id,
               type: (n.category === 'emergency' ? 'alert' : 'team') as UpdateType,
