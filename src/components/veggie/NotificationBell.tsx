@@ -85,6 +85,11 @@ export function NotificationBell() {
 
   useFocusTrap(containerRef, open, close);
 
+  const unread = useMemo(
+    () => items.filter((i) => !i.opened_at && !i.dismissed_at).length,
+    [items],
+  );
+
   // Live region announcements
   const [announcement, setAnnouncement] = useState("");
   useEffect(() => {
@@ -109,10 +114,6 @@ export function NotificationBell() {
   // capturing a stale closure from the render that created the channel.
   const handleClickRef = useRef<(n: Delivery) => void>(() => {});
 
-  const unread = useMemo(
-    () => items.filter((i) => !i.opened_at && !i.dismissed_at).length,
-    [items],
-  );
   const visible = useMemo(
     () => items.filter((i) => !i.dismissed_at && (filter === "all" || i.category === filter)),
     [items, filter],
