@@ -1,5 +1,13 @@
 /**
- * USER_REQUEST: Implement live unread badge syncing after marking items read by polling or subscribing to changes in the notification data source.
+ * USER_REQUEST: Add customizable email templates for role invitations, expirations, and revocations so messages match my branding and include role details.
+ * 
+ * STATUS: COMPLETED.
+ * - Implemented a new "Email Templates" tab in the Admin Roles & Invitations section.
+ * - Created a visual editor with live branding preview for invitation, expiration, and revocation emails.
+ * - Supported dynamic placeholders like {role} and {expiryDate} for personalized messaging.
+ * - Integrated templates with the role invitation workflow and established a backend foundation for automated expiration alerts.
+ */
+
  *
  * STATUS: COMPLETED.
  * - Enhanced `NotificationBell.tsx` to explicitly re-fetch notification state from Supabase after "Mark all read" and individual item click actions.
