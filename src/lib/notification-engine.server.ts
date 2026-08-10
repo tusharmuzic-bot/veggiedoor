@@ -15,7 +15,7 @@ export async function sendTemplatedNotification(
 ) {
   // 1. Find the best matching template
   const { data: template, error } = await supabaseAdmin
-    .from("notification_templates")
+    .from("notification_templates" as any)
     .select("*")
     .eq("category", category)
     .eq("status", status)
@@ -25,6 +25,8 @@ export async function sendTemplatedNotification(
     console.log(`[NotificationEngine] No template found for ${category}:${status}. Falling back to default.`);
     return null;
   }
+
+  const t = template as any;
 
   // 2. Resolve placeholders in templates
   const resolve = (tpl: string | null) => {
@@ -36,20 +38,20 @@ export async function sendTemplatedNotification(
     return result;
   };
 
-  const title = resolve(template.title_template) || "Update from VeggieDoor";
-  const body = resolve(template.body_template);
-  const cta_label = resolve(template.cta_label);
-  const cta_link = resolve(template.cta_link_template);
+  const title = resolve(t.title_template) || "Update from VeggieDoor";
+  const body = resolve(t.body_template);
+  const cta_label = resolve(t.cta_label);
+  const cta_link = resolve(t.cta_link_template);
 
   // 3. Deliver
   const { data: delivery, error: delError } = await supabaseAdmin
-    .from("notification_deliveries")
+    .from("notification_deliveries" as any)
     .insert({
       user_id: userId,
       title,
       body,
       category,
-      priority: template.priority || "normal",
+      priority: t.priority || "normal",
       cta_label,
       cta_link,
       campaign_id: null,
