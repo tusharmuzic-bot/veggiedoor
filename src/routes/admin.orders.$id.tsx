@@ -27,7 +27,10 @@ import {
   X,
   ChevronRight,
   LayoutDashboard,
+  Calendar,
+  Clock,
 } from "lucide-react";
+
 import { supabase } from "@/integrations/supabase/client";
 import { formatINR } from "@/lib/veggie-data";
 import { PaymentTimeline } from "@/components/veggie/PaymentTimeline";
