@@ -27,7 +27,10 @@ import {
   X,
   ChevronRight,
   LayoutDashboard,
+  Calendar,
+  Clock,
 } from "lucide-react";
+
 import { supabase } from "@/integrations/supabase/client";
 import { formatINR } from "@/lib/veggie-data";
 import { PaymentTimeline } from "@/components/veggie/PaymentTimeline";
@@ -36,6 +39,8 @@ import { PaymentRecoveryPanel } from "@/components/veggie/PaymentRecoveryPanel";
 import { paymentLabel } from "@/lib/razorpay-settlement";
 import { getAdminOrderCustomer, resendOrderInvoice, notifyCustomer, cancelOrder, updateOrderStatus } from "@/lib/admin-order.functions";
 import { markOrderSeen } from "@/components/admin/AdminNotificationProvider";
+import { cn } from "@/lib/utils";
+
 
 export const Route = createFileRoute("/admin/orders/$id")({
   component: AdminOrderDetail,
@@ -125,6 +130,12 @@ function AdminOrderDetail() {
   const notifyCustomerFn = useServerFn(notifyCustomer);
   const cancelOrderFn = useServerFn(cancelOrder);
   const updateStatusFn = useServerFn(updateOrderStatus);
+
+  // Mark seen on load
+  useEffect(() => {
+    markOrderSeen(id);
+  }, [id]);
+
 
   const isMalformedId = !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
 
@@ -253,10 +264,6 @@ function AdminOrderDetail() {
 
   const customer = q.data?.customer;
 
-  // Opening the order clears its "New" badge in the orders list.
-  useEffect(() => {
-    markOrderSeen(id);
-  }, [id]);
 
   useEffect(() => {
     if (order) {
@@ -573,13 +580,18 @@ function AdminOrderDetail() {
     <section className="space-y-6">
       <Breadcrumbs />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link
-          to="/admin/orders"
-          search={search}
-          className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="size-4" /> Back to list
-        </Link>
+        <div className="flex items-center gap-3">
+          <Link
+            to="/admin/orders"
+            search={search}
+            className="inline-flex h-9 items-center gap-2 rounded-xl border border-border/60 bg-card px-4 text-sm font-semibold text-muted-foreground transition-all hover:bg-muted/50 hover:text-foreground"
+          >
+            <ArrowLeft className="size-4" /> Back to Orders
+          </Link>
+          <div className="h-4 w-px bg-border/60" />
+          <h1 className="font-serif text-xl font-medium tracking-tight">Order Details</h1>
+        </div>
+
         <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => buildInvoice("save")}
@@ -622,46 +634,91 @@ function AdminOrderDetail() {
         </div>
       </div>
 
-      <header className="rounded-3xl border border-border/60 bg-card p-6">
-        <p className="text-xs font-bold uppercase tracking-widest text-primary">Order</p>
-        <h1 className="mt-1 font-serif text-3xl">{order.order_number}</h1>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Invoice: {order.invoice_number ?? "—"} · Placed{" "}
-          {new Date(order.created_at).toLocaleString()}
-        </p>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Order ID: <span className="font-mono">{order.id}</span> · Delivery slot:{" "}
-          {order.scheduled_at
-            ? new Date(order.scheduled_at).toLocaleString()
-            : (order.estimated_delivery_at
-                ? `ETA ${new Date(order.estimated_delivery_at).toLocaleString()}`
-                : "Instant delivery")}
-        </p>
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <label className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-            Status
-          </label>
-          <select
-            value={order.status}
-            onChange={(e) => updateStatus.mutate(e.target.value)}
-            className="rounded-full border border-border bg-background px-4 py-1.5 text-sm font-semibold capitalize"
-          >
-            {STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {s.replace(/_/g, " ")}
-              </option>
-            ))}
-          </select>
-          <span
-            className={`rounded-full px-3 py-1 text-xs font-semibold ${order.payment_status === "paid" ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}
-          >
-            {paymentLabel({ status: order.status, payment_status: order.payment_status })}
-          </span>
-          <span className="rounded-full bg-muted px-3 py-1 text-xs font-semibold capitalize text-muted-foreground">
-            {order.delivery_type}
-          </span>
+      <header className="rounded-3xl border border-border/60 bg-card p-6 shadow-sm overflow-hidden relative">
+        <div className="absolute top-0 right-0 p-6">
+          <div className="flex flex-col items-end gap-1">
+            <span className={cn(
+              "rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider",
+              order.payment_status === 'paid' ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"
+            )}>
+              {order.payment_status === 'paid' ? 'Paid' : 'Payment Pending'}
+            </span>
+            {order.payment_status === 'failed' && (
+              <span className="rounded-full bg-destructive/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-destructive">
+                Payment Failed
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">Reference {order.order_number}</p>
+          <h1 className="font-serif text-3xl font-medium tracking-tight">
+            Order #{order.invoice_number?.split('/').pop() || order.order_number}
+          </h1>
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+            <span className="flex items-center gap-1.5">
+              <Calendar className="size-3.5" />
+              {new Date(order.created_at).toLocaleDateString()} at {new Date(order.created_at).toLocaleTimeString()}
+            </span>
+            <span className="flex items-center gap-1.5">
+              <Clock className="size-3.5" />
+              {order.scheduled_at 
+                ? `Scheduled: ${new Date(order.scheduled_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` 
+                : "Instant Delivery"}
+            </span>
+            <span className="font-mono text-[10px] opacity-60">ID: {order.id}</span>
+          </div>
+        </div>
+
+        <div className="mt-6 flex flex-wrap items-center gap-4 border-t border-border/40 pt-6">
+          <div className="flex items-center gap-2">
+            <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+              Order Status
+            </label>
+            <select
+              value={order.status}
+              onChange={(e) => updateStatus.mutate(e.target.value)}
+              className={cn(
+                "rounded-xl border border-border/60 bg-background px-4 py-2 text-xs font-bold capitalize transition-all focus:ring-4 focus:ring-primary/5",
+                order.status === 'delivered' ? 'text-emerald-600 border-emerald-200' : 
+                order.status === 'cancelled' ? 'text-destructive border-destructive/20' : 
+                'text-foreground'
+              )}
+            >
+              {STATUSES.map((s) => (
+                <option key={s} value={s}>
+                  {s.replace(/_/g, " ")}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="h-4 w-px bg-border/40" />
+
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Payment Status</span>
+            <span
+              className={cn(
+                "rounded-xl px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider",
+                order.payment_status === "paid" ? "bg-emerald-50 text-emerald-600 border border-emerald-100" : "bg-muted text-muted-foreground border border-border/60"
+              )}
+            >
+              {paymentLabel({ status: order.status, payment_status: order.payment_status })}
+            </span>
+          </div>
+
+          <div className="h-4 w-px bg-border/40" />
+
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Delivery</span>
+            <span className="rounded-xl bg-muted/50 border border-border/60 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+              {order.delivery_type}
+            </span>
+          </div>
         </div>
       </header>
+
 
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
         <div className="space-y-6">
@@ -733,7 +790,17 @@ function AdminOrderDetail() {
                   value={`− ${formatINR(Number(order.discount))}`}
                 />
               )}
-              <Row label="Total" value={formatINR(Number(order.total))} bold />
+              <div className="mt-2 border-t border-border/60 pt-2 space-y-1">
+                <Row label="Amount Paid" value={order.payment_status === 'paid' ? formatINR(Number(order.total)) : formatINR(0)} />
+                <Row 
+                  label="Amount Pending" 
+                  value={order.payment_status === 'paid' ? formatINR(0) : formatINR(Number(order.total))} 
+                  className={order.payment_status !== 'paid' ? "text-destructive" : ""}
+                />
+                <Row label="Total Savings" value={formatINR(Number(order.discount || 0))} className="text-emerald-600" />
+              </div>
+              <Row label="Grand Total" value={formatINR(Number(order.total))} bold />
+
             </dl>
           </section>
 
@@ -783,12 +850,22 @@ function AdminOrderDetail() {
                   total={Number(order.total ?? 0)}
                   showDashboardLink
                 />
-                <div className="rounded-2xl border border-border/60 bg-muted/20 p-4 text-sm">
-                  <Row
-                    label="Coupon"
-                    value={order.coupon_code ? `${order.coupon_code} (−${formatINR(Number(order.discount ?? 0))})` : "—"}
-                  />
-                </div>
+                {order.coupon_code && (
+                  <div className="rounded-2xl border border-primary/20 bg-emerald-50/30 p-4">
+                    <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-emerald-700">Applied Coupon</p>
+                    <div className="flex items-center justify-between">
+                      <p className="font-mono text-sm font-bold text-emerald-800">{order.coupon_code}</p>
+                      <p className="text-sm font-bold text-emerald-700">−{formatINR(Number(order.discount || 0))}</p>
+                    </div>
+                  </div>
+                )}
+                {!order.coupon_code && (
+                  <div className="rounded-2xl border border-border/60 bg-muted/20 p-4">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Coupon Information</p>
+                    <p className="mt-1 text-sm text-muted-foreground">No coupon applied</p>
+                  </div>
+                )}
+
 
                 <h3 className="text-xs font-bold uppercase text-muted-foreground">Delivery Admin</h3>
                 <div className="space-y-3">
@@ -825,9 +902,15 @@ function AdminOrderDetail() {
                       <p className="font-semibold capitalize">{e.status.replace(/_/g, " ")}</p>
                       {e.note && <p className="text-xs text-muted-foreground">{e.note}</p>}
                     </div>
-                    <span className="text-xs text-muted-foreground">
-                      {new Date(e.created_at).toLocaleString()}
-                    </span>
+                    <div className="text-right">
+                      <p className="text-[10px] font-bold text-muted-foreground">
+                        {new Date(e.created_at).toLocaleDateString()}
+                      </p>
+                      <p className="text-[10px] text-muted-foreground/60">
+                        {new Date(e.created_at).toLocaleTimeString()}
+                      </p>
+                    </div>
+
                   </li>
                 ))}
               </ol>
@@ -849,45 +932,68 @@ function AdminOrderDetail() {
 
         <aside className="space-y-4">
           <section className="rounded-3xl border border-border/60 bg-card p-6">
-            <h2 className="mb-3 flex items-center gap-2 font-semibold">
-              <User className="size-4 text-primary" /> Customer
-            </h2>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="flex items-center gap-2 font-semibold">
+                <User className="size-4 text-primary" /> Customer Profile
+              </h2>
+              {customer?.userId && (
+                <Link
+                  to="/admin/customers/$id"
+                  params={{ id: customer.userId }}
+                  className="rounded-xl border border-primary/20 bg-primary/5 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-primary hover:bg-primary/10 transition-all"
+                >
+                  View Profile
+                </Link>
+              )}
+            </div>
             {!customer ? (
               <p className="text-sm text-muted-foreground">No customer information available.</p>
             ) : (
-              <>
-                <p className="font-semibold">
-                  {customer.name || addr?.recipient_name || addr?.name || "—"}
-                </p>
-                <p className="text-sm text-muted-foreground break-all">
-                  {customer.email || "—"}
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  {customer.phone || addr?.phone || "—"}
-                </p>
-                {customer.memberSince && (
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Customer since {new Date(customer.memberSince).toLocaleDateString()}
+              <div className="space-y-4">
+                <div className="space-y-1">
+                  <p className="text-lg font-serif font-medium">
+                    {customer.name || addr?.recipient_name || addr?.name || "—"}
                   </p>
-                )}
-                {customer.userId && (
-                  <Link
-                    to="/admin/customers/$id"
-                    params={{ id: customer.userId }}
-                    className="mt-2 inline-block text-xs font-semibold text-primary hover:underline"
-                  >
-                    View full customer profile →
-                  </Link>
-                )}
-                <div className="mt-3 flex items-center gap-3 text-xs text-muted-foreground">
-                  <span className="inline-flex items-center gap-1">
-                    <History className="size-3" /> {customer.orderCount || 0} orders
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <CreditCard className="size-3" />{" "}
-                    {formatINR(Number(customer.lifetimeValue || 0))} lifetime
-                  </span>
+                  <p className="text-xs font-mono text-muted-foreground uppercase tracking-widest">
+                    ID: {customer.userId?.slice(0, 8) || "—"}
+                  </p>
                 </div>
+
+                <div className="grid gap-3 pt-2">
+                  <div className="space-y-0.5">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Contact</p>
+                    <p className="text-sm font-medium">{customer.email || "—"}</p>
+                    <p className="text-sm text-muted-foreground">{customer.phone || addr?.phone || "—"}</p>
+                  </div>
+                  
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-0.5">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Member Since</p>
+                      <p className="text-sm font-medium">
+                        {customer.memberSince ? new Date(customer.memberSince).toLocaleDateString() : "—"}
+                      </p>
+                    </div>
+                    <div className="space-y-0.5">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Status</p>
+                      <span className="inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-600">Active</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3 rounded-2xl bg-muted/30 p-4">
+                  <div className="flex-1 space-y-1">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Total Orders</p>
+                    <p className="text-lg font-serif font-medium">{customer.orderCount || 0}</p>
+                  </div>
+                  <div className="h-8 w-px bg-border/40" />
+                  <div className="flex-1 space-y-1 text-right">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Lifetime Spent</p>
+                    <p className="text-lg font-serif font-medium text-primary">
+                      {formatINR(Number(customer.lifetimeValue || 0))}
+                    </p>
+                  </div>
+                </div>
+
                 {(customer.history?.length || 0) > 0 && (
                   <ul className="mt-3 space-y-1.5 border-t border-border/60 pt-3 text-xs">
                     {customer.history.map((h: any) => (
@@ -908,8 +1014,9 @@ function AdminOrderDetail() {
                     ))}
                   </ul>
                 )}
-              </>
-            )}
+                </div>
+              )}
+
           </section>
 
           <section className="rounded-3xl border border-border/60 bg-card p-6">
@@ -975,9 +1082,15 @@ function AdminOrderDetail() {
                 {order.otp_verified_at ? (
                   <div className="flex items-center gap-2 rounded-xl bg-primary/10 p-3 text-sm text-primary">
                     <CheckCircle2 className="size-4" />
-                    <span>Verified at {new Date(order.otp_verified_at).toLocaleString()}</span>
+                    <div className="flex flex-col">
+                      <span className="font-bold">Verified</span>
+                      <span className="text-[10px] opacity-80">
+                        {new Date(order.otp_verified_at).toLocaleDateString()} {new Date(order.otp_verified_at).toLocaleTimeString()}
+                      </span>
+                    </div>
                   </div>
                 ) : (
+
                   <>
                     {order.otp_expires_at && (
                       <p className="text-[11px] text-muted-foreground">
@@ -1122,13 +1235,18 @@ function AdminOrderDetail() {
   );
 }
 
-function Row({ label, value, bold }: { label: string; value: React.ReactNode; bold?: boolean }) {
+function Row({ label, value, bold, className }: { label: string; value: React.ReactNode; bold?: boolean; className?: string }) {
   return (
     <div
-      className={`flex items-center justify-between ${bold ? "border-t border-border pt-2 font-semibold text-base" : "text-muted-foreground"}`}
+      className={cn(
+        "flex items-center justify-between",
+        bold ? "border-t border-border pt-2 font-semibold text-base" : "text-muted-foreground",
+        className
+      )}
     >
       <dt>{label}</dt>
       <dd className="tabular-nums text-foreground">{value}</dd>
     </div>
   );
 }
+
