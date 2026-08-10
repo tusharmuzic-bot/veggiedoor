@@ -202,9 +202,13 @@ function AdminOrders() {
   const [pStatus, setPStatus] = useState(payment_status || "all");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [showFilters, setShowFilters] = useState(false);
+  
+  // Advanced search states
+  const [customerSearch, setCustomerSearch] = useState("");
+  const [orderIdSearch, setOrderIdSearch] = useState("");
 
   const q = useQuery({
-    queryKey: ["admin-orders", filter, page, sortField, sortDirection, search, dateRange, pStatus],
+    queryKey: ["admin-orders", filter, page, sortField, sortDirection, search, dateRange, pStatus, customerSearch, orderIdSearch],
     queryFn: async () => {
       let query = supabase
         .from("orders")
@@ -214,10 +218,17 @@ function AdminOrders() {
       if (pStatus !== "all") query = query.eq("payment_status", pStatus);
       if (dateRange.from) query = query.gte("created_at", dateRange.from);
       if (dateRange.to) query = query.lte("created_at", dateRange.to);
+      if (orderIdSearch.trim()) query = query.ilike("order_number", `%${orderIdSearch.trim()}%`);
 
       if (search.trim()) {
         const term = `%${search.trim().toLowerCase()}%`;
         query = query.or(`order_number.ilike.${term},id.ilike.${term}`);
+      }
+
+      if (customerSearch.trim()) {
+        const term = `%${customerSearch.trim().toLowerCase()}%`;
+        // Since customer info is in address_snapshot JSONB
+        query = query.or(`address_snapshot->>recipient_name.ilike.${term},address_snapshot->>name.ilike.${term},address_snapshot->>phone.ilike.${term}`);
       }
 
       query = query
@@ -413,8 +424,34 @@ function AdminOrders() {
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="grid grid-cols-1 gap-4 rounded-3xl border border-border/60 bg-card/50 p-6 sm:grid-cols-2 lg:grid-cols-4"
+          className="grid grid-cols-1 gap-4 rounded-3xl border border-border/60 bg-card/50 p-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6"
         >
+          <div className="space-y-2">
+            <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Order ID</label>
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+              <input
+                type="text"
+                placeholder="VD-..."
+                value={orderIdSearch}
+                onChange={(e) => { setOrderIdSearch(e.target.value); setPage(1); }}
+                className="w-full rounded-xl border border-border/40 bg-background py-2 pl-9 pr-3 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-primary/20"
+              />
+            </div>
+          </div>
+          <div className="space-y-2">
+            <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Customer</label>
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+              <input
+                type="text"
+                placeholder="Name or Phone"
+                value={customerSearch}
+                onChange={(e) => { setCustomerSearch(e.target.value); setPage(1); }}
+                className="w-full rounded-xl border border-border/40 bg-background py-2 pl-9 pr-3 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-primary/20"
+              />
+            </div>
+          </div>
           <div className="space-y-2">
             <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{t.from_date}</label>
             <div className="relative">
