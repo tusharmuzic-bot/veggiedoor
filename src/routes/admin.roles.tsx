@@ -139,25 +139,30 @@ function RolesAdmin() {
     }
   };
 
-  const toggle = async (userId: string, role: AppRole, has: boolean) => {
+  const toggle = async (userId: string, role: string, has: boolean) => {
     if (has) {
-      const { error } = await supabase
-        .from("user_roles")
-        .delete()
-        .eq("user_id", userId)
-        .eq("role", role);
-      if (error) {
-        toast.error(error.message);
+      if (!window.confirm(`Are you sure you want to revoke the ${role} role?`)) return;
+      try {
+        await removeFn({ data: { userId, role } });
+        toast.success(`Removed ${role}`);
+      } catch (err: any) {
+        toast.error(err.message || "Failed to remove role");
         return;
       }
-      toast.success(`Removed ${role}`);
     } else {
-      const { error } = await supabase.from("user_roles").insert({ user_id: userId, role });
-      if (error) {
-        toast.error(error.message);
+      try {
+        await inviteFn({ 
+          data: { 
+            email: filteredUsers.find(u => u.id === userId)?.email || "", 
+            role,
+            expiresAt: null
+          } 
+        } as any);
+        toast.success(`Granted ${role}`);
+      } catch (err: any) {
+        toast.error(err.message || "Failed to grant role");
         return;
       }
-      toast.success(`Granted ${role}`);
     }
     qc.invalidateQueries({ queryKey: ["admin-role-users"] });
     qc.invalidateQueries({ queryKey: ["admin-role-audit"] });
