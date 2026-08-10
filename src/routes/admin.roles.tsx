@@ -583,3 +583,152 @@ function RolesAdmin() {
     </div>
   );
 }
+
+function RoleEmailEditor() {
+  const getTemplates = useServerFn(getRoleEmailTemplates);
+  const saveTemplates = useServerFn(saveRoleEmailTemplates);
+  const qc = useQueryClient();
+
+  const { data: templates, isLoading } = useQuery({
+    queryKey: ["role-email-templates"],
+    queryFn: () => getTemplates(),
+  });
+
+  const [form, setForm] = useState<RoleEmailTemplates | null>(null);
+  const [activeSubTab, setActiveSubTab] = useState<keyof RoleEmailTemplates>("invitation");
+  const [isSaving, setIsSaving] = useState(false);
+
+  useState(() => {
+    if (templates) setForm(templates);
+  });
+
+  const onSave = async () => {
+    if (!form) return;
+    setIsSaving(true);
+    try {
+      await saveTemplates({ data: form });
+      toast.success("Email templates updated");
+      qc.invalidateQueries({ queryKey: ["role-email-templates"] });
+    } catch (err: any) {
+      toast.error(err.message || "Failed to save templates");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  if (isLoading || (!form && templates)) {
+    if (templates && !form) setForm(templates);
+    return (
+      <div className="grid place-items-center p-12">
+        <Loader2 className="size-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (!form) return null;
+
+  const current = form[activeSubTab];
+
+  return (
+    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
+      <div className="rounded-3xl border border-border/60 bg-card p-6 shadow-sm">
+        <div className="mb-6 flex flex-wrap gap-2 border-b border-border/50 pb-4">
+          {(["invitation", "expiration", "revocation"] as const).map((tab) => (
+            <button
+              key={tab}
+              onClick={() => setActiveSubTab(tab)}
+              className={`rounded-xl px-4 py-2 text-xs font-bold uppercase tracking-wider transition-all ${
+                activeSubTab === tab 
+                  ? "bg-primary text-primary-foreground shadow-md" 
+                  : "text-muted-foreground hover:bg-muted"
+              }`}
+            >
+              {tab}
+            </button>
+          ))}
+        </div>
+
+        <div className="grid gap-6 lg:grid-cols-2">
+          <div className="space-y-4">
+            <div>
+              <label className="text-[10px] font-bold uppercase text-muted-foreground">Subject Line</label>
+              <input
+                value={current.subject}
+                onChange={(e) => setForm({
+                  ...form,
+                  [activeSubTab]: { ...current, subject: e.target.value }
+                })}
+                className="mt-1 w-full rounded-xl border border-border bg-muted/30 px-4 py-2.5 text-sm font-semibold outline-none focus:ring-2 focus:ring-primary/20"
+              />
+            </div>
+
+            <div>
+              <label className="text-[10px] font-bold uppercase text-muted-foreground">Button Text</label>
+              <input
+                value={current.buttonText}
+                onChange={(e) => setForm({
+                  ...form,
+                  [activeSubTab]: { ...current, buttonText: e.target.value }
+                })}
+                className="mt-1 w-full rounded-xl border border-border bg-muted/30 px-4 py-2.5 text-sm font-semibold outline-none focus:ring-2 focus:ring-primary/20"
+              />
+            </div>
+
+            <div>
+              <div className="mb-1 flex items-center justify-between">
+                <label className="text-[10px] font-bold uppercase text-muted-foreground">Email Body</label>
+                <div className="flex gap-2">
+                  <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[9px] font-bold text-primary">{"{role}"}</span>
+                  <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[9px] font-bold text-primary">{"{expiryDate}"}</span>
+                </div>
+              </div>
+              <textarea
+                value={current.body}
+                rows={8}
+                onChange={(e) => setForm({
+                  ...form,
+                  [activeSubTab]: { ...current, body: e.target.value }
+                })}
+                className="w-full rounded-2xl border border-border bg-muted/30 px-4 py-3 text-sm font-medium leading-relaxed outline-none focus:ring-2 focus:ring-primary/20"
+              />
+            </div>
+
+            <button
+              onClick={onSave}
+              disabled={isSaving}
+              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-primary py-3 text-sm font-bold text-primary-foreground shadow-lg transition-all hover:scale-[1.01] active:scale-95 disabled:opacity-50"
+            >
+              {isSaving ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
+              Save Template
+            </button>
+          </div>
+
+          <div className="space-y-4">
+            <label className="text-[10px] font-bold uppercase text-muted-foreground tracking-widest">Live Preview</label>
+            <div className="rounded-2xl border border-dashed border-border/60 bg-muted/10 p-4">
+              <div className="mx-auto max-w-md overflow-hidden rounded-xl border border-border/40 bg-white shadow-2xl">
+                <div className="bg-primary p-6 text-center">
+                  <h1 className="font-serif text-xl font-bold text-white">VeggieDoor</h1>
+                </div>
+                <div className="p-8">
+                  <h2 className="mb-4 text-lg font-bold text-slate-900">{current.subject.replace("{role}", "Order Manager")}</h2>
+                  <div className="whitespace-pre-wrap text-sm leading-relaxed text-slate-600">
+                    {current.body.replace("{role}", "Order Manager").replace("{expiryDate}", format(new Date(), 'PP'))}
+                  </div>
+                  <div className="mt-8 text-center">
+                    <button className="rounded-full bg-primary px-8 py-3 text-sm font-bold text-white shadow-lg">
+                      {current.buttonText}
+                    </button>
+                  </div>
+                  <div className="mt-10 border-t border-slate-100 pt-6 text-center text-[10px] text-slate-400 uppercase tracking-widest">
+                    Sent with love by VeggieDoor Admin
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
