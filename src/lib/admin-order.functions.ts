@@ -156,3 +156,131 @@ export const resendOrderInvoice = createServerFn({ method: "POST" })
       orderNumber: order.order_number as string,
     };
   });
+
+export const notifyCustomer = createServerFn({ method: "POST" })
+  .middleware([requireAdmin])
+  .inputValidator((data: unknown) => {
+    const d = data as { orderId: string; message: string };
+    if (typeof d.orderId !== "string" || !d.orderId) throw new Error("Order ID required");
+    if (typeof d.message !== "string" || !d.message.trim()) throw new Error("Message required");
+    return d;
+  })
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    
+    const { data: order } = await supabaseAdmin
+      .from("orders")
+      .select("user_id, order_number")
+      .eq("id", data.orderId)
+      .maybeSingle();
+      
+    if (!order?.user_id) throw new Error("No customer associated with this order");
+
+    await supabaseAdmin.from("notification_deliveries").insert({
+      user_id: order.user_id as string,
+      title: `Update on Order ${order.order_number}`,
+      body: data.message.trim(),
+      category: "order_update",
+      priority: "normal",
+      cta_label: "View order",
+      cta_link: `/account/orders/${data.orderId}`,
+    } as never);
+
+    await supabaseAdmin.from("admin_activity_log").insert({
+      actor_id: context.userId,
+      action: "order.customer_notified",
+      entity: "orders",
+      entity_id: data.orderId,
+      metadata: {
+        message: data.message,
+        order_number: order.order_number,
+      },
+    } as never);
+
+    return { ok: true };
+  });
+
+export const cancelOrder = createServerFn({ method: "POST" })
+  .middleware([requireAdmin])
+  .inputValidator(validateOrderId)
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    
+    const { data: order } = await supabaseAdmin
+      .from("orders")
+      .select("status, payment_status, order_number")
+      .eq("id", data.orderId)
+      .maybeSingle();
+      
+    if (!order) throw new Error("Order not found");
+    if (order.status === "cancelled") throw new Error("Already cancelled");
+    if (order.payment_status === "paid") throw new Error("Cannot cancel a paid order via this action");
+
+    await supabaseAdmin
+      .from("orders")
+      .update({ status: "cancelled" })
+      .eq("id", data.orderId);
+
+    await supabaseAdmin.from("order_status_events").insert({
+      order_id: data.orderId,
+      status: "cancelled",
+      note: "Cancelled by administrator",
+    } as never);
+
+    await supabaseAdmin.from("admin_activity_log").insert({
+      actor_id: context.userId,
+      action: "order.cancelled",
+      entity: "orders",
+      entity_id: data.orderId,
+      metadata: {
+        order_number: order.order_number,
+        previous_status: order.status,
+      },
+    } as never);
+
+    return { ok: true };
+  });
+
+export const updateOrderStatus = createServerFn({ method: "POST" })
+  .middleware([requireAdmin])
+  .inputValidator((data: unknown) => {
+    const d = data as { orderId: string; status: string; note?: string };
+    if (!d.orderId || !d.status) throw new Error("Order ID and Status required");
+    return d;
+  })
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const { data: order } = await supabaseAdmin
+      .from("orders")
+      .select("status, order_number")
+      .eq("id", data.orderId)
+      .maybeSingle();
+
+    if (!order) throw new Error("Order not found");
+
+    await supabaseAdmin
+      .from("orders")
+      .update({ status: data.status })
+      .eq("id", data.orderId);
+
+    await supabaseAdmin.from("order_status_events").insert({
+      order_id: data.orderId,
+      status: data.status,
+      note: data.note || `Status updated to ${data.status.replace(/_/g, " ")} by admin`,
+    } as never);
+
+    await supabaseAdmin.from("admin_activity_log").insert({
+      actor_id: context.userId,
+      action: "order.status_updated",
+      entity: "orders",
+      entity_id: data.orderId,
+      metadata: {
+        order_number: order.order_number,
+        old_status: order.status,
+        new_status: data.status,
+      },
+    } as never);
+
+    return { ok: true };
+  });
