@@ -6,16 +6,15 @@ import { supabase as sb } from "@/integrations/supabase/client";
 /**
  * Cross-device live order sync.
  *
- * Orders live client-side (localStorage), so we can't just subscribe to a DB
- * row. Instead every device that has an order id joins a Supabase Realtime
- * broadcast channel `order:<id>` and gossips:
- *   - `hello`    — "I just joined, does anyone have the current state?"
- *   - `snapshot` — full Order payload (reply to hello)
- *   - `patch`    — partial update (status change, reschedule, cancel, eta)
+ * Every device that has an order id joins a Supabase Realtime broadcast
+ * channel `order:<id>` and exchanges only *non-sensitive* progress signals:
+ *   - `patch` — status / delivery-slot change
+ *   - `rider` — map progress + ETA
  *
- * This keeps the LiveTrackingMap position, ETA, and stage perfectly synced
- * across tabs, phone + laptop, etc. as long as both devices know the id
- * (which the customer gets from checkout / order history).
+ * SECURITY: broadcast topics are not access-controlled, so nothing that
+ * identifies a customer (name, phone, address, items, totals) may ever be
+ * sent over this channel. Full order state is always re-read from the
+ * database, where RLS scopes it to the owner.
  */
 
 type PatchPayload = {
@@ -103,17 +102,6 @@ function applyPatch(id: string, patch: PatchPayload) {
       };
     }),
   }));
-}
-
-function upsertSnapshot(order: Order) {
-  useOrders.setState((st) => {
-    const idx = st.orders.findIndex((o) => o.id === order.id);
-    if (idx === -1) return { orders: [order, ...st.orders] };
-    // Prefer the freshest status/delivery info from the snapshot.
-    const next = [...st.orders];
-    next[idx] = { ...next[idx], ...order };
-    return { orders: next };
-  });
 }
 
 /**
