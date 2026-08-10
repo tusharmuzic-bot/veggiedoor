@@ -250,7 +250,12 @@ function RolesAdmin() {
           >
             Email Templates
           </button>
-
+          <button 
+            onClick={() => setActiveTab("logs")}
+            className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all ${activeTab === 'logs' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+          >
+            Email Logs
+          </button>
         </div>
       </div>
 
