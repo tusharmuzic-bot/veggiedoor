@@ -36,6 +36,8 @@ import { PaymentRecoveryPanel } from "@/components/veggie/PaymentRecoveryPanel";
 import { paymentLabel } from "@/lib/razorpay-settlement";
 import { getAdminOrderCustomer, resendOrderInvoice, notifyCustomer, cancelOrder, updateOrderStatus } from "@/lib/admin-order.functions";
 import { markOrderSeen } from "@/components/admin/AdminNotificationProvider";
+import { cn } from "@/lib/utils";
+
 
 export const Route = createFileRoute("/admin/orders/$id")({
   component: AdminOrderDetail,
