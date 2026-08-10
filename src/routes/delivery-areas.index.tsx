@@ -1,4 +1,4 @@
-import { seoHead } from "@/lib/seo-head";
+import { seoHead, localBusinessLd, breadcrumbLd } from "@/lib/seo-head";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { MapPin, Clock, Truck, Search, CheckCircle2, XCircle, X } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -6,13 +6,21 @@ import { PageShell } from "@/components/veggie/PageShell";
 import { AREAS } from "@/lib/delivery-areas";
 
 export const Route = createFileRoute("/delivery-areas/")({
-  head: () =>
-    seoHead({
+  head: () => ({
+    ...seoHead({
       path: "/delivery-areas",
       title: "Delivery Areas — VeggieDoor",
       description:
         "Same-day farm-fresh delivery across Jammu — Gandhi Nagar, Trikuta Nagar, Channi Himmat, Bahu Fort, Talab Tillo and more. Check your pincode.",
     }),
+    scripts: [
+      localBusinessLd(AREAS),
+      breadcrumbLd([
+        { name: "Home", path: "/" },
+        { name: "Delivery Areas", path: "/delivery-areas" },
+      ]),
+    ],
+  }),
   component: DeliveryAreasPage,
 });
 
