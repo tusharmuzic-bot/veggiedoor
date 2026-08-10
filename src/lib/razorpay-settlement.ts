@@ -29,6 +29,7 @@ export function settlementForPayment(
     case "failed":
       return { status: "pending", payment_status: "failed", transaction_id: null };
     case "refunded":
+    case "processed": // for refund.processed event status field
       return { status: "refunded", payment_status: "refunded", transaction_id: paymentId };
     default:
       return null;
