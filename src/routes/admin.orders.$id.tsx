@@ -567,7 +567,11 @@ function AdminOrderDetail() {
             <button
               onClick={() => {
                 window.posthog?.capture('admin_order_retry_clicked', { order_id: id });
-                q.refetch();
+                q.refetch().then((res) => {
+                  if (res.data?.order) {
+                    window.posthog?.capture('admin_order_retry_success', { order_id: id });
+                  }
+                });
               }}
               disabled={isMalformedId}
               className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-primary px-8 text-sm font-semibold text-white shadow-lg shadow-primary/20 transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:hover:scale-100"
