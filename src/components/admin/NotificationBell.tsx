@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import {
   Bell,
   CheckCheck,
@@ -17,6 +17,8 @@ import {
 } from "@/lib/admin-notifications";
 import { SOURCE_LABELS, type NotifSource } from "@/lib/notif-prefs";
 import Notification2, { type TeamUpdate, type UpdateType, type UpdatePriority } from "@/components/ui/notification2";
+import { useFocusTrap } from "@/hooks/use-focus-trap";
+import { NotificationPreferencesPanel } from "@/components/ui/notification-preferences-panel";
 
 function timeAgo(ts: number): string {
   const s = Math.round((Date.now() - ts) / 1000);
@@ -33,7 +35,17 @@ function timeAgo(ts: number): string {
 export function NotificationBell() {
   const items = useAdminNotifications();
   const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
+  const [showPrefs, setShowPrefs] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+
+  const close = useCallback(() => {
+    setOpen(false);
+    setShowPrefs(false);
+    triggerRef.current?.focus();
+  }, []);
+
+  useFocusTrap(containerRef, open, close);
   const [source, setSource] = useState<"all" | NotifSource>("all");
   const [kind, setKind] = useState<"all" | AdminNotifKind>("all");
   const [range, setRange] = useState<"all" | "24h" | "7d" | "30d">("all");
@@ -90,14 +102,17 @@ export function NotificationBell() {
   useEffect(() => {
     if (!open) return;
     const onDoc = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+        setShowPrefs(false);
+      }
     };
     document.addEventListener("mousedown", onDoc);
     return () => document.removeEventListener("mousedown", onDoc);
   }, [open]);
 
   return (
-    <div className="relative" ref={ref}>
+    <div className="relative" ref={containerRef}>
       <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
         {politeMsg}
       </div>
@@ -105,10 +120,14 @@ export function NotificationBell() {
         {assertiveMsg}
       </div>
       <button
+        ref={triggerRef}
         onClick={() => {
-          setOpen((o) => !o);
-          if (!open) {
+          const next = !open;
+          setOpen(next);
+          if (next) {
             (window as any).posthog?.capture('admin_notification_bell_opened');
+          } else {
+            setShowPrefs(false);
           }
         }}
 
@@ -129,9 +148,28 @@ export function NotificationBell() {
       </button>
       {open && (
         <div className="absolute right-0 top-11 z-50 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-border/60 bg-card shadow-2xl">
-          <Notification2
-            heading="Admin Notifications"
-            onMarkAllRead={markAllRead}
+          <div className="w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-border/60 bg-card shadow-2xl">
+            {showPrefs ? (
+              <div className="bg-popover">
+                <div className="px-6 py-4 border-b flex items-center justify-between">
+                  <h3 className="font-semibold">Preferences</h3>
+                  <button 
+                    onClick={() => setShowPrefs(false)}
+                    className="text-sm text-primary font-medium hover:underline"
+                  >
+                    Back
+                  </button>
+                </div>
+                <NotificationPreferencesPanel />
+              </div>
+            ) : (
+              <Notification2
+                heading="Admin Notifications"
+                onMarkAllRead={() => {
+                  markAllRead();
+                  setPoliteMsg("All notifications marked as read");
+                }}
+                onTogglePreferences={() => setShowPrefs(true)}
             onTabChange={(tab) => {
               (window as any).posthog?.capture('notification_tab_switched', { tab, context: 'admin' });
             }}
@@ -158,7 +196,9 @@ export function NotificationBell() {
               isUnread: !n.read,
               isMention: false,
             }))}
-          />
+              />
+            )}
+          </div>
         </div>
       )}
     </div>

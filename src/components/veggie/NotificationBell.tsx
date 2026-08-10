@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Bell } from "lucide-react";
 import { toast } from "sonner";
@@ -6,6 +6,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { playSfx } from "@/lib/sfx";
 import Notification2, { type TeamUpdate, type UpdateType, type UpdatePriority } from "@/components/ui/notification2";
+import { useFocusTrap } from "@/hooks/use-focus-trap";
+import { NotificationPreferencesPanel } from "@/components/ui/notification-preferences-panel";
 
 /**
  * Customer-facing notification center. Reads from `notification_deliveries`
@@ -69,9 +71,34 @@ export function NotificationBell() {
   const { user } = useAuth();
   const nav = useNavigate();
   const [open, setOpen] = useState(false);
+  const [showPrefs, setShowPrefs] = useState(false);
   const [items, setItems] = useState<Delivery[]>([]);
   const [filter, setFilter] = useState<string>("all");
-  const ref = useRef<HTMLDivElement | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  
+  const close = useCallback(() => {
+    setOpen(false);
+    setShowPrefs(false);
+    triggerRef.current?.focus();
+  }, []);
+
+  useFocusTrap(containerRef, open, close);
+
+  const unread = useMemo(
+    () => items.filter((i) => !i.opened_at && !i.dismissed_at).length,
+    [items],
+  );
+
+  // Live region announcements
+  const [announcement, setAnnouncement] = useState("");
+  useEffect(() => {
+    if (unread > 0) {
+      setAnnouncement(`${unread} unread notifications`);
+    } else {
+      setAnnouncement("No unread notifications");
+    }
+  }, [unread]);
   const prefsRef = useRef<{
     enabled: boolean;
     sound_muted: boolean;
@@ -87,10 +114,6 @@ export function NotificationBell() {
   // capturing a stale closure from the render that created the channel.
   const handleClickRef = useRef<(n: Delivery) => void>(() => {});
 
-  const unread = useMemo(
-    () => items.filter((i) => !i.opened_at && !i.dismissed_at).length,
-    [items],
-  );
   const visible = useMemo(
     () => items.filter((i) => !i.dismissed_at && (filter === "all" || i.category === filter)),
     [items, filter],
@@ -216,7 +239,10 @@ export function NotificationBell() {
   useEffect(() => {
     if (!open) return;
     function onClick(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+        setShowPrefs(false);
+      }
     }
     window.addEventListener("mousedown", onClick);
     return () => window.removeEventListener("mousedown", onClick);
@@ -228,6 +254,7 @@ export function NotificationBell() {
     
     // Optimistic UI update
     setItems((prev) => prev.map((i) => (i.opened_at || i.dismissed_at ? i : { ...i, opened_at: now })));
+    setAnnouncement("All notifications marked as read");
     
     // Background request
     const promise = supabase
@@ -296,12 +323,19 @@ export function NotificationBell() {
   handleClickRef.current = handleClick;
 
   return (
-    <div ref={ref} className="relative">
+    <div ref={containerRef} className="relative">
+      <div role="status" aria-live="polite" className="sr-only">
+        {announcement}
+      </div>
       <button
+        ref={triggerRef}
         onClick={() => {
-          setOpen((v) => !v);
-          if (!open) {
+          const next = !open;
+          setOpen(next);
+          if (next) {
             (window as any).posthog?.capture('notification_bell_opened');
+          } else {
+            setShowPrefs(false);
           }
         }}
         aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
@@ -324,12 +358,28 @@ export function NotificationBell() {
           role="menu"
           className="absolute right-0 mt-2 w-[22rem] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-border/60 bg-popover/95 shadow-2xl backdrop-blur-xl"
         >
-          <Notification2
-            heading="Your Notifications"
-            onMarkAllRead={markAll}
-            onTabChange={(tab) => {
-              (window as any).posthog?.capture('notification_tab_switched', { tab, context: 'storefront' });
-            }}
+          <div className="w-[22rem] max-w-[calc(100vw-2rem)]">
+            {showPrefs ? (
+              <div className="bg-popover rounded-2xl">
+                <div className="px-6 py-4 border-b flex items-center justify-between">
+                  <h3 className="font-semibold">Preferences</h3>
+                  <button 
+                    onClick={() => setShowPrefs(false)}
+                    className="text-sm text-primary font-medium hover:underline"
+                  >
+                    Back
+                  </button>
+                </div>
+                <NotificationPreferencesPanel />
+              </div>
+            ) : (
+              <Notification2
+                heading="Your Notifications"
+                onMarkAllRead={markAll}
+                onTogglePreferences={() => setShowPrefs(true)}
+                onTabChange={(tab) => {
+                  (window as any).posthog?.capture('notification_tab_switched', { tab, context: 'storefront' });
+                }}
             onUpdateClick={(u) => {
               (window as any).posthog?.capture('notification_item_clicked', { 
                 id: u.id, 
@@ -355,7 +405,9 @@ export function NotificationBell() {
               isUnread: !n.opened_at,
               isMention: false,
             }))}
-          />
+              />
+            )}
+          </div>
         </div>
       )}
     </div>
