@@ -256,6 +256,16 @@ function AdminOrderDetail() {
             }
           },
         )
+        .on(
+          "postgres_changes",
+          {
+            event: "INSERT",
+            schema: "public",
+            table: "payment_events",
+            filter: `order_id=eq.${id}`,
+          },
+          () => qc.invalidateQueries({ queryKey: ["admin-order-detail", id] }),
+        )
         .subscribe();
       return () => {
         void supabase.removeChannel(channel);
