@@ -185,10 +185,16 @@ function DeliveryAreasPage() {
                 </p>
               )}
               {filtered.map((a) => (
-                <button
-                  type="button"
+                <Link
                   key={`${a.name}-${a.pincode}`}
-                  onClick={() => addPins(a.pincode)}
+                  to="/delivery-areas/$area"
+                  params={{ area: a.slug }}
+                  onClick={() => {
+                    (window as any).posthog?.capture("delivery_hub_search_result_clicked", {
+                      area_name: a.name,
+                      pincode: a.pincode,
+                    });
+                  }}
                   className="w-full py-2.5 flex items-center justify-between gap-3 text-left hover:bg-primary/5 rounded-lg px-2 -mx-2 transition-colors"
                 >
                   <div>
@@ -198,7 +204,7 @@ function DeliveryAreasPage() {
                   <span className="rounded-full bg-primary/10 text-primary text-[11px] font-semibold px-2.5 py-1">
                     {a.window}
                   </span>
-                </button>
+                </Link>
               ))}
             </div>
           </div>
@@ -213,11 +219,17 @@ function DeliveryAreasPage() {
           Open your area for its pincode, delivery window and available slots.
         </p>
         <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {AREAS.map((a) => (
+            {AREAS.map((a) => (
             <Link
               key={a.slug}
               to="/delivery-areas/$area"
               params={{ area: a.slug }}
+              onClick={() => {
+                (window as any).posthog?.capture("delivery_hub_area_clicked", {
+                  area_name: a.name,
+                  pincode: a.pincode,
+                });
+              }}
               className="flex items-center justify-between gap-3 rounded-2xl border border-border/60 bg-background/60 px-4 py-3 hover:bg-accent transition-colors"
             >
               <span>
