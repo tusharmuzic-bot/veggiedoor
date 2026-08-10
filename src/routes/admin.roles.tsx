@@ -1,11 +1,31 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { UserCog, Shield, Search, X, Check, Mail, Plus, Loader2 } from "lucide-react";
-import { inviteAndGrantRole } from "@/lib/admin-role.functions";
+import { 
+  UserCog, 
+  Shield, 
+  Search, 
+  X, 
+  Check, 
+  Mail, 
+  Plus, 
+  Loader2, 
+  History, 
+  Calendar, 
+  Download,
+  Filter,
+  ArrowUpDown,
+  Clock,
+  Send,
+  CheckCircle2,
+  AlertCircle,
+  FileSpreadsheet
+} from "lucide-react";
+import { inviteAndGrantRole, listRoleAudit } from "@/lib/admin-role.functions";
 import { useServerFn } from "@tanstack/react-start";
+import { format } from "date-fns";
 
 export const Route = createFileRoute("/admin/roles")({
   component: RolesAdmin,
@@ -41,29 +61,33 @@ const ROLE_DESCRIPTIONS: Record<AppRole, string> = {
 
 function RolesAdmin() {
   const qc = useQueryClient();
+  const [activeTab, setActiveTab] = useState<"users" | "invitations" | "audit">("users");
   const [q, setQ] = useState("");
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<AppRole>("content_editor");
+  const [expiresAt, setExpiresAt] = useState("");
   const [isInviting, setIsInviting] = useState(false);
+  
   const inviteFn = useServerFn(inviteAndGrantRole);
+  const auditFn = useServerFn(listRoleAudit);
 
-  const { data: users, isLoading } = useQuery({
+  // Users & Roles Query
+  const { data: users, isLoading: usersLoading } = useQuery({
     queryKey: ["admin-role-users"],
     queryFn: async () => {
       const [profiles, roles] = await Promise.all([
         supabase.from("profiles").select("id, display_name, avatar_url"),
-        supabase.from("user_roles").select("user_id, role"),
+        supabase.from("user_roles").select("*"),
       ]);
 
-      // Fetch emails for existing users so we can show them
       const { data: authList } = await supabase.auth.admin.listUsers();
       const emailMap = new Map<string, string>();
       authList?.users?.forEach(u => emailMap.set(u.id, u.email || ""));
 
-      const byUser = new Map<string, AppRole[]>();
+      const byUser = new Map<string, any[]>();
       for (const r of roles.data ?? []) {
         const arr = byUser.get(r.user_id) ?? [];
-        arr.push(r.role as AppRole);
+        arr.push(r);
         byUser.set(r.user_id, arr);
       }
       return (profiles.data ?? []).map((p) => ({ 
@@ -74,15 +98,30 @@ function RolesAdmin() {
     },
   });
 
+  // Audit Logs Query
+  const { data: auditLogs, isLoading: auditLoading } = useQuery({
+    queryKey: ["admin-role-audit"],
+    queryFn: () => auditFn(),
+    enabled: activeTab === "audit",
+  });
+
   const onInvite = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!inviteEmail) return;
     setIsInviting(true);
     try {
-      const res = await inviteFn({ data: { email: inviteEmail, role: inviteRole } } as any);
+      await inviteFn({ 
+        data: { 
+          email: inviteEmail, 
+          role: inviteRole,
+          expiresAt: expiresAt || null
+        } 
+      } as any);
       toast.success(`Invite sent to ${inviteEmail} with ${inviteRole} role`);
       setInviteEmail("");
+      setExpiresAt("");
       qc.invalidateQueries({ queryKey: ["admin-role-users"] });
+      qc.invalidateQueries({ queryKey: ["admin-role-audit"] });
     } catch (err: any) {
       toast.error(err.message || "Failed to invite user");
     } finally {
@@ -111,155 +150,423 @@ function RolesAdmin() {
       toast.success(`Granted ${role}`);
     }
     qc.invalidateQueries({ queryKey: ["admin-role-users"] });
+    qc.invalidateQueries({ queryKey: ["admin-role-audit"] });
   };
 
-  const filtered = (users ?? []).filter(
-    (u) => 
-      !q || 
-      (u.display_name ?? "").toLowerCase().includes(q.toLowerCase()) || 
-      (u.email ?? "").toLowerCase().includes(q.toLowerCase()) ||
-      u.id.includes(q),
-  );
+  const filteredUsers = useMemo(() => {
+    return (users ?? []).filter(
+      (u) => 
+        !q || 
+        (u.display_name ?? "").toLowerCase().includes(q.toLowerCase()) || 
+        (u.email ?? "").toLowerCase().includes(q.toLowerCase()) ||
+        u.id.includes(q),
+    );
+  }, [users, q]);
+
+  const pendingInvites = useMemo(() => {
+    const invites: any[] = [];
+    (users ?? []).forEach(u => {
+      u.roles.forEach((r: any) => {
+        if (r.status === 'sent' || r.status === 'expired') {
+          invites.push({ ...r, email: u.email, displayName: u.display_name });
+        }
+      });
+    });
+    return invites.sort((a, b) => new Date(b.invited_at || 0).getTime() - new Date(a.invited_at || 0).getTime());
+  }, [users]);
+
+  const exportAudit = () => {
+    if (!auditLogs) return;
+    const headers = ["ID", "Actor Email", "Action", "Entity", "Date", "Details"];
+    const rows = auditLogs.map(log => [
+      log.id,
+      log.actor_email,
+      log.action,
+      log.entity,
+      log.created_at,
+      JSON.stringify(log.metadata)
+    ]);
+    
+    const csvContent = "data:text/csv;charset=utf-8," + 
+      headers.join(",") + "\n" + 
+      rows.map(e => e.join(",")).join("\n");
+    
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", `role_audit_${format(new Date(), 'yyyy-MM-dd')}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
 
   return (
-    <div>
-      <div className="mb-6">
-        <h1 className="font-serif text-3xl md:text-4xl">Roles & access</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Assign roles to users. Super Admin bypasses every check.
-        </p>
-      </div>
-
-      <section className="mb-6 rounded-3xl border border-border/60 bg-card p-5">
-        <h2 className="mb-3 flex items-center gap-2 font-serif text-xl">
-          <Shield className="size-5 text-primary" /> Role definitions
-        </h2>
-        <div className="grid gap-2 md:grid-cols-2">
-          {ALL_ROLES.map((r) => (
-            <div key={r} className="flex items-start gap-3 rounded-xl border border-border/50 p-3">
-              <span className="mt-0.5 rounded-md bg-primary/10 px-2 py-1 text-[10px] font-bold uppercase text-primary">
-                {r}
-              </span>
-              <p className="text-xs text-muted-foreground">{ROLE_DESCRIPTIONS[r]}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <div className="mb-8 grid gap-6 lg:grid-cols-2">
-        {/* Search */}
-        <div className="flex flex-col gap-2">
-          <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Search Users</label>
-          <div className="flex items-center gap-2 rounded-2xl border border-border bg-card px-4 py-2.5 shadow-sm">
-            <Search className="size-4 text-muted-foreground" />
-            <input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Filter by name, email or ID…"
-              className="w-full bg-transparent text-sm outline-none"
-            />
-            {q && (
-              <button onClick={() => setQ("")}>
-                <X className="size-4 text-muted-foreground" />
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Invite / Grant New */}
-        <div className="flex flex-col gap-2">
-          <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Grant Role to Email</label>
-          <form onSubmit={onInvite} className="flex items-center gap-2 rounded-2xl border border-border bg-card p-1 shadow-sm">
-            <div className="flex flex-1 items-center gap-2 px-3">
-              <Mail className="size-4 text-muted-foreground" />
-              <input
-                type="email"
-                required
-                value={inviteEmail}
-                onChange={(e) => setInviteEmail(e.target.value)}
-                placeholder="Enter user email…"
-                className="w-full bg-transparent text-sm outline-none"
-              />
-            </div>
-            <select
-              value={inviteRole}
-              onChange={(e) => setInviteRole(e.target.value as AppRole)}
-              className="bg-transparent px-2 text-xs font-semibold outline-none border-x border-border/50"
-            >
-              {ALL_ROLES.map(r => (
-                <option key={r} value={r}>{r}</option>
-              ))}
-            </select>
-            <button
-              type="submit"
-              disabled={isInviting || !inviteEmail}
-              className="flex items-center gap-2 rounded-xl bg-primary px-4 py-1.5 text-xs font-bold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
-            >
-              {isInviting ? <Loader2 className="size-3 animate-spin" /> : <Plus className="size-3" />}
-              Grant
-            </button>
-          </form>
-          <p className="px-1 text-[10px] text-muted-foreground">
-            Invited users will receive an email to set their password. Existing users get roles instantly.
+    <div className="space-y-6">
+      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+        <div>
+          <h1 className="font-serif text-3xl md:text-4xl">Roles & access</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Manage user permissions, track invitations, and audit access changes.
           </p>
         </div>
+        
+        <div className="flex bg-muted/50 p-1 rounded-2xl w-fit">
+          <button 
+            onClick={() => setActiveTab("users")}
+            className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all ${activeTab === 'users' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+          >
+            Users
+          </button>
+          <button 
+            onClick={() => setActiveTab("invitations")}
+            className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-2 ${activeTab === 'invitations' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+          >
+            Invitations
+            {pendingInvites.length > 0 && (
+              <span className="flex size-5 items-center justify-center rounded-full bg-primary text-[10px] text-primary-foreground">
+                {pendingInvites.length}
+              </span>
+            )}
+          </button>
+          <button 
+            onClick={() => setActiveTab("audit")}
+            className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all ${activeTab === 'audit' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+          >
+            Audit Log
+          </button>
+        </div>
       </div>
 
-      <div className="overflow-hidden rounded-3xl border border-border/60 bg-card shadow-sm">
-        <table className="w-full text-sm">
-          <thead className="bg-muted/50 text-xs uppercase text-muted-foreground">
-            <tr>
-              <th className="p-4 text-left font-bold tracking-wider">User Identity</th>
-              <th className="p-4 text-left font-bold tracking-wider">Assigned Permissions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border/60">
-            {filtered.map((u) => (
-              <tr key={u.id} className="group hover:bg-muted/30">
-                <td className="p-4">
-                  <div className="flex items-center gap-3">
-                    {u.avatar_url ? (
-                      <img src={u.avatar_url} alt="" className="size-10 rounded-full object-cover shadow-sm" />
-                    ) : (
-                      <div className="grid size-10 place-items-center rounded-full bg-primary/10 text-xs font-bold text-primary shadow-inner">
-                        {(u.display_name ?? u.email ?? "?").slice(0, 1).toUpperCase()}
-                      </div>
-                    )}
-                    <div>
-                      <p className="font-bold text-foreground">{u.display_name ?? "Unnamed"}</p>
-                      <p className="text-xs text-muted-foreground">{u.email}</p>
-                      <p className="text-[10px] text-muted-foreground/60 font-mono mt-0.5">{u.id}</p>
-                    </div>
-                  </div>
-                </td>
-                <td className="p-4">
-                  <div className="flex flex-wrap gap-1.5">
-                    {ALL_ROLES.map((r) => {
-                      const has = u.roles.includes(r);
-                      return (
-                        <button
-                          key={r}
-                          onClick={() => toggle(u.id, r, has)}
-                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${has ? "bg-primary text-primary-foreground" : "border border-border text-muted-foreground hover:bg-muted"}`}
-                        >
-                          {has && <Check className="size-3" />} {r}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </td>
-              </tr>
+      {/* Role Definitions - Only on Users tab */}
+      {activeTab === "users" && (
+        <section className="rounded-3xl border border-border/60 bg-card p-5">
+          <h2 className="mb-3 flex items-center gap-2 font-serif text-xl">
+            <Shield className="size-5 text-primary" /> Role definitions
+          </h2>
+          <div className="grid gap-2 md:grid-cols-3">
+            {ALL_ROLES.map((r) => (
+              <div key={r} className="flex flex-col gap-1 rounded-xl border border-border/50 p-3 bg-muted/20">
+                <span className="w-fit rounded-md bg-primary/10 px-2 py-0.5 text-[10px] font-bold uppercase text-primary">
+                  {r}
+                </span>
+                <p className="text-[11px] text-muted-foreground leading-tight">{ROLE_DESCRIPTIONS[r]}</p>
+              </div>
             ))}
-            {filtered.length === 0 && (
-              <tr>
-                <td colSpan={2} className="p-10 text-center text-sm text-muted-foreground">
-                  <UserCog className="mx-auto mb-2 size-8" />
-                  No users found.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+          </div>
+        </section>
+      )}
+
+      {/* Main Content Area */}
+      <div className="space-y-6">
+        {activeTab === "users" && (
+          <>
+            <div className="grid gap-6 lg:grid-cols-2">
+              {/* Search */}
+              <div className="flex flex-col gap-2">
+                <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Search Users</label>
+                <div className="flex items-center gap-2 rounded-2xl border border-border bg-card px-4 py-2.5 shadow-sm focus-within:ring-2 focus-within:ring-primary/20 transition-all">
+                  <Search className="size-4 text-muted-foreground" />
+                  <input
+                    value={q}
+                    onChange={(e) => setQ(e.target.value)}
+                    placeholder="Filter by name, email or ID…"
+                    className="w-full bg-transparent text-sm outline-none"
+                  />
+                  {q && (
+                    <button onClick={() => setQ("")}>
+                      <X className="size-4 text-muted-foreground" />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Invite / Grant New */}
+              <div className="flex flex-col gap-2">
+                <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Grant / Invite</label>
+                <form onSubmit={onInvite} className="flex flex-col gap-2 p-1 bg-card border border-border rounded-2xl shadow-sm sm:flex-row sm:items-center">
+                  <div className="flex flex-1 items-center gap-2 px-3 py-2 sm:py-0">
+                    <Mail className="size-4 text-muted-foreground" />
+                    <input
+                      type="email"
+                      required
+                      value={inviteEmail}
+                      onChange={(e) => setInviteEmail(e.target.value)}
+                      placeholder="Enter email…"
+                      className="w-full bg-transparent text-sm outline-none"
+                    />
+                  </div>
+                  <div className="flex items-center gap-2 px-2 border-t sm:border-t-0 sm:border-l border-border/50 py-2 sm:py-0">
+                    <Calendar className="size-4 text-muted-foreground" />
+                    <input 
+                      type="date"
+                      value={expiresAt}
+                      onChange={(e) => setExpiresAt(e.target.value)}
+                      className="bg-transparent text-[11px] outline-none w-28"
+                      title="Expiry date (optional)"
+                    />
+                  </div>
+                  <select
+                    value={inviteRole}
+                    onChange={(e) => setInviteRole(e.target.value as AppRole)}
+                    className="bg-transparent px-3 py-2 sm:py-0 text-xs font-semibold outline-none border-t sm:border-t-0 sm:border-x border-border/50 appearance-none"
+                  >
+                    {ALL_ROLES.map(r => (
+                      <option key={r} value={r}>{r}</option>
+                    ))}
+                  </select>
+                  <button
+                    type="submit"
+                    disabled={isInviting || !inviteEmail}
+                    className="flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground transition-all hover:scale-[1.02] active:scale-95 disabled:opacity-50"
+                  >
+                    {isInviting ? <Loader2 className="size-3 animate-spin" /> : <Plus className="size-3" />}
+                    Grant
+                  </button>
+                </form>
+              </div>
+            </div>
+
+            <div className="overflow-hidden rounded-3xl border border-border/60 bg-card shadow-sm">
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead className="bg-muted/50 text-xs uppercase text-muted-foreground border-b border-border/60">
+                    <tr>
+                      <th className="p-4 text-left font-bold tracking-wider">User Identity</th>
+                      <th className="p-4 text-left font-bold tracking-wider">Active Permissions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border/60">
+                    {usersLoading ? (
+                      [...Array(5)].map((_, i) => (
+                        <tr key={i} className="animate-pulse">
+                          <td className="p-4"><div className="h-10 w-40 bg-muted rounded-lg" /></td>
+                          <td className="p-4"><div className="h-10 w-60 bg-muted rounded-lg" /></td>
+                        </tr>
+                      ))
+                    ) : filteredUsers.map((u) => (
+                      <tr key={u.id} className="group hover:bg-muted/30 transition-colors">
+                        <td className="p-4">
+                          <div className="flex items-center gap-3">
+                            {u.avatar_url ? (
+                              <img src={u.avatar_url} alt="" className="size-10 rounded-full object-cover ring-2 ring-primary/10 shadow-sm" />
+                            ) : (
+                              <div className="grid size-10 place-items-center rounded-full bg-primary/10 text-xs font-bold text-primary shadow-inner border border-primary/20">
+                                {(u.display_name ?? u.email ?? "?").slice(0, 1).toUpperCase()}
+                              </div>
+                            )}
+                            <div>
+                              <p className="font-bold text-foreground">{u.display_name ?? "Unnamed"}</p>
+                              <p className="text-xs text-muted-foreground">{u.email}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="p-4">
+                          <div className="flex flex-wrap gap-1.5">
+                            {ALL_ROLES.map((r) => {
+                              const existing = u.roles.find(role => role.role === r);
+                              const has = !!existing;
+                              const isExpired = existing?.status === 'expired';
+                              
+                              return (
+                                <div key={r} className="relative group/role">
+                                  <button
+                                    onClick={() => toggle(u.id, r, has)}
+                                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-all ${
+                                      has 
+                                        ? isExpired 
+                                          ? "bg-destructive/10 text-destructive border border-destructive/20"
+                                          : "bg-primary text-primary-foreground shadow-sm hover:brightness-110" 
+                                        : "border border-border text-muted-foreground hover:bg-muted"
+                                    }`}
+                                  >
+                                    {has && !isExpired && <Check className="size-3" />}
+                                    {isExpired && <AlertCircle className="size-3" />}
+                                    {r}
+                                  </button>
+                                  {has && existing.expires_at && (
+                                    <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover/role:block z-10 w-max">
+                                      <div className="bg-foreground text-background text-[10px] px-2 py-1 rounded-md shadow-lg flex items-center gap-1.5">
+                                        <Clock className="size-2.5" />
+                                        Expires: {format(new Date(existing.expires_at), 'PP')}
+                                      </div>
+                                      <div className="w-2 h-2 bg-foreground rotate-45 mx-auto -mt-1" />
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                    {!usersLoading && filteredUsers.length === 0 && (
+                      <tr>
+                        <td colSpan={2} className="p-12 text-center text-sm text-muted-foreground">
+                          <UserCog className="mx-auto mb-3 size-10 opacity-20" />
+                          No users found matching your search.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </>
+        )}
+
+        {activeTab === "invitations" && (
+          <div className="overflow-hidden rounded-3xl border border-border/60 bg-card shadow-sm">
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-muted/50 text-xs uppercase text-muted-foreground border-b border-border/60">
+                  <tr>
+                    <th className="p-4 text-left font-bold tracking-wider">Invitee</th>
+                    <th className="p-4 text-left font-bold tracking-wider">Role & Status</th>
+                    <th className="p-4 text-left font-bold tracking-wider">Sent</th>
+                    <th className="p-4 text-left font-bold tracking-wider">Expires</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border/60">
+                  {pendingInvites.map((invite, i) => (
+                    <tr key={i} className="hover:bg-muted/30 transition-colors">
+                      <td className="p-4">
+                        <div className="flex items-center gap-3">
+                          <div className="grid size-8 place-items-center rounded-full bg-muted text-[10px] font-bold text-muted-foreground">
+                            {invite.email.slice(0, 1).toUpperCase()}
+                          </div>
+                          <div>
+                            <p className="font-semibold text-foreground">{invite.displayName || "Invited User"}</p>
+                            <p className="text-xs text-muted-foreground">{invite.email}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="p-4">
+                        <div className="flex items-center gap-2">
+                          <span className="rounded-md bg-primary/10 px-2 py-0.5 text-[10px] font-bold uppercase text-primary">
+                            {invite.role}
+                          </span>
+                          {invite.status === 'sent' ? (
+                            <span className="flex items-center gap-1 rounded-full bg-blue-500/10 px-2 py-0.5 text-[10px] font-bold text-blue-500">
+                              <Send className="size-2.5" /> Pending
+                            </span>
+                          ) : invite.status === 'expired' ? (
+                            <span className="flex items-center gap-1 rounded-full bg-destructive/10 px-2 py-0.5 text-[10px] font-bold text-destructive">
+                              <AlertCircle className="size-2.5" /> Expired
+                            </span>
+                          ) : (
+                            <span className="flex items-center gap-1 rounded-full bg-green-500/10 px-2 py-0.5 text-[10px] font-bold text-green-500">
+                              <CheckCircle2 className="size-2.5" /> {invite.status}
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="p-4 text-xs text-muted-foreground">
+                        {invite.invited_at ? format(new Date(invite.invited_at), 'PPP p') : 'Unknown'}
+                      </td>
+                      <td className="p-4 text-xs">
+                        {invite.expires_at ? (
+                          <span className={new Date(invite.expires_at) < new Date() ? 'text-destructive font-bold' : 'text-muted-foreground'}>
+                            {format(new Date(invite.expires_at), 'PP')}
+                          </span>
+                        ) : (
+                          <span className="text-muted-foreground italic">Never</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                  {pendingInvites.length === 0 && (
+                    <tr>
+                      <td colSpan={4} className="p-12 text-center text-sm text-muted-foreground">
+                        <Mail className="mx-auto mb-3 size-10 opacity-20" />
+                        No pending invitations.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {activeTab === "audit" && (
+          <div className="space-y-4">
+            <div className="flex justify-end">
+              <button 
+                onClick={exportAudit}
+                disabled={!auditLogs || auditLogs.length === 0}
+                className="flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2 text-xs font-bold transition-all hover:bg-muted disabled:opacity-50"
+              >
+                <Download className="size-3" />
+                Export CSV
+              </button>
+            </div>
+            
+            <div className="overflow-hidden rounded-3xl border border-border/60 bg-card shadow-sm">
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead className="bg-muted/50 text-xs uppercase text-muted-foreground border-b border-border/60">
+                    <tr>
+                      <th className="p-4 text-left font-bold tracking-wider">Action</th>
+                      <th className="p-4 text-left font-bold tracking-wider">Details</th>
+                      <th className="p-4 text-left font-bold tracking-wider">By Admin</th>
+                      <th className="p-4 text-left font-bold tracking-wider">Timestamp</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border/60">
+                    {auditLoading ? (
+                      [...Array(5)].map((_, i) => (
+                        <tr key={i} className="animate-pulse">
+                          <td className="p-4"><div className="h-6 w-24 bg-muted rounded" /></td>
+                          <td className="p-4"><div className="h-6 w-48 bg-muted rounded" /></td>
+                          <td className="p-4"><div className="h-6 w-32 bg-muted rounded" /></td>
+                          <td className="p-4"><div className="h-6 w-40 bg-muted rounded" /></td>
+                        </tr>
+                      ))
+                    ) : auditLogs?.map((log) => (
+                      <tr key={log.id} className="hover:bg-muted/30 transition-colors">
+                        <td className="p-4">
+                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                            log.action.includes('grant') ? 'bg-green-500/10 text-green-500' : 
+                            log.action.includes('invite') ? 'bg-blue-500/10 text-blue-500' :
+                            'bg-destructive/10 text-destructive'
+                          }`}>
+                            {log.action.replace('role.', '')}
+                          </span>
+                        </td>
+                        <td className="p-4">
+                          <div className="text-xs">
+                            <span className="text-muted-foreground">User: </span>
+                            <span className="font-mono text-[10px]">{log.entity_id}</span>
+                            {log.metadata && typeof log.metadata === 'object' && (
+                              <div className="mt-1 flex gap-2">
+                                {(log.metadata as any).role && (
+                                  <span className="text-[9px] font-bold text-foreground">ROLE: {(log.metadata as any).role}</span>
+                                )}
+                                {(log.metadata as any).email && (
+                                  <span className="text-[9px] font-bold text-foreground">EMAIL: {(log.metadata as any).email}</span>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        </td>
+                        <td className="p-4 text-xs font-semibold">{log.actor_email || 'System'}</td>
+                        <td className="p-4 text-xs text-muted-foreground">{format(new Date(log.created_at), 'PPP p')}</td>
+                      </tr>
+                    ))}
+                    {!auditLoading && auditLogs?.length === 0 && (
+                      <tr>
+                        <td colSpan={4} className="p-12 text-center text-sm text-muted-foreground">
+                          <History className="mx-auto mb-3 size-10 opacity-20" />
+                          No audit records found.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
