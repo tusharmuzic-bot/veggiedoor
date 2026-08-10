@@ -1034,9 +1034,15 @@ function AdminOrderDetail() {
                 {order.otp_verified_at ? (
                   <div className="flex items-center gap-2 rounded-xl bg-primary/10 p-3 text-sm text-primary">
                     <CheckCircle2 className="size-4" />
-                    <span>Verified at {new Date(order.otp_verified_at).toLocaleString()}</span>
+                    <div className="flex flex-col">
+                      <span className="font-bold">Verified</span>
+                      <span className="text-[10px] opacity-80">
+                        {new Date(order.otp_verified_at).toLocaleDateString()} {new Date(order.otp_verified_at).toLocaleTimeString()}
+                      </span>
+                    </div>
                   </div>
                 ) : (
+
                   <>
                     {order.otp_expires_at && (
                       <p className="text-[11px] text-muted-foreground">
