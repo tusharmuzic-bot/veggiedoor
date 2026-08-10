@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { PageShell } from "@/components/veggie/PageShell";
 import { AREAS } from "@/lib/delivery-areas";
 
-export const Route = createFileRoute("/delivery-areas")({
+export const Route = createFileRoute("/delivery-areas/")({
   head: () =>
     seoHead({
       path: "/delivery-areas",
@@ -202,6 +202,33 @@ function DeliveryAreasPage() {
               ))}
             </div>
           </div>
+        </div>
+      </section>
+
+      <section className="rounded-3xl border border-border/60 bg-card/60 backdrop-blur p-8">
+        <h2 className="font-serif text-3xl font-bold text-foreground">
+          Neighbourhoods we deliver to in Jammu
+        </h2>
+        <p className="mt-2 text-muted-foreground">
+          Open your area for its pincode, delivery window and available slots.
+        </p>
+        <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {AREAS.map((a) => (
+            <Link
+              key={a.slug}
+              to="/delivery-areas/$area"
+              params={{ area: a.slug }}
+              className="flex items-center justify-between gap-3 rounded-2xl border border-border/60 bg-background/60 px-4 py-3 hover:bg-accent transition-colors"
+            >
+              <span>
+                <span className="block text-sm font-semibold text-foreground">{a.name}</span>
+                <span className="block text-xs text-muted-foreground">Pincode {a.pincode}</span>
+              </span>
+              <span className="rounded-full bg-primary/10 text-primary text-[11px] font-semibold px-2.5 py-1">
+                {a.window}
+              </span>
+            </Link>
+          ))}
         </div>
       </section>
 

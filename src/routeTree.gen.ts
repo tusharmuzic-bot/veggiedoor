@@ -24,7 +24,6 @@ import { Route as PartnerRouteImport } from './routes/partner'
 import { Route as HelpRouteImport } from './routes/help'
 import { Route as FarmsRouteImport } from './routes/farms'
 import { Route as FaqRouteImport } from './routes/faq'
-import { Route as DeliveryAreasRouteImport } from './routes/delivery-areas'
 import { Route as CookiesRouteImport } from './routes/cookies'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as CartRouteImport } from './routes/cart'
@@ -35,12 +34,14 @@ import { Route as AccessibilityRouteImport } from './routes/accessibility'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as DeliveryAreasIndexRouteImport } from './routes/delivery-areas.index'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as VideosSlugRouteImport } from './routes/videos.$slug'
 import { Route as TrackIdRouteImport } from './routes/track.$id'
 import { Route as QaSessionRouteImport } from './routes/qa.session'
 import { Route as QaReportRouteImport } from './routes/qa.report'
 import { Route as ProductSlugRouteImport } from './routes/product.$slug'
+import { Route as DeliveryAreasAreaRouteImport } from './routes/delivery-areas.$area'
 import { Route as DebugSocialRouteImport } from './routes/debug.social'
 import { Route as CategorySlugRouteImport } from './routes/category.$slug'
 import { Route as ApiAdminSessionRouteImport } from './routes/api/admin-session'
@@ -178,11 +179,6 @@ const FaqRoute = FaqRouteImport.update({
   path: '/faq',
   getParentRoute: () => rootRouteImport,
 } as any)
-const DeliveryAreasRoute = DeliveryAreasRouteImport.update({
-  id: '/delivery-areas',
-  path: '/delivery-areas',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const CookiesRoute = CookiesRouteImport.update({
   id: '/cookies',
   path: '/cookies',
@@ -232,6 +228,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DeliveryAreasIndexRoute = DeliveryAreasIndexRouteImport.update({
+  id: '/delivery-areas/',
+  path: '/delivery-areas/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -260,6 +261,11 @@ const QaReportRoute = QaReportRouteImport.update({
 const ProductSlugRoute = ProductSlugRouteImport.update({
   id: '/product/$slug',
   path: '/product/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DeliveryAreasAreaRoute = DeliveryAreasAreaRouteImport.update({
+  id: '/delivery-areas/$area',
+  path: '/delivery-areas/$area',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DebugSocialRoute = DebugSocialRouteImport.update({
@@ -600,7 +606,6 @@ export interface FileRoutesByFullPath {
   '/cart': typeof CartRoute
   '/contact': typeof ContactRoute
   '/cookies': typeof CookiesRoute
-  '/delivery-areas': typeof DeliveryAreasRoute
   '/faq': typeof FaqRoute
   '/farms': typeof FarmsRoute
   '/help': typeof HelpRoute
@@ -648,12 +653,14 @@ export interface FileRoutesByFullPath {
   '/api/admin-session': typeof ApiAdminSessionRoute
   '/category/$slug': typeof CategorySlugRoute
   '/debug/social': typeof DebugSocialRoute
+  '/delivery-areas/$area': typeof DeliveryAreasAreaRoute
   '/product/$slug': typeof ProductSlugRoute
   '/qa/report': typeof QaReportRoute
   '/qa/session': typeof QaSessionRoute
   '/track/$id': typeof TrackIdRoute
   '/videos/$slug': typeof VideosSlugRoute
   '/admin/': typeof AdminIndexRoute
+  '/delivery-areas/': typeof DeliveryAreasIndexRoute
   '/account/addresses': typeof AuthenticatedAccountAddressesRoute
   '/account/ai': typeof AuthenticatedAccountAiRoute
   '/account/audit': typeof AuthenticatedAccountAuditRoute
@@ -693,7 +700,6 @@ export interface FileRoutesByTo {
   '/cart': typeof CartRoute
   '/contact': typeof ContactRoute
   '/cookies': typeof CookiesRoute
-  '/delivery-areas': typeof DeliveryAreasRoute
   '/faq': typeof FaqRoute
   '/farms': typeof FarmsRoute
   '/help': typeof HelpRoute
@@ -741,12 +747,14 @@ export interface FileRoutesByTo {
   '/api/admin-session': typeof ApiAdminSessionRoute
   '/category/$slug': typeof CategorySlugRoute
   '/debug/social': typeof DebugSocialRoute
+  '/delivery-areas/$area': typeof DeliveryAreasAreaRoute
   '/product/$slug': typeof ProductSlugRoute
   '/qa/report': typeof QaReportRoute
   '/qa/session': typeof QaSessionRoute
   '/track/$id': typeof TrackIdRoute
   '/videos/$slug': typeof VideosSlugRoute
   '/admin': typeof AdminIndexRoute
+  '/delivery-areas': typeof DeliveryAreasIndexRoute
   '/account/addresses': typeof AuthenticatedAccountAddressesRoute
   '/account/ai': typeof AuthenticatedAccountAiRoute
   '/account/audit': typeof AuthenticatedAccountAuditRoute
@@ -789,7 +797,6 @@ export interface FileRoutesById {
   '/cart': typeof CartRoute
   '/contact': typeof ContactRoute
   '/cookies': typeof CookiesRoute
-  '/delivery-areas': typeof DeliveryAreasRoute
   '/faq': typeof FaqRoute
   '/farms': typeof FarmsRoute
   '/help': typeof HelpRoute
@@ -837,12 +844,14 @@ export interface FileRoutesById {
   '/api/admin-session': typeof ApiAdminSessionRoute
   '/category/$slug': typeof CategorySlugRoute
   '/debug/social': typeof DebugSocialRoute
+  '/delivery-areas/$area': typeof DeliveryAreasAreaRoute
   '/product/$slug': typeof ProductSlugRoute
   '/qa/report': typeof QaReportRoute
   '/qa/session': typeof QaSessionRoute
   '/track/$id': typeof TrackIdRoute
   '/videos/$slug': typeof VideosSlugRoute
   '/admin/': typeof AdminIndexRoute
+  '/delivery-areas/': typeof DeliveryAreasIndexRoute
   '/_authenticated/account/addresses': typeof AuthenticatedAccountAddressesRoute
   '/_authenticated/account/ai': typeof AuthenticatedAccountAiRoute
   '/_authenticated/account/audit': typeof AuthenticatedAccountAuditRoute
@@ -885,7 +894,6 @@ export interface FileRouteTypes {
     | '/cart'
     | '/contact'
     | '/cookies'
-    | '/delivery-areas'
     | '/faq'
     | '/farms'
     | '/help'
@@ -933,12 +941,14 @@ export interface FileRouteTypes {
     | '/api/admin-session'
     | '/category/$slug'
     | '/debug/social'
+    | '/delivery-areas/$area'
     | '/product/$slug'
     | '/qa/report'
     | '/qa/session'
     | '/track/$id'
     | '/videos/$slug'
     | '/admin/'
+    | '/delivery-areas/'
     | '/account/addresses'
     | '/account/ai'
     | '/account/audit'
@@ -978,7 +988,6 @@ export interface FileRouteTypes {
     | '/cart'
     | '/contact'
     | '/cookies'
-    | '/delivery-areas'
     | '/faq'
     | '/farms'
     | '/help'
@@ -1026,12 +1035,14 @@ export interface FileRouteTypes {
     | '/api/admin-session'
     | '/category/$slug'
     | '/debug/social'
+    | '/delivery-areas/$area'
     | '/product/$slug'
     | '/qa/report'
     | '/qa/session'
     | '/track/$id'
     | '/videos/$slug'
     | '/admin'
+    | '/delivery-areas'
     | '/account/addresses'
     | '/account/ai'
     | '/account/audit'
@@ -1073,7 +1084,6 @@ export interface FileRouteTypes {
     | '/cart'
     | '/contact'
     | '/cookies'
-    | '/delivery-areas'
     | '/faq'
     | '/farms'
     | '/help'
@@ -1121,12 +1131,14 @@ export interface FileRouteTypes {
     | '/api/admin-session'
     | '/category/$slug'
     | '/debug/social'
+    | '/delivery-areas/$area'
     | '/product/$slug'
     | '/qa/report'
     | '/qa/session'
     | '/track/$id'
     | '/videos/$slug'
     | '/admin/'
+    | '/delivery-areas/'
     | '/_authenticated/account/addresses'
     | '/_authenticated/account/ai'
     | '/_authenticated/account/audit'
@@ -1169,7 +1181,6 @@ export interface RootRouteChildren {
   CartRoute: typeof CartRoute
   ContactRoute: typeof ContactRoute
   CookiesRoute: typeof CookiesRoute
-  DeliveryAreasRoute: typeof DeliveryAreasRoute
   FaqRoute: typeof FaqRoute
   FarmsRoute: typeof FarmsRoute
   HelpRoute: typeof HelpRoute
@@ -1188,9 +1199,11 @@ export interface RootRouteChildren {
   ApiAdminSessionRoute: typeof ApiAdminSessionRoute
   CategorySlugRoute: typeof CategorySlugRoute
   DebugSocialRoute: typeof DebugSocialRoute
+  DeliveryAreasAreaRoute: typeof DeliveryAreasAreaRoute
   ProductSlugRoute: typeof ProductSlugRoute
   QaReportRoute: typeof QaReportRoute
   QaSessionRoute: typeof QaSessionRoute
+  DeliveryAreasIndexRoute: typeof DeliveryAreasIndexRoute
   ApiPublicHealthRoute: typeof ApiPublicHealthRoute
   ApiPublicPaymentReconcileRoute: typeof ApiPublicPaymentReconcileRoute
   ApiPublicRazorpayWebhookRoute: typeof ApiPublicRazorpayWebhookRoute
@@ -1307,13 +1320,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FaqRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/delivery-areas': {
-      id: '/delivery-areas'
-      path: '/delivery-areas'
-      fullPath: '/delivery-areas'
-      preLoaderRoute: typeof DeliveryAreasRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/cookies': {
       id: '/cookies'
       path: '/cookies'
@@ -1384,6 +1390,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/delivery-areas/': {
+      id: '/delivery-areas/'
+      path: '/delivery-areas'
+      fullPath: '/delivery-areas/'
+      preLoaderRoute: typeof DeliveryAreasIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/': {
       id: '/admin/'
       path: '/'
@@ -1424,6 +1437,13 @@ declare module '@tanstack/react-router' {
       path: '/product/$slug'
       fullPath: '/product/$slug'
       preLoaderRoute: typeof ProductSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/delivery-areas/$area': {
+      id: '/delivery-areas/$area'
+      path: '/delivery-areas/$area'
+      fullPath: '/delivery-areas/$area'
+      preLoaderRoute: typeof DeliveryAreasAreaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/debug/social': {
@@ -2043,7 +2063,6 @@ const rootRouteChildren: RootRouteChildren = {
   CartRoute: CartRoute,
   ContactRoute: ContactRoute,
   CookiesRoute: CookiesRoute,
-  DeliveryAreasRoute: DeliveryAreasRoute,
   FaqRoute: FaqRoute,
   FarmsRoute: FarmsRoute,
   HelpRoute: HelpRoute,
@@ -2062,9 +2081,11 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdminSessionRoute: ApiAdminSessionRoute,
   CategorySlugRoute: CategorySlugRoute,
   DebugSocialRoute: DebugSocialRoute,
+  DeliveryAreasAreaRoute: DeliveryAreasAreaRoute,
   ProductSlugRoute: ProductSlugRoute,
   QaReportRoute: QaReportRoute,
   QaSessionRoute: QaSessionRoute,
+  DeliveryAreasIndexRoute: DeliveryAreasIndexRoute,
   ApiPublicHealthRoute: ApiPublicHealthRoute,
   ApiPublicPaymentReconcileRoute: ApiPublicPaymentReconcileRoute,
   ApiPublicRazorpayWebhookRoute: ApiPublicRazorpayWebhookRoute,
@@ -2076,13 +2097,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
