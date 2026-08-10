@@ -6,7 +6,8 @@ import { getRequest } from "@tanstack/react-start/server";
 
 const grantRoleSchema = z.object({
   email: z.string().email(),
-  role: z.string()
+  role: z.string(),
+  expiresAt: z.string().optional().nullable(),
 });
 
 /**
@@ -20,16 +21,15 @@ export const inviteAndGrantRole = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { recordAdminAudit } = await import("./admin-audit.server");
-    const { email, role } = data;
+    const { email, role, expiresAt } = data;
 
     // 1. Check if user exists in auth
     const { data: authSearch } = await supabaseAdmin.auth.admin.listUsers();
     let user = authSearch?.users.find(u => u.email === email);
+    let status = "accepted";
 
     if (!user) {
       // 2. Create/Invite user
-      // inviteUserByEmail triggers the standard Supabase invite flow.
-      // Redirect to admin portal so they land in the right place.
       const request = getRequest();
       const origin = request ? new URL(request.url).origin : "http://localhost:8080";
       const { data: invite, error: inviteError } = await supabaseAdmin.auth.admin.inviteUserByEmail(email, {
@@ -38,24 +38,31 @@ export const inviteAndGrantRole = createServerFn({ method: "POST" })
 
       if (inviteError) throw inviteError;
       user = invite.user;
+      status = "sent";
     }
 
     if (!user) throw new Error("Failed to resolve user for " + email);
 
-    // 3. Grant the role
+    // 3. Grant the role with potential expiration
     const { error: roleError } = await supabaseAdmin
       .from("user_roles")
-      .upsert({ user_id: user.id, role: role as AppRole }, { onConflict: "user_id, role" });
+      .upsert({ 
+        user_id: user.id, 
+        role: role as AppRole,
+        expires_at: expiresAt || null,
+        status: status,
+        invited_at: new Date().toISOString()
+      }, { onConflict: "user_id, role" });
 
     if (roleError) throw roleError;
 
     // 4. Audit
     await recordAdminAudit({
       actorId: context.userId,
-      action: "role.grant_invite",
+      action: status === "sent" ? "role.invite" : "role.grant",
       entity: "user_roles",
       entityId: user.id,
-      metadata: { email, role }
+      metadata: { email, role, expiresAt }
     });
 
     return { success: true, userId: user.id };
@@ -69,6 +76,9 @@ export const removeUserRole = createServerFn({ method: "POST" })
     const { recordAdminAudit } = await import("./admin-audit.server");
     const { userId, role } = data;
 
+    // Mark as revoked instead of deleting if we want to keep history, 
+    // but the app currently expects deletion for access removal.
+    // Let's stick to deletion but audit it.
     const { error } = await supabaseAdmin
       .from("user_roles")
       .delete()
@@ -86,4 +96,18 @@ export const removeUserRole = createServerFn({ method: "POST" })
     });
 
     return { success: true };
+  });
+
+export const listRoleAudit = createServerFn({ method: "GET" })
+  .middleware([requireAdmin])
+  .handler(async () => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data, error } = await supabaseAdmin
+      .from("admin_activity_log")
+      .select("*")
+      .ilike("action", "role.%")
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+    return data;
   });
