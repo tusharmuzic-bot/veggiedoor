@@ -152,3 +152,7 @@ export function dismissNotification(id: string): void {
   items = items.filter((i) => i.id !== id);
   emit();
 }
+export function markNotificationRead(id: string): void {
+  items = items.map((i) => (i.id === id ? { ...i, read: true } : i));
+  emit();
+}

@@ -11,6 +11,7 @@ import {
   markAllRead,
   clearNotifications,
   dismissNotification,
+  markNotificationRead,
   type AdminNotifKind,
   type AdminNotif,
 } from "@/lib/admin-notifications";
@@ -135,7 +136,7 @@ export function NotificationBell() {
                 type: u.type,
                 context: 'admin'
               });
-              // Simple dismiss or specific nav can be added here if notifs had CTA links
+              markNotificationRead(u.id);
             }}
             updates={filtered.map(n => ({
               id: n.id,
