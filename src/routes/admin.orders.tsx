@@ -222,7 +222,7 @@ function AdminOrders() {
 
       if (search.trim()) {
         const term = `%${search.trim().toLowerCase()}%`;
-        query = query.or(`order_number.ilike.${term},id.ilike.${term}`);
+        query = query.or(`order_number.ilike.${term},id.ilike.${term},payment_status.ilike.${term}`);
       }
 
       if (customerSearch.trim()) {
@@ -380,7 +380,7 @@ function AdminOrders() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_auto]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-1">
         <div className="relative">
           <Search className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <input
@@ -394,7 +394,7 @@ function AdminOrders() {
           />
         </div>
 
-        <div className="flex gap-1 overflow-x-auto rounded-2xl border border-border/60 bg-card p-1 scrollbar-hide">
+        <div className="flex flex-wrap gap-1 rounded-2xl border border-border/60 bg-card p-1">
           <button
             onClick={() => { setFilter("all"); setPage(1); }}
             className={`whitespace-nowrap flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all ${filter === "all" ? "bg-primary text-primary-foreground shadow-md" : "text-muted-foreground hover:bg-muted"}`}

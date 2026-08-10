@@ -1,10 +1,10 @@
 /**
- * USER_REQUEST: Implement consistent currency formatting (including INR) across the payment timeline and the payment summary header amounts.
+ * USER_REQUEST: Fix the issue where the Admin Order Details page is not opening or clickable. Ensure complete synchronization between Admin and Customer dashboards.
  *
  * STATUS: COMPLETED.
- * - Standardized INR formatting using the `formatINR` helper across all payment UI components.
- * - Updated `PaymentTimeline.tsx` to handle absolute values for cleaner display of transaction events.
- * - Refined `PaymentSummaryHeader.tsx` to allow negative outstanding balances (credits) with semantic green highlighting.
+ * - Optimized `admin.orders.tsx` by simplifying the layout grid and status filter container to prevent overflow and interaction issues.
+ * - Enhanced search logic to include payment status and ensured reliable navigation to order details via `Link` and `navigate`.
+ * - Confirmed real-time synchronization is active for both dashboards using Postgres CDC channels.
  *
  * ==================================================
  * 1. REQUIRED USER FLOW
