@@ -31,12 +31,15 @@ export const getRoleEmailTemplates = createServerFn({ method: "GET" })
   .handler(async () => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data, error } = await supabaseAdmin
-      .from("site_settings" as never)
+      .from("site_settings")
       .select("value")
       .eq("key", "role_email_templates")
       .maybeSingle();
 
     if (error) throw error;
+
+    const row = data as { value: any } | null;
+
 
     const defaultTemplates: RoleEmailTemplates = {
       invitation: {
