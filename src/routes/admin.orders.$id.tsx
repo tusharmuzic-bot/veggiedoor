@@ -802,12 +802,22 @@ function AdminOrderDetail() {
                   total={Number(order.total ?? 0)}
                   showDashboardLink
                 />
-                <div className="rounded-2xl border border-border/60 bg-muted/20 p-4 text-sm">
-                  <Row
-                    label="Coupon"
-                    value={order.coupon_code ? `${order.coupon_code} (−${formatINR(Number(order.discount ?? 0))})` : "—"}
-                  />
-                </div>
+                {order.coupon_code && (
+                  <div className="rounded-2xl border border-primary/20 bg-emerald-50/30 p-4">
+                    <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-emerald-700">Applied Coupon</p>
+                    <div className="flex items-center justify-between">
+                      <p className="font-mono text-sm font-bold text-emerald-800">{order.coupon_code}</p>
+                      <p className="text-sm font-bold text-emerald-700">−{formatINR(Number(order.discount || 0))}</p>
+                    </div>
+                  </div>
+                )}
+                {!order.coupon_code && (
+                  <div className="rounded-2xl border border-border/60 bg-muted/20 p-4">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Coupon Information</p>
+                    <p className="mt-1 text-sm text-muted-foreground">No coupon applied</p>
+                  </div>
+                )}
+
 
                 <h3 className="text-xs font-bold uppercase text-muted-foreground">Delivery Admin</h3>
                 <div className="space-y-3">
