@@ -126,6 +126,12 @@ function AdminOrderDetail() {
   const cancelOrderFn = useServerFn(cancelOrder);
   const updateStatusFn = useServerFn(updateOrderStatus);
 
+  // Mark seen on load
+  useEffect(() => {
+    markOrderSeen(id);
+  }, [id]);
+
+
   const isMalformedId = !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
 
   const q = useQuery({
