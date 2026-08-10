@@ -1,11 +1,11 @@
 /**
- * USER_REQUEST: Add Razorpay webhook handling so payment, refund, and payout status updates automatically sync to the order details page.
+ * USER_REQUEST: Add a detailed payment timeline on the order details page that shows each payment, refund, and payout event with timestamps and references.
  *
  * STATUS: COMPLETED.
- * - Implemented entity resolution for refunds/payouts in `src/lib/razorpay-webhook.server.ts`.
- * - Fixed refund order ID mapping via `payment_captures` lookup.
- * - Added real-time Postgres listeners for `payment_events` and `payment_captures` in `src/routes/admin.orders.$id.tsx`.
- * - Verified automatic settlement logic in `src/lib/razorpay-settlement.ts`.
+ * - Created high-fidelity `PaymentTimeline.tsx` component with Razorpay entity support.
+ * - Integrated `PaymentTimeline` into the Admin Order Details page (`admin.orders.$id.tsx`).
+ * - Added real-time sync for payment events via Postgres CDC.
+ * - Enhanced timeline UI with semantic colors, INR formatting, and transaction IDs.
  *
  * ==================================================
  * 1. REQUIRED USER FLOW
