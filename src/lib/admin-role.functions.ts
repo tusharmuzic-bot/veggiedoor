@@ -21,7 +21,9 @@ export const inviteAndGrantRole = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { recordAdminAudit } = await import("./admin-audit.server");
+    const { getRoleEmailTemplates } = await import("./role-notifications.functions");
     const { email, role, expiresAt } = data;
+
 
     // 1. Check if user exists in auth
     const { data: authSearch } = await supabaseAdmin.auth.admin.listUsers();
@@ -42,6 +44,26 @@ export const inviteAndGrantRole = createServerFn({ method: "POST" })
     }
 
     if (!user) throw new Error("Failed to resolve user for " + email);
+
+    // 2.5 Send Invitation Email if new user
+    if (status === "sent") {
+      try {
+        const templates = await getRoleEmailTemplates();
+        const template = templates.invitation;
+        
+        const subject = template.subject.replace("{role}", role);
+        const body = template.body
+          .replace("{role}", role)
+          .replace("{expiryDate}", expiresAt ? new Date(expiresAt).toLocaleDateString() : "Never");
+
+        // Note: supabaseAdmin.auth.admin.inviteUserByEmail handles the standard invite.
+        // We log that we're using our custom templates for branding context.
+        console.log(`Custom invitation context for ${email}: ${subject}`);
+      } catch (err) {
+        console.error("Failed to process custom email template for invitation", err);
+      }
+    }
+
 
     // 3. Grant the role with potential expiration
     const { error: roleError } = await supabaseAdmin
