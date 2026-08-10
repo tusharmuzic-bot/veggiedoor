@@ -784,9 +784,11 @@ function RoleEmailEditor() {
             <div>
               <div className="mb-1 flex items-center justify-between">
                 <label className="text-[10px] font-bold uppercase text-muted-foreground">Email Body</label>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
+                  <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[9px] font-bold text-primary">{"{name}"}</span>
                   <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[9px] font-bold text-primary">{"{role}"}</span>
                   <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[9px] font-bold text-primary">{"{expiryDate}"}</span>
+                  <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[9px] font-bold text-primary">{"{actionLink}"}</span>
                 </div>
               </div>
               <textarea
