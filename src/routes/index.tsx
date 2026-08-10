@@ -1,11 +1,10 @@
 /**
- * USER_REQUEST: Fix the issue where the Admin Order Details page is not opening or clickable. Ensure complete synchronization between Admin and Customer dashboards.
+ * USER_REQUEST: Implement skeleton loading and an empty-state UI on the order details page while it fetches order data.
  *
  * STATUS: COMPLETED.
- * - Optimized `admin.orders.tsx` by simplifying the layout grid and status filter container to prevent overflow and interaction issues.
- * - Enhanced search logic to include payment status and ensured reliable navigation to order details via `Link` and `navigate`.
- * - Fixed state-preserving navigation by explicitly passing all search filters to the order details route.
- * - Confirmed real-time synchronization is active for both dashboards using Postgres CDC channels.
+ * - Created a high-fidelity skeleton loading state in `src/routes/admin.orders.$id.tsx` that mirrors the actual dashboard layout (header, summaries, item cards, and customer panels).
+ * - Enhanced the "Order not found" empty state with specific handling for invalid UUID formats and server errors, including a retry action.
+ * - Retained the global loading overlay with a blurred backdrop for a premium feel while the data hydrates.
  *
  * ==================================================
  * 1. REQUIRED USER FLOW
