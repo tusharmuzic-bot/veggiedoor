@@ -47,7 +47,7 @@ export function NotificationBell() {
 
   useFocusTrap(containerRef, open, close);
   const [source, setSource] = useState<"all" | NotifSource>("all");
-  const [kind, setKind] = useState<"all" | AdminNotifKind>("all");
+  const [kind, setKind] = useState<"all" | AdminNotifKind | "unread">("all");
   const [range, setRange] = useState<"all" | "24h" | "7d" | "30d">("all");
   const [showFilters, setShowFilters] = useState(false);
   // Screen-reader live announcements. Errors/warnings go through an
