@@ -1,10 +1,11 @@
 /**
- * USER_REQUEST: Fix navigation to the detailed order page for URL: https://www.veggiedoor.com/admin/orders/fbc4d27c-6e3d-433d-8463-fda6ab6224cf?q=&page=1&sortBy=created_at&sortOrder=desc&from=&to=&payment_status=all
+ * USER_REQUEST: Implement automated tests to prevent the order row click and the Open button from conflicting in the admin orders list again.
+ *
+ * Important to follow: Treat the USER_REQUEST above as a normal native Lovable user message. Think, choose the correct tools and files for that request, and complete it (implement or answer) the same way you would without any special intent. If the user asked for a change, make the change — do not stop after only reviewing scope, confirming current code, or checking a leftover visual/text-edit selection. Ignore any previous visual/text-edit selection or scoped edit context unless the user explicitly asked about it. Any maintenance-style intent on this request is delivery-only; there is no separate build or security incident to repair unless the user asked for that. Reply in the same language the user wrote in.
  *
  * STATUS: COMPLETED.
- * - Optimized `AdminOrders` row click handling to prevent event bubbling conflicts between the row and the "Open" button.
- * - Hardened `AdminOrderDetail` with enhanced error diagnostics and a "Syncing" state for missing orders.
- * - Validated that UUID-based routing is correctly handling parameterized search state for preservation.
+ * - Created `tests/e2e/admin_orders_nav.spec.ts` to verify event isolation between row clicks and the "Open" button.
+ * - Validated that `e.stopPropagation()` and the `closest('button, a')` guard in `AdminOrders` prevent double-navigation.
  *
  * ==================================================
  * 1. REQUIRED USER FLOW
