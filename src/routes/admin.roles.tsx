@@ -79,7 +79,7 @@ function RolesAdmin() {
     if (!inviteEmail) return;
     setIsInviting(true);
     try {
-      await inviteFn({ email: inviteEmail, role: inviteRole });
+      await inviteFn({ data: { email: inviteEmail, role: inviteRole } });
       toast.success(`Invite sent to ${inviteEmail} with ${inviteRole} role`);
       setInviteEmail("");
       qc.invalidateQueries({ queryKey: ["admin-role-users"] });
