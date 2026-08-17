@@ -290,7 +290,7 @@ function RiderDashboardPage() {
               </p>
             </div>
             <button
-              onClick={() => wallet?.balance > 0 && withdrawalMutation.mutate(wallet.balance)}
+              onClick={() => wallet?.balance && wallet.balance > 0 && withdrawalMutation.mutate(wallet.balance)}
               disabled={withdrawalMutation.isPending || !wallet?.balance || wallet.balance <= 0}
               className="px-4 py-2 rounded-xl bg-primary text-primary-foreground text-[10px] font-bold shadow-lg shadow-primary/20 hover:opacity-90 active:scale-95 disabled:opacity-50 transition-all"
             >
@@ -499,7 +499,7 @@ function RiderDashboardPage() {
                     request.status === 'completed' ? 'text-emerald-600' : 
                     request.status === 'failed' ? 'text-red-600' : 'text-amber-600'
                   }`}>
-                    {request.status}
+                    {request.status || 'pending'}
                   </span>
                 </div>
               </div>
