@@ -204,6 +204,7 @@ function RootComponent() {
     import("@/integrations/supabase/client").then(async ({ supabase }) => {
       if (!mounted) return;
       const { data: { session } } = await supabase.auth.getSession();
+      
       if (!session?.user) return;
 
       const { fetchUserRoles } = await import("@/lib/admin-permissions");
@@ -211,13 +212,26 @@ function RootComponent() {
       
       const isRiderOnly = roles.includes("rider") && !roles.includes("admin") && !roles.includes("super_admin");
       
-      if (isRiderOnly && !pathname.startsWith("/rider")) {
-        console.log("Rider detected on storefront/admin, redirecting to dashboard...");
-        router.navigate({ to: "/rider/dashboard", replace: true });
+      if (isRiderOnly && !pathname.startsWith("/rider") && pathname !== "/rider/login" && pathname !== "/rider/signup") {
+        console.log("Rider detected on unauthorized path, redirecting...");
+        
+        const { data: onboarding } = await supabase
+          .from("rider_availability")
+          .select("onboarding_completed")
+          .eq("user_id", session.user.id)
+          .maybeSingle();
+
+        const target = (!onboarding || !onboarding.onboarding_completed) 
+          ? "/rider/onboarding" 
+          : "/rider/dashboard";
+        
+        if (mounted) {
+          window.location.replace(target);
+        }
       }
     });
     return () => { mounted = false; };
-  }, [pathname, router]);
+  }, [pathname]);
 
 
 

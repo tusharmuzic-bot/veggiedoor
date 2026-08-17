@@ -285,6 +285,13 @@ export const completeOnboarding = createServerFn({ method: "POST" })
     photo_url: z.string().url()
   }).parse(data))
   .handler(async ({ data, context }) => {
+    // 1. Log onboarding stage: capturing_details
+    await context.supabase.from("rider_logs").insert({
+      rider_id: context.userId,
+      action: 'onboarding_step',
+      metadata: { step: 'details', status: 'pending' }
+    });
+
     const { error } = await context.supabase
       .from("rider_availability")
       .update({ 
@@ -301,7 +308,7 @@ export const completeOnboarding = createServerFn({ method: "POST" })
     await context.supabase.from("rider_logs").insert({
       rider_id: context.userId,
       action: 'onboarding_complete',
-      metadata: { timestamp: new Date().toISOString() }
+      metadata: { timestamp: new Date().toISOString(), photo_captured: true }
     });
 
     return { ok: true };
