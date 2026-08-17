@@ -1,8 +1,5 @@
 import { createStart, createMiddleware } from "@tanstack/react-start";
-
 import { renderErrorPage } from "./lib/error-page";
-import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
-import { createMiddleware } from "@tanstack/react-start";
 import { adminSupabase } from "@/integrations/supabase/admin-client";
 
 // Middleware to attach either admin or customer token to server functions.
