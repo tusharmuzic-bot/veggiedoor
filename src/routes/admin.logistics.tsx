@@ -14,7 +14,9 @@ import {
   CheckCircle2,
   Calendar,
   UserCheck,
-  UserMinus
+  UserMinus,
+  MapPin,
+  Navigation
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -29,7 +31,7 @@ export const Route = createFileRoute("/admin/logistics")({
 });
 
 function LogisticsManagementPage() {
-  const [activeTab, setActiveTab] = useState<'hours' | 'slots' | 'riders' | 'pricing'>('hours');
+  const [activeTab, setActiveTab] = useState<'hours' | 'slots' | 'riders' | 'pricing' | 'tracking'>('hours');
 
   return (
     <div className="space-y-6">
@@ -67,6 +69,12 @@ function LogisticsManagementPage() {
           icon={BadgePercent} 
           label="Dynamic Pricing" 
         />
+        <TabButton 
+          active={activeTab === 'tracking'} 
+          onClick={() => setActiveTab('tracking')} 
+          icon={Navigation} 
+          label="Live Tracking" 
+        />
       </div>
 
       <div className="mt-6">
@@ -74,6 +82,7 @@ function LogisticsManagementPage() {
         {activeTab === 'slots' && <DeliverySlotsManager />}
         {activeTab === 'riders' && <RiderFleetManager />}
         {activeTab === 'pricing' && <DynamicPricingManager />}
+        {activeTab === 'tracking' && <RiderTrackingPanel />}
       </div>
     </div>
   );
@@ -381,6 +390,132 @@ function DynamicPricingManager() {
             </button>
           </div>
         )}
+      </div>
+    </div>
+  );
+}
+
+function RiderTrackingPanel() {
+  const { data: riders, isLoading } = useQuery({
+    queryKey: ['riders-tracking'],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any)
+        .from('rider_availability')
+        .select('*')
+        .eq('is_online', true);
+      if (error) throw error;
+      return data;
+    },
+    refetchInterval: 5000, // Update every 5s for "live" feel
+  });
+
+  const { data: activeOrders } = useQuery({
+    queryKey: ['active-delivery-orders'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('orders')
+        .select('id, order_number, status, driver_name, estimated_delivery_at, address_snapshot')
+        .in('status', ['out_for_delivery', 'confirmed', 'preparing', 'packed']);
+      if (error) throw error;
+      return data;
+    },
+    refetchInterval: 5000,
+  });
+
+  if (isLoading) return <div className="animate-pulse space-y-4"><div className="h-64 bg-muted rounded-3xl" /></div>;
+
+  return (
+    <div className="space-y-6">
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="lg:col-span-2 rounded-3xl border border-border/60 bg-card overflow-hidden shadow-sm h-[500px] relative">
+          {/* Mock Map Background */}
+          <div className="absolute inset-0 bg-slate-100 dark:bg-zinc-900 flex items-center justify-center">
+             <div className="absolute inset-0 opacity-20 pointer-events-none bg-[url('https://www.google.com/maps/vt/pb=!1m4!1m3!1i12!2i2345!3i1234!2m3!1e0!2sm!3i123456789!3m8!2sen!3sin!5e1105!12m4!1e68!2m2!1sset!2sRoadmap!4e0!5m1!1e0!23i12345678')] bg-cover" />
+             <div className="relative z-10 text-center">
+               <MapPin className="size-10 text-primary mx-auto mb-2 animate-bounce" />
+               <p className="text-sm font-bold text-muted-foreground uppercase tracking-widest">Jammu Live Delivery Grid</p>
+               <p className="text-[10px] text-muted-foreground mt-1">Simulating real-time fleet movement</p>
+             </div>
+             
+             {/* Randomly positioned riders on the "map" */}
+             {riders?.map((rider: any, idx: number) => {
+               // Pseudo-random position based on ID
+               const lat = 20 + (idx * 15) % 60;
+               const lng = 20 + (idx * 25) % 60;
+               return (
+                 <div 
+                   key={rider.id}
+                   className="absolute transition-all duration-1000"
+                   style={{ top: `${lat}%`, left: `${lng}%` }}
+                 >
+                   <div className="group relative">
+                     <div className={`size-4 rounded-full border-2 border-white shadow-lg ${
+                       rider.status === 'on_delivery' ? 'bg-amber-500' : 'bg-emerald-500'
+                     }`} />
+                     <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap bg-card border border-border p-2 rounded-lg shadow-xl text-[10px] z-50">
+                       <p className="font-bold">{rider.name}</p>
+                       <p className="text-muted-foreground capitalize">{rider.status.replace('_', ' ')}</p>
+                     </div>
+                   </div>
+                 </div>
+               );
+             })}
+          </div>
+        </div>
+
+        <div className="space-y-4 overflow-y-auto max-h-[500px] pr-2">
+          <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground px-2">Active Fleet Status</h3>
+          {riders?.map((rider: any) => {
+            const currentOrder = activeOrders?.find(o => o.driver_name === rider.name);
+            return (
+              <div key={rider.id} className="p-4 rounded-2xl border border-border/60 bg-card shadow-sm space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <div className="size-8 rounded-full bg-primary/10 grid place-items-center text-primary font-bold text-xs">
+                      {rider.name[0]}
+                    </div>
+                    <div>
+                      <p className="text-sm font-bold">{rider.name}</p>
+                      <p className="text-[10px] text-muted-foreground">{rider.phone || 'No contact'}</p>
+                    </div>
+                  </div>
+                  <div className={`size-2 rounded-full animate-pulse ${rider.is_online ? 'bg-emerald-500' : 'bg-slate-300'}`} />
+                </div>
+
+                <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider">
+                  <span className="text-muted-foreground">Status</span>
+                  <span className={`px-2 py-0.5 rounded-full ${
+                    rider.status === 'on_delivery' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'
+                  }`}>
+                    {rider.status.replace('_', ' ')}
+                  </span>
+                </div>
+
+                {currentOrder && (
+                  <div className="p-3 rounded-xl bg-muted/50 border border-border/40 space-y-2">
+                    <div className="flex items-center justify-between text-[10px]">
+                      <span className="font-bold text-primary">#{currentOrder.order_number}</span>
+                      <span className="text-muted-foreground flex items-center gap-1">
+                        <Timer className="size-3" /> 
+                        {currentOrder.estimated_delivery_at ? new Date(currentOrder.estimated_delivery_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Calculating...'}
+                      </span>
+                    </div>
+                    <p className="text-[10px] text-muted-foreground line-clamp-1">
+                      To: {(currentOrder.address_snapshot as any)?.line1}, {(currentOrder.address_snapshot as any)?.city}
+                    </p>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+
+          {riders?.length === 0 && (
+            <div className="text-center py-12 border-2 border-dashed border-border/60 rounded-3xl">
+               <Truck className="size-8 mx-auto mb-2 opacity-20" />
+               <p className="text-xs text-muted-foreground">No riders are currently online.</p>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

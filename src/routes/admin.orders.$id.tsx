@@ -441,6 +441,11 @@ function AdminOrderDetail() {
         })
         .eq("id", id);
       if (error) throw error;
+      
+      // If we just assigned a driver, ensure they are online
+      if (driverName) {
+        await (supabase as any).from("rider_availability").update({ is_online: true, status: 'on_delivery' }).eq("name", driverName);
+      }
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin-order-detail", id] });
@@ -815,6 +820,15 @@ function AdminOrderDetail() {
               {order.delivery_type}
             </span>
           </div>
+
+          <div className="h-4 w-px bg-border/40" />
+
+          <Link
+            to="/admin/logistics"
+            className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-primary hover:bg-primary/5 transition-colors"
+          >
+            Track Live <ExternalLink className="size-3" />
+          </Link>
         </div>
       </header>
 
