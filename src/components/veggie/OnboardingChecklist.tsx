@@ -91,11 +91,13 @@ export function OnboardingChecklist() {
   const progress = (completedCount / steps.length) * 100;
 
   // CRITICAL: Prevent rendering on any path starting with /rider
-  if (typeof window !== 'undefined' && window.location.pathname.includes('/rider/')) {
+  if (typeof window !== 'undefined' && (window.location.pathname.includes('/rider') || window.location.pathname.startsWith('/rider'))) {
+    console.log("Blocking OnboardingChecklist for rider path:", window.location.pathname);
     return null;
   }
 
   if (loading || !user || isSkipped || userRole === 'rider') return null;
+
 
   return (
     <div className="fixed bottom-6 right-6 z-50 w-full max-w-sm px-4 sm:px-0 pointer-events-auto">
