@@ -313,3 +313,44 @@ export const completeOnboarding = createServerFn({ method: "POST" })
 
     return { ok: true };
   });
+
+export const getAllRidersAdmin = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    // Check admin role
+    const { data: roleData } = await context.supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", context.userId)
+      .in("role", ["admin", "super_admin"])
+      .maybeSingle();
+    
+    if (!roleData) throw new Response("Unauthorized", { status: 401 });
+
+    const { data, error } = await context.supabase
+      .from("rider_availability")
+      .select(\`
+        *,
+        profiles:user_id (
+          created_at
+        )
+      \`)
+      .order("created_at", { foreignTable: "profiles", ascending: false });
+    
+    if (error) throw error;
+    return data;
+  });
+
+export const getRiderDetailedLogs = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => z.object({ riderId: z.string().uuid() }).parse(data))
+  .handler(async ({ data, context }) => {
+    const { data: logs, error } = await context.supabase
+      .from("rider_logs")
+      .select("*")
+      .eq("rider_id", data.riderId)
+      .order("created_at", { ascending: false });
+    
+    if (error) throw error;
+    return logs;
+  });
