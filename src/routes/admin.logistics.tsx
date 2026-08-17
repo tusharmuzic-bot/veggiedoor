@@ -432,10 +432,11 @@ function RiderTrackingPanel() {
           <div className="absolute inset-0 bg-slate-100 dark:bg-zinc-900 flex items-center justify-center">
              <div className="absolute inset-0 opacity-20 pointer-events-none bg-[url('https://www.google.com/maps/vt/pb=!1m4!1m3!1i12!2i2345!3i1234!2m3!1e0!2sm!3i123456789!3m8!2sen!3sin!5e1105!12m4!1e68!2m2!1sset!2sRoadmap!4e0!5m1!1e0!23i12345678')] bg-cover" />
              <div className="relative z-10 text-center">
-               <MapPin className="size-10 text-primary mx-auto mb-2 animate-bounce" />
-               <p className="text-sm font-bold text-muted-foreground uppercase tracking-widest">Jammu Live Delivery Grid</p>
-               <p className="text-[10px] text-muted-foreground mt-1">Simulating real-time fleet movement</p>
+               <Navigation2 className="size-10 text-primary mx-auto mb-2 animate-pulse" />
+               <p className="text-sm font-bold text-muted-foreground uppercase tracking-widest">Jammu Live Operations</p>
+               <p className="text-[10px] text-muted-foreground mt-1">Real-time GPS tracking enabled</p>
              </div>
+
              
               {/* Riders on the map */}
               {riders?.map((rider: any) => {
