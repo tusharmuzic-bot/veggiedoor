@@ -341,8 +341,10 @@ function ReceiptPrinterOutput({
                     },
                   }
                 : stage === "complete"
-                  ? { y: 0, transition: { duration: 0.8, ease: easeOut } }
-                  : { y: "calc(-100% + 2px)", transition: { duration: 0.4 } }
+                  ? { y: 0, transition: { duration: 1.2, ease: easeOut } }
+                  : stage === "printing"
+                    ? { y: 0, transition: { duration: 2.8, ease: "linear" } }
+                    : { y: "calc(-100% + 2px)", transition: { duration: 0.4 } }
             }
             exit={animate ? { opacity: 0, transition: { duration: 0.2 } } : undefined}
           >
