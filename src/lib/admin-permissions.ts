@@ -104,7 +104,9 @@ export async function fetchUserRolesStrict(
 /** True if the user has any admin-panel access at all. */
 export function hasAdminAccess(roles: AppRole[]): boolean {
   if (roles.includes("super_admin") || roles.includes("admin")) return true;
-  return (Object.keys(SECTION_ROLES) as AdminSection[]).some((s) => canAccess(roles, s));
+  // Riders are NOT considered admins for the Admin Panel; they use /rider/*
+  const filteredRoles = roles.filter(r => r !== 'rider');
+  return (Object.keys(SECTION_ROLES) as AdminSection[]).some((s) => canAccess(filteredRoles, s));
 }
 
 /**
