@@ -18,7 +18,9 @@ import {
   UserMinus,
   MapPin,
   Navigation,
-  Navigation2
+  Navigation2,
+  UserPlus,
+  ClipboardList
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -33,7 +35,7 @@ export const Route = createFileRoute("/admin/logistics")({
 });
 
 function LogisticsManagementPage() {
-  const [activeTab, setActiveTab] = useState<'hours' | 'slots' | 'riders' | 'pricing' | 'tracking'>('hours');
+  const [activeTab, setActiveTab] = useState<'hours' | 'slots' | 'riders' | 'pricing' | 'tracking' | 'assignment'>('tracking');
 
   return (
     <div className="space-y-6">
@@ -77,6 +79,12 @@ function LogisticsManagementPage() {
           icon={Navigation} 
           label="Live Tracking" 
         />
+        <TabButton 
+          active={activeTab === 'assignment'} 
+          onClick={() => setActiveTab('assignment')} 
+          icon={ClipboardList} 
+          label="Assign Orders" 
+        />
       </div>
 
       <div className="mt-6">
@@ -85,6 +93,7 @@ function LogisticsManagementPage() {
         {activeTab === 'riders' && <RiderFleetManager />}
         {activeTab === 'pricing' && <DynamicPricingManager />}
         {activeTab === 'tracking' && <RiderTrackingPanel />}
+        {activeTab === 'assignment' && <OrderAssignmentManager />}
       </div>
     </div>
   );
@@ -462,10 +471,12 @@ function RiderTrackingPanel() {
                       <div className={`size-4 rounded-full border-2 border-white shadow-lg ${
                         rider.status === 'on_delivery' ? 'bg-amber-500' : 'bg-emerald-500'
                       }`} />
-                      <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap bg-card border border-border p-2 rounded-lg shadow-xl text-[10px] z-50">
-                        <p className="font-bold">{rider.name}</p>
-                        <p className="text-muted-foreground capitalize">{rider.status.replace('_', ' ')}</p>
-                        {loc && <p className="text-[8px] text-primary mt-1">GPS ACTIVE</p>}
+                      <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap bg-card border border-border p-3 rounded-xl shadow-2xl text-[10px] z-50 min-w-[120px]">
+                        <p className="font-bold text-sm">{rider.name}</p>
+                        <p className="text-muted-foreground text-[10px]">{rider.phone || 'No contact'}</p>
+                        <div className="h-px bg-border my-2" />
+                        <p className="capitalize font-medium">{rider.status.replace('_', ' ')}</p>
+                        {loc && <p className="text-[8px] text-primary mt-1 font-bold">GPS ACTIVE</p>}
                       </div>
                     </div>
                   </div>
@@ -524,6 +535,179 @@ function RiderTrackingPanel() {
             <div className="text-center py-12 border-2 border-dashed border-border/60 rounded-3xl">
                <Truck className="size-8 mx-auto mb-2 opacity-20" />
                <p className="text-xs text-muted-foreground">No riders are currently online.</p>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function OrderAssignmentManager() {
+  const queryClient = useQueryClient();
+  
+  const { data: pendingOrders, isLoading: ordersLoading } = useQuery({
+    queryKey: ['pending-delivery-orders'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('orders')
+        .select('*')
+        .in('status', ['confirmed', 'preparing', 'packed'])
+        .is('driver_id', null)
+        .order('created_at', { ascending: true });
+      if (error) throw error;
+      return data;
+    },
+    refetchInterval: 5000
+  });
+
+  const { data: availableRiders, isLoading: ridersLoading } = useQuery({
+    queryKey: ['available-riders'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('rider_availability')
+        .select('*')
+        .eq('is_online', true)
+        .eq('status', 'available')
+        .order('name');
+      if (error) throw error;
+      return data;
+    },
+    refetchInterval: 5000
+  });
+
+  const assignMutation = useMutation({
+    mutationFn: async ({ orderId, rider }: { orderId: string, rider: any }) => {
+      // 1. Update order with rider details
+      const { error: orderError } = await supabase
+        .from('orders')
+        .update({
+          driver_id: rider.user_id,
+          driver_name: rider.name,
+          driver_phone: rider.phone,
+          status: 'packed' // Set to packed when assigned if not already
+        })
+        .eq('id', orderId);
+      
+      if (orderError) throw orderError;
+
+      // 2. Update rider status
+      const { error: riderError } = await supabase
+        .from('rider_availability')
+        .update({ status: 'on_delivery' })
+        .eq('user_id', rider.user_id);
+      
+      if (riderError) throw riderError;
+
+      // 3. Add status event
+      await supabase.from('order_status_events').insert({
+        order_id: orderId,
+        status: 'packed',
+        note: `Order assigned to rider ${rider.name}`
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['pending-delivery-orders'] });
+      queryClient.invalidateQueries({ queryKey: ['available-riders'] });
+      queryClient.invalidateQueries({ queryKey: ['riders-tracking'] });
+      toast.success("Order assigned successfully");
+    },
+    onError: (err: Error) => toast.error(err.message)
+  });
+
+  if (ordersLoading || ridersLoading) return <div className="animate-pulse space-y-4"><div className="h-64 bg-muted rounded-3xl" /></div>;
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-2">
+      <div className="space-y-4">
+        <h3 className="text-lg font-bold flex items-center gap-2">
+          <Clock className="size-5 text-primary" />
+          Pending Assignment ({pendingOrders?.length || 0})
+        </h3>
+        
+        <div className="space-y-3">
+          {pendingOrders?.map((order) => (
+            <div key={order.id} className="p-4 rounded-2xl border border-border/60 bg-card shadow-sm space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="font-bold text-sm">Order #{order.order_number}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {new Date(order.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} • {order.delivery_type}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="font-bold text-sm">₹{order.total}</p>
+                  <p className="text-[10px] uppercase font-bold text-primary">{order.status}</p>
+                </div>
+              </div>
+
+              <div className="text-xs text-muted-foreground bg-muted/30 p-2 rounded-lg">
+                <p className="line-clamp-1">To: {(order.address_snapshot as any)?.line1}, {(order.address_snapshot as any)?.city}</p>
+              </div>
+
+              <div className="space-y-2">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Select Rider to Assign</p>
+                <div className="flex flex-wrap gap-2">
+                  {availableRiders?.length ? (
+                    availableRiders.map((rider) => (
+                      <button
+                        key={rider.id}
+                        onClick={() => assignMutation.mutate({ orderId: order.id, rider })}
+                        disabled={assignMutation.isPending}
+                        className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-border hover:border-primary hover:bg-primary/5 transition-all text-[10px] font-bold"
+                      >
+                        <div className="size-5 rounded-full bg-primary/10 grid place-items-center text-[10px]">
+                          {rider.name[0]}
+                        </div>
+                        {rider.name}
+                      </button>
+                    ))
+                  ) : (
+                    <p className="text-[10px] text-red-500 italic">No available riders online</p>
+                  )}
+                </div>
+              </div>
+            </div>
+          ))}
+
+          {pendingOrders?.length === 0 && (
+            <div className="text-center py-12 border-2 border-dashed border-border/60 rounded-3xl">
+              <CheckCircle2 className="size-8 mx-auto mb-2 text-emerald-500/20" />
+              <p className="text-xs text-muted-foreground">All orders have been assigned.</p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="space-y-4">
+        <h3 className="text-lg font-bold flex items-center gap-2">
+          <Truck className="size-5 text-primary" />
+          Available Riders ({availableRiders?.length || 0})
+        </h3>
+        
+        <div className="grid gap-3">
+          {availableRiders?.map((rider) => (
+            <div key={rider.id} className="p-4 rounded-2xl border border-border/60 bg-card shadow-sm flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="size-10 rounded-full bg-primary/10 grid place-items-center text-primary font-bold">
+                  {rider.name[0]}
+                </div>
+                <div>
+                  <p className="font-bold text-sm">{rider.name}</p>
+                  <p className="text-xs text-muted-foreground">{rider.phone || 'No contact'}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="size-2 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="text-[10px] font-bold uppercase text-emerald-600">Available</span>
+              </div>
+            </div>
+          ))}
+
+          {availableRiders?.length === 0 && (
+            <div className="text-center py-12 border-2 border-dashed border-border/60 rounded-3xl">
+              <UserMinus className="size-8 mx-auto mb-2 opacity-20" />
+              <p className="text-xs text-muted-foreground">No riders are currently available.</p>
             </div>
           )}
         </div>
