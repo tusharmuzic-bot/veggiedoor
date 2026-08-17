@@ -308,6 +308,22 @@ export const updateWithdrawalStatusAdmin = createServerFn({ method: "POST" })
       .eq("id", data.withdrawalId);
     
     if (error) throw error;
+
+    // Log the update (including failures)
+    await context.supabase.from("admin_activity_log").insert({
+      action: `withdrawal_${data.status}`,
+      entity: "rider_withdrawals",
+      entity_id: data.withdrawalId,
+      actor_id: context.userId,
+      actor_email: context.claims?.email,
+      metadata: { 
+        status: data.status,
+        previous_status: 'unknown',
+        timestamp: new Date().toISOString()
+      },
+      route: '/admin/logistics'
+    });
+
     return { ok: true };
   });
 
