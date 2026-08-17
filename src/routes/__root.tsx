@@ -203,21 +203,22 @@ function RootComponent() {
     let mounted = true;
     import("@/integrations/supabase/client").then(async ({ supabase }) => {
       if (!mounted) return;
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.user) return;
 
       const { fetchUserRoles } = await import("@/lib/admin-permissions");
-      const roles = await fetchUserRoles(user.id);
+      const roles = await fetchUserRoles(session.user.id);
       
-      const isRiderRole = roles.includes("rider") && !roles.includes("admin") && !roles.includes("super_admin");
+      const isRiderOnly = roles.includes("rider") && !roles.includes("admin") && !roles.includes("super_admin");
       
-      if (isRiderRole && !pathname.startsWith("/rider")) {
+      if (isRiderOnly && !pathname.startsWith("/rider")) {
         console.log("Rider detected on storefront/admin, redirecting to dashboard...");
         router.navigate({ to: "/rider/dashboard", replace: true });
       }
     });
     return () => { mounted = false; };
   }, [pathname, router]);
+
 
 
 
