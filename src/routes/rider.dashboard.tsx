@@ -32,7 +32,9 @@ import {
   getAssignedOrders,
   updateOrderStatusRider,
   getRiderOrderHistory,
-  requestRiderPayout,
+  getRiderWallet,
+  getRiderWithdrawals,
+  requestWithdrawal,
   getOnboardingStatus
 } from "@/lib/rider.functions";
 import { useRiderLocation } from "@/hooks/use-rider-location";
