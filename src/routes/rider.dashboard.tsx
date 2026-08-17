@@ -289,7 +289,7 @@ function RiderDashboardPage() {
         </div>
 
         {/* Order History */}
-        <div className="space-y-4">
+        <div className="space-y-4 mb-8">
           <div className="flex items-center justify-between px-2">
             <h2 className="font-bold text-sm uppercase tracking-wider text-muted-foreground">
               Past Deliveries
@@ -331,11 +331,56 @@ function RiderDashboardPage() {
                       Withdraw Cash
                     </button>
                   ) : (
-                    <span className="flex items-center gap-1 text-[10px] font-bold text-muted-foreground bg-muted px-2 py-1 rounded-full">
-                      <CheckCircle2 className="size-3" />
+                    <span className={`flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full ${
+                      order.rider_payment_status === 'paid' 
+                        ? 'text-emerald-700 bg-emerald-100' 
+                        : 'text-amber-700 bg-amber-100'
+                    }`}>
+                      {order.rider_payment_status === 'paid' ? <CheckCircle2 className="size-3" /> : <Clock className="size-3" />}
                       {order.rider_payment_status?.toUpperCase()}
                     </span>
                   )}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Withdrawals History */}
+        <div className="space-y-4">
+          <div className="flex items-center justify-between px-2">
+            <h2 className="font-bold text-sm uppercase tracking-wider text-muted-foreground">
+              Withdrawals History
+            </h2>
+          </div>
+
+          {(history?.filter(o => o.rider_payment_status === 'requested' || o.rider_payment_status === 'paid').length === 0) ? (
+            <div className="py-12 text-center bg-card/50 rounded-3xl border border-border/40 border-dashed">
+              <p className="text-xs text-muted-foreground">No withdrawal requests found</p>
+            </div>
+          ) : (
+            history?.filter(o => o.rider_payment_status === 'requested' || o.rider_payment_status === 'paid').map(order => (
+              <div key={`withdrawal-${order.id}`} className="bg-card rounded-3xl border border-border/60 p-4 shadow-sm flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className={`size-8 rounded-full grid place-items-center ${
+                    order.rider_payment_status === 'paid' ? 'bg-emerald-100 text-emerald-600' : 'bg-amber-100 text-amber-600'
+                  }`}>
+                    <Wallet className="size-4" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold">#{order.order_number}</p>
+                    <p className="text-[10px] text-muted-foreground">
+                      Requested {new Date(order.created_at).toLocaleDateString()}
+                    </p>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <p className="text-sm font-bold">{formatINR(order.rider_commission || 0)}</p>
+                  <span className={`text-[9px] font-bold uppercase tracking-widest ${
+                    order.rider_payment_status === 'paid' ? 'text-emerald-600' : 'text-amber-600'
+                  }`}>
+                    {order.rider_payment_status}
+                  </span>
                 </div>
               </div>
             ))
