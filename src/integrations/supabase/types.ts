@@ -2796,6 +2796,57 @@ export type Database = {
         }
         Relationships: []
       }
+      rider_wallets: {
+        Row: {
+          balance: number
+          created_at: string | null
+          id: string
+          rider_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          balance?: number
+          created_at?: string | null
+          id?: string
+          rider_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          balance?: number
+          created_at?: string | null
+          id?: string
+          rider_id?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      rider_withdrawals: {
+        Row: {
+          amount: number
+          created_at: string | null
+          id: string
+          rider_id: string
+          status: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          amount: number
+          created_at?: string | null
+          id?: string
+          rider_id: string
+          status?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string | null
+          id?: string
+          rider_id?: string
+          status?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       security_events: {
         Row: {
           created_at: string

@@ -189,48 +189,95 @@ export const getRiderOrderHistory = createServerFn({ method: "GET" })
     return data;
   });
 
-export const getAllRiderEarnings = createServerFn({ method: "GET" })
+export const getRiderWallet = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    // Check if user is admin (security check)
-    const { data: roleData } = await context.supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", context.userId)
-      .eq("role", "admin")
+    const { data, error } = await context.supabase
+      .from("rider_wallets")
+      .select("*")
+      .eq("rider_id", context.userId)
       .maybeSingle();
     
-    if (!roleData) throw new Error("Unauthorized: Admin access required");
+    if (error) throw error;
+    return data || { balance: 0 };
+  });
 
+export const getRiderWithdrawals = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
     const { data, error } = await context.supabase
-      .from("orders")
-      .select("id, order_number, total, created_at, status, driver_id, rider_commission, rider_payment_status, driver_name")
-      .eq("status", "delivered")
-      .not("driver_id", "is", null)
+      .from("rider_withdrawals")
+      .select("*")
+      .eq("rider_id", context.userId)
       .order("created_at", { ascending: false });
     
     if (error) throw error;
     return data;
   });
 
-export const confirmPaymentAdmin = createServerFn({ method: "POST" })
+export const requestWithdrawal = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data) => z.object({ orderId: z.string().uuid(), status: z.enum(['paid', 'requested', 'pending']) }).parse(data))
+  .inputValidator((data) => z.object({ amount: z.number().positive() }).parse(data))
   .handler(async ({ data, context }) => {
-    // Check admin role
+    const { error } = await context.supabase
+      .from("rider_withdrawals")
+      .insert({
+        rider_id: context.userId,
+        amount: data.amount,
+        status: 'pending'
+      });
+    
+    if (error) throw error;
+    return { ok: true };
+  });
+
+export const getAllRiderEarnings = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    // Check if user is admin
     const { data: roleData } = await context.supabase
       .from("user_roles")
       .select("role")
       .eq("user_id", context.userId)
-      .eq("role", "admin")
+      .in("role", ["admin", "super_admin"])
       .maybeSingle();
     
     if (!roleData) throw new Error("Unauthorized: Admin access required");
 
+    // Get wallets and pending withdrawals
+    const { data: wallets, error: wError } = await context.supabase
+      .from("rider_wallets")
+      .select("*, rider:rider_id (name, phone)");
+    
+    if (wError) throw wError;
+
+    const { data: withdrawals, error: dError } = await context.supabase
+      .from("rider_withdrawals")
+      .select("*, rider:rider_id (name)")
+      .eq("status", "pending");
+
+    if (dError) throw dError;
+
+    return { wallets, withdrawals };
+  });
+
+export const approveWithdrawalAdmin = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => z.object({ withdrawalId: z.string().uuid(), status: z.enum(['completed', 'failed']) }).parse(data))
+  .handler(async ({ data, context }) => {
+    const { data: roleData } = await context.supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", context.userId)
+      .in("role", ["admin", "super_admin"])
+      .maybeSingle();
+    
+    if (!roleData) throw new Error("Unauthorized");
+
     const { error } = await context.supabase
-      .from("orders")
-      .update({ rider_payment_status: data.status })
-      .eq("id", data.orderId);
+      .from("rider_withdrawals")
+      .update({ status: data.status, updated_at: new Date().toISOString() })
+      .eq("id", data.withdrawalId);
     
     if (error) throw error;
     return { ok: true };

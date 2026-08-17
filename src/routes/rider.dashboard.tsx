@@ -32,7 +32,9 @@ import {
   getAssignedOrders,
   updateOrderStatusRider,
   getRiderOrderHistory,
-  requestRiderPayout,
+  getRiderWallet,
+  getRiderWithdrawals,
+  requestWithdrawal,
   getOnboardingStatus
 } from "@/lib/rider.functions";
 import { useRiderLocation } from "@/hooks/use-rider-location";
@@ -62,7 +64,9 @@ function RiderDashboardPage() {
   const getOrders = useServerFn(getAssignedOrders);
   const updateStatus = useServerFn(updateOrderStatusRider);
   const getHistory = useServerFn(getRiderOrderHistory);
-  const requestPayout = useServerFn(requestRiderPayout);
+  const getWallet = useServerFn(getRiderWallet);
+  const getWithdrawals = useServerFn(getRiderWithdrawals);
+  const sendWithdrawalRequest = useServerFn(requestWithdrawal);
   const getOnboarding = useServerFn(getOnboardingStatus);
 
   const { data: status, isLoading: statusLoading } = useQuery({
@@ -87,6 +91,18 @@ function RiderDashboardPage() {
   const { data: history, isLoading: historyLoading } = useQuery({
     queryKey: ["rider-history", user?.id],
     queryFn: () => getHistory(),
+    enabled: !!user,
+  });
+
+  const { data: wallet } = useQuery({
+    queryKey: ["rider-wallet", user?.id],
+    queryFn: () => getWallet(),
+    enabled: !!user,
+  });
+
+  const { data: withdrawals } = useQuery({
+    queryKey: ["rider-withdrawals", user?.id],
+    queryFn: () => getWithdrawals(),
     enabled: !!user,
   });
 
@@ -155,11 +171,12 @@ function RiderDashboardPage() {
     onError: (err: any) => toast.error(err.message),
   });
 
-  const payoutMutation = useMutation({
-    mutationFn: (orderId: string) => requestPayout({ data: { orderId } }),
+  const withdrawalMutation = useMutation({
+    mutationFn: (amount: number) => sendWithdrawalRequest({ data: { amount } }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["rider-history"] });
-      toast.success("Withdrawal request sent to admin");
+      queryClient.invalidateQueries({ queryKey: ["rider-wallet"] });
+      queryClient.invalidateQueries({ queryKey: ["rider-withdrawals"] });
+      toast.success("Withdrawal request submitted");
     },
     onError: (err: any) => toast.error(err.message),
   });
@@ -258,21 +275,27 @@ function RiderDashboardPage() {
               <p className="text-2xl font-serif">{activeOrders.length}</p>
             </div>
             <div className="p-4 rounded-2xl bg-muted/50 border border-border/40">
-              <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1">Total Earned</p>
+              <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1">Lifetime Earnings</p>
               <p className="text-2xl font-serif text-emerald-600">
-                {formatINR(history?.filter(o => o.rider_payment_status === 'paid').reduce((acc, o) => acc + (Number(o.rider_commission) || 0), 0) || 0)}
+                {formatINR(history?.reduce((acc, o) => acc + (Number(o.rider_commission) || 0), 0) || 0)}
               </p>
             </div>
           </div>
           
           <div className="mt-4 p-4 rounded-2xl bg-primary/5 border border-primary/10 flex items-center justify-between">
             <div>
-              <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1">Withdrawal Pending</p>
+              <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1">Wallet Balance</p>
               <p className="text-xl font-serif text-primary">
-                {formatINR(history?.filter(o => o.rider_payment_status === 'pending' || o.rider_payment_status === 'requested').reduce((acc, o) => acc + (Number(o.rider_commission) || 0), 0) || 0)}
+                {formatINR(wallet?.balance || 0)}
               </p>
             </div>
-            <Wallet className="size-6 text-primary opacity-20" />
+            <button
+              onClick={() => wallet?.balance && wallet.balance > 0 && withdrawalMutation.mutate(wallet.balance)}
+              disabled={withdrawalMutation.isPending || !wallet?.balance || wallet.balance <= 0}
+              className="px-4 py-2 rounded-xl bg-primary text-primary-foreground text-[10px] font-bold shadow-lg shadow-primary/20 hover:opacity-90 active:scale-95 disabled:opacity-50 transition-all"
+            >
+              Withdraw All
+            </button>
           </div>
         </div>
 
@@ -431,25 +454,10 @@ function RiderDashboardPage() {
                       Commission: {formatINR(order.rider_commission || 0)}
                     </p>
                   </div>
-                  {order.rider_payment_status === 'pending' || !order.rider_payment_status ? (
-                    <button 
-                      onClick={() => payoutMutation.mutate(order.id)}
-                      disabled={payoutMutation.isPending}
-                      className="px-3 py-1.5 rounded-full bg-amber-500/10 text-amber-600 text-[10px] font-bold hover:bg-amber-500 hover:text-white transition-all flex items-center gap-1"
-                    >
-                      <Wallet className="size-3" />
-                      Withdraw Cash
-                    </button>
-                  ) : (
-                    <span className={`flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full ${
-                      order.rider_payment_status === 'paid' 
-                        ? 'text-emerald-700 bg-emerald-100' 
-                        : 'text-amber-700 bg-amber-100'
-                    }`}>
-                      {order.rider_payment_status === 'paid' ? <CheckCircle2 className="size-3" /> : <Clock className="size-3" />}
-                      {order.rider_payment_status?.toUpperCase()}
-                    </span>
-                  )}
+                  <span className="flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full text-emerald-700 bg-emerald-100">
+                    <CheckCircle2 className="size-3" />
+                    DELIVERED
+                  </span>
                 </div>
               </div>
             ))
@@ -464,32 +472,34 @@ function RiderDashboardPage() {
             </h2>
           </div>
 
-          {(history?.filter(o => o.rider_payment_status === 'requested' || o.rider_payment_status === 'paid').length === 0) ? (
+          {(!withdrawals || withdrawals.length === 0) ? (
             <div className="py-12 text-center bg-card/50 rounded-3xl border border-border/40 border-dashed">
               <p className="text-xs text-muted-foreground">No withdrawal requests found</p>
             </div>
           ) : (
-            history?.filter(o => o.rider_payment_status === 'requested' || o.rider_payment_status === 'paid').map(order => (
-              <div key={`withdrawal-${order.id}`} className="bg-card rounded-3xl border border-border/60 p-4 shadow-sm flex items-center justify-between">
+            withdrawals.map(request => (
+              <div key={`withdrawal-${request.id}`} className="bg-card rounded-3xl border border-border/60 p-4 shadow-sm flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <div className={`size-8 rounded-full grid place-items-center ${
-                    order.rider_payment_status === 'paid' ? 'bg-emerald-100 text-emerald-600' : 'bg-amber-100 text-amber-600'
+                    request.status === 'completed' ? 'bg-emerald-100 text-emerald-600' : 
+                    request.status === 'failed' ? 'bg-red-100 text-red-600' : 'bg-amber-100 text-amber-600'
                   }`}>
                     <Wallet className="size-4" />
                   </div>
                   <div>
-                    <p className="text-xs font-bold">#{order.order_number}</p>
+                    <p className="text-xs font-bold">{request.status === 'completed' ? 'Cash Out' : 'Withdrawal Request'}</p>
                     <p className="text-[10px] text-muted-foreground">
-                      Requested {new Date(order.created_at).toLocaleDateString()}
+                      {request.created_at ? new Date(request.created_at).toLocaleDateString() : 'Pending'}
                     </p>
                   </div>
                 </div>
                 <div className="text-right">
-                  <p className="text-sm font-bold">{formatINR(order.rider_commission || 0)}</p>
+                  <p className="text-sm font-bold">{formatINR(request.amount)}</p>
                   <span className={`text-[9px] font-bold uppercase tracking-widest ${
-                    order.rider_payment_status === 'paid' ? 'text-emerald-600' : 'text-amber-600'
+                    request.status === 'completed' ? 'text-emerald-600' : 
+                    request.status === 'failed' ? 'text-red-600' : 'text-amber-600'
                   }`}>
-                    {order.rider_payment_status}
+                    {request.status || 'pending'}
                   </span>
                 </div>
               </div>
@@ -509,7 +519,7 @@ function RiderDashboardPage() {
               <div>
                 <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1">Lifetime Earnings</p>
                 <p className="text-3xl font-serif text-emerald-600">
-                  {formatINR(history?.filter(o => o.rider_payment_status === 'paid').reduce((acc, o) => acc + (Number(o.rider_commission) || 0), 0) || 0)}
+                  {formatINR(history?.reduce((acc, o) => acc + (Number(o.rider_commission) || 0), 0) || 0)}
                 </p>
               </div>
               <div className="size-12 rounded-2xl bg-emerald-50 text-emerald-600 grid place-items-center">
