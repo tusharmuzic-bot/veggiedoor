@@ -381,7 +381,7 @@ function AdminOrderDetail() {
       
       // Release rider when order is delivered
       if (order?.driver_name) {
-        await (supabase as any).from("rider_availability").update({ is_online: true, status: 'available' }).eq("name", order.driver_name);
+        await supabase.from("rider_availability").update({ is_online: true, status: 'available' }).eq("name", order.driver_name).eq("is_online", true);
       }
 
       await supabase
