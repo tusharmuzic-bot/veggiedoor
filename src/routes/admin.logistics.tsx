@@ -824,7 +824,7 @@ function RiderEarningsPanel() {
   });
 
   const updateStatus = useMutation({
-    mutationFn: (args: { orderId: string, status: 'paid' | 'confirmed' | 'pending' }) => 
+    mutationFn: (args: { orderId: string, status: 'paid' | 'requested' | 'pending' }) => 
       confirmPay({ data: args }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-rider-earnings'] });
@@ -845,7 +845,7 @@ function RiderEarningsPanel() {
         totalOwed: 0,
         totalPaid: 0,
         pendingOrders: [],
-        confirmedOrders: [],
+        requestedOrders: [],
         paidOrders: [],
       };
     }
@@ -856,8 +856,8 @@ function RiderEarningsPanel() {
       acc[riderId].paidOrders.push(order);
     } else {
       acc[riderId].totalOwed += commission;
-      if (order.rider_payment_status === 'confirmed') {
-        acc[riderId].confirmedOrders.push(order);
+      if (order.rider_payment_status === 'requested') {
+        acc[riderId].requestedOrders.push(order);
       } else {
         acc[riderId].pendingOrders.push(order);
       }
@@ -898,10 +898,10 @@ function RiderEarningsPanel() {
 
             <div className="space-y-2">
               <h4 className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider px-1">Payment Requests</h4>
-              {rider.confirmedOrders.length === 0 ? (
+              {rider.requestedOrders.length === 0 ? (
                 <p className="text-xs text-muted-foreground italic px-1">No pending requests</p>
               ) : (
-                rider.confirmedOrders.map((order: any) => (
+                rider.requestedOrders.map((order: any) => (
                   <div key={order.id} className="flex items-center justify-between p-3 rounded-xl bg-muted/30 border border-border/40">
                     <div>
                       <p className="text-[10px] font-bold">#{order.order_number}</p>

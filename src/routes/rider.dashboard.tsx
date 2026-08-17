@@ -27,7 +27,7 @@ import {
   getAssignedOrders,
   updateOrderStatusRider,
   getRiderOrderHistory,
-  confirmRiderPayment
+  requestRiderPayout
 } from "@/lib/rider.functions";
 import { useRiderLocation } from "@/hooks/use-rider-location";
 import { formatINR } from "@/lib/veggie-data";
@@ -52,7 +52,7 @@ function RiderDashboardPage() {
   const getOrders = useServerFn(getAssignedOrders);
   const updateStatus = useServerFn(updateOrderStatusRider);
   const getHistory = useServerFn(getRiderOrderHistory);
-  const confirmPayment = useServerFn(confirmRiderPayment);
+  const requestPayout = useServerFn(requestRiderPayout);
 
   const { data: profile, isLoading: profileLoading } = useQuery({
     queryKey: ["rider-profile", user?.id],
@@ -96,11 +96,11 @@ function RiderDashboardPage() {
     onError: (err: any) => toast.error(err.message),
   });
 
-  const confirmPay = useMutation({
-    mutationFn: (orderId: string) => confirmPayment({ data: { orderId } }),
+  const payoutMutation = useMutation({
+    mutationFn: (orderId: string) => requestPayout({ data: { orderId } }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["rider-history"] });
-      toast.success("Payment request sent to admin");
+      toast.success("Withdrawal request sent to admin");
     },
     onError: (err: any) => toast.error(err.message),
   });
@@ -323,12 +323,12 @@ function RiderDashboardPage() {
                   </div>
                   {order.rider_payment_status === 'pending' || !order.rider_payment_status ? (
                     <button 
-                      onClick={() => confirmPay.mutate(order.id)}
-                      disabled={confirmPay.isPending}
-                      className="px-3 py-1.5 rounded-full bg-primary/10 text-primary text-[10px] font-bold hover:bg-primary hover:text-white transition-all flex items-center gap-1"
+                      onClick={() => payoutMutation.mutate(order.id)}
+                      disabled={payoutMutation.isPending}
+                      className="px-3 py-1.5 rounded-full bg-amber-500/10 text-amber-600 text-[10px] font-bold hover:bg-amber-500 hover:text-white transition-all flex items-center gap-1"
                     >
-                      <Check className="size-3" />
-                      Request Pay
+                      <Wallet className="size-3" />
+                      Withdraw Cash
                     </button>
                   ) : (
                     <span className="flex items-center gap-1 text-[10px] font-bold text-muted-foreground bg-muted px-2 py-1 rounded-full">
