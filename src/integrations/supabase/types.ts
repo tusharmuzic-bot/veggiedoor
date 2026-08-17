@@ -1663,6 +1663,7 @@ export type Database = {
           delivery_otp: string | null
           delivery_type: string
           discount: number
+          driver_id: string | null
           driver_name: string | null
           driver_phone: string | null
           driver_vehicle: string | null
@@ -1702,6 +1703,7 @@ export type Database = {
           delivery_otp?: string | null
           delivery_type?: string
           discount?: number
+          driver_id?: string | null
           driver_name?: string | null
           driver_phone?: string | null
           driver_vehicle?: string | null
@@ -1741,6 +1743,7 @@ export type Database = {
           delivery_otp?: string | null
           delivery_type?: string
           discount?: number
+          driver_id?: string | null
           driver_name?: string | null
           driver_phone?: string | null
           driver_vehicle?: string | null
