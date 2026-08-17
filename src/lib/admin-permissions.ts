@@ -10,7 +10,8 @@ export type AppRole =
   | "delivery_manager"
   | "marketing_manager"
   | "admin"
-  | "super_admin";
+  | "super_admin"
+  | "rider";
 
 /** Section keys used by the admin sidebar + route guards. */
 export type AdminSection =
