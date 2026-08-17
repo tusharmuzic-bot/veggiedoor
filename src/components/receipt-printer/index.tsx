@@ -105,7 +105,7 @@ const statusLabels: Record<ReceiptPrinterStage, string> = {
 };
 
 const machineClassName =
-  "relative isolate w-full overflow-hidden rounded-[var(--printer-radius)] border border-border bg-card p-[var(--printer-inset)] pb-8 shadow-[var(--shadow-card)] [--printer-inner-radius:calc(var(--printer-radius)_-_var(--printer-inset))] [--printer-inset:0.75rem] [--printer-radius:1.5rem] before:pointer-events-none before:absolute before:inset-0 before:z-0 before:rounded-[inherit] before:bg-repeat before:opacity-30 before:mix-blend-multiply before:content-['']";
+  "relative isolate w-full overflow-hidden rounded-[var(--printer-radius)] border border-border bg-card p-[var(--printer-inset)] pb-8 shadow-[var(--shadow-card)] [--printer-inner-radius:calc(var(--printer-radius)_-_var(--printer-inset))] [--printer-inset:0.75rem] [--printer-radius:1.5rem] before:pointer-events-none before:absolute before:inset-0 before:z-0 before:rounded-[inherit] before:bg-repeat before:opacity-30 before:mix-blend-multiply before:content-[''] dark:bg-zinc-900 dark:border-zinc-800";
 
 function useReceiptPrinter(component: string) {
   const context = useContext(ReceiptPrinterContext);

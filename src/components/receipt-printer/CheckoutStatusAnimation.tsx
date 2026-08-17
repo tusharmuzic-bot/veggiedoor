@@ -76,7 +76,7 @@ export function CheckoutStatusAnimation({
               
               <div className="pt-2">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Items</p>
-                <div className="flex -space-x-2 mt-1">
+                <div className="flex -space-x-2 mt-1 px-0.5">
                   {items.slice(0, 5).map((it, idx) => {
                     const p = getProduct(it.product_slug);
                     return (
