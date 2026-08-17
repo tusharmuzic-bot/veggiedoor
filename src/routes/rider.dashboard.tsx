@@ -489,7 +489,7 @@ function RiderDashboardPage() {
                   <div>
                     <p className="text-xs font-bold">{request.status === 'completed' ? 'Cash Out' : 'Withdrawal Request'}</p>
                     <p className="text-[10px] text-muted-foreground">
-                      {new Date(request.created_at).toLocaleDateString()}
+                      {request.created_at ? new Date(request.created_at).toLocaleDateString() : 'Pending'}
                     </p>
                   </div>
                 </div>
