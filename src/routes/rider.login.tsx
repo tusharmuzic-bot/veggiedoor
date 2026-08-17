@@ -114,6 +114,7 @@ function RiderLoginPage() {
                 <div className="mt-1 flex items-center gap-2 rounded-2xl border border-border bg-background px-3 focus-within:ring-2 focus-within:ring-primary/30 transition-shadow">
                   <Mail className="size-4 text-muted-foreground" />
                   <input
+                    id="rider-login-email"
                     type="email"
                     required
                     value={email}
@@ -130,6 +131,7 @@ function RiderLoginPage() {
                 <div className="mt-1 flex items-center gap-2 rounded-2xl border border-border bg-background px-3 focus-within:ring-2 focus-within:ring-primary/30 transition-shadow">
                   <Lock className="size-4 text-muted-foreground" />
                   <input
+                    id="rider-login-password"
                     type="password"
                     required
                     value={password}

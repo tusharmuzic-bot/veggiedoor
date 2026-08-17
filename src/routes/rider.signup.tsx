@@ -42,7 +42,7 @@ function RiderSignupPage() {
     setBusy(true);
 
     try {
-      console.log("Calling signupRider server function...");
+      console.log("Calling signupRider server function with:", { email, name, phone, passLength: password.length });
       await registerRider({ data: { email, password, name, phone } });
 
       console.log("Signup successful, navigating...");
@@ -50,7 +50,13 @@ function RiderSignupPage() {
       navigate({ to: "/rider/login", search: { source: 'qr' } as any });
     } catch (err) {
       console.error("Signup process error:", err);
-      toast.error(err instanceof Error ? err.message : "Signup failed");
+      // Clean up Zod error if it's a JSON string
+      let msg = err instanceof Error ? err.message : "Signup failed";
+      try {
+        const parsed = JSON.parse(msg);
+        if (Array.isArray(parsed)) msg = parsed.map(e => e.message).join(", ");
+      } catch (e) {}
+      toast.error(msg);
     } finally {
       setBusy(false);
     }
@@ -88,6 +94,8 @@ function RiderSignupPage() {
                 <div className="mt-1 flex items-center gap-2 rounded-2xl border border-border bg-background px-3 focus-within:ring-2 focus-within:ring-primary/30 transition-shadow">
                   <User className="size-4 text-muted-foreground" />
                   <input
+                    id="rider-name"
+                    name="name"
                     type="text"
                     required
                     value={name}
@@ -103,6 +111,8 @@ function RiderSignupPage() {
                 <div className="mt-1 flex items-center gap-2 rounded-2xl border border-border bg-background px-3 focus-within:ring-2 focus-within:ring-primary/30 transition-shadow">
                   <Mail className="size-4 text-muted-foreground" />
                   <input
+                    id="rider-email"
+                    name="email"
                     type="email"
                     required
                     value={email}
@@ -118,6 +128,8 @@ function RiderSignupPage() {
                 <div className="mt-1 flex items-center gap-2 rounded-2xl border border-border bg-background px-3 focus-within:ring-2 focus-within:ring-primary/30 transition-shadow">
                   <Phone className="size-4 text-muted-foreground" />
                   <input
+                    id="rider-phone"
+                    name="phone"
                     type="tel"
                     required
                     value={phone}
@@ -133,6 +145,8 @@ function RiderSignupPage() {
                 <div className="mt-1 flex items-center gap-2 rounded-2xl border border-border bg-background px-3 focus-within:ring-2 focus-within:ring-primary/30 transition-shadow">
                   <Lock className="size-4 text-muted-foreground" />
                   <input
+                    id="rider-password"
+                    name="password"
                     type="password"
                     required
                     value={password}
