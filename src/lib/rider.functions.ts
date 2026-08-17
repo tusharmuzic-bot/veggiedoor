@@ -106,13 +106,13 @@ export const updateOrderStatusRider = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const confirmRiderPayment = createServerFn({ method: "POST" })
+export const requestRiderPayout = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data) => z.object({ orderId: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
     const { error } = await context.supabase
       .from("orders")
-      .update({ rider_payment_status: 'confirmed' })
+      .update({ rider_payment_status: 'requested' })
       .eq("id", data.orderId)
       .eq("driver_id", context.userId);
     
@@ -215,7 +215,7 @@ export const getAllRiderEarnings = createServerFn({ method: "GET" })
 
 export const confirmPaymentAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data) => z.object({ orderId: z.string().uuid(), status: z.enum(['paid', 'confirmed', 'pending']) }).parse(data))
+  .inputValidator((data) => z.object({ orderId: z.string().uuid(), status: z.enum(['paid', 'requested', 'pending']) }).parse(data))
   .handler(async ({ data, context }) => {
     // Check admin role
     const { data: roleData } = await context.supabase
