@@ -66,8 +66,17 @@ import { AdminLanguageSwitcher } from "@/components/admin/LanguageSwitcher";
 export const Route = createFileRoute("/admin")({
   loader: async () => {
     try {
-      return await verifyAdminCookie();
-    } catch {
+      const res = await verifyAdminCookie();
+      // If server gate says login or denied, we redirect immediately to prevent flash.
+      if (res.phase === "login") {
+        throw redirect({ to: "/admin", search: { phase: "login" } });
+      }
+      if (res.phase === "denied") {
+        throw redirect({ to: "/admin", search: { phase: "denied" } });
+      }
+      return res;
+    } catch (e) {
+      if (e instanceof Response || (e && typeof e === 'object' && 'redirect' in e)) throw e;
       return { phase: "login" as AdminGatePhase, userId: null };
     }
   },
