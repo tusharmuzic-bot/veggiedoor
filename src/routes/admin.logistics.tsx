@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { getAllRiderEarnings, confirmPaymentAdmin } from "@/lib/rider.functions";
+import { sendRiderNotification } from "@/lib/notifications.functions";
 import { formatINR } from "@/lib/veggie-data";
 
 export const Route = createFileRoute("/admin/logistics")({
@@ -616,10 +617,18 @@ function OrderAssignmentManager() {
         .from('rider_availability')
         .update({ status: 'on_delivery' })
         .eq('user_id', rider.user_id);
-      
+
       if (riderError) throw riderError;
 
-      // 3. Add status event
+      // 3. Send notification to rider
+      await sendRiderNotification(
+        rider.user_id,
+        "New Order Assigned!",
+        `You have been assigned order #${pendingOrders?.find(o => o.id === orderId)?.order_number}.`,
+        orderId
+      );
+
+      // 4. Add status event
       await supabase.from('order_status_events').insert({
         order_id: orderId,
         status: 'packed',
