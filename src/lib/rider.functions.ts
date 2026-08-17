@@ -2,6 +2,49 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
+export const getRiderProfile = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data, error } = await context.supabase
+      .from("rider_availability")
+      .select("*")
+      .eq("user_id", context.userId)
+      .maybeSingle();
+    
+    if (error) throw error;
+    return data;
+  });
+
+export const setRiderOnlineStatus = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => z.object({ isOnline: z.boolean() }).parse(data))
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase
+      .from("rider_availability")
+      .update({ 
+        is_online: data.isOnline,
+        status: data.isOnline ? 'available' : 'offline'
+      })
+      .eq("user_id", context.userId);
+    
+    if (error) throw error;
+    return { ok: true };
+  });
+
+export const getAssignedOrders = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data, error } = await context.supabase
+      .from("orders")
+      .select("*")
+      .eq("driver_id", context.userId)
+      .in("status", ["confirmed", "preparing", "packed", "out_for_delivery"])
+      .order("created_at", { ascending: false });
+    
+    if (error) throw error;
+    return data;
+  });
+
 export const updateRiderLocation = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data) => z.object({ lat: z.number(), lng: z.number() }).parse(data))
