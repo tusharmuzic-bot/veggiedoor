@@ -100,7 +100,7 @@ function ShopHoursManager() {
   const { data: hours, isLoading } = useQuery({
     queryKey: ['shop-hours'],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from('shop_operating_hours')
         .select('*')
         .eq('key', 'general')
@@ -112,7 +112,7 @@ function ShopHoursManager() {
 
   const mutation = useMutation({
     mutationFn: async (updated: any) => {
-      const { error } = await supabase
+      const { error } = await (supabase as any)
         .from('shop_operating_hours')
         .update(updated)
         .eq('key', 'general');
@@ -172,7 +172,7 @@ function DeliverySlotsManager() {
   const { data: slots, isLoading } = useQuery({
     queryKey: ['delivery-slots'],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from('delivery_slots')
         .select('*')
         .order('sort_order', { ascending: true });
@@ -183,7 +183,7 @@ function DeliverySlotsManager() {
 
   const toggleMutation = useMutation({
     mutationFn: async ({ id, is_active }: any) => {
-      const { error } = await supabase
+      const { error } = await (supabase as any)
         .from('delivery_slots')
         .update({ is_active })
         .eq('id', id);
@@ -207,7 +207,7 @@ function DeliverySlotsManager() {
       </div>
 
       <div className="grid gap-4">
-        {slots?.map((slot) => (
+        {slots?.map((slot: any) => (
           <div key={slot.id} className="flex items-center justify-between p-4 rounded-2xl border border-border/60 bg-card shadow-sm">
             <div className="flex items-center gap-4">
               <div className={`size-3 rounded-full ${slot.is_active ? 'bg-emerald-500' : 'bg-slate-300'}`} />
@@ -238,7 +238,7 @@ function RiderFleetManager() {
   const { data: riders, isLoading } = useQuery({
     queryKey: ['riders'],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from('rider_availability')
         .select('*')
         .order('name');
@@ -252,7 +252,7 @@ function RiderFleetManager() {
   return (
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {riders?.map((rider) => (
+        {riders?.map((rider: any) => (
           <div key={rider.id} className="p-5 rounded-2xl border border-border/60 bg-card shadow-sm">
             <div className="flex items-start justify-between mb-4">
               <div className="flex items-center gap-3">
@@ -301,7 +301,7 @@ function DynamicPricingManager() {
   const { data: rules, isLoading } = useQuery({
     queryKey: ['pricing-rules'],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from('dynamic_pricing_rules')
         .select('*')
         .order('rule_type');
@@ -323,7 +323,7 @@ function DynamicPricingManager() {
       </div>
 
       <div className="grid gap-4">
-        {rules?.map((rule) => (
+        {rules?.map((rule: any) => (
           <div key={rule.id} className="p-5 rounded-2xl border border-border/60 bg-card shadow-sm flex items-center justify-between">
             <div>
               <div className="flex items-center gap-2 mb-1">
