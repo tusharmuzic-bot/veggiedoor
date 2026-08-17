@@ -283,7 +283,7 @@ export const getAllRiderEarnings = createServerFn({ method: "GET" })
 
 export const updateWithdrawalStatusAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data) => z.object({ withdrawalId: z.string().uuid(), status: z.enum(['approved', 'completed', 'failed']) }).parse(data))
+  .inputValidator((data) => z.object({ withdrawalId: z.string().uuid(), status: z.enum(['approved', 'completed', 'failed', 'pending']) }).parse(data))
   .handler(async ({ data, context }) => {
     const { data: roleData } = await context.supabase
       .from("user_roles")
