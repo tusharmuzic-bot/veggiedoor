@@ -110,20 +110,23 @@ export const signupRider = createServerFn({ method: "POST" })
     // 2. Assign 'rider' role
     const { error: roleError } = await supabaseAdmin
       .from("user_roles")
-      .upsert({ user_id: authUser.user.id, role: 'rider' as any }, { onConflict: 'user_id,role' });
+      .upsert(
+        { user_id: authUser.user.id, role: 'rider' as any },
+        { onConflict: 'user_id,role' }
+      );
     
     if (roleError) throw roleError;
 
     // 3. Create rider_availability record
     const { error: availError } = await supabaseAdmin
       .from("rider_availability")
-      .upsert({
+      .insert({
         user_id: authUser.user.id,
         name: data.name,
         phone: data.phone,
         status: 'offline',
         is_online: false
-      }, { onConflict: 'user_id' });
+      });
     
     if (availError) throw availError;
 
