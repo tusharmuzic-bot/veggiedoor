@@ -437,29 +437,37 @@ function RiderTrackingPanel() {
                <p className="text-[10px] text-muted-foreground mt-1">Simulating real-time fleet movement</p>
              </div>
              
-             {/* Randomly positioned riders on the "map" */}
-             {riders?.map((rider: any, idx: number) => {
-               // Pseudo-random position based on ID
-               const lat = 20 + (idx * 15) % 60;
-               const lng = 20 + (idx * 25) % 60;
-               return (
-                 <div 
-                   key={rider.id}
-                   className="absolute transition-all duration-1000"
-                   style={{ top: `${lat}%`, left: `${lng}%` }}
-                 >
-                   <div className="group relative">
-                     <div className={`size-4 rounded-full border-2 border-white shadow-lg ${
-                       rider.status === 'on_delivery' ? 'bg-amber-500' : 'bg-emerald-500'
-                     }`} />
-                     <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap bg-card border border-border p-2 rounded-lg shadow-xl text-[10px] z-50">
-                       <p className="font-bold">{rider.name}</p>
-                       <p className="text-muted-foreground capitalize">{rider.status.replace('_', ' ')}</p>
-                     </div>
-                   </div>
-                 </div>
-               );
-             })}
+              {/* Riders on the map */}
+              {riders?.map((rider: any) => {
+                const loc = rider.last_location as { lat: number, lng: number } | null;
+                // If we have GPS data, we'd map it to the grid. 
+                // For now, if no GPS, we use a stable pseudo-random position based on ID.
+                // In a real map implementation (e.g. Google Maps), we'd use loc.lat/loc.lng.
+                const lat = loc ? 50 + (loc.lat - 32.733) * 1000 : 20 + (rider.id.charCodeAt(0) * 15) % 60;
+                const lng = loc ? 50 + (loc.lng - 74.864) * 1000 : 20 + (rider.id.charCodeAt(1) * 25) % 60;
+                
+                return (
+                  <div 
+                    key={rider.id}
+                    className="absolute transition-all duration-1000"
+                    style={{ 
+                      top: `${Math.max(5, Math.min(95, lat))}%`, 
+                      left: `${Math.max(5, Math.min(95, lng))}%` 
+                    }}
+                  >
+                    <div className="group relative">
+                      <div className={`size-4 rounded-full border-2 border-white shadow-lg ${
+                        rider.status === 'on_delivery' ? 'bg-amber-500' : 'bg-emerald-500'
+                      }`} />
+                      <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap bg-card border border-border p-2 rounded-lg shadow-xl text-[10px] z-50">
+                        <p className="font-bold">{rider.name}</p>
+                        <p className="text-muted-foreground capitalize">{rider.status.replace('_', ' ')}</p>
+                        {loc && <p className="text-[8px] text-primary mt-1">GPS ACTIVE</p>}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
           </div>
         </div>
 
