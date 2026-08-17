@@ -28,7 +28,7 @@ function RiderOnboardingPage() {
   const getStatus = useServerFn(getOnboardingStatus);
   const finishOnboarding = useServerFn(completeOnboarding);
 
-  const { data: status, isLoading: statusLoading } = useQuery({
+  const { data: status, isLoading: statusLoading, isSuccess: isHydratedStatus } = useQuery({
     queryKey: ["rider-onboarding-status", user?.id],
     queryFn: () => getStatus(),
     enabled: !!user,
@@ -81,6 +81,25 @@ function RiderOnboardingPage() {
       setIsUploading(false);
     }
   };
+
+  const logOnboardingStep = async (stepName: string, meta: any = {}) => {
+    if (!user) return;
+    try {
+      await supabase.from("rider_logs").insert({
+        rider_id: user.id,
+        action: 'onboarding_step',
+        metadata: { step: stepName, ...meta }
+      });
+    } catch (e) {
+      console.error("Failed to log onboarding step:", e);
+    }
+  };
+
+  useEffect(() => {
+    if (user && isHydratedStatus) {
+       logOnboardingStep('welcome', { current_step: step });
+    }
+  }, [user, isHydratedStatus]);
 
   const onboardingMutation = useMutation({
     mutationFn: () => finishOnboarding({ 
@@ -160,7 +179,10 @@ function RiderOnboardingPage() {
                 </div>
               </div>
               <button
-                onClick={() => setStep(1)}
+                onClick={() => {
+                  setStep(1);
+                  logOnboardingStep('details_view');
+                }}
                 className="w-full py-4 rounded-full bg-primary text-white font-bold text-sm shadow-lg shadow-primary/20 hover:opacity-90 active:scale-95 transition-all flex items-center justify-center gap-2 mt-4"
               >
                 Start Onboarding
@@ -225,6 +247,7 @@ function RiderOnboardingPage() {
                   onClick={() => {
                     if (phone.length >= 10 && name.length >= 2) {
                       setStep(2);
+                      logOnboardingStep('photo_view');
                     } else {
                       toast.error("Please enter a valid name and phone number");
                     }
@@ -285,7 +308,10 @@ function RiderOnboardingPage() {
                 </button>
                 <button
                   disabled={!photoUrl || isUploading}
-                  onClick={() => setStep(3)}
+                  onClick={() => {
+                    setStep(3);
+                    logOnboardingStep('review_view');
+                  }}
                   className="flex-[2] py-3.5 rounded-full bg-primary text-white font-bold text-xs shadow-lg shadow-primary/20 hover:opacity-90 active:scale-95 transition-all disabled:opacity-50"
                 >
                   Confirm Photo
