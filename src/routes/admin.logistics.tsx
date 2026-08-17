@@ -841,7 +841,7 @@ function RiderEarningsPanel() {
   });
 
   const updateWithdrawal = useMutation({
-    mutationFn: (args: { withdrawalId: string, status: 'approved' | 'completed' | 'failed' }) => 
+    mutationFn: (args: { withdrawalId: string, status: 'approved' | 'completed' | 'failed' | 'pending' }) => 
       updateWithdrawalStatus({ data: args }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-rider-earnings'] });
