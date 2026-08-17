@@ -88,7 +88,7 @@ function RiderDashboardPage() {
     if (isOnline) {
       await toggleStatus.mutateAsync(false);
     }
-    await signOut();
+    await supabase.auth.signOut();
     navigate({ to: "/rider/login" as any });
   };
 
