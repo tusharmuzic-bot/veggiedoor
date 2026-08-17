@@ -20,9 +20,15 @@ import {
   Navigation,
   Navigation2,
   UserPlus,
-  ClipboardList
+  ClipboardList,
+  IndianRupee,
+  Search,
+  Check,
+  DollarSign
 } from "lucide-react";
 import { toast } from "sonner";
+import { getAllRiderEarnings, confirmPaymentAdmin } from "@/lib/rider.functions";
+import { formatINR } from "@/lib/veggie-data";
 
 export const Route = createFileRoute("/admin/logistics")({
   component: LogisticsManagementPage,
@@ -35,7 +41,7 @@ export const Route = createFileRoute("/admin/logistics")({
 });
 
 function LogisticsManagementPage() {
-  const [activeTab, setActiveTab] = useState<'hours' | 'slots' | 'riders' | 'pricing' | 'tracking' | 'assignment' | 'logs'>('tracking');
+  const [activeTab, setActiveTab] = useState<'hours' | 'slots' | 'riders' | 'pricing' | 'tracking' | 'assignment' | 'logs' | 'earnings'>('tracking');
 
   return (
     <div className="space-y-6">
@@ -91,6 +97,12 @@ function LogisticsManagementPage() {
           icon={Clock} 
           label="Rider Logs" 
         />
+        <TabButton 
+          active={activeTab === 'earnings'} 
+          onClick={() => setActiveTab('earnings')} 
+          icon={IndianRupee} 
+          label="Rider Earnings" 
+        />
       </div>
 
       <div className="mt-6">
@@ -101,6 +113,7 @@ function LogisticsManagementPage() {
         {activeTab === 'tracking' && <RiderTrackingPanel />}
         {activeTab === 'assignment' && <OrderAssignmentManager />}
         {activeTab === 'logs' && <RiderLogsPanel />}
+        {activeTab === 'earnings' && <RiderEarningsPanel />}
       </div>
     </div>
   );

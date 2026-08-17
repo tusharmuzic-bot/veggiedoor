@@ -188,3 +188,50 @@ export const getRiderOrderHistory = createServerFn({ method: "GET" })
     if (error) throw error;
     return data;
   });
+
+export const getAllRiderEarnings = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    // Check if user is admin (security check)
+    const { data: roleData } = await context.supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", context.userId)
+      .eq("role", "admin")
+      .maybeSingle();
+    
+    if (!roleData) throw new Error("Unauthorized: Admin access required");
+
+    const { data, error } = await context.supabase
+      .from("orders")
+      .select("id, order_number, total, created_at, status, driver_id, rider_commission, rider_payment_status, driver_name")
+      .eq("status", "delivered")
+      .not("driver_id", "is", null)
+      .order("created_at", { ascending: false });
+    
+    if (error) throw error;
+    return data;
+  });
+
+export const confirmPaymentAdmin = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => z.object({ orderId: z.string().uuid(), status: z.enum(['paid', 'confirmed', 'pending']) }).parse(data))
+  .handler(async ({ data, context }) => {
+    // Check admin role
+    const { data: roleData } = await context.supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", context.userId)
+      .eq("role", "admin")
+      .maybeSingle();
+    
+    if (!roleData) throw new Error("Unauthorized: Admin access required");
+
+    const { error } = await context.supabase
+      .from("orders")
+      .update({ rider_payment_status: data.status })
+      .eq("id", data.orderId);
+    
+    if (error) throw error;
+    return { ok: true };
+  });
