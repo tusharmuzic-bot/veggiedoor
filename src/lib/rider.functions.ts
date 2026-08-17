@@ -280,6 +280,7 @@ export const getOnboardingStatus = createServerFn({ method: "GET" })
 export const completeOnboarding = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data) => z.object({ 
+    name: z.string().min(2),
     phone: z.string().min(10),
     photo_url: z.string().url()
   }).parse(data))
@@ -287,11 +288,13 @@ export const completeOnboarding = createServerFn({ method: "POST" })
     const { error } = await context.supabase
       .from("rider_availability")
       .update({ 
+        name: data.name,
         phone: data.phone,
         photo_url: data.photo_url,
         onboarding_completed: true
       })
       .eq("user_id", context.userId);
+
     
     if (error) throw error;
 
