@@ -993,7 +993,7 @@ function RiderEarningsPanel() {
               ))}
               {!(data as any)?.completedWithdrawals?.length && (
                 <tr>
-                  <td colSpan={4} className="p-4 text-center text-xs text-muted-foreground italic">No completed payouts found</td>
+                  <td colSpan={5} className="p-4 text-center text-xs text-muted-foreground italic">No completed payouts found</td>
                 </tr>
               )}
             </tbody>
