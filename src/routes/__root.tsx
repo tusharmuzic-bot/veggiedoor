@@ -213,7 +213,7 @@ function RootComponent() {
       const isRiderOnly = roles.includes("rider") && !roles.includes("admin") && !roles.includes("super_admin");
       
       if (isRiderOnly && !pathname.startsWith("/rider")) {
-        console.log("Rider detected on storefront/admin, redirecting to dashboard...");
+        console.log("Rider detected on storefront/admin, redirecting...");
         
         const { data: onboarding } = await supabase
           .from("rider_availability")
@@ -226,12 +226,13 @@ function RootComponent() {
           : "/rider/dashboard";
         
         if (mounted) {
-          router.navigate({ to: target as any, replace: true });
+          console.log(`Navigating rider to ${target}`);
+          window.location.href = target;
         }
       }
     });
     return () => { mounted = false; };
-  }, [pathname, router]);
+  }, [pathname]);
 
 
 
