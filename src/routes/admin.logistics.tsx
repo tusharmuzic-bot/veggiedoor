@@ -35,7 +35,7 @@ export const Route = createFileRoute("/admin/logistics")({
 });
 
 function LogisticsManagementPage() {
-  const [activeTab, setActiveTab] = useState<'hours' | 'slots' | 'riders' | 'pricing' | 'tracking' | 'assignment'>('tracking');
+  const [activeTab, setActiveTab] = useState<'hours' | 'slots' | 'riders' | 'pricing' | 'tracking' | 'assignment' | 'logs'>('tracking');
 
   return (
     <div className="space-y-6">
@@ -85,6 +85,12 @@ function LogisticsManagementPage() {
           icon={ClipboardList} 
           label="Assign Orders" 
         />
+        <TabButton 
+          active={activeTab === 'logs'} 
+          onClick={() => setActiveTab('logs')} 
+          icon={Clock} 
+          label="Rider Logs" 
+        />
       </div>
 
       <div className="mt-6">
@@ -94,6 +100,7 @@ function LogisticsManagementPage() {
         {activeTab === 'pricing' && <DynamicPricingManager />}
         {activeTab === 'tracking' && <RiderTrackingPanel />}
         {activeTab === 'assignment' && <OrderAssignmentManager />}
+        {activeTab === 'logs' && <RiderLogsPanel />}
       </div>
     </div>
   );
@@ -711,6 +718,82 @@ function OrderAssignmentManager() {
             </div>
           )}
         </div>
+      </div>
+    </div>
+  );
+}
+
+function RiderLogsPanel() {
+  const { data: logs, isLoading } = useQuery({
+    queryKey: ['rider-logs'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('rider_logs')
+        .select(`
+          *,
+          rider:rider_availability(name)
+        `)
+        .order('created_at', { ascending: false })
+        .limit(100);
+      if (error) throw error;
+      return data;
+    },
+    refetchInterval: 10000,
+  });
+
+  if (isLoading) return <div className="animate-pulse space-y-4"><div className="h-64 bg-muted rounded-3xl" /></div>;
+
+  return (
+    <div className="bg-card rounded-3xl border border-border/60 shadow-sm overflow-hidden">
+      <div className="p-6 border-b border-border/60 flex items-center justify-between">
+        <h2 className="text-lg font-semibold flex items-center gap-2">
+          <Clock className="size-5 text-primary" />
+          Rider Portal Activity
+        </h2>
+        <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Last 100 Events</span>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead className="bg-muted/50 text-muted-foreground text-[10px] font-bold uppercase tracking-wider">
+            <tr>
+              <th className="px-6 py-4">Time</th>
+              <th className="px-6 py-4">Rider</th>
+              <th className="px-6 py-4">Action</th>
+              <th className="px-6 py-4">Details</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border/40">
+            {logs?.map((log: any) => (
+              <tr key={log.id} className="hover:bg-muted/30 transition-colors">
+                <td className="px-6 py-4 whitespace-nowrap text-xs text-muted-foreground">
+                  {new Date(log.created_at).toLocaleString()}
+                </td>
+                <td className="px-6 py-4 font-medium">
+                  {log.rider?.name || 'Unknown Rider'}
+                </td>
+                <td className="px-6 py-4">
+                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                    log.action === 'login' || log.action === 'online' ? 'bg-emerald-100 text-emerald-700' :
+                    log.action === 'logout' || log.action === 'offline' ? 'bg-red-100 text-red-700' :
+                    'bg-primary/10 text-primary'
+                  }`}>
+                    {log.action.replace('_', ' ')}
+                  </span>
+                </td>
+                <td className="px-6 py-4 text-xs text-muted-foreground truncate max-w-xs">
+                  {JSON.stringify(log.metadata)}
+                </td>
+              </tr>
+            ))}
+            {logs?.length === 0 && (
+              <tr>
+                <td colSpan={4} className="px-6 py-12 text-center text-muted-foreground italic">
+                  No activity logs found yet.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
       </div>
     </div>
   );
