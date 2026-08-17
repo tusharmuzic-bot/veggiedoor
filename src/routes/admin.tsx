@@ -41,6 +41,10 @@ import {
   Lock,
   Heart,
   Bug,
+  Truck,
+  Clock,
+  Timer,
+  BadgePercent,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createContext, useContext } from "react";
