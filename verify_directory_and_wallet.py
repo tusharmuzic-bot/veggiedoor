@@ -12,7 +12,6 @@ async def main():
         browser = await playwright.chromium.launch(headless=True)
         context = await browser.new_context(viewport={"width": 1280, "height": 1800})
         
-        # Inject admin session
         storage_key = os.environ.get("LOVABLE_BROWSER_SUPABASE_STORAGE_KEY")
         session_json = os.environ.get("LOVABLE_BROWSER_SUPABASE_SESSION_JSON")
         
@@ -24,21 +23,26 @@ async def main():
         
         # 1. Check Rider Directory in Admin
         await page.goto("http://localhost:8080/admin/logistics")
-        await page.wait_for_selector("text=Rider Directory")
-        await page.click("text=Rider Directory")
+        
+        # Wait for any tab to be visible then find directory
+        await page.wait_for_selector("button:has-text('Live Tracking')", timeout=10000)
+        await page.click("button:has-text('Rider Directory')")
         await asyncio.sleep(2)
         await page.screenshot(path=str(SCREENSHOTS / "admin_rider_directory.png"))
-        print("Admin Rider Directory loaded")
         
-        # Check for signup date, onboarding stage, and photo
-        rows = await page.query_selector_all("tr")
-        print(f"Found {len(rows)} rows in directory table")
+        # Check table contents
+        headers = await page.inner_text("table thead")
+        print(f"Table Headers: {headers}")
         
-        # 2. Check Rider Earnings (Admin)
-        await page.click("text=Rider Earnings")
+        # 2. Check Rider Earnings (Admin) - Wallet System
+        await page.click("button:has-text('Rider Earnings')")
         await asyncio.sleep(2)
-        await page.screenshot(path=str(SCREENSHOTS / "admin_rider_earnings.png"))
-        print("Admin Rider Earnings loaded")
+        await page.screenshot(path=str(SCREENSHOTS / "admin_rider_earnings_wallet.png"))
+        
+        # Check for wallet/withdrawal sections
+        earnings_text = await page.inner_text("main")
+        print(f"Earnings Page Text Check: {'Pending Withdrawal Requests' in earnings_text}")
+        print(f"Wallet Balance Check: {'Rider Wallets' in earnings_text}")
         
         await browser.close()
 
