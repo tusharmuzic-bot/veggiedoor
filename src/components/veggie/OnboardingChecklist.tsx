@@ -29,7 +29,6 @@ export function OnboardingChecklist() {
   }, [user]);
 
   const [isOpen, setIsOpen] = useState(false);
-
   const [isSkipped, setIsSkipped] = useState(false);
   const [steps, setSteps] = useState<OnboardingStep[]>([
     { id: "profile", label: "Complete your profile", href: "/account/profile", completed: false },
@@ -56,7 +55,6 @@ export function OnboardingChecklist() {
     setIsOpen(false);
     localStorage.setItem("veggiedoor:onboarding-skipped", "true");
   };
-
 
   useEffect(() => {
     if (!user) return;
@@ -93,12 +91,13 @@ export function OnboardingChecklist() {
   const completedCount = steps.filter(s => s.completed).length;
   const progress = (completedCount / steps.length) * 100;
 
+  // CRITICAL: Block rendering on rider routes to avoid UI overlaps
+  if (typeof window !== 'undefined' && window.location.pathname.startsWith('/rider')) {
+    return null;
+  }
+
   // Don't show for riders or if loading/no user/skipped
-  if (loading || !user || isSkipped || userRole === 'rider' || window.location.pathname.startsWith('/rider')) return null;
-
-
-
-
+  if (loading || !user || isSkipped || userRole === 'rider') return null;
 
   return (
     <div className="fixed bottom-6 right-6 z-50 w-full max-w-sm px-4 sm:px-0">
