@@ -179,6 +179,7 @@ function AreaPage() {
           <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Link
               to="/shop"
+              search={{ q: "", category: undefined, mode: "instant" }}
               onClick={() => {
                 (window as any).posthog?.capture("delivery_area_cta_clicked", {
                   area_name: area.name,
@@ -192,7 +193,7 @@ function AreaPage() {
             </Link>
             <Link
               to="/shop"
-              search={{ category: "seasonal" }}
+              search={{ q: "", category: "seasonal", mode: "instant" }}
               onClick={() => {
                 (window as any).posthog?.capture("delivery_area_cta_clicked", {
                   area_name: area.name,
