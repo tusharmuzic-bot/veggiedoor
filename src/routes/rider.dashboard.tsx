@@ -90,7 +90,8 @@ function RiderDashboardPage() {
 
   // Start location tracking if online
   const isOnline = profile?.is_online ?? false;
-  useRiderLocation(isOnline);
+  const coords = useRiderLocation(isOnline);
+
 
   useEffect(() => {
     if (!statusLoading && status && !status.onboarding_completed) {
