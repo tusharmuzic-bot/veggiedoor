@@ -94,7 +94,8 @@ export function OnboardingChecklist() {
   const progress = (completedCount / steps.length) * 100;
 
   // Don't show for riders or if loading/no user/skipped
-  if (loading || !user || isSkipped || userRole === 'rider') return null;
+  if (loading || !user || isSkipped || userRole === 'rider' || window.location.pathname.startsWith('/rider')) return null;
+
 
 
 
