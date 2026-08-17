@@ -27,8 +27,6 @@ import {
   getAssignedOrders,
   updateOrderStatusRider,
   getRiderOrderHistory,
-  confirmRiderPayment as requestRiderPayout,
-  confirmRiderPayment as confirmPayment, // Keep alias for now or rename to requestRiderPayout
   requestRiderPayout
 } from "@/lib/rider.functions";
 import { useRiderLocation } from "@/hooks/use-rider-location";
