@@ -28,9 +28,11 @@ import {
   getAssignedOrders,
   updateOrderStatusRider,
   getRiderOrderHistory,
-  requestRiderPayout
+  requestRiderPayout,
+  getOnboardingStatus
 } from "@/lib/rider.functions";
 import { useRiderLocation } from "@/hooks/use-rider-location";
+
 import { formatINR } from "@/lib/veggie-data";
 
 export const Route = createFileRoute("/rider/dashboard")({
@@ -54,6 +56,13 @@ function RiderDashboardPage() {
   const updateStatus = useServerFn(updateOrderStatusRider);
   const getHistory = useServerFn(getRiderOrderHistory);
   const requestPayout = useServerFn(requestRiderPayout);
+  const getOnboarding = useServerFn(getOnboardingStatus);
+
+  const { data: status, isLoading: statusLoading } = useQuery({
+    queryKey: ["rider-onboarding-status", user?.id],
+    queryFn: () => getOnboarding(),
+    enabled: !!user,
+  });
 
   const { data: profile, isLoading: profileLoading } = useQuery({
     queryKey: ["rider-profile", user?.id],
@@ -65,7 +74,7 @@ function RiderDashboardPage() {
     queryKey: ["rider-orders", user?.id],
     queryFn: () => getOrders(),
     enabled: !!user,
-    refetchInterval: 10000, // Poll for new orders every 10s
+    refetchInterval: 10000, 
   });
 
   const { data: history, isLoading: historyLoading } = useQuery({
@@ -77,6 +86,12 @@ function RiderDashboardPage() {
   // Start location tracking if online
   const isOnline = profile?.is_online ?? false;
   useRiderLocation(isOnline);
+
+  useEffect(() => {
+    if (!statusLoading && status && !status.onboarding_completed) {
+      navigate({ to: "/rider/onboarding" as any });
+    }
+  }, [status, statusLoading, navigate]);
 
   const toggleStatus = useMutation({
     mutationFn: (online: boolean) => setOnline({ data: { isOnline: online } }),
@@ -128,7 +143,7 @@ function RiderDashboardPage() {
     navigate({ to: "/rider/login" as any });
   };
 
-  if (profileLoading) {
+  if (profileLoading || statusLoading) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6">
         <Truck className="size-12 text-primary animate-bounce mb-4" />
@@ -139,6 +154,7 @@ function RiderDashboardPage() {
 
   const activeOrders = orders?.filter(o => o.status !== 'delivered' && o.status !== 'cancelled') || [];
   const outForDelivery = activeOrders.filter(o => o.status === 'out_for_delivery');
+
 
   return (
     <div className="min-h-screen bg-muted/30 flex flex-col">
@@ -216,6 +232,33 @@ function RiderDashboardPage() {
             <Wallet className="size-6 text-primary opacity-20" />
           </div>
         </div>
+
+        {/* Live Delivery Map */}
+        {activeOrders.length > 0 && (
+          <div className="mb-8">
+            <h2 className="font-bold text-sm uppercase tracking-wider text-muted-foreground mb-4 px-2">
+              Live Delivery Track
+            </h2>
+            <div className="map-placeholder">
+              <div className="absolute inset-0 opacity-20 bg-[url('https://www.google.com/maps/vt/pb=!1m4!1m3!1i14!2i9241!3i5634!2m3!1e0!2sm!3i615016027!3m8!2sen!3sus!5e1105!12m4!1e68!2m2!1sset!2sRoadmap!4e0!5m1!1f2!4sh,m@615016027!6sm!12b1!13b1!16b1!17m1!3e1!20m3!1e3!2b1!3b1!24m4!1b1!2b1!3b1!3b1!31b1!32b1')] bg-center bg-cover" />
+              <Navigation className="size-8 text-primary/30 animate-pulse" />
+              <div className="map-dot" style={{ left: '45%', top: '40%' }} />
+              {activeOrders.map((_, i) => (
+                <div key={i} className="absolute size-4 bg-primary/20 border border-primary rounded-full animate-ping" style={{ left: `${30 + i * 15}%`, top: `${50 + i * 5}%` }} />
+              ))}
+              <div className="absolute bottom-4 left-4 right-4 p-3 bg-white/90 backdrop-blur rounded-2xl border border-border/40 shadow-sm flex items-center gap-3">
+                <div className="size-8 rounded-xl bg-primary/10 text-primary grid place-items-center">
+                  <Truck className="size-4" />
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold text-primary uppercase tracking-wider">Tracking Active</p>
+                  <p className="text-xs font-medium">Broadcast to {activeOrders.length} customers</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
 
         {/* Orders List */}
         <div className="space-y-4 mb-8">

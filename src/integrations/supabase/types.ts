@@ -2739,7 +2739,9 @@ export type Database = {
           is_online: boolean
           last_location: Json | null
           name: string
+          onboarding_completed: boolean | null
           phone: string | null
+          photo_url: string | null
           status: string
           updated_at: string
           user_id: string | null
@@ -2749,7 +2751,9 @@ export type Database = {
           is_online?: boolean
           last_location?: Json | null
           name: string
+          onboarding_completed?: boolean | null
           phone?: string | null
+          photo_url?: string | null
           status?: string
           updated_at?: string
           user_id?: string | null
@@ -2759,7 +2763,9 @@ export type Database = {
           is_online?: boolean
           last_location?: Json | null
           name?: string
+          onboarding_completed?: boolean | null
           phone?: string | null
+          photo_url?: string | null
           status?: string
           updated_at?: string
           user_id?: string | null
