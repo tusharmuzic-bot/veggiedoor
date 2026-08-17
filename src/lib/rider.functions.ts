@@ -76,3 +76,17 @@ export const updateOrderStatusRider = createServerFn({ method: "POST" })
 
     return { ok: true };
   });
+
+export const getRiderOrderHistory = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data, error } = await context.supabase
+      .from("orders")
+      .select("*")
+      .eq("driver_id", context.userId)
+      .eq("status", "delivered")
+      .order("created_at", { ascending: false });
+    
+    if (error) throw error;
+    return data;
+  });

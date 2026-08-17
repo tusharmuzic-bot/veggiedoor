@@ -23,7 +23,8 @@ import {
   getRiderProfile, 
   setRiderOnlineStatus, 
   getAssignedOrders,
-  updateOrderStatusRider 
+  updateOrderStatusRider,
+  getRiderOrderHistory
 } from "@/lib/rider.functions";
 import { useRiderLocation } from "@/hooks/use-rider-location";
 import { formatINR } from "@/lib/veggie-data";
@@ -47,6 +48,7 @@ function RiderDashboardPage() {
   const setOnline = useServerFn(setRiderOnlineStatus);
   const getOrders = useServerFn(getAssignedOrders);
   const updateStatus = useServerFn(updateOrderStatusRider);
+  const getHistory = useServerFn(getRiderOrderHistory);
 
   const { data: profile, isLoading: profileLoading } = useQuery({
     queryKey: ["rider-profile", user?.id],
@@ -59,6 +61,12 @@ function RiderDashboardPage() {
     queryFn: () => getOrders(),
     enabled: !!user,
     refetchInterval: 10000, // Poll for new orders every 10s
+  });
+
+  const { data: history, isLoading: historyLoading } = useQuery({
+    queryKey: ["rider-history", user?.id],
+    queryFn: () => getHistory(),
+    enabled: !!user,
   });
 
   // Start location tracking if online
@@ -160,13 +168,13 @@ function RiderDashboardPage() {
         </div>
 
         {/* Orders List */}
-        <div className="space-y-4">
+        <div className="space-y-4 mb-8">
           <div className="flex items-center justify-between px-2">
             <h2 className="font-bold text-sm uppercase tracking-wider text-muted-foreground">
               Assigned Orders
             </h2>
             <span className="text-[10px] bg-primary/10 text-primary px-2 py-0.5 rounded-full font-bold">
-              {activeOrders.length} ORDERS
+              {activeOrders.length} ACTIVE
             </span>
           </div>
 
@@ -237,6 +245,41 @@ function RiderDashboardPage() {
                   >
                     <ExternalLink className="size-4" />
                   </a>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Order History */}
+        <div className="space-y-4">
+          <div className="flex items-center justify-between px-2">
+            <h2 className="font-bold text-sm uppercase tracking-wider text-muted-foreground">
+              Past Deliveries
+            </h2>
+            <span className="text-[10px] bg-muted text-muted-foreground px-2 py-0.5 rounded-full font-bold">
+              {history?.length || 0} COMPLETED
+            </span>
+          </div>
+
+          {history?.length === 0 ? (
+            <div className="py-12 text-center bg-card/50 rounded-3xl border border-border/40 border-dashed">
+              <p className="text-xs text-muted-foreground">No past deliveries found</p>
+            </div>
+          ) : (
+            history?.map(order => (
+              <div key={order.id} className="bg-card/60 rounded-3xl border border-border/40 p-4 shadow-sm opacity-80">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="font-bold text-xs">#{order.order_number}</span>
+                  <span className="text-[10px] text-muted-foreground">
+                    {new Date(order.created_at).toLocaleDateString()}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <p className="text-xs text-muted-foreground">
+                    {(order.address_snapshot as any)?.recipient_name}
+                  </p>
+                  <p className="text-xs font-medium text-emerald-600">Delivered</p>
                 </div>
               </div>
             ))

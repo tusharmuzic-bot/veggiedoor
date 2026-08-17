@@ -24,6 +24,16 @@ export const Route = createFileRoute("/rider/login")({
 
 function RiderLoginPage() {
   const { redirect } = useSearch({ from: "/rider/login" });
+  const [accessBlocked, setAccessBlocked] = useState(false);
+
+  useEffect(() => {
+    // Check if user came from a direct link rather than a QR code
+    // We'll use a specific query param 'source=qr' to identify QR code traffic
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('source') !== 'qr') {
+      setAccessBlocked(true);
+    }
+  }, []);
   const navigate = useNavigate();
   const { user, loading: sessionLoading } = useAuth();
   const [email, setEmail] = useState("");
@@ -74,7 +84,21 @@ function RiderLoginPage() {
     <div className="min-h-screen bg-background flex flex-col">
       <Header />
       <main className="flex-1 flex items-center justify-center px-4 py-24">
-        <div className="w-full max-w-md space-y-8">
+        {accessBlocked ? (
+          <div className="w-full max-w-md text-center space-y-6">
+            <div className="inline-flex items-center justify-center size-20 rounded-full bg-red-100 text-red-600 mb-6">
+              <ShieldAlert className="size-10" />
+            </div>
+            <h1 className="font-serif text-3xl">Access Restricted</h1>
+            <p className="text-muted-foreground">
+              The rider portal is only accessible via authorized physical QR codes at delivery hubs.
+            </p>
+            <Link to="/" className="text-primary hover:underline block text-sm font-bold">
+              Return to Homepage
+            </Link>
+          </div>
+        ) : (
+          <div className="w-full max-w-md space-y-8">
           <div className="text-center">
             <div className="inline-flex items-center justify-center size-16 rounded-3xl bg-primary/10 text-primary mb-6 ring-1 ring-primary/20">
               <Lock className="size-8" />
@@ -132,7 +156,8 @@ function RiderLoginPage() {
           <p className="text-center text-xs text-muted-foreground">
             Problems signing in? Contact Fleet Support.
           </p>
-        </div>
+          </div>
+        )}
       </main>
       <Footer />
     </div>
