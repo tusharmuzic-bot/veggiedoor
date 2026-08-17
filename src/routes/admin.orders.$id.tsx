@@ -441,6 +441,11 @@ function AdminOrderDetail() {
         })
         .eq("id", id);
       if (error) throw error;
+      
+      // If we just assigned a driver, ensure they are online
+      if (driverName) {
+        await supabase.from("rider_availability").update({ is_online: true, status: 'on_delivery' }).eq("name", driverName);
+      }
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin-order-detail", id] });
