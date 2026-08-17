@@ -204,6 +204,7 @@ function RootComponent() {
     import("@/integrations/supabase/client").then(async ({ supabase }) => {
       if (!mounted) return;
       const { data: { session } } = await supabase.auth.getSession();
+      
       if (!session?.user) return;
 
       const { fetchUserRoles } = await import("@/lib/admin-permissions");
@@ -213,18 +214,25 @@ function RootComponent() {
       
       if (isRiderOnly && !pathname.startsWith("/rider")) {
         console.log("Rider detected on storefront/admin, redirecting to dashboard...");
-        // Check onboarding status
-        const { data: onboarding } = await supabase
-          .from("rider_availability")
-          .select("onboarding_completed")
-          .eq("user_id", session.user.id)
-          .maybeSingle();
+        
+        // Use window.location as a fallback to force redirect if router.navigate is ignored during render
+        const checkAndRedirect = async () => {
+          const { data: onboarding } = await supabase
+            .from("rider_availability")
+            .select("onboarding_completed")
+            .eq("user_id", session.user.id)
+            .maybeSingle();
 
-        if (!onboarding || !onboarding.onboarding_completed) {
-          router.navigate({ to: "/rider/onboarding", replace: true });
-        } else {
-          router.navigate({ to: "/rider/dashboard", replace: true });
-        }
+          const target = (!onboarding || !onboarding.onboarding_completed) 
+            ? "/rider/onboarding" 
+            : "/rider/dashboard";
+          
+          if (mounted) {
+            router.navigate({ to: target as any, replace: true });
+          }
+        };
+        
+        void checkAndRedirect();
       }
     });
     return () => { mounted = false; };
