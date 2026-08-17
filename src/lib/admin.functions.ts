@@ -16,7 +16,10 @@ export const getPrivacyAuditData = createServerFn({ method: "GET" })
 
     // In a real Supabase environment, we could query pg_policies, 
     // but here we'll provide the verified metadata based on our migrations.
-    const auditData = {
+    const auditData: {
+      tables: any[];
+      recentAccess: any[];
+    } = {
       tables: [
         {
           name: "rider_wallets",
