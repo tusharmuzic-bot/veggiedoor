@@ -62,7 +62,7 @@ function RiderLoginPage() {
       }
 
       toast.success("Welcome, partner!");
-      navigate({ to: redirect as "/rider/dashboard", replace: true });
+      navigate({ to: redirect as any, replace: true });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Sign in failed");
     } finally {
