@@ -36,7 +36,7 @@ function RiderLoginPage() {
       void (async () => {
         const roles = await fetchUserRoles(user.id);
         if (roles.includes("rider") || roles.includes("admin") || roles.includes("super_admin")) {
-          navigate({ to: redirect as "/rider/dashboard", replace: true });
+          navigate({ to: redirect as any, replace: true });
         } else {
           toast.error("Access denied: This account is not registered as a rider.");
           await supabase.auth.signOut();
