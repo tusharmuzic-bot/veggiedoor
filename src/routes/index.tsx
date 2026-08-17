@@ -1419,6 +1419,15 @@ function Home() {
       </main>
       <Footer2Demo />
 
+      <Link
+        to="/rider/login"
+        search={{ source: "qr" }}
+        className="fixed bottom-6 right-6 z-50 flex size-12 items-center justify-center rounded-full bg-zinc-900 text-white shadow-xl hover:scale-110 active:scale-95 transition-all md:hidden"
+        title="Rider Portal (QR Emulation)"
+      >
+        <QrCode className="size-6" />
+      </Link>
+
       {searchOpen && (
         <Suspense fallback={null}>
           <SearchModal

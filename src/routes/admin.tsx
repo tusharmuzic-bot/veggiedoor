@@ -228,16 +228,35 @@ function AdminLayout() {
   const active = (t: NavItem) => (t.exact ? path === t.to : path.startsWith(t.to));
 
   const signOut = async () => {
-    // Sign out ONLY the admin session. The customer session (stored under a
-    // separate localStorage key by the shared supabase client) is untouched.
+    // If the user is a rider, they shouldn't be here, but let's ensure cleanup.
     await adminSupabase.auth.signOut();
-    // Clear the server-side admin cookie so SSR shows the login screen next request.
     await clearAdminCookie();
-    // Restore any customer session that we bridged over when admin signed in.
     await restoreCustomerSession();
     toast.success("Signed out of Admin");
-    // Stay on /admin — the gate will re-render the AdminLoginScreen.
   };
+
+  // Block riders from admin panel
+  if (roles.includes("rider") && !roles.includes("admin") && !roles.includes("super_admin")) {
+    return (
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 text-center">
+        <div className="size-20 rounded-full bg-red-100 text-red-600 mb-6 grid place-items-center">
+          <ShieldCheck className="size-10" />
+        </div>
+        <h1 className="text-2xl font-bold">Rider Access Denied</h1>
+        <p className="mt-2 text-muted-foreground max-w-md">
+          Delivery partners do not have access to the management CMS. Please use the Rider Dashboard.
+        </p>
+        <div className="mt-8 flex gap-4">
+          <Link to="/rider/dashboard" className="px-6 py-2 bg-primary text-white rounded-full font-bold">
+            Go to Dashboard
+          </Link>
+          <button onClick={signOut} className="px-6 py-2 border rounded-full font-bold">
+            Sign Out
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   const asideWidth = collapsed ? "lg:w-16" : "lg:w-64";
   const mainOffset = collapsed ? "lg:pl-16" : "lg:pl-64";
