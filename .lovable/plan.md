@@ -1,38 +1,53 @@
-# Rider Dashboard and Real-Time Tracking Implementation Plan
+# Rider Dashboard and Real-Time Tracking Plan
 
-Add a dedicated rider portal with secure sign-in, an order dashboard, and high-fidelity real-time location tracking for VeggieDoor.
+Implement a dedicated rider interface and transition the admin logistics from simulated tracking to real-world GPS tracking.
 
 ## User Experience
-- **Rider Sign-in**: A specialized login screen for riders (via `/rider/login`).
-- **Rider Dashboard**: View assigned orders, update delivery status, and see a live map of their own real-world location.
-- **Admin Visibility**: The existing Admin Logistics panel will now show real GPS-based locations of active riders instead of simulated Jammu grid coordinates.
-- **Persistence**: Tracking remains visible even when riders are waiting for orders, as long as they are "Online".
 
-## Technical Implementation
+### Rider Perspective
+- **Rider Login**: A focused sign-in page (`/rider/login`) for delivery partners.
+- **Rider Dashboard**: A mobile-optimized interface (`/rider/dashboard`) where riders can:
+  - Toggle their online status ("Go Online" / "Go Offline").
+  - View assigned orders (pending, out for delivery).
+  - Update order status with one tap (e.g., "Start Delivery", "Mark Delivered").
+  - Automatic background location sharing while online.
 
-### 1. Database & Security (Supabase)
-- **New Role**: Add `rider` to `public.app_role` enum.
-- **RLS Update**:
-    - Update `public.rider_availability` to allow riders to update their own `last_location` and `status`.
-    - Grant `authenticated` role access to `rider_availability` for location updates.
-- **New RPC**: Create `update_rider_location(_lat numeric, _lng numeric)` security definer function to handle high-frequency updates safely.
+### Admin Perspective
+- **Real-Time Fleet View**: The logistics map in the admin portal will transition from a simulated Jammu grid to showing riders' actual GPS coordinates.
+- **Live Order Status**: Admin tracking will show which rider is carrying which order based on real-time data.
 
-### 2. Frontend Components
-- **Rider Auth**: Create `src/routes/rider.login.tsx` for rider-specific authentication.
-- **Rider Dashboard**: Create `src/routes/rider.dashboard.tsx` with:
-    - Real-time GPS location tracking using the browser's Geolocation API.
-    - Integration with `rider_availability` to push location updates every 10-30 seconds.
-    - Order list view for status updates (`out_for_delivery`, `delivered`).
-- **Location Service**: Create a dedicated hook `use-rider-location.ts` to manage `navigator.geolocation` and Supabase sync.
+## Technical Details
 
-### 3. Admin & Logistics Integration
-- **Real Maps**: Replace the mock grid in `src/routes/admin.logistics.tsx` with a real map view (or high-fidelity coordinate-based grid) that pulls from `rider_availability.last_location`.
-- **Order Assignment**: Ensure order assignment in Admin updates the `rider_availability` table and notifies the rider.
+### Database & Security
+- **Role**: Add `rider` to `AppRole` enum.
+- **Tables**:
+  - `rider_availability`: Ensure it has a `user_id` linked to `auth.users` for secure session management.
+  - `orders`: Ensure `driver_id` (UUID) is used for reliable rider-to-order mapping.
+- **Functions**: Use the existing `update_rider_location` SECURITY DEFINER function for high-frequency GPS updates.
 
-### 4. Logic & Safeguards
-- **Battery Optimization**: Use `watchPosition` with high accuracy only when "Online".
-- **Path Protection**: Route guards for `/rider/*` to ensure only users with the `rider` role can access.
+### Server Functions (`src/lib/rider.functions.ts`)
+- `getRiderProfile`: Fetch the current rider's availability record.
+- `setRiderOnlineStatus`: Toggle `is_online`.
+- `getAssignedOrders`: Fetch orders currently assigned to the authenticated rider.
+- `updateOrderStatusRider`: Allow riders to advance order status (Confirmed -> Preparing -> Packed -> Out for Delivery -> Delivered).
+
+### Frontend
+- **New Routes**:
+  - `src/routes/rider.login.tsx`: Minimal login UI following brand aesthetics.
+  - `src/routes/rider.dashboard.tsx`: Responsive dashboard with status cards and location heartbeats.
+- **New Hook**:
+  - `src/hooks/use-rider-location.ts`: Uses `navigator.geolocation.watchPosition` to sync coords to the backend while the rider is online.
+- **Admin Update**:
+  - `src/routes/admin.logistics.tsx`: Update `RiderTrackingPanel` to use `last_location` from the database instead of randomized grid positions.
 
 ## Verification Plan
-- **Mock GPS**: Use browser developer tools to simulate location changes and verify updates in the Admin Logistics panel.
-- **End-to-End**: Sign in as a rider, toggle "Online", verify appearance in Admin, assign an order, and update status from the rider dashboard.
+
+### Manual Verification
+1. Sign in as a rider on a mobile-width preview.
+2. Toggle "Go Online" and confirm location permissions are requested.
+3. Advance an order through the lifecycle and confirm the state changes in the main admin orders list.
+4. Verify the admin logistics map shows the rider icon at the correct (simulated or real) coordinates.
+
+### Automated Verification
+- `tsgo` for type checking across new routes and functions.
+- Playwright smoke test to ensure the rider login and dashboard render correctly.
