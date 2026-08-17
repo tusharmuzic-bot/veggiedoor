@@ -263,3 +263,43 @@ export const updateRiderProfile = createServerFn({ method: "POST" })
 
     return { ok: true };
   });
+
+export const getOnboardingStatus = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data, error } = await context.supabase
+      .from("rider_availability")
+      .select("onboarding_completed, photo_url, phone, name")
+      .eq("user_id", context.userId)
+      .maybeSingle();
+    
+    if (error) throw error;
+    return data;
+  });
+
+export const completeOnboarding = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => z.object({ 
+    phone: z.string().min(10),
+    photo_url: z.string().url()
+  }).parse(data))
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase
+      .from("rider_availability")
+      .update({ 
+        phone: data.phone,
+        photo_url: data.photo_url,
+        onboarding_completed: true
+      })
+      .eq("user_id", context.userId);
+    
+    if (error) throw error;
+
+    await context.supabase.from("rider_logs").insert({
+      rider_id: context.userId,
+      action: 'onboarding_complete',
+      metadata: { timestamp: new Date().toISOString() }
+    });
+
+    return { ok: true };
+  });
