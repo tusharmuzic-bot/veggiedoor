@@ -212,8 +212,8 @@ function RootComponent() {
       
       const isRiderOnly = roles.includes("rider") && !roles.includes("admin") && !roles.includes("super_admin");
       
-      if (isRiderOnly && !pathname.startsWith("/rider")) {
-        console.log("Rider detected on storefront/admin, redirecting...");
+      if (isRiderOnly && !pathname.startsWith("/rider") && pathname !== "/rider/login" && pathname !== "/rider/signup") {
+        console.log("Rider detected on unauthorized path, redirecting...");
         
         const { data: onboarding } = await supabase
           .from("rider_availability")
@@ -226,8 +226,7 @@ function RootComponent() {
           : "/rider/dashboard";
         
         if (mounted) {
-          console.log(`Navigating rider to ${target}`);
-          window.location.href = target;
+          window.location.replace(target);
         }
       }
     });
