@@ -82,12 +82,12 @@ export const Route = createFileRoute("/api/admin-session")({
 
         const uid = userData.user.id;
         // Verify admin role via has_role (SECURITY DEFINER; safe to call as this user).
-        const [adm, sup] = await Promise.all([
-          client.rpc("has_role", { _user_id: uid, _role: "admin" }),
-          client.rpc("has_role", { _user_id: uid, _role: "super_admin" }),
-        ]);
-        const isAdmin = Boolean(adm.data) || Boolean(sup.data);
-        if (!isAdmin) {
+        const { data: isAdmin, error: roleErr } = await client.rpc("has_role", { 
+          _user_id: uid, 
+          _role: "admin" as const 
+        });
+
+        if (roleErr || !isAdmin) {
           return new Response(JSON.stringify({ ok: false, reason: "forbidden" }), {
             status: 403,
             headers: { "content-type": "application/json" },
