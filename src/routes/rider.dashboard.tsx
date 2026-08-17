@@ -14,7 +14,8 @@ import {
   Clock,
   ExternalLink,
   Wallet,
-  Check
+  Check,
+  IndianRupee
 } from "lucide-react";
 import { toast } from "sonner";
 import { Header } from "@/components/veggie/Header";
@@ -188,16 +189,18 @@ function RiderDashboardPage() {
               <p className="text-2xl font-serif">{activeOrders.length}</p>
             </div>
             <div className="p-4 rounded-2xl bg-muted/50 border border-border/40">
-              <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1">Completed</p>
-              <p className="text-2xl font-serif">{history?.length || 0}</p>
+              <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1">Total Earned</p>
+              <p className="text-2xl font-serif text-emerald-600">
+                {formatINR(history?.filter(o => o.rider_payment_status === 'paid').reduce((acc, o) => acc + (Number(o.rider_commission) || 0), 0) || 0)}
+              </p>
             </div>
           </div>
           
           <div className="mt-4 p-4 rounded-2xl bg-primary/5 border border-primary/10 flex items-center justify-between">
             <div>
-              <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1">Earnings Owed</p>
+              <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1">Withdrawal Pending</p>
               <p className="text-xl font-serif text-primary">
-                {formatINR(history?.filter(o => o.rider_payment_status === 'pending').reduce((acc, o) => acc + (Number(o.rider_commission) || 0), 0) || 0)}
+                {formatINR(history?.filter(o => o.rider_payment_status === 'pending' || o.rider_payment_status === 'requested').reduce((acc, o) => acc + (Number(o.rider_commission) || 0), 0) || 0)}
               </p>
             </div>
             <Wallet className="size-6 text-primary opacity-20" />
@@ -385,6 +388,47 @@ function RiderDashboardPage() {
               </div>
             ))
           )}
+        </div>
+
+        <div className="space-y-4 pb-12">
+          <div className="flex items-center justify-between px-2">
+            <h2 className="font-bold text-sm uppercase tracking-wider text-muted-foreground">
+              Earnings History
+            </h2>
+          </div>
+
+          <div className="bg-card rounded-3xl border border-border/60 p-6 shadow-sm">
+            <div className="flex items-center justify-between mb-6">
+              <div>
+                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1">Lifetime Earnings</p>
+                <p className="text-3xl font-serif text-emerald-600">
+                  {formatINR(history?.filter(o => o.rider_payment_status === 'paid').reduce((acc, o) => acc + (Number(o.rider_commission) || 0), 0) || 0)}
+                </p>
+              </div>
+              <div className="size-12 rounded-2xl bg-emerald-50 text-emerald-600 grid place-items-center">
+                <IndianRupee className="size-6" />
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <div className="flex items-center justify-between text-xs py-2 border-b border-border/40">
+                <span className="text-muted-foreground">Orders Delivered</span>
+                <span className="font-bold">{history?.length || 0}</span>
+              </div>
+              <div className="flex items-center justify-between text-xs py-2 border-b border-border/40">
+                <span className="text-muted-foreground">Average per Order</span>
+                <span className="font-bold">
+                  {formatINR(history?.length ? Math.round((history.reduce((acc, o) => acc + (Number(o.rider_commission) || 0), 0) || 0) / history.length) : 0)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-xs py-2">
+                <span className="text-muted-foreground">Payment Success Rate</span>
+                <span className="font-bold text-emerald-600">
+                  {history?.length ? Math.round((history.filter(o => o.rider_payment_status === 'paid').length / history.length) * 100) : 0}%
+                </span>
+              </div>
+            </div>
+          </div>
         </div>
       </main>
       <Footer />
