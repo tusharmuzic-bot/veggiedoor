@@ -196,10 +196,15 @@ function SecurityAudit() {
                 const link = entityLink(r.entity, r.entity_id);
                 const when = new Date(r.created_at);
                 return (
-                  <tr key={r.id} className="border-t align-top hover:bg-muted/30">
+                  <tr key={r.id} className={`border-t align-top hover:bg-muted/30 transition-colors ${r.metadata?.is_security_alert ? 'bg-destructive/5' : ''}`}>
                     <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">
-                      <div title={when.toISOString()}>
-                        {formatDistanceToNow(when, { addSuffix: true })}
+                      <div className="flex items-center gap-2">
+                        {Boolean(r.metadata?.is_security_alert) && (
+                          <div className="size-2 rounded-full bg-destructive animate-pulse" title="Security Alert" />
+                        )}
+                        <div title={when.toISOString()}>
+                          {formatDistanceToNow(when, { addSuffix: true })}
+                        </div>
                       </div>
                       <div className="text-xs opacity-70">{when.toLocaleString()}</div>
                     </td>

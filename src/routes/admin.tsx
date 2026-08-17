@@ -66,7 +66,10 @@ import { AdminLanguageSwitcher } from "@/components/admin/LanguageSwitcher";
 export const Route = createFileRoute("/admin")({
   loader: async () => {
     try {
-      return await verifyAdminCookie();
+      const res = await verifyAdminCookie();
+      // If server gate says login or denied, we return the phase.
+      // The AdminGate component will handle the UI state.
+      return res;
     } catch {
       return { phase: "login" as AdminGatePhase, userId: null };
     }

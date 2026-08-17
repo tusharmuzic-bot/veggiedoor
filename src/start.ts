@@ -1,7 +1,31 @@
 import { createStart, createMiddleware } from "@tanstack/react-start";
-
 import { renderErrorPage } from "./lib/error-page";
-import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
+import { adminSupabase } from "@/integrations/supabase/admin-client";
+
+// Middleware to attach either admin or customer token to server functions.
+// This ensures server functions called from /admin use the admin session,
+// while those from storefront use the customer session.
+const attachMultiAuth = createMiddleware({ type: "function" }).client(
+  async ({ next }) => {
+    // 1. Try admin session first (higher priority for admin functions)
+    const { data: adminData } = await adminSupabase.auth.getSession();
+    const adminToken = adminData.session?.access_token;
+    
+    if (adminToken) {
+      return next({
+        headers: { Authorization: `Bearer ${adminToken}` },
+      });
+    }
+
+    // 2. Fall back to shared customer session
+    const { data: customerData } = await (await import("@/integrations/supabase/client")).supabase.auth.getSession();
+    const customerToken = customerData.session?.access_token;
+    
+    return next({
+      headers: customerToken ? { Authorization: `Bearer ${customerToken}` } : {},
+    });
+  },
+);
 
 function shouldRethrowRouterResponse(error: unknown): boolean {
   if (error instanceof Response) return true;
@@ -39,6 +63,6 @@ async function reportServerErrorSafely(error: unknown, boundary: string) {
 }
 
 export const startInstance = createStart(() => ({
-  functionMiddleware: [attachSupabaseAuth],
+  functionMiddleware: [attachMultiAuth],
   requestMiddleware: [errorMiddleware],
 }));
