@@ -121,7 +121,7 @@ function RolesAdmin() {
     if (!inviteEmail) return;
     
     // Prevent non-super_admins from even trying to grant super_admin
-    if (inviteRole === 'super_admin' && !Route.useLoaderData()?.roles?.includes('super_admin')) {
+    if (inviteRole === 'super_admin' && !(Route.useLoaderData() as any)?.roles?.includes('super_admin')) {
       toast.error("Only Super Admins can grant the Super Admin role.");
       return;
     }
