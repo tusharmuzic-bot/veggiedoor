@@ -329,12 +329,7 @@ export const getAllRidersAdmin = createServerFn({ method: "GET" })
 
     const { data, error } = await context.supabase
       .from("rider_availability")
-      .select(\`
-        *,
-        profiles:user_id (
-          created_at
-        )
-      \`)
+      .select("*, profiles:user_id (created_at)")
       .order("created_at", { foreignTable: "profiles", ascending: false });
     
     if (error) throw error;
