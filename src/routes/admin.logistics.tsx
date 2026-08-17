@@ -27,7 +27,7 @@ import {
   DollarSign
 } from "lucide-react";
 import { toast } from "sonner";
-import { getAllRiderEarnings, confirmPaymentAdmin, getAllRidersAdmin, getRiderDetailedLogs } from "@/lib/rider.functions";
+import { getAllRiderEarnings, approveWithdrawalAdmin, getAllRidersAdmin, getRiderDetailedLogs } from "@/lib/rider.functions";
 import { sendRiderNotification } from "@/lib/notifications.functions";
 import { formatINR } from "@/lib/veggie-data";
 
