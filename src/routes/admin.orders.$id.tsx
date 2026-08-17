@@ -94,6 +94,7 @@ type OrderRow = {
   transaction_id: string | null;
   scheduled_at: string | null;
   estimated_delivery_at: string | null;
+  driver_id: string | null;
   driver_name: string | null;
   driver_phone: string | null;
   delivery_otp: string | null;
