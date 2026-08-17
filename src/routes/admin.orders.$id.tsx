@@ -449,10 +449,12 @@ function AdminOrderDetail() {
         .eq("id", id);
       if (error) throw error;
       
-      // If we just assigned a driver, ensure they are online
+      // If we just assigned a driver, ensure they are online and on_delivery
       if (driverName) {
         // @ts-ignore - rider_availability table might not be in the generated types yet
-        await supabase.from("rider_availability").update({ is_online: true, status: 'on_delivery' }).eq("name", driverName);
+        await supabase.from("rider_availability")
+          .update({ is_online: true, status: 'on_delivery' })
+          .eq("name", driverName);
       }
     },
     onSuccess: () => {
