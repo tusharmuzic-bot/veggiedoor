@@ -631,6 +631,66 @@ export type Database = {
         }
         Relationships: []
       }
+      delivery_slots: {
+        Row: {
+          capacity: number
+          end_time: string
+          id: string
+          is_active: boolean
+          label: string
+          sort_order: number
+          start_time: string
+        }
+        Insert: {
+          capacity?: number
+          end_time: string
+          id?: string
+          is_active?: boolean
+          label: string
+          sort_order?: number
+          start_time: string
+        }
+        Update: {
+          capacity?: number
+          end_time?: string
+          id?: string
+          is_active?: boolean
+          label?: string
+          sort_order?: number
+          start_time?: string
+        }
+        Relationships: []
+      }
+      dynamic_pricing_rules: {
+        Row: {
+          flat_fee: number | null
+          id: string
+          is_active: boolean
+          multiplier: number | null
+          name: string
+          rule_type: string
+          updated_at: string
+        }
+        Insert: {
+          flat_fee?: number | null
+          id?: string
+          is_active?: boolean
+          multiplier?: number | null
+          name: string
+          rule_type: string
+          updated_at?: string
+        }
+        Update: {
+          flat_fee?: number | null
+          id?: string
+          is_active?: boolean
+          multiplier?: number | null
+          name?: string
+          rule_type?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       error_events: {
         Row: {
           alerted_at: string | null
@@ -2664,6 +2724,39 @@ export type Database = {
           },
         ]
       }
+      rider_availability: {
+        Row: {
+          id: string
+          is_online: boolean
+          last_location: Json | null
+          name: string
+          phone: string | null
+          status: string
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          id?: string
+          is_online?: boolean
+          last_location?: Json | null
+          name: string
+          phone?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          id?: string
+          is_online?: boolean
+          last_location?: Json | null
+          name?: string
+          phone?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       security_events: {
         Row: {
           created_at: string
@@ -2757,6 +2850,27 @@ export type Database = {
           session_id?: string
           user_agent?: string | null
           user_id?: string | null
+        }
+        Relationships: []
+      }
+      shop_operating_hours: {
+        Row: {
+          is_open: boolean
+          key: string
+          updated_at: string
+          weekly_schedule: Json
+        }
+        Insert: {
+          is_open?: boolean
+          key?: string
+          updated_at?: string
+          weekly_schedule?: Json
+        }
+        Update: {
+          is_open?: boolean
+          key?: string
+          updated_at?: string
+          weekly_schedule?: Json
         }
         Relationships: []
       }
@@ -3354,6 +3468,10 @@ export type Database = {
         Returns: undefined
       }
       resend_delivery: { Args: { _id: string }; Returns: string }
+      update_rider_location: {
+        Args: { _lat: number; _lng: number }
+        Returns: undefined
+      }
       verify_delivery_otp: {
         Args: { _order_id: string; _otp: string }
         Returns: Json
@@ -3370,6 +3488,7 @@ export type Database = {
         | "customer_support"
         | "content_editor"
         | "marketing_manager"
+        | "rider"
       campaign_status:
         | "draft"
         | "scheduled"
@@ -3535,6 +3654,7 @@ export const Constants = {
         "customer_support",
         "content_editor",
         "marketing_manager",
+        "rider",
       ],
       campaign_status: [
         "draft",
