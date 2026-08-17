@@ -67,16 +67,10 @@ export const Route = createFileRoute("/admin")({
   loader: async () => {
     try {
       const res = await verifyAdminCookie();
-      // If server gate says login or denied, we redirect immediately to prevent flash.
-      if (res.phase === "login") {
-        throw redirect({ to: "/admin", search: { phase: "login" } });
-      }
-      if (res.phase === "denied") {
-        throw redirect({ to: "/admin", search: { phase: "denied" } });
-      }
+      // If server gate says login or denied, we return the phase.
+      // The AdminGate component will handle the UI state.
       return res;
-    } catch (e) {
-      if (e instanceof Response || (e && typeof e === 'object' && 'redirect' in e)) throw e;
+    } catch {
       return { phase: "login" as AdminGatePhase, userId: null };
     }
   },
