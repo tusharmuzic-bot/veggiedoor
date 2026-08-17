@@ -147,12 +147,21 @@ function RiderOnboardingPage() {
               </div>
 
               <button
-                onClick={() => phone.length >= 10 ? setStep(2) : toast.error("Please enter a valid phone number")}
+                id="next-step-button"
+                onClick={() => {
+                  console.log("Next Step button clicked. Phone length:", phone.length);
+                  if (phone.length >= 10) {
+                    setStep(2);
+                  } else {
+                    toast.error("Please enter a valid phone number");
+                  }
+                }}
                 className="w-full py-4 rounded-full bg-primary text-white font-bold text-sm shadow-lg shadow-primary/20 hover:opacity-90 active:scale-95 transition-all flex items-center justify-center gap-2"
               >
                 Next Step
                 <ArrowRight className="size-4" />
               </button>
+
             </div>
           )}
 
