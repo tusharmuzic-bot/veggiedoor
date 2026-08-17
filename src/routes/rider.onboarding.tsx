@@ -128,6 +128,47 @@ function RiderOnboardingPage() {
         </div>
 
         <div className="bg-card rounded-3xl border border-border/60 p-8 shadow-sm">
+          {step === 0 && (
+            <div className="space-y-6 text-center">
+              <div className="size-24 bg-primary/10 text-primary rounded-4xl grid place-items-center mx-auto ring-1 ring-primary/20 mb-6">
+                <Truck className="size-12" />
+              </div>
+              <div className="space-y-2">
+                <h2 className="font-serif text-2xl">Welcome to the Fleet</h2>
+                <p className="text-sm text-muted-foreground px-4">
+                  We're excited to have you onboard. Complete these quick steps to start accepting deliveries.
+                </p>
+              </div>
+              <div className="space-y-4 pt-4">
+                <div className="flex items-center gap-4 text-left p-4 rounded-2xl bg-muted/30 border border-border/40">
+                  <div className="size-10 rounded-xl bg-white shadow-sm grid place-items-center flex-shrink-0">
+                    <User className="size-5 text-primary" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold">Profile Details</p>
+                    <p className="text-[10px] text-muted-foreground">Verify your name and contact info</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-4 text-left p-4 rounded-2xl bg-muted/30 border border-border/40">
+                  <div className="size-10 rounded-xl bg-white shadow-sm grid place-items-center flex-shrink-0">
+                    <Camera className="size-5 text-primary" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold">Rider Photo</p>
+                    <p className="text-[10px] text-muted-foreground">Used for customer identification</p>
+                  </div>
+                </div>
+              </div>
+              <button
+                onClick={() => setStep(1)}
+                className="w-full py-4 rounded-full bg-primary text-white font-bold text-sm shadow-lg shadow-primary/20 hover:opacity-90 active:scale-95 transition-all flex items-center justify-center gap-2 mt-4"
+              >
+                Start Onboarding
+                <ArrowRight className="size-4" />
+              </button>
+            </div>
+          )}
+
           {step === 1 && (
             <div className="space-y-6">
               <div className="text-center space-y-4">
@@ -136,41 +177,64 @@ function RiderOnboardingPage() {
                 </div>
                 <div>
                   <h2 className="font-bold text-lg">Verify your details</h2>
-                  <p className="text-xs text-muted-foreground mt-1">We need a valid phone number to reach you.</p>
+                  <p className="text-xs text-muted-foreground mt-1">Make sure your information is correct.</p>
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider ml-1">Phone Number</label>
-                <div className="relative">
-                  <Phone className="absolute left-4 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-                  <input
-                    type="tel"
-                    required
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    className="w-full pl-11 pr-4 py-3 rounded-2xl bg-muted/50 border border-border/40 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all text-sm font-medium"
-                    placeholder="+91 00000 00000"
-                  />
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider ml-1">Full Name</label>
+                  <div className="relative">
+                    <User className="absolute left-4 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                    <input
+                      type="text"
+                      required
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      className="w-full pl-11 pr-4 py-3 rounded-2xl bg-muted/50 border border-border/40 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all text-sm font-medium"
+                      placeholder="Your full name"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider ml-1">Phone Number</label>
+                  <div className="relative">
+                    <Phone className="absolute left-4 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                    <input
+                      type="tel"
+                      required
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      className="w-full pl-11 pr-4 py-3 rounded-2xl bg-muted/50 border border-border/40 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all text-sm font-medium"
+                      placeholder="+91 00000 00000"
+                    />
+                  </div>
                 </div>
               </div>
 
-              <button
-                id="next-step-button"
-                onClick={() => {
-                  console.log("Next Step button clicked. Phone length:", phone.length);
-                  if (phone.length >= 10) {
-                    setStep(2);
-                  } else {
-                    toast.error("Please enter a valid phone number");
-                  }
-                }}
-                className="w-full py-4 rounded-full bg-primary text-white font-bold text-sm shadow-lg shadow-primary/20 hover:opacity-90 active:scale-95 transition-all flex items-center justify-center gap-2"
-              >
-                Next Step
-                <ArrowRight className="size-4" />
-              </button>
-
+              <div className="flex gap-3">
+                <button
+                  onClick={() => setStep(0)}
+                  className="flex-1 py-3.5 rounded-full border border-border text-xs font-bold hover:bg-muted transition-all"
+                >
+                  Back
+                </button>
+                <button
+                  id="next-step-button"
+                  onClick={() => {
+                    if (phone.length >= 10 && name.length >= 2) {
+                      setStep(2);
+                    } else {
+                      toast.error("Please enter a valid name and phone number");
+                    }
+                  }}
+                  className="flex-[2] py-4 rounded-full bg-primary text-white font-bold text-sm shadow-lg shadow-primary/20 hover:opacity-90 active:scale-95 transition-all flex items-center justify-center gap-2"
+                >
+                  Next Step
+                  <ArrowRight className="size-4" />
+                </button>
+              </div>
             </div>
           )}
 
@@ -245,7 +309,7 @@ function RiderOnboardingPage() {
               <div className="space-y-3 p-4 rounded-2xl bg-muted/50 border border-border/40">
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-muted-foreground">Name</span>
-                  <span className="font-bold">{status?.name}</span>
+                  <span className="font-bold">{name}</span>
                 </div>
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-muted-foreground">Phone</span>
@@ -267,6 +331,7 @@ function RiderOnboardingPage() {
               </button>
             </div>
           )}
+
         </div>
       </main>
     </div>
