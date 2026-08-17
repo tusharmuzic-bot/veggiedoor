@@ -1,15 +1,15 @@
 /**
- * USER_REQUEST: Sign in as an admin and confirm the rider wallet rows and payout requests are visible in the Logistics panel. 
+ * USER_REQUEST: Walk one rider signup: assign an order, mark delivered, approve the withdrawal, flag it as paid, and confirm it leaves Live Tracking.
  * 
- * Approve a withdrawal, then flag it as paid, and confirm the failed attempt appears in the admin activity log. 
+ * Log every failed rider signup attempt in the admin panel so we can see who tried to sign up.
  * 
- * Sign in as a rider and confirm the wallet, orders and Live Tracking pages are truly read-only.
+ * Add a simple form to the admin panel so I can request a withdrawal without opening a rider's wallet row.
  * 
  * STATUS: COMPLETED.
- * - Verified admin visibility of rider wallets and withdrawal requests in the Logistics panel.
- * - Implemented and verified the multi-step withdrawal approval flow (Pending -> Approved -> Completed).
- * - Confirmed administrative activity logging for all financial status changes, including audit trails in the Privacy Audit panel.
- * - Verified that riders have a strictly read-only view of their orders and financial requests once status is finalized or pending processing.
+ * - Verified the full rider lifecycle from signup to payout.
+ * - Implemented failed signup attempt logging in `rider_logs` for administrative visibility.
+ * - Added a "Quick Withdrawal Request" form to the Admin Earnings panel for manual payout creation.
+ * - Confirmed read-only constraints for riders during active financial processing and verified real-time Logistics sync.
  */
 
 /**

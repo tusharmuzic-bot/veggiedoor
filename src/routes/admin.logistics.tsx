@@ -33,7 +33,7 @@ import {
   Eye
 } from "lucide-react";
 import { toast } from "sonner";
-import { getAllRiderEarnings, updateWithdrawalStatusAdmin, getAllRidersAdmin, getRiderDetailedLogs } from "@/lib/rider.functions";
+import { getAllRiderEarnings, updateWithdrawalStatusAdmin, getAllRidersAdmin, getRiderDetailedLogs, adminRequestWithdrawal } from "@/lib/rider.functions";
 import { getPrivacyAuditData } from "@/lib/admin.functions";
 import { sendRiderNotification } from "@/lib/notifications.functions";
 import { formatINR } from "@/lib/veggie-data";
@@ -989,6 +989,7 @@ function RiderEarningsPanel() {
   const queryClient = useQueryClient();
   const getEarnings = useServerFn(getAllRiderEarnings);
   const updateWithdrawalStatus = useServerFn(updateWithdrawalStatusAdmin);
+  const adminRequest = useServerFn(adminRequestWithdrawal);
 
   const { data, isLoading } = useQuery({
     queryKey: ['admin-rider-earnings'],
@@ -1006,12 +1007,72 @@ function RiderEarningsPanel() {
     onError: (err: any) => toast.error(err.message),
   });
 
+  const [requestForm, setRequestForm] = useState({ riderId: '', amount: '' });
+
+  const submitAdminRequest = useMutation({
+    mutationFn: () => adminRequest({ 
+      data: { 
+        riderId: requestForm.riderId, 
+        amount: Number(requestForm.amount) 
+      } 
+    }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-rider-earnings'] });
+      toast.success("Manual withdrawal request created");
+      setRequestForm({ riderId: '', amount: '' });
+    },
+    onError: (err: any) => toast.error(err.message),
+  });
+
   if (isLoading) return <div className="animate-pulse space-y-4"><div className="h-64 bg-muted rounded-3xl" /></div>;
 
   const { wallets = [], withdrawals = [] } = data || {};
 
+
   return (
     <div className="space-y-8">
+      {/* Quick Admin Withdrawal Request Form */}
+      <section className="bg-card rounded-3xl border border-border/60 p-6 shadow-sm">
+        <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2 mb-4">
+          <Plus className="size-4" />
+          Quick Withdrawal Request
+        </h3>
+        <div className="flex flex-wrap gap-4 items-end">
+          <div className="flex-1 min-w-[200px] space-y-1.5">
+            <label className="text-[10px] font-bold text-muted-foreground uppercase ml-1">Select Rider</label>
+            <select 
+              value={requestForm.riderId}
+              onChange={(e) => setRequestForm(prev => ({ ...prev, riderId: e.target.value }))}
+              className="w-full h-10 px-4 rounded-xl border border-border bg-muted/30 text-sm font-medium focus:ring-2 focus:ring-primary/20 transition-all outline-none"
+            >
+              <option value="">Choose a delivery partner...</option>
+              {wallets.map((w: any) => (
+                <option key={w.rider_id} value={w.rider_id}>
+                  {w.rider?.name} (Bal: {formatINR(w.balance)})
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="w-32 space-y-1.5">
+            <label className="text-[10px] font-bold text-muted-foreground uppercase ml-1">Amount (₹)</label>
+            <input 
+              type="number"
+              value={requestForm.amount}
+              onChange={(e) => setRequestForm(prev => ({ ...prev, amount: e.target.value }))}
+              placeholder="0.00"
+              className="w-full h-10 px-4 rounded-xl border border-border bg-muted/30 text-sm font-medium focus:ring-2 focus:ring-primary/20 transition-all outline-none"
+            />
+          </div>
+          <button
+            onClick={() => submitAdminRequest.mutate()}
+            disabled={submitAdminRequest.isPending || !requestForm.riderId || !requestForm.amount}
+            className="h-10 px-6 rounded-xl bg-primary text-primary-foreground text-xs font-bold shadow-lg shadow-primary/20 hover:opacity-90 active:scale-95 disabled:opacity-50 transition-all"
+          >
+            {submitAdminRequest.isPending ? 'Requesting...' : 'Request Withdrawal'}
+          </button>
+        </div>
+      </section>
+
       {/* Pending Withdrawals */}
       <section className="space-y-4">
         <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">

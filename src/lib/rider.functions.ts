@@ -139,7 +139,20 @@ export const signupRider = createServerFn({ method: "POST" })
       user_metadata: { full_name: data.name }
     });
 
-    if (authError) throw authError;
+    if (authError) {
+      // Log failed signup attempt using a placeholder UUID for the rider_id since auth creation failed
+      await supabaseAdmin.from("rider_logs").insert({
+        rider_id: '00000000-0000-0000-0000-000000000000',
+        action: 'signup_failed',
+        metadata: { 
+          email: data.email, 
+          error: authError.message,
+          timestamp: new Date().toISOString()
+        }
+      });
+      throw authError;
+    }
+    
     if (!authUser.user) throw new Error("Failed to create user account");
 
     // 2. Assign 'rider' role
@@ -170,6 +183,46 @@ export const signupRider = createServerFn({ method: "POST" })
       rider_id: authUser.user.id,
       action: 'signup',
       metadata: { email: data.email }
+    });
+
+    return { ok: true };
+  });
+
+export const adminRequestWithdrawal = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => z.object({ 
+    riderId: z.string().uuid(),
+    amount: z.number().positive() 
+  }).parse(data))
+  .handler(async ({ data, context }) => {
+    // Check admin role
+    const { data: roleData } = await context.supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", context.userId)
+      .in("role", ["admin", "super_admin"])
+      .maybeSingle();
+    
+    if (!roleData) throw new Response("Unauthorized", { status: 401 });
+
+    const { error } = await context.supabase
+      .from("rider_withdrawals")
+      .insert({
+        rider_id: data.riderId,
+        amount: data.amount,
+        status: 'pending'
+      });
+    
+    if (error) throw error;
+
+    // Log admin action
+    await context.supabase.from("admin_activity_log").insert({
+      action: 'admin_withdrawal_request',
+      entity: 'rider_withdrawals',
+      actor_id: context.userId,
+      actor_email: context.claims?.email,
+      metadata: { rider_id: data.riderId, amount: data.amount },
+      route: '/admin/logistics'
     });
 
     return { ok: true };
