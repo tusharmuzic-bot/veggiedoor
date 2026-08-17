@@ -74,6 +74,59 @@ export const updateOrderStatusRider = createServerFn({ method: "POST" })
       note: `Status updated to ${data.status.replace(/_/g, " ")} by rider`,
     });
 
+    // If delivered, release the rider
+    if (data.status === 'delivered') {
+      await context.supabase
+        .from("rider_availability")
+        .update({ status: 'available' })
+        .eq("user_id", context.userId);
+    }
+
+    return { ok: true };
+  });
+
+export const signupRider = createServerFn({ method: "POST" })
+  .inputValidator((data) => z.object({ 
+    email: z.string().email(),
+    password: z.string().min(6),
+    name: z.string().min(2),
+    phone: z.string().optional()
+  }).parse(data))
+  .handler(async ({ data }) => {
+    // Import admin client inside handler to avoid client bundle inclusion
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    
+    // 1. Create the user via service role client (bypasses all auth restrictions)
+    const { data: authUser, error: authError } = await supabaseAdmin.auth.admin.createUser({
+      email: data.email,
+      password: data.password,
+      email_confirm: true,
+      user_metadata: { full_name: data.name }
+    });
+
+    if (authError) throw authError;
+    if (!authUser.user) throw new Error("Failed to create user account");
+
+    // 2. Assign 'rider' role
+    const { error: roleError } = await supabaseAdmin
+      .from("user_roles")
+      .upsert({ user_id: authUser.user.id, role: 'rider' as any }, { onConflict: 'user_id,role' });
+    
+    if (roleError) throw roleError;
+
+    // 3. Create rider_availability record
+    const { error: availError } = await supabaseAdmin
+      .from("rider_availability")
+      .upsert({
+        user_id: authUser.user.id,
+        name: data.name,
+        phone: data.phone,
+        status: 'offline',
+        is_online: false
+      }, { onConflict: 'user_id' });
+    
+    if (availError) throw availError;
+
     return { ok: true };
   });
 

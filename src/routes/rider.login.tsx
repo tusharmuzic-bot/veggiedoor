@@ -155,6 +155,8 @@ function RiderLoginPage() {
 
           <p className="text-center text-xs text-muted-foreground">
             Problems signing in? Contact Fleet Support.
+            <br />
+            New partner? <Link to="/rider/signup" search={{ source: 'qr' } as any} className="text-primary font-bold hover:underline">Register here</Link>
           </p>
           </div>
         )}
