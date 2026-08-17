@@ -261,6 +261,7 @@ function CheckoutPage() {
     toast.success("Payment confirmed");
     // Fetch order details for the animation before navigating or showing success
     void (async () => {
+      if (!flow.orderId) return;
       const { data: o } = await supabase.from("orders").select("*").eq("id", flow.orderId).maybeSingle();
       const { data: it } = await supabase.from("order_items").select("*").eq("order_id", flow.orderId);
       if (o) {
