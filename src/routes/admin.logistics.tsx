@@ -113,15 +113,27 @@ function ShopHoursManager() {
   const mutation = useMutation({
     mutationFn: async (updated: any) => {
       const { error } = await (supabase as any)
-        .from('shop_operating_hours')
+        .from("shop_operating_hours")
         .update(updated)
-        .eq('key', 'general');
+        .eq("key", "general");
       if (error) throw error;
+      
+      // Audit log for the change
+      const { data: user } = await supabase.auth.getUser();
+      await (supabase as any).from("admin_activity_log").insert({
+        action: "update_shop_hours",
+        entity: "logistics",
+        entity_id: "general",
+        actor_id: user.user?.id,
+        actor_email: user.user?.email,
+        metadata: updated,
+        route: window.location.pathname
+      });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['shop-hours'] });
+      queryClient.invalidateQueries({ queryKey: ["shop-hours"] });
       toast.success("Shop hours updated successfully");
-    }
+    },
   });
 
   if (isLoading) return <div className="animate-pulse space-y-4"><div className="h-32 bg-muted rounded-xl" /></div>;
@@ -184,12 +196,22 @@ function DeliverySlotsManager() {
   const toggleMutation = useMutation({
     mutationFn: async ({ id, is_active }: any) => {
       const { error } = await (supabase as any)
-        .from('delivery_slots')
+        .from("delivery_slots")
         .update({ is_active })
-        .eq('id', id);
+        .eq("id", id);
       if (error) throw error;
+
+      const { data: user } = await supabase.auth.getUser();
+      await (supabase as any).from("admin_activity_log").insert({
+        action: is_active ? "enable_delivery_slot" : "disable_delivery_slot",
+        entity: "delivery_slots",
+        entity_id: id,
+        actor_id: user.user?.id,
+        actor_email: user.user?.email,
+        route: window.location.pathname
+      });
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['delivery-slots'] })
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["delivery-slots"] }),
   });
 
   if (isLoading) return <div>Loading slots...</div>;
