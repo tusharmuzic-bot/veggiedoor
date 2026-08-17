@@ -94,6 +94,7 @@ type OrderRow = {
   transaction_id: string | null;
   scheduled_at: string | null;
   estimated_delivery_at: string | null;
+  driver_id: string | null;
   driver_name: string | null;
   driver_phone: string | null;
   delivery_otp: string | null;
@@ -380,9 +381,8 @@ function AdminOrderDetail() {
       if (error) throw error;
       
       // Release rider when order is delivered
-      if (order?.driver_name) {
-        // @ts-ignore - rider_availability table might not be in the generated types yet
-        await supabase.from("rider_availability").update({ is_online: true, status: 'available' }).eq("name", order.driver_name);
+      if (order?.driver_id) {
+        await supabase.from("rider_availability").update({ status: 'available' }).eq("user_id", order.driver_id);
       }
 
       await supabase
@@ -450,11 +450,10 @@ function AdminOrderDetail() {
       if (error) throw error;
       
       // If we just assigned a driver, ensure they are online and on_delivery
-      if (driverName) {
-        // @ts-ignore - rider_availability table might not be in the generated types yet
+      if (order?.driver_id) {
         await supabase.from("rider_availability")
           .update({ is_online: true, status: 'on_delivery' })
-          .eq("name", driverName);
+          .eq("user_id", order.driver_id);
       }
     },
     onSuccess: () => {

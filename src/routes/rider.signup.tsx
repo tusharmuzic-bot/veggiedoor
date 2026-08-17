@@ -29,11 +29,12 @@ function RiderSignupPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    setIsHydrated(true);
+    // Check access only on client
     const params = new URLSearchParams(window.location.search);
     if (params.get('source') !== 'qr') {
       setAccessBlocked(true);
     }
+    setIsHydrated(true);
   }, []);
 
   async function handleSignup(e?: React.FormEvent | React.MouseEvent) {
@@ -64,7 +65,14 @@ function RiderSignupPage() {
 
   return (
     <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4">
-      {accessBlocked ? (
+      {!isHydrated ? (
+        <div className="w-full max-w-md text-center space-y-6">
+          <div className="animate-pulse flex flex-col items-center space-y-4">
+            <div className="size-16 bg-muted rounded-3xl" />
+            <div className="h-8 w-48 bg-muted rounded-lg" />
+          </div>
+        </div>
+      ) : accessBlocked ? (
         <div className="w-full max-w-md text-center space-y-6">
           <div className="inline-flex items-center justify-center size-20 rounded-full bg-red-100 text-red-600 mb-6">
             <ShieldAlert className="size-10" />
@@ -98,7 +106,7 @@ function RiderSignupPage() {
                     name="name"
                     type="text"
                     required
-                    value={name}
+                    value={name || ""}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Your Name"
                     className="w-full bg-transparent py-3 text-sm outline-none"
@@ -115,7 +123,7 @@ function RiderSignupPage() {
                     name="email"
                     type="email"
                     required
-                    value={email}
+                    value={email || ""}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="partner@veggiedoor.com"
                     className="w-full bg-transparent py-3 text-sm outline-none"
@@ -132,7 +140,7 @@ function RiderSignupPage() {
                     name="phone"
                     type="tel"
                     required
-                    value={phone}
+                    value={phone || ""}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="+91 00000 00000"
                     className="w-full bg-transparent py-3 text-sm outline-none"
@@ -149,7 +157,7 @@ function RiderSignupPage() {
                     name="password"
                     type="password"
                     required
-                    value={password}
+                    value={password || ""}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
                     className="w-full bg-transparent py-3 text-sm outline-none"
