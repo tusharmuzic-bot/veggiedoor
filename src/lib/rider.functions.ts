@@ -140,8 +140,9 @@ export const signupRider = createServerFn({ method: "POST" })
     });
 
     if (authError) {
-      // Log failed signup attempt
+      // Log failed signup attempt using a placeholder UUID for the rider_id since auth creation failed
       await supabaseAdmin.from("rider_logs").insert({
+        rider_id: '00000000-0000-0000-0000-000000000000',
         action: 'signup_failed',
         metadata: { 
           email: data.email, 
