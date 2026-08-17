@@ -20,6 +20,7 @@ import {
   Package,
   Loader2,
   Download,
+  ReceiptText,
 } from "lucide-react";
 import { toast } from "sonner";
 import { playSfx } from "@/lib/sfx";
@@ -51,6 +52,7 @@ import {
   DELIVERY_FEE,
 } from "@/lib/veggie-data";
 import { SLOTS, nextDays, isSlotAvailable, seatsAvailable, slotCutoff } from "@/lib/scheduling";
+import { CheckoutStatusAnimation } from "@/components/receipt-printer/CheckoutStatusAnimation";
 
 export const Route = createFileRoute("/_authenticated/checkout")({
   component: CheckoutPage,
@@ -227,6 +229,7 @@ function CheckoutPage() {
     submitLock.current = false;
   };
   const [placedOrder, setPlacedOrder] = useState<Order | null>(null);
+  const [dbPlacedOrder, setDbPlacedOrder] = useState<{ order: any; items: any[] } | null>(null);
   // When the server-authoritative recompute disagrees with the on-screen
   // basket (price change or coupon rejected), we surface it inline so the
   // customer can see the corrected breakdown BEFORE the order is placed.
@@ -256,7 +259,16 @@ function CheckoutPage() {
     setErrorInfo(null);
     setFlow((f) => ({ ...f, stage: "done", error: null }));
     toast.success("Payment confirmed");
-    void navigate({ to: "/order-status/$id", params: { id: flow.orderId } });
+    // Fetch order details for the animation before navigating or showing success
+    void (async () => {
+      if (!flow.orderId) return;
+      const { data: o } = await supabase.from("orders").select("*").eq("id", flow.orderId).maybeSingle();
+      const { data: it } = await supabase.from("order_items").select("*").eq("order_id", flow.orderId);
+      if (o) {
+        setDbPlacedOrder({ order: o, items: it ?? [] });
+      }
+    })();
+    // void navigate({ to: "/order-status/$id", params: { id: flow.orderId } });
   }, [livePaid, flow.orderId, flow.stage]);
 
   const SAVED_ADDR_CACHE_KEY = "veggiedoor:addresses-cache";
@@ -371,6 +383,33 @@ function CheckoutPage() {
 
   const days = useMemo(() => nextDays(5), []);
   const selectedSlot = SLOTS.find((s) => s.id === slotId) ?? null;
+
+  if (hydrated && dbPlacedOrder) {
+    return (
+      <div className="min-h-screen bg-background flex flex-col">
+        <Header />
+        <main className="flex-1 flex items-center justify-center p-6 pt-24 pb-12">
+          <div className="w-full max-w-lg">
+            <div className="text-center mb-8">
+              <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 text-primary px-3 py-1 text-xs font-bold uppercase tracking-wider mb-4">
+                <ReceiptText className="size-3.5" /> Order Confirmed
+              </div>
+              <h1 className="font-serif text-4xl sm:text-5xl">Order Placed!</h1>
+              <p className="mt-3 text-muted-foreground">
+                Your order #{dbPlacedOrder.order.order_number} has been received.
+              </p>
+            </div>
+            
+            <CheckoutStatusAnimation 
+              order={dbPlacedOrder.order} 
+              items={dbPlacedOrder.items} 
+            />
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
 
   if (hydrated && items.length === 0 && !placedOrder) {
     return (
@@ -702,6 +741,16 @@ function CheckoutPage() {
     clearCart();
     clearCoupon();
     setPlacedOrder(order);
+    
+    // Fetch DB order for success animation
+    if (dbOrderId) {
+      void (async () => {
+        const { data: o } = await supabase.from("orders").select("*").eq("id", dbOrderId).maybeSingle();
+        const { data: it } = await supabase.from("order_items").select("*").eq("order_id", dbOrderId);
+        if (o) setDbPlacedOrder({ order: o, items: it ?? [] });
+      })();
+    }
+
     setErrorInfo(null);
     setFlow({ stage: "done", error: null, orderId: dbOrderId });
     draftOrder.current = null;
