@@ -444,7 +444,7 @@ function AdminOrderDetail() {
       
       // If we just assigned a driver, ensure they are online
       if (driverName) {
-        await supabase.from("rider_availability").update({ is_online: true, status: 'on_delivery' }).eq("name", driverName);
+        await (supabase as any).from("rider_availability").update({ is_online: true, status: 'on_delivery' }).eq("name", driverName);
       }
     },
     onSuccess: () => {
