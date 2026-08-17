@@ -28,7 +28,7 @@ import {
   Wallet
 } from "lucide-react";
 import { toast } from "sonner";
-import { getAllRiderEarnings, approveWithdrawalAdmin, getAllRidersAdmin, getRiderDetailedLogs } from "@/lib/rider.functions";
+import { getAllRiderEarnings, updateWithdrawalStatusAdmin, getAllRidersAdmin, getRiderDetailedLogs } from "@/lib/rider.functions";
 import { sendRiderNotification } from "@/lib/notifications.functions";
 import { formatINR } from "@/lib/veggie-data";
 
@@ -832,7 +832,7 @@ function RiderLogsPanel() {
 function RiderEarningsPanel() {
   const queryClient = useQueryClient();
   const getEarnings = useServerFn(getAllRiderEarnings);
-  const approveWithdrawal = useServerFn(approveWithdrawalAdmin);
+  const updateWithdrawalStatus = useServerFn(updateWithdrawalStatusAdmin);
 
   const { data, isLoading } = useQuery({
     queryKey: ['admin-rider-earnings'],
@@ -841,8 +841,8 @@ function RiderEarningsPanel() {
   });
 
   const updateWithdrawal = useMutation({
-    mutationFn: (args: { withdrawalId: string, status: 'completed' | 'failed' }) => 
-      approveWithdrawal({ data: args }),
+    mutationFn: (args: { withdrawalId: string, status: 'approved' | 'completed' | 'failed' }) => 
+      updateWithdrawalStatus({ data: args }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-rider-earnings'] });
       toast.success("Withdrawal status updated");
@@ -877,27 +877,43 @@ function RiderEarningsPanel() {
                     </div>
                     <div>
                       <p className="font-bold text-sm">{withdrawal.rider?.name}</p>
-                      <p className="text-[10px] text-muted-foreground uppercase tracking-widest">Withdrawal Request</p>
+                      <div className="flex items-center gap-2">
+                        <p className="text-[10px] text-muted-foreground uppercase tracking-widest">Withdrawal</p>
+                        <span className={`text-[8px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-wider ${
+                          withdrawal.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'
+                        }`}>
+                          {withdrawal.status}
+                        </span>
+                      </div>
                     </div>
                   </div>
                   <IndianRupee className="size-5 text-amber-500 opacity-20" />
                 </div>
                 <div className="bg-amber-500/5 border border-amber-500/10 rounded-2xl p-4 mb-4">
-                  <p className="text-[9px] font-bold text-amber-600 uppercase tracking-widest mb-1">Amount Requested</p>
+                  <p className="text-[9px] font-bold text-amber-600 uppercase tracking-widest mb-1">Amount</p>
                   <p className="text-2xl font-serif text-amber-700">{formatINR(withdrawal.amount)}</p>
                 </div>
-                <div className="flex gap-2">
-                  <button 
-                    onClick={() => updateWithdrawal.mutate({ withdrawalId: withdrawal.id, status: 'completed' })}
-                    className="flex-1 py-2 rounded-full bg-emerald-500 text-white text-[10px] font-bold hover:bg-emerald-600 transition-colors"
-                  >
-                    Approve & Mark Paid
-                  </button>
+                <div className="flex flex-col gap-2">
+                  {withdrawal.status === 'pending' ? (
+                    <button 
+                      onClick={() => updateWithdrawal.mutate({ withdrawalId: withdrawal.id, status: 'approved' })}
+                      className="w-full py-2 rounded-full bg-primary text-primary-foreground text-[10px] font-bold hover:opacity-90 transition-all"
+                    >
+                      Approve Request
+                    </button>
+                  ) : (
+                    <button 
+                      onClick={() => updateWithdrawal.mutate({ withdrawalId: withdrawal.id, status: 'completed' })}
+                      className="w-full py-2 rounded-full bg-emerald-500 text-white text-[10px] font-bold hover:bg-emerald-600 transition-colors"
+                    >
+                      Mark as Paid
+                    </button>
+                  )}
                   <button 
                     onClick={() => updateWithdrawal.mutate({ withdrawalId: withdrawal.id, status: 'failed' })}
-                    className="px-4 py-2 rounded-full border border-border/60 text-red-600 text-[10px] font-bold hover:bg-red-50"
+                    className="w-full py-2 rounded-full border border-border/60 text-red-600 text-[10px] font-bold hover:bg-red-50"
                   >
-                    Reject
+                    Reject / Cancel
                   </button>
                 </div>
               </div>
@@ -930,6 +946,47 @@ function RiderEarningsPanel() {
               </div>
             </div>
           ))}
+        </div>
+      </section>
+
+      {/* Admin Paid Withdrawals History */}
+      <section className="space-y-4">
+        <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+          <CheckCircle2 className="size-4" />
+          Completed Payouts (History)
+        </h3>
+        <div className="rounded-3xl border border-border/60 bg-card overflow-hidden shadow-sm">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-muted/50 border-b border-border/60">
+                <th className="p-4 text-xs font-bold uppercase tracking-wider text-muted-foreground">Rider</th>
+                <th className="p-4 text-xs font-bold uppercase tracking-wider text-muted-foreground">Amount</th>
+                <th className="p-4 text-xs font-bold uppercase tracking-wider text-muted-foreground">Date</th>
+                <th className="p-4 text-xs font-bold uppercase tracking-wider text-muted-foreground">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border/60">
+              {(data as any)?.completedWithdrawals?.map((withdrawal: any) => (
+                <tr key={withdrawal.id} className="hover:bg-muted/30 transition-colors">
+                  <td className="p-4 font-bold text-sm">{withdrawal.rider?.name}</td>
+                  <td className="p-4 text-sm font-serif">{formatINR(withdrawal.amount)}</td>
+                  <td className="p-4 text-xs text-muted-foreground">
+                    {new Date(withdrawal.updated_at).toLocaleDateString()}
+                  </td>
+                  <td className="p-4">
+                    <span className="text-[8px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-wider bg-emerald-100 text-emerald-700">
+                      Paid
+                    </span>
+                  </td>
+                </tr>
+              ))}
+              {!(data as any)?.completedWithdrawals?.length && (
+                <tr>
+                  <td colSpan={4} className="p-4 text-center text-xs text-muted-foreground italic">No completed payouts found</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
         </div>
       </section>
     </div>
