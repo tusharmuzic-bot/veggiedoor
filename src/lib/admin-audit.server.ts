@@ -33,6 +33,11 @@ export async function recordAdminAudit(entry: AdminAuditEntry): Promise<void> {
         email = null;
       }
     }
+    // Security Alert: If a super_admin role is modified or granted, log it with high visibility
+    const isSecurityCritical = 
+      entry.action.startsWith('role.') && 
+      (entry.metadata?.role === 'super_admin' || entry.action === 'role.auto_grant_owner');
+
     await supabaseAdmin.from("admin_activity_log").insert({
       actor_id: entry.actorId,
       actor_email: email,
@@ -40,8 +45,11 @@ export async function recordAdminAudit(entry: AdminAuditEntry): Promise<void> {
       entity: entry.entity,
       entity_id: entry.entityId ?? null,
       route: entry.route ?? null,
-      metadata: (entry.metadata ?? null) as never,
-    } as never);
+      metadata: {
+        ...(entry.metadata ?? {}),
+        is_security_alert: isSecurityCritical ? true : undefined
+      } as any,
+    } as any);
   } catch (e) {
     console.warn("[admin-audit] failed to record", e);
   }
