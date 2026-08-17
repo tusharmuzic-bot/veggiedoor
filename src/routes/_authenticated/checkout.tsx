@@ -741,6 +741,16 @@ function CheckoutPage() {
     clearCart();
     clearCoupon();
     setPlacedOrder(order);
+    
+    // Fetch DB order for success animation
+    if (dbOrderId) {
+      void (async () => {
+        const { data: o } = await supabase.from("orders").select("*").eq("id", dbOrderId).maybeSingle();
+        const { data: it } = await supabase.from("order_items").select("*").eq("order_id", dbOrderId);
+        if (o) setDbPlacedOrder({ order: o, items: it ?? [] });
+      })();
+    }
+
     setErrorInfo(null);
     setFlow({ stage: "done", error: null, orderId: dbOrderId });
     draftOrder.current = null;
