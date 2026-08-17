@@ -740,6 +740,7 @@
 import { absUrl, seoHead, localBusinessLd } from "@/lib/seo-head";
 import { AREAS } from "@/lib/delivery-areas";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { QrCode } from "lucide-react";
 import {
   ArrowRight,
   Clock,
