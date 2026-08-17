@@ -16,8 +16,10 @@ import {
   Wallet,
   Check,
   IndianRupee,
-  Map as MapIcon
+  Map as MapIcon,
+  Bell
 } from "lucide-react";
+import { requestNotificationPermission } from "@/lib/notifications.functions";
 
 import { toast } from "sonner";
 import { Header } from "@/components/veggie/Header";
@@ -98,6 +100,41 @@ function RiderDashboardPage() {
       navigate({ to: "/rider/onboarding" as any });
     }
   }, [status, statusLoading, navigate]);
+  
+  // Real-time notification listener
+  useEffect(() => {
+    if (!user) return;
+    
+    requestNotificationPermission();
+
+    const channel = supabase
+      .channel(`rider-alerts-${user.id}`)
+      .on("broadcast", { event: "new-order" }, (payload) => {
+        const { title, body } = payload.payload;
+        
+        // Browser Notification
+        if ("Notification" in window && Notification.permission === "granted") {
+          new Notification(title, { body, icon: "/favicon.png" });
+        }
+        
+        // In-app Toast
+        toast.info(title, {
+          description: body,
+          duration: 10000,
+          action: {
+            label: "View",
+            onClick: () => queryClient.invalidateQueries({ queryKey: ["rider-orders"] })
+          }
+        });
+        
+        queryClient.invalidateQueries({ queryKey: ["rider-orders"] });
+      })
+      .subscribe();
+      
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [user, queryClient]);
 
   const toggleStatus = useMutation({
     mutationFn: (online: boolean) => setOnline({ data: { isOnline: online } }),
