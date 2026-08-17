@@ -39,7 +39,7 @@ export const Route = createFileRoute("/rider/dashboard")({
 });
 
 function RiderDashboardPage() {
-  const { user, signOut } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   
