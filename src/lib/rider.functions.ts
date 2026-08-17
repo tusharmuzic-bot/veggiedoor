@@ -253,7 +253,12 @@ export const getAllRiderEarnings = createServerFn({ method: "GET" })
 
     const { data: withdrawals, error: dError } = await context.supabase
       .from("rider_withdrawals")
-      .select("*, rider:rider_id (name)")
+      .select(`
+        *, 
+        rider:rider_id (name),
+        approved_by_user:approved_by (email),
+        paid_by_user:paid_by (email)
+      `)
       .in("status", ["pending", "approved"])
       .order("created_at", { ascending: false });
 
@@ -261,7 +266,12 @@ export const getAllRiderEarnings = createServerFn({ method: "GET" })
 
     const { data: completedWithdrawals, error: cError } = await context.supabase
       .from("rider_withdrawals")
-      .select("*, rider:rider_id (name)")
+      .select(`
+        *, 
+        rider:rider_id (name),
+        approved_by_user:approved_by (email),
+        paid_by_user:paid_by (email)
+      `)
       .eq("status", "completed")
       .order("updated_at", { ascending: false })
       .limit(20);
@@ -284,9 +294,17 @@ export const updateWithdrawalStatusAdmin = createServerFn({ method: "POST" })
     
     if (!roleData) throw new Response("Unauthorized", { status: 401 });
 
+    const updates: any = { status: data.status, updated_at: new Date().toISOString() };
+    
+    if (data.status === 'approved') {
+      updates.approved_by = context.userId;
+    } else if (data.status === 'completed') {
+      updates.paid_by = context.userId;
+    }
+
     const { error } = await context.supabase
       .from("rider_withdrawals")
-      .update({ status: data.status, updated_at: new Date().toISOString() })
+      .update(updates)
       .eq("id", data.withdrawalId);
     
     if (error) throw error;
