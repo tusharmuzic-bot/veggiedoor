@@ -21,6 +21,17 @@ export const Route = createFileRoute("/_authenticated")({
         search: { redirect: location.href },
       });
     }
+    
+    // Block riders from storefront profile/account pages
+    const { fetchUserRoles } = await import("@/lib/admin-permissions");
+    const roles = await fetchUserRoles(data.user.id);
+    if (roles.includes("rider") && !roles.includes("admin") && !roles.includes("super_admin")) {
+      // Allow checkout flow but block generic profile pages
+      if (location.pathname.startsWith('/profile') || location.pathname.startsWith('/account')) {
+        throw redirect({ to: "/rider/dashboard" });
+      }
+    }
+
     return { user: data.user };
   },
   component: () => <Outlet />,
