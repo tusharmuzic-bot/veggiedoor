@@ -290,7 +290,11 @@ function RiderDashboardPage() {
               </p>
             </div>
             <button
-              onClick={() => wallet?.balance && wallet.balance > 0 && withdrawalMutation.mutate(wallet.balance)}
+              onClick={() => {
+                if (wallet?.balance && wallet.balance > 0) {
+                  withdrawalMutation.mutate(wallet.balance);
+                }
+              }}
               disabled={withdrawalMutation.isPending || !wallet?.balance || wallet.balance <= 0}
               className="px-4 py-2 rounded-xl bg-primary text-primary-foreground text-[10px] font-bold shadow-lg shadow-primary/20 hover:opacity-90 active:scale-95 disabled:opacity-50 transition-all"
             >
@@ -392,16 +396,16 @@ function RiderDashboardPage() {
                 <div className="flex gap-2">
                   {order.status !== 'out_for_delivery' ? (
                     <button
-                      onClick={() => updateOrder.mutate({ orderId: order.id, status: 'out_for_delivery' })}
-                      className="flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-primary py-2.5 text-xs font-bold text-primary-foreground shadow-lg shadow-primary/20 hover:opacity-90 active:scale-95 transition-all"
+                      disabled
+                      className="flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-primary/20 py-2.5 text-xs font-bold text-primary-foreground/50 cursor-not-allowed transition-all"
                     >
                       <Navigation className="size-3.5" />
                       Start Delivery
                     </button>
                   ) : (
                     <button
-                      onClick={() => updateOrder.mutate({ orderId: order.id, status: 'delivered' })}
-                      className="flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-emerald-500 py-2.5 text-xs font-bold text-white shadow-lg shadow-emerald-500/20 hover:opacity-90 active:scale-95 transition-all"
+                      disabled
+                      className="flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-emerald-500/20 py-2.5 text-xs font-bold text-white/50 cursor-not-allowed transition-all"
                     >
                       <CheckCircle2 className="size-3.5" />
                       Mark Delivered
