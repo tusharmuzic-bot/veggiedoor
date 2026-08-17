@@ -215,24 +215,19 @@ function RootComponent() {
       if (isRiderOnly && !pathname.startsWith("/rider")) {
         console.log("Rider detected on storefront/admin, redirecting to dashboard...");
         
-        // Use window.location as a fallback to force redirect if router.navigate is ignored during render
-        const checkAndRedirect = async () => {
-          const { data: onboarding } = await supabase
-            .from("rider_availability")
-            .select("onboarding_completed")
-            .eq("user_id", session.user.id)
-            .maybeSingle();
+        const { data: onboarding } = await supabase
+          .from("rider_availability")
+          .select("onboarding_completed")
+          .eq("user_id", session.user.id)
+          .maybeSingle();
 
-          const target = (!onboarding || !onboarding.onboarding_completed) 
-            ? "/rider/onboarding" 
-            : "/rider/dashboard";
-          
-          if (mounted) {
-            router.navigate({ to: target as any, replace: true });
-          }
-        };
+        const target = (!onboarding || !onboarding.onboarding_completed) 
+          ? "/rider/onboarding" 
+          : "/rider/dashboard";
         
-        void checkAndRedirect();
+        if (mounted) {
+          router.navigate({ to: target as any, replace: true });
+        }
       }
     });
     return () => { mounted = false; };
