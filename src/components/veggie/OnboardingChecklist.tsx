@@ -16,7 +16,20 @@ type OnboardingStep = {
 
 export function OnboardingChecklist() {
   const { user } = useAuth();
+  const [userRole, setUserRole] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (user) {
+      const getRole = async () => {
+        const { data } = await supabase.from('user_roles').select('role').eq('user_id', user.id).maybeSingle();
+        if (data) setUserRole(data.role);
+      };
+      getRole();
+    }
+  }, [user]);
+
   const [isOpen, setIsOpen] = useState(false);
+
   const [isSkipped, setIsSkipped] = useState(false);
   const [steps, setSteps] = useState<OnboardingStep[]>([
     { id: "profile", label: "Complete your profile", href: "/account/profile", completed: false },
@@ -80,8 +93,9 @@ export function OnboardingChecklist() {
   const completedCount = steps.filter(s => s.completed).length;
   const progress = (completedCount / steps.length) * 100;
 
-  // Don't show anything if loading, no user, or skipped
-  if (loading || !user || isSkipped) return null;
+  // Don't show for riders or if loading/no user/skipped
+  if (loading || !user || isSkipped || userRole === 'rider') return null;
+
 
 
 

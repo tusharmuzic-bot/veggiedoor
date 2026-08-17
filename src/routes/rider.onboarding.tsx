@@ -103,7 +103,7 @@ function RiderOnboardingPage() {
   return (
     <div className="min-h-screen bg-muted/30 flex flex-col">
       <Header />
-      <main className="flex-1 max-w-lg mx-auto w-full px-4 py-24 pb-32">
+      <main className="flex-1 max-w-lg mx-auto w-full px-4 py-24 pb-32 relative z-0">
         <div className="mb-8 text-center">
           <h1 className="font-serif text-3xl font-normal mb-2">Welcome, {status?.name || 'Partner'}</h1>
           <p className="text-muted-foreground text-sm">Let's get you ready for your first delivery.</p>
