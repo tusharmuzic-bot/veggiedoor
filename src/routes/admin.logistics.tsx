@@ -831,118 +831,106 @@ function RiderLogsPanel() {
 function RiderEarningsPanel() {
   const queryClient = useQueryClient();
   const getEarnings = useServerFn(getAllRiderEarnings);
-  const confirmPay = useServerFn(confirmPaymentAdmin);
+  const approveWithdrawal = useServerFn(approveWithdrawalAdmin);
 
-  const { data: orders, isLoading } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ['admin-rider-earnings'],
     queryFn: () => getEarnings(),
     refetchInterval: 10000,
   });
 
-  const updateStatus = useMutation({
-    mutationFn: (args: { orderId: string, status: 'paid' | 'requested' | 'pending' }) => 
-      confirmPay({ data: args }),
+  const updateWithdrawal = useMutation({
+    mutationFn: (args: { withdrawalId: string, status: 'completed' | 'failed' }) => 
+      approveWithdrawal({ data: args }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-rider-earnings'] });
-      toast.success("Payment status updated");
+      toast.success("Withdrawal status updated");
     },
     onError: (err: any) => toast.error(err.message),
   });
 
   if (isLoading) return <div className="animate-pulse space-y-4"><div className="h-64 bg-muted rounded-3xl" /></div>;
 
-  // Aggregate by rider
-  const riderStats = (orders || []).reduce((acc: any, order: any) => {
-    const riderId = order.driver_id;
-    if (!acc[riderId]) {
-      acc[riderId] = {
-        id: riderId,
-        name: order.driver_name || 'Unknown Rider',
-        totalOwed: 0,
-        totalPaid: 0,
-        pendingOrders: [],
-        requestedOrders: [],
-        paidOrders: [],
-      };
-    }
-
-    const commission = Number(order.rider_commission) || 0;
-    if (order.rider_payment_status === 'paid') {
-      acc[riderId].totalPaid += commission;
-      acc[riderId].paidOrders.push(order);
-    } else {
-      acc[riderId].totalOwed += commission;
-      if (order.rider_payment_status === 'requested') {
-        acc[riderId].requestedOrders.push(order);
-      } else {
-        acc[riderId].pendingOrders.push(order);
-      }
-    }
-    return acc;
-  }, {});
-
-  const riders = Object.values(riderStats);
+  const { wallets = [], withdrawals = [] } = data || {};
 
   return (
-    <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {riders.map((rider: any) => (
-          <div key={rider.id} className="bg-card rounded-3xl border border-border/60 p-6 shadow-sm">
-            <div className="flex items-start justify-between mb-4">
-              <div className="flex items-center gap-3">
-                <div className="size-10 rounded-full bg-primary/10 text-primary grid place-items-center font-bold">
-                  {rider.name[0]}
+    <div className="space-y-8">
+      {/* Pending Withdrawals */}
+      <section className="space-y-4">
+        <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+          <Clock className="size-4" />
+          Pending Withdrawal Requests
+        </h3>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {withdrawals.length === 0 ? (
+            <div className="col-span-full py-12 text-center bg-card rounded-3xl border border-border/40 border-dashed">
+              <p className="text-sm text-muted-foreground">No pending requests</p>
+            </div>
+          ) : (
+            withdrawals.map((withdrawal: any) => (
+              <div key={withdrawal.id} className="bg-card rounded-3xl border border-border/60 p-6 shadow-sm">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-3">
+                    <div className="size-10 rounded-full bg-amber-100 text-amber-700 grid place-items-center font-bold">
+                      {withdrawal.rider?.name?.[0] || 'R'}
+                    </div>
+                    <div>
+                      <p className="font-bold text-sm">{withdrawal.rider?.name}</p>
+                      <p className="text-[10px] text-muted-foreground uppercase tracking-widest">Withdrawal Request</p>
+                    </div>
+                  </div>
+                  <IndianRupee className="size-5 text-amber-500 opacity-20" />
+                </div>
+                <div className="bg-amber-500/5 border border-amber-500/10 rounded-2xl p-4 mb-4">
+                  <p className="text-[9px] font-bold text-amber-600 uppercase tracking-widest mb-1">Amount Requested</p>
+                  <p className="text-2xl font-serif text-amber-700">{formatINR(withdrawal.amount)}</p>
+                </div>
+                <div className="flex gap-2">
+                  <button 
+                    onClick={() => updateWithdrawal.mutate({ withdrawalId: withdrawal.id, status: 'completed' })}
+                    className="flex-1 py-2 rounded-full bg-emerald-500 text-white text-[10px] font-bold hover:bg-emerald-600 transition-colors"
+                  >
+                    Approve & Mark Paid
+                  </button>
+                  <button 
+                    onClick={() => updateWithdrawal.mutate({ withdrawalId: withdrawal.id, status: 'failed' })}
+                    className="px-4 py-2 rounded-full border border-border/60 text-red-600 text-[10px] font-bold hover:bg-red-50"
+                  >
+                    Reject
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </section>
+
+      {/* Rider Wallets */}
+      <section className="space-y-4">
+        <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+          <Wallet className="size-4" />
+          Rider Wallets (Current Balances)
+        </h3>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {wallets.map((wallet: any) => (
+            <div key={wallet.id} className="bg-card rounded-3xl border border-border/60 p-5 shadow-sm transition-all hover:ring-1 hover:ring-primary/20">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="size-8 rounded-full bg-primary/10 text-primary grid place-items-center text-xs font-bold">
+                  {wallet.rider?.name?.[0] || 'R'}
                 </div>
                 <div>
-                  <h3 className="font-bold">{rider.name}</h3>
-                  <p className="text-[10px] text-muted-foreground uppercase tracking-widest">Rider Payouts</p>
+                  <p className="font-bold text-xs">{wallet.rider?.name}</p>
+                  <p className="text-[9px] text-muted-foreground">{wallet.rider?.phone}</p>
                 </div>
               </div>
-              <DollarSign className="size-5 text-primary opacity-20" />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 mb-6">
-              <div className="p-3 rounded-2xl bg-amber-500/5 border border-amber-500/10">
-                <p className="text-[9px] font-bold text-amber-600 uppercase tracking-widest mb-1">Owed</p>
-                <p className="text-lg font-serif text-amber-700">{formatINR(rider.totalOwed)}</p>
-              </div>
-              <div className="p-3 rounded-2xl bg-emerald-500/5 border border-border/40">
-                <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest mb-1">Paid</p>
-                <p className="text-lg font-serif text-emerald-600">{formatINR(rider.totalPaid)}</p>
+              <div className="p-3 rounded-xl bg-muted/30 border border-border/40">
+                <p className="text-[8px] font-bold text-muted-foreground uppercase tracking-widest mb-1">Balance</p>
+                <p className="text-lg font-serif text-emerald-600">{formatINR(wallet.balance)}</p>
               </div>
             </div>
-
-            <div className="space-y-2">
-              <h4 className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider px-1">Payment Requests</h4>
-              {rider.requestedOrders.length === 0 ? (
-                <p className="text-xs text-muted-foreground italic px-1">No pending requests</p>
-              ) : (
-                rider.requestedOrders.map((order: any) => (
-                  <div key={order.id} className="flex items-center justify-between p-3 rounded-xl bg-muted/30 border border-border/40">
-                    <div>
-                      <p className="text-[10px] font-bold">#{order.order_number}</p>
-                      <p className="text-[10px] text-emerald-600">{formatINR(order.rider_commission)}</p>
-                    </div>
-                    <button
-                      onClick={() => updateStatus.mutate({ orderId: order.id, status: 'paid' })}
-                      className="px-3 py-1 rounded-full bg-emerald-500 text-white text-[9px] font-bold hover:bg-emerald-600 transition-colors"
-                    >
-                      Mark Paid
-                    </button>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {riders.length === 0 && (
-        <div className="py-20 text-center border-2 border-dashed border-border/60 rounded-[2.5rem]">
-          <IndianRupee className="size-12 mx-auto mb-4 opacity-10" />
-          <p className="text-muted-foreground font-medium">No rider earnings data found.</p>
+          ))}
         </div>
-      )}
+      </section>
     </div>
   );
 }
