@@ -946,3 +946,94 @@ function RiderEarningsPanel() {
     </div>
   );
 }
+
+function RiderDirectoryPanel() {
+  const fetchRiders = useServerFn(getAllRidersAdmin);
+  const { data: riders, isLoading } = useQuery({
+    queryKey: ['admin-rider-directory'],
+    queryFn: () => fetchRiders()
+  });
+
+  if (isLoading) return <div className="animate-pulse space-y-4"><div className="h-64 bg-muted rounded-3xl" /></div>;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-semibold flex items-center gap-2">
+          <UserPlus className="size-5 text-primary" />
+          Delivery Partner Directory
+        </h2>
+      </div>
+
+      <div className="rounded-3xl border border-border/60 bg-card overflow-hidden shadow-sm">
+        <table className="w-full text-left border-collapse">
+          <thead>
+            <tr className="bg-muted/50 border-b border-border/60">
+              <th className="p-4 text-xs font-bold uppercase tracking-wider text-muted-foreground">Partner</th>
+              <th className="p-4 text-xs font-bold uppercase tracking-wider text-muted-foreground">Joined</th>
+              <th className="p-4 text-xs font-bold uppercase tracking-wider text-muted-foreground">Onboarding Stage</th>
+              <th className="p-4 text-xs font-bold uppercase tracking-wider text-muted-foreground">Photo</th>
+              <th className="p-4 text-xs font-bold uppercase tracking-wider text-muted-foreground text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border/60">
+            {riders?.map((rider: any) => (
+              <tr key={rider.user_id} className="hover:bg-muted/30 transition-colors">
+                <td className="p-4">
+                  <div className="flex items-center gap-3">
+                    <div className="size-10 rounded-full bg-primary/10 grid place-items-center text-primary font-bold overflow-hidden">
+                      {rider.photo_url ? (
+                        <img src={rider.photo_url} alt={rider.name} className="size-full object-cover" />
+                      ) : (
+                        rider.name?.[0] || 'R'
+                      )}
+                    </div>
+                    <div>
+                      <div className="font-bold text-sm">{rider.name}</div>
+                      <div className="text-xs text-muted-foreground">{rider.phone || 'No phone'}</div>
+                    </div>
+                  </div>
+                </td>
+                <td className="p-4 text-sm">
+                  {rider.profiles?.created_at ? new Date(rider.profiles.created_at).toLocaleDateString() : 'Unknown'}
+                </td>
+                <td className="p-4">
+                  <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                    rider.onboarding_completed 
+                      ? 'bg-emerald-100 text-emerald-700' 
+                      : 'bg-amber-100 text-amber-700'
+                  }`}>
+                    {rider.onboarding_completed ? 'Completed' : 'Pending Onboarding'}
+                  </span>
+                </td>
+                <td className="p-4">
+                  {rider.photo_url ? (
+                    <a 
+                      href={rider.photo_url} 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="text-xs font-medium text-primary hover:underline"
+                    >
+                      View Photo
+                    </a>
+                  ) : (
+                    <span className="text-xs text-muted-foreground italic">No photo</span>
+                  )}
+                </td>
+                <td className="p-4 text-right">
+                  <button className="text-xs font-bold text-muted-foreground hover:text-foreground">Manage</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        
+        {(!riders || riders.length === 0) && (
+          <div className="p-12 text-center text-muted-foreground">
+            No delivery partners found.
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
