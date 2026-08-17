@@ -378,6 +378,12 @@ function AdminOrderDetail() {
     mutationFn: async () => {
       const { error } = await supabase.from("orders").update({ status: "delivered" }).eq("id", id);
       if (error) throw error;
+      
+      // Release rider when order is delivered
+      if (order?.driver_name) {
+        await (supabase as any).from("rider_availability").update({ is_online: true, status: 'available' }).eq("name", order.driver_name);
+      }
+
       await supabase
         .from("order_status_events")
         .insert({ order_id: id, status: "delivered", note: "Delivered · OTP verified" })

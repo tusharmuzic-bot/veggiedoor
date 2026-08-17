@@ -333,19 +333,16 @@ function ReceiptPrinterOutput({
               shouldUseSteppedFeed
                 ? {
                     transform: printingTransformKeyframes,
+                    y: 0,
                     transition: {
                       duration: 2.8,
                       ease: "linear",
                       times: printingKeyframeTimes,
                     },
                   }
-                : {
-                    y: 0,
-                    transition: {
-                      duration: 0.8,
-                      ease: easeOut,
-                    },
-                  }
+                : stage === "complete"
+                  ? { y: 0, transition: { duration: 0.8, ease: easeOut } }
+                  : { y: "calc(-100% + 2px)", transition: { duration: 0.4 } }
             }
             exit={animate ? { opacity: 0, transition: { duration: 0.2 } } : undefined}
           >
