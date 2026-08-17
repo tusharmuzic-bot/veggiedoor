@@ -93,59 +93,41 @@ export const signupRider = createServerFn({ method: "POST" })
     phone: z.string().optional()
   }).parse(data))
   .handler(async ({ data }) => {
-    console.log("[signupRider] Starting for:", data.email);
-    const { adminSupabase } = await import("@/integrations/supabase/admin-client");
+    // Import admin client inside handler to avoid client bundle inclusion
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     
-    try {
-      // 1. Create the user via admin client
-      console.log("[signupRider] Creating auth user...");
-      const { data: authUser, error: authError } = await adminSupabase.auth.admin.createUser({
-        email: data.email,
-        password: data.password,
-        email_confirm: true,
-        user_metadata: { full_name: data.name }
-      });
+    // 1. Create the user via service role client (bypasses all auth restrictions)
+    const { data: authUser, error: authError } = await supabaseAdmin.auth.admin.createUser({
+      email: data.email,
+      password: data.password,
+      email_confirm: true,
+      user_metadata: { full_name: data.name }
+    });
 
-      if (authError) {
-        console.error("[signupRider] Auth error:", authError);
-        throw authError;
-      }
-      if (!authUser.user) throw new Error("Failed to create user account");
+    if (authError) throw authError;
+    if (!authUser.user) throw new Error("Failed to create user account");
 
-      // 2. Assign 'rider' role
-      console.log("[signupRider] Assigning role...");
-      const { error: roleError } = await adminSupabase
-        .from("user_roles")
-        .upsert({ user_id: authUser.user.id, role: 'rider' }, { onConflict: 'user_id,role' });
-      
-      if (roleError) {
-        console.error("[signupRider] Role error:", roleError);
-        throw roleError;
-      }
+    // 2. Assign 'rider' role
+    const { error: roleError } = await supabaseAdmin
+      .from("user_roles")
+      .upsert({ user_id: authUser.user.id, role: 'rider' as any }, { onConflict: 'user_id,role' });
+    
+    if (roleError) throw roleError;
 
-      // 3. Create rider_availability record
-      console.log("[signupRider] Creating availability...");
-      const { error: availError } = await adminSupabase
-        .from("rider_availability")
-        .upsert({
-          user_id: authUser.user.id,
-          name: data.name,
-          phone: data.phone,
-          status: 'offline',
-          is_online: false
-        }, { onConflict: 'user_id' });
-      
-      if (availError) {
-        console.error("[signupRider] Avail error:", availError);
-        throw availError;
-      }
+    // 3. Create rider_availability record
+    const { error: availError } = await supabaseAdmin
+      .from("rider_availability")
+      .upsert({
+        user_id: authUser.user.id,
+        name: data.name,
+        phone: data.phone,
+        status: 'offline',
+        is_online: false
+      }, { onConflict: 'user_id' });
+    
+    if (availError) throw availError;
 
-      console.log("[signupRider] Success!");
-      return { ok: true };
-    } catch (err) {
-      console.error("[signupRider] Fatal error:", err);
-      throw err;
-    }
+    return { ok: true };
   });
 
 export const getRiderOrderHistory = createServerFn({ method: "GET" })
