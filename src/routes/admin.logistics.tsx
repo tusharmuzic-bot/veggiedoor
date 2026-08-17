@@ -404,7 +404,7 @@ function RiderTrackingPanel() {
       const { data, error } = await (supabase as any)
         .from('rider_availability')
         .select('*')
-        .eq('is_online', true);
+        .select('*'); // Show all riders, we'll indicate if they are offline
       if (error) throw error;
       return data;
     },
