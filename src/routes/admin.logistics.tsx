@@ -24,7 +24,8 @@ import {
   IndianRupee,
   Search,
   Check,
-  DollarSign
+  DollarSign,
+  Wallet
 } from "lucide-react";
 import { toast } from "sonner";
 import { getAllRiderEarnings, approveWithdrawalAdmin, getAllRidersAdmin, getRiderDetailedLogs } from "@/lib/rider.functions";
