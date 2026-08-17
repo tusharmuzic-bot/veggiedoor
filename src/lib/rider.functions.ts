@@ -235,3 +235,31 @@ export const confirmPaymentAdmin = createServerFn({ method: "POST" })
     if (error) throw error;
     return { ok: true };
   });
+
+export const updateRiderProfile = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => z.object({ 
+    name: z.string().min(2),
+    phone: z.string().optional(),
+    is_online: z.boolean().optional()
+  }).parse(data))
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase
+      .from("rider_availability")
+      .update({ 
+        name: data.name,
+        phone: data.phone,
+        ...(data.is_online !== undefined ? { is_online: data.is_online } : {})
+      })
+      .eq("user_id", context.userId);
+    
+    if (error) throw error;
+
+    await context.supabase.from("rider_logs").insert({
+      rider_id: context.userId,
+      action: 'profile_update',
+      metadata: { timestamp: new Date().toISOString() }
+    });
+
+    return { ok: true };
+  });

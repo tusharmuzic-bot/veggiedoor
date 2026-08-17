@@ -39,6 +39,7 @@ import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as VideosSlugRouteImport } from './routes/videos.$slug'
 import { Route as TrackIdRouteImport } from './routes/track.$id'
 import { Route as RiderSignupRouteImport } from './routes/rider.signup'
+import { Route as RiderProfileRouteImport } from './routes/rider.profile'
 import { Route as RiderLoginRouteImport } from './routes/rider.login'
 import { Route as RiderDashboardRouteImport } from './routes/rider.dashboard'
 import { Route as QaSessionRouteImport } from './routes/qa.session'
@@ -255,6 +256,11 @@ const TrackIdRoute = TrackIdRouteImport.update({
 const RiderSignupRoute = RiderSignupRouteImport.update({
   id: '/rider/signup',
   path: '/rider/signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RiderProfileRoute = RiderProfileRouteImport.update({
+  id: '/rider/profile',
+  path: '/rider/profile',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RiderLoginRoute = RiderLoginRouteImport.update({
@@ -684,6 +690,7 @@ export interface FileRoutesByFullPath {
   '/qa/session': typeof QaSessionRoute
   '/rider/dashboard': typeof RiderDashboardRoute
   '/rider/login': typeof RiderLoginRoute
+  '/rider/profile': typeof RiderProfileRoute
   '/rider/signup': typeof RiderSignupRoute
   '/track/$id': typeof TrackIdRoute
   '/videos/$slug': typeof VideosSlugRoute
@@ -782,6 +789,7 @@ export interface FileRoutesByTo {
   '/qa/session': typeof QaSessionRoute
   '/rider/dashboard': typeof RiderDashboardRoute
   '/rider/login': typeof RiderLoginRoute
+  '/rider/profile': typeof RiderProfileRoute
   '/rider/signup': typeof RiderSignupRoute
   '/track/$id': typeof TrackIdRoute
   '/videos/$slug': typeof VideosSlugRoute
@@ -883,6 +891,7 @@ export interface FileRoutesById {
   '/qa/session': typeof QaSessionRoute
   '/rider/dashboard': typeof RiderDashboardRoute
   '/rider/login': typeof RiderLoginRoute
+  '/rider/profile': typeof RiderProfileRoute
   '/rider/signup': typeof RiderSignupRoute
   '/track/$id': typeof TrackIdRoute
   '/videos/$slug': typeof VideosSlugRoute
@@ -984,6 +993,7 @@ export interface FileRouteTypes {
     | '/qa/session'
     | '/rider/dashboard'
     | '/rider/login'
+    | '/rider/profile'
     | '/rider/signup'
     | '/track/$id'
     | '/videos/$slug'
@@ -1082,6 +1092,7 @@ export interface FileRouteTypes {
     | '/qa/session'
     | '/rider/dashboard'
     | '/rider/login'
+    | '/rider/profile'
     | '/rider/signup'
     | '/track/$id'
     | '/videos/$slug'
@@ -1182,6 +1193,7 @@ export interface FileRouteTypes {
     | '/qa/session'
     | '/rider/dashboard'
     | '/rider/login'
+    | '/rider/profile'
     | '/rider/signup'
     | '/track/$id'
     | '/videos/$slug'
@@ -1253,6 +1265,7 @@ export interface RootRouteChildren {
   QaSessionRoute: typeof QaSessionRoute
   RiderDashboardRoute: typeof RiderDashboardRoute
   RiderLoginRoute: typeof RiderLoginRoute
+  RiderProfileRoute: typeof RiderProfileRoute
   RiderSignupRoute: typeof RiderSignupRoute
   DeliveryAreasIndexRoute: typeof DeliveryAreasIndexRoute
   ApiPublicHealthRoute: typeof ApiPublicHealthRoute
@@ -1474,6 +1487,13 @@ declare module '@tanstack/react-router' {
       path: '/rider/signup'
       fullPath: '/rider/signup'
       preLoaderRoute: typeof RiderSignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/rider/profile': {
+      id: '/rider/profile'
+      path: '/rider/profile'
+      fullPath: '/rider/profile'
+      preLoaderRoute: typeof RiderProfileRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/rider/login': {
@@ -2168,6 +2188,7 @@ const rootRouteChildren: RootRouteChildren = {
   QaSessionRoute: QaSessionRoute,
   RiderDashboardRoute: RiderDashboardRoute,
   RiderLoginRoute: RiderLoginRoute,
+  RiderProfileRoute: RiderProfileRoute,
   RiderSignupRoute: RiderSignupRoute,
   DeliveryAreasIndexRoute: DeliveryAreasIndexRoute,
   ApiPublicHealthRoute: ApiPublicHealthRoute,
