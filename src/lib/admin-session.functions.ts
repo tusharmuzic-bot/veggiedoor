@@ -49,22 +49,41 @@ export const verifyAdminCookie = createServerFn({ method: "GET" }).handler(
   async (): Promise<AdminGateResult> => {
     const cookieHeader = getRequestHeader("cookie") ?? null;
     const token = parseCookie(cookieHeader, "vd_admin_at");
+    
     if (!token || token.split(".").length !== 3) {
       return { phase: "login", userId: null };
     }
+
     try {
       const client = makeServerClient(token);
+      
+      // 1. Verify token is still valid with Supabase Auth
       const { data: userData, error: userErr } = await client.auth.getUser(token);
-      if (userErr || !userData?.user) return { phase: "login", userId: null };
+      if (userErr || !userData?.user) {
+        return { phase: "login", userId: null };
+      }
 
       const uid = userData.user.id;
-      const [adm, sup] = await Promise.all([
-        client.rpc("has_role", { _user_id: uid, _role: "admin" }),
-        client.rpc("has_role", { _user_id: uid, _role: "super_admin" }),
-      ]);
-      const isAdmin = Boolean(adm.data) || Boolean(sup.data);
-      return { phase: isAdmin ? "ok" : "denied", userId: uid };
-    } catch {
+
+      // 2. Perform server-side role check via RPC (which is SECURITY DEFINER)
+      // This is the source of truth for admin access.
+      const { data: isAdmin, error: roleErr } = await client.rpc("has_role", { 
+        _user_id: uid, 
+        _role: "admin" as const 
+      });
+
+      if (roleErr) {
+        console.error("Admin verification error:", roleErr);
+        return { phase: "denied", userId: uid };
+      }
+
+      // 3. Return 'ok' if the user has 'admin' OR 'super_admin' (handled by rpc)
+      return { 
+        phase: isAdmin ? "ok" : "denied", 
+        userId: uid 
+      };
+    } catch (e) {
+      console.error("Admin gate exception:", e);
       return { phase: "login", userId: null };
     }
   },

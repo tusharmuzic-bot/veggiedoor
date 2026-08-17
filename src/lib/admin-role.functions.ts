@@ -24,6 +24,17 @@ export const inviteAndGrantRole = createServerFn({ method: "POST" })
     const { getRoleEmailTemplates } = await import("./role-notifications.functions");
     const { email, role, expiresAt } = data;
 
+    // 0. Security check: Only super_admin can grant super_admin
+    if (role === 'super_admin') {
+      const { data: isSuper } = await supabaseAdmin.rpc("has_role", { 
+        _user_id: context.userId, 
+        _role: 'super_admin' as const 
+      });
+      if (!isSuper) {
+        throw new Response("Forbidden: Only Super Admins can grant the Super Admin role", { status: 403 });
+      }
+    }
+
 
     // 1. Check if user exists in auth
     const { data: authSearch } = await supabaseAdmin.auth.admin.listUsers();
@@ -104,6 +115,17 @@ export const removeUserRole = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { recordAdminAudit } = await import("./admin-audit.server");
     const { userId, role } = data;
+
+    // Security check: Only super_admin can remove super_admin
+    if (role === 'super_admin') {
+      const { data: isSuper } = await supabaseAdmin.rpc("has_role", { 
+        _user_id: context.userId, 
+        _role: 'super_admin' as const 
+      });
+      if (!isSuper) {
+        throw new Response("Forbidden: Only Super Admins can manage the Super Admin role", { status: 403 });
+      }
+    }
 
     // Mark as revoked instead of deleting if we want to keep history, 
     // but the app currently expects deletion for access removal.

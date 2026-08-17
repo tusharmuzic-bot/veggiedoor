@@ -119,6 +119,13 @@ function RolesAdmin() {
   const onInvite = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!inviteEmail) return;
+    
+    // Prevent non-super_admins from even trying to grant super_admin
+    if (inviteRole === 'super_admin' && !Route.useLoaderData()?.roles?.includes('super_admin')) {
+      toast.error("Only Super Admins can grant the Super Admin role.");
+      return;
+    }
+
     setIsInviting(true);
     try {
       await inviteFn({ 
@@ -141,6 +148,15 @@ function RolesAdmin() {
   };
 
   const toggle = async (userId: string, role: string, has: boolean) => {
+    // Prevent revoking/granting super_admin unless user is super_admin
+    const userRoles = (users ?? []).find(u => u.id === (Route.useLoaderData() as any).userId)?.roles?.map((r: any) => r.role) || [];
+    const isSuper = userRoles.includes('super_admin');
+
+    if (role === 'super_admin' && !isSuper) {
+      toast.error("Access Denied: Only Super Admins can manage the Super Admin role.");
+      return;
+    }
+
     if (has) {
       if (!window.confirm(`Are you sure you want to revoke the ${role} role?`)) return;
       try {
