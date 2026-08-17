@@ -45,7 +45,6 @@ export function OnboardingChecklist() {
     if (skipped === "true") {
       setIsSkipped(true);
     } else {
-      // Show for new visitors (if not skipped and not completed)
       setIsOpen(true);
     }
   }, []);
@@ -61,7 +60,7 @@ export function OnboardingChecklist() {
 
     async function fetchCompletion() {
       try {
-        const { data, error } = await supabase
+        const { data } = await supabase
           .from("profiles")
           .select("onboarding_status")
           .eq("id", user!.id)
@@ -91,16 +90,15 @@ export function OnboardingChecklist() {
   const completedCount = steps.filter(s => s.completed).length;
   const progress = (completedCount / steps.length) * 100;
 
-  // CRITICAL: Block rendering on rider routes to avoid UI overlaps
-  if (typeof window !== 'undefined' && window.location.pathname.startsWith('/rider')) {
+  // CRITICAL: Prevent rendering on any path starting with /rider
+  if (typeof window !== 'undefined' && window.location.pathname.includes('/rider/')) {
     return null;
   }
 
-  // Don't show for riders or if loading/no user/skipped
   if (loading || !user || isSkipped || userRole === 'rider') return null;
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 w-full max-w-sm px-4 sm:px-0">
+    <div className="fixed bottom-6 right-6 z-50 w-full max-w-sm px-4 sm:px-0 pointer-events-auto">
       <AnimatePresence mode="wait">
         {isOpen ? (
           <motion.div
@@ -131,24 +129,6 @@ export function OnboardingChecklist() {
                   </p>
                   
                   <div className="mt-6 space-y-3">
-                    <div className="rounded-xl bg-muted/50 p-4 text-left">
-                      <p className="text-xs font-bold uppercase tracking-wider text-primary mb-2">Next steps</p>
-                      <ul className="space-y-2">
-                        <li className="flex items-center gap-2 text-xs text-foreground/80">
-                          <div className="size-1 rounded-full bg-primary" />
-                          Browse seasonal exotic collections
-                        </li>
-                        <li className="flex items-center gap-2 text-xs text-foreground/80">
-                          <div className="size-1 rounded-full bg-primary" />
-                          Set up recurring delivery slots
-                        </li>
-                        <li className="flex items-center gap-2 text-xs text-foreground/80">
-                          <div className="size-1 rounded-full bg-primary" />
-                          Chat with our AI Nutritionist
-                        </li>
-                      </ul>
-                    </div>
-
                     <Button
                       asChild
                       className="w-full h-12 rounded-xl text-sm font-bold shadow-lg shadow-primary/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
