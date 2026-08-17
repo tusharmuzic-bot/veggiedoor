@@ -38,7 +38,8 @@ export type AdminSection =
   | "wishlist"
   | "errors"
   | "payments"
-  | "payments_config";
+  | "payments_config"
+  | "logistics";
 
 /**
  * Which roles may access each admin section. `admin` and `super_admin`
