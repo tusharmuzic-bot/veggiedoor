@@ -1082,7 +1082,14 @@ function Home() {
                 </Link>
               </div>
 
-              <dl className="mt-10 grid max-w-md grid-cols-3 gap-6">
+              <div className="mt-10 grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-2xl">
+                <Link 
+                  to="/rider/dashboard" 
+                  className="group flex flex-col items-center justify-center gap-2 rounded-2xl bg-card border border-border/60 p-4 text-center transition-all hover:border-primary/40 hover:bg-muted"
+                >
+                  <Truck className="size-6 text-primary group-hover:animate-bounce" />
+                  <span className="uppercase tracking-widest text-[9px] font-bold text-muted-foreground">Rider Portal</span>
+                </Link>
                 {(
                   heroConfig.stats ?? [
                     { k: "12", v: "Local farms" },
@@ -1090,16 +1097,16 @@ function Home() {
                     { k: "4.9★", v: "Customer rating" },
                   ]
                 ).map((s) => (
-                  <div key={s.v}>
-                    <dt className="font-serif text-4xl font-normal text-primary tracking-tight leading-none">
+                  <div key={s.v} className="rounded-2xl bg-muted/30 p-4 text-center">
+                    <dt className="font-serif text-3xl font-normal text-primary tracking-tight leading-none">
                       {s.k}
                     </dt>
-                    <dd className="mt-2 text-[10px] sm:text-xs text-muted-foreground uppercase tracking-[0.18em] font-semibold">
+                    <dd className="mt-2 text-[9px] text-muted-foreground uppercase tracking-[0.18em] font-semibold">
                       {s.v}
                     </dd>
                   </div>
                 ))}
-              </dl>
+              </div>
             </motion.div>
 
             {/* LCP image wrapper: no opacity/scale entrance so the preloaded hero
