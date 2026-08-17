@@ -199,7 +199,7 @@ function SecurityAudit() {
                   <tr key={r.id} className={`border-t align-top hover:bg-muted/30 transition-colors ${r.metadata?.is_security_alert ? 'bg-destructive/5' : ''}`}>
                     <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">
                       <div className="flex items-center gap-2">
-                        {r.metadata?.is_security_alert && (
+                        {Boolean(r.metadata?.is_security_alert) && (
                           <div className="size-2 rounded-full bg-destructive animate-pulse" title="Security Alert" />
                         )}
                         <div title={when.toISOString()}>
