@@ -380,9 +380,8 @@ function AdminOrderDetail() {
       if (error) throw error;
       
       // Release rider when order is delivered
-      if (order?.driver_name) {
-        // @ts-ignore - rider_availability table might not be in the generated types yet
-        await supabase.from("rider_availability").update({ is_online: true, status: 'available' }).eq("name", order.driver_name);
+      if (order?.driver_id) {
+        await supabase.from("rider_availability").update({ status: 'available' }).eq("user_id", order.driver_id);
       }
 
       await supabase
