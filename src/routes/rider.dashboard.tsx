@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo, Suspense, lazy } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { 
@@ -15,8 +15,10 @@ import {
   ExternalLink,
   Wallet,
   Check,
-  IndianRupee
+  IndianRupee,
+  Map as MapIcon
 } from "lucide-react";
+
 import { toast } from "sonner";
 import { Header } from "@/components/veggie/Header";
 import { Footer } from "@/components/veggie/Footer";
@@ -28,10 +30,15 @@ import {
   getAssignedOrders,
   updateOrderStatusRider,
   getRiderOrderHistory,
-  requestRiderPayout
+  requestRiderPayout,
+  getOnboardingStatus
 } from "@/lib/rider.functions";
 import { useRiderLocation } from "@/hooks/use-rider-location";
 import { formatINR } from "@/lib/veggie-data";
+
+// Lazy load map to avoid SSR issues
+const RiderLiveMap = lazy(() => import("@/components/rider/RiderLiveMap"));
+
 
 export const Route = createFileRoute("/rider/dashboard")({
   component: RiderDashboardPage,
@@ -54,6 +61,13 @@ function RiderDashboardPage() {
   const updateStatus = useServerFn(updateOrderStatusRider);
   const getHistory = useServerFn(getRiderOrderHistory);
   const requestPayout = useServerFn(requestRiderPayout);
+  const getOnboarding = useServerFn(getOnboardingStatus);
+
+  const { data: status, isLoading: statusLoading } = useQuery({
+    queryKey: ["rider-onboarding-status", user?.id],
+    queryFn: () => getOnboarding(),
+    enabled: !!user,
+  });
 
   const { data: profile, isLoading: profileLoading } = useQuery({
     queryKey: ["rider-profile", user?.id],
@@ -65,7 +79,7 @@ function RiderDashboardPage() {
     queryKey: ["rider-orders", user?.id],
     queryFn: () => getOrders(),
     enabled: !!user,
-    refetchInterval: 10000, // Poll for new orders every 10s
+    refetchInterval: 10000, 
   });
 
   const { data: history, isLoading: historyLoading } = useQuery({
@@ -76,7 +90,14 @@ function RiderDashboardPage() {
 
   // Start location tracking if online
   const isOnline = profile?.is_online ?? false;
-  useRiderLocation(isOnline);
+  const coords = useRiderLocation(isOnline);
+
+
+  useEffect(() => {
+    if (!statusLoading && status && !status.onboarding_completed) {
+      navigate({ to: "/rider/onboarding" as any });
+    }
+  }, [status, statusLoading, navigate]);
 
   const toggleStatus = useMutation({
     mutationFn: (online: boolean) => setOnline({ data: { isOnline: online } }),
@@ -128,7 +149,7 @@ function RiderDashboardPage() {
     navigate({ to: "/rider/login" as any });
   };
 
-  if (profileLoading) {
+  if (profileLoading || statusLoading) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6">
         <Truck className="size-12 text-primary animate-bounce mb-4" />
@@ -139,6 +160,7 @@ function RiderDashboardPage() {
 
   const activeOrders = orders?.filter(o => o.status !== 'delivered' && o.status !== 'cancelled') || [];
   const outForDelivery = activeOrders.filter(o => o.status === 'out_for_delivery');
+
 
   return (
     <div className="min-h-screen bg-muted/30 flex flex-col">
@@ -216,6 +238,44 @@ function RiderDashboardPage() {
             <Wallet className="size-6 text-primary opacity-20" />
           </div>
         </div>
+
+        {/* Live Delivery Map */}
+        {activeOrders.length > 0 && (
+          <div className="mb-8">
+            <h2 className="font-bold text-sm uppercase tracking-wider text-muted-foreground mb-4 px-2 flex items-center gap-2">
+              <MapIcon className="size-4" />
+              Live Delivery Track
+            </h2>
+            <div className="relative h-[300px] w-full rounded-3xl overflow-hidden border border-border/60 shadow-lg bg-muted/20">
+              <Suspense fallback={
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
+                  <Navigation className="size-8 text-primary/30 animate-pulse" />
+                  <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Loading Map...</p>
+                </div>
+              }>
+                <RiderLiveMap 
+                  activeOrders={activeOrders} 
+                  riderCoords={coords} 
+                  isOnline={isOnline}
+                />
+              </Suspense>
+              
+              <div className="absolute bottom-4 left-4 right-4 p-3 bg-white/90 backdrop-blur rounded-2xl border border-border/40 shadow-sm flex items-center gap-3 z-[1000]">
+                <div className="size-8 rounded-xl bg-primary/10 text-primary grid place-items-center">
+                  <Truck className="size-4" />
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold text-primary uppercase tracking-wider">
+                    {coords ? 'Live Tracking Active' : 'Waiting for GPS...'}
+                  </p>
+                  <p className="text-xs font-medium">Broadcast to {activeOrders.length} customers</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+
 
         {/* Orders List */}
         <div className="space-y-4 mb-8">

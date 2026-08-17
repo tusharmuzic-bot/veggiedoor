@@ -195,6 +195,8 @@ function RootComponent() {
   // work during SSR as well as after hydration, so we read `pathname`
   // directly instead of gating on `useHydrated()`.
   const isAdmin = pathname.startsWith("/admin");
+  const isRider = pathname.startsWith("/rider");
+
 
   // Boot lightweight perf monitoring once per session; safe to call more than once.
   useEffect(() => {
@@ -266,9 +268,10 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {isAdmin ? (
+      {isAdmin || isRider ? (
         <Outlet />
       ) : (
+
         <>
           <div className="ambient-depth" aria-hidden />
           {/* SplashLoader removed to ensure immediate page access as requested. */}

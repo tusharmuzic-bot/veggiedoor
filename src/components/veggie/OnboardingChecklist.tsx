@@ -16,6 +16,18 @@ type OnboardingStep = {
 
 export function OnboardingChecklist() {
   const { user } = useAuth();
+  const [userRole, setUserRole] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (user) {
+      const getRole = async () => {
+        const { data } = await supabase.from('user_roles').select('role').eq('user_id', user.id).maybeSingle();
+        if (data) setUserRole(data.role);
+      };
+      getRole();
+    }
+  }, [user]);
+
   const [isOpen, setIsOpen] = useState(false);
   const [isSkipped, setIsSkipped] = useState(false);
   const [steps, setSteps] = useState<OnboardingStep[]>([
@@ -33,7 +45,6 @@ export function OnboardingChecklist() {
     if (skipped === "true") {
       setIsSkipped(true);
     } else {
-      // Show for new visitors (if not skipped and not completed)
       setIsOpen(true);
     }
   }, []);
@@ -44,13 +55,12 @@ export function OnboardingChecklist() {
     localStorage.setItem("veggiedoor:onboarding-skipped", "true");
   };
 
-
   useEffect(() => {
     if (!user) return;
 
     async function fetchCompletion() {
       try {
-        const { data, error } = await supabase
+        const { data } = await supabase
           .from("profiles")
           .select("onboarding_status")
           .eq("id", user!.id)
@@ -80,13 +90,17 @@ export function OnboardingChecklist() {
   const completedCount = steps.filter(s => s.completed).length;
   const progress = (completedCount / steps.length) * 100;
 
-  // Don't show anything if loading, no user, or skipped
-  if (loading || !user || isSkipped) return null;
+  // CRITICAL: Prevent rendering on any path starting with /rider
+  if (typeof window !== 'undefined' && (window.location.pathname.includes('/rider') || window.location.pathname.startsWith('/rider'))) {
+    console.log("Blocking OnboardingChecklist for rider path:", window.location.pathname);
+    return null;
+  }
 
+  if (loading || !user || isSkipped || userRole === 'rider') return null;
 
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 w-full max-w-sm px-4 sm:px-0">
+    <div className="fixed bottom-6 right-6 z-50 w-full max-w-sm px-4 sm:px-0 pointer-events-auto">
       <AnimatePresence mode="wait">
         {isOpen ? (
           <motion.div
@@ -117,24 +131,6 @@ export function OnboardingChecklist() {
                   </p>
                   
                   <div className="mt-6 space-y-3">
-                    <div className="rounded-xl bg-muted/50 p-4 text-left">
-                      <p className="text-xs font-bold uppercase tracking-wider text-primary mb-2">Next steps</p>
-                      <ul className="space-y-2">
-                        <li className="flex items-center gap-2 text-xs text-foreground/80">
-                          <div className="size-1 rounded-full bg-primary" />
-                          Browse seasonal exotic collections
-                        </li>
-                        <li className="flex items-center gap-2 text-xs text-foreground/80">
-                          <div className="size-1 rounded-full bg-primary" />
-                          Set up recurring delivery slots
-                        </li>
-                        <li className="flex items-center gap-2 text-xs text-foreground/80">
-                          <div className="size-1 rounded-full bg-primary" />
-                          Chat with our AI Nutritionist
-                        </li>
-                      </ul>
-                    </div>
-
                     <Button
                       asChild
                       className="w-full h-12 rounded-xl text-sm font-bold shadow-lg shadow-primary/20 transition-all hover:scale-[1.02] active:scale-[0.98]"

@@ -46,12 +46,25 @@ function RiderLoginPage() {
       void (async () => {
         const roles = await fetchUserRoles(user.id);
         if (roles.includes("rider") || roles.includes("admin") || roles.includes("super_admin")) {
-          navigate({ to: redirect as any, replace: true });
+          // Check onboarding status
+          const { data: onboarding } = await supabase
+            .from("rider_availability")
+            .select("onboarding_completed")
+            .eq("user_id", user.id)
+            .maybeSingle();
+
+          if (!onboarding || !onboarding.onboarding_completed) {
+            navigate({ to: "/rider/onboarding" as any, replace: true });
+
+          } else {
+            navigate({ to: redirect as any, replace: true });
+          }
         } else {
           toast.error("Access denied: This account is not registered as a rider.");
           await supabase.auth.signOut();
         }
       })();
+
     }
   }, [sessionLoading, user, redirect, navigate]);
 
@@ -71,8 +84,21 @@ function RiderLoginPage() {
         return;
       }
 
+      // Check onboarding status
+      const { data: onboarding } = await supabase
+        .from("rider_availability")
+        .select("onboarding_completed")
+        .eq("user_id", data.user.id)
+        .maybeSingle();
+
       toast.success("Welcome, partner!");
-      navigate({ to: redirect as any, replace: true });
+      if (!onboarding || !onboarding.onboarding_completed) {
+        navigate({ to: "/rider/onboarding" as any, replace: true });
+
+      } else {
+        navigate({ to: redirect as any, replace: true });
+      }
+
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Sign in failed");
     } finally {
