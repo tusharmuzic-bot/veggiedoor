@@ -53,8 +53,9 @@ function RiderLoginPage() {
             .eq("user_id", user.id)
             .maybeSingle();
 
-          if (onboarding && !onboarding.onboarding_completed) {
+          if (!onboarding || !onboarding.onboarding_completed) {
             navigate({ to: "/rider/onboarding" as any, replace: true });
+
           } else {
             navigate({ to: redirect as any, replace: true });
           }
@@ -91,8 +92,9 @@ function RiderLoginPage() {
         .maybeSingle();
 
       toast.success("Welcome, partner!");
-      if (onboarding && !onboarding.onboarding_completed) {
+      if (!onboarding || !onboarding.onboarding_completed) {
         navigate({ to: "/rider/onboarding" as any, replace: true });
+
       } else {
         navigate({ to: redirect as any, replace: true });
       }
