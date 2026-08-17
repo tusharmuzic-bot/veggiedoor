@@ -1681,6 +1681,8 @@ export type Database = {
           platform_fee: number
           proof_photo_url: string | null
           proof_signature_url: string | null
+          rider_commission: number | null
+          rider_payment_status: string | null
           scheduled_at: string | null
           special_instructions: string | null
           status: string
@@ -1721,6 +1723,8 @@ export type Database = {
           platform_fee?: number
           proof_photo_url?: string | null
           proof_signature_url?: string | null
+          rider_commission?: number | null
+          rider_payment_status?: string | null
           scheduled_at?: string | null
           special_instructions?: string | null
           status?: string
@@ -1761,6 +1765,8 @@ export type Database = {
           platform_fee?: number
           proof_photo_url?: string | null
           proof_signature_url?: string | null
+          rider_commission?: number | null
+          rider_payment_status?: string | null
           scheduled_at?: string | null
           special_instructions?: string | null
           status?: string
@@ -2757,6 +2763,30 @@ export type Database = {
           status?: string
           updated_at?: string
           user_id?: string | null
+        }
+        Relationships: []
+      }
+      rider_logs: {
+        Row: {
+          action: string
+          created_at: string | null
+          id: string
+          metadata: Json | null
+          rider_id: string
+        }
+        Insert: {
+          action: string
+          created_at?: string | null
+          id?: string
+          metadata?: Json | null
+          rider_id: string
+        }
+        Update: {
+          action?: string
+          created_at?: string | null
+          id?: string
+          metadata?: Json | null
+          rider_id?: string
         }
         Relationships: []
       }

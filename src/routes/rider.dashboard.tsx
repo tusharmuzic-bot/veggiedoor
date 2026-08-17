@@ -12,7 +12,9 @@ import {
   LogOut, 
   Power,
   Clock,
-  ExternalLink
+  ExternalLink,
+  Wallet,
+  Check
 } from "lucide-react";
 import { toast } from "sonner";
 import { Header } from "@/components/veggie/Header";
@@ -24,7 +26,8 @@ import {
   setRiderOnlineStatus, 
   getAssignedOrders,
   updateOrderStatusRider,
-  getRiderOrderHistory
+  getRiderOrderHistory,
+  confirmRiderPayment
 } from "@/lib/rider.functions";
 import { useRiderLocation } from "@/hooks/use-rider-location";
 import { formatINR } from "@/lib/veggie-data";
@@ -49,6 +52,7 @@ function RiderDashboardPage() {
   const getOrders = useServerFn(getAssignedOrders);
   const updateStatus = useServerFn(updateOrderStatusRider);
   const getHistory = useServerFn(getRiderOrderHistory);
+  const confirmPayment = useServerFn(confirmRiderPayment);
 
   const { data: profile, isLoading: profileLoading } = useQuery({
     queryKey: ["rider-profile", user?.id],
@@ -92,10 +96,33 @@ function RiderDashboardPage() {
     onError: (err: any) => toast.error(err.message),
   });
 
+  const confirmPay = useMutation({
+    mutationFn: (orderId: string) => confirmPayment({ data: { orderId } }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["rider-history"] });
+      toast.success("Payment request sent to admin");
+    },
+    onError: (err: any) => toast.error(err.message),
+  });
+
   const handleLogout = async () => {
     if (isOnline) {
       await toggleStatus.mutateAsync(false);
     }
+    
+    const { userId } = await (async () => {
+      const { data } = await supabase.auth.getUser();
+      return { userId: data.user?.id };
+    })();
+
+    if (userId) {
+      await supabase.from("rider_logs").insert({
+        rider_id: userId,
+        action: 'logout',
+        metadata: { timestamp: new Date().toISOString() }
+      });
+    }
+
     await supabase.auth.signOut();
     navigate({ to: "/rider/login" as any });
   };
@@ -162,8 +189,18 @@ function RiderDashboardPage() {
             </div>
             <div className="p-4 rounded-2xl bg-muted/50 border border-border/40">
               <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1">Completed</p>
-              <p className="text-2xl font-serif">{orders?.filter(o => o.status === 'delivered').length || 0}</p>
+              <p className="text-2xl font-serif">{history?.length || 0}</p>
             </div>
+          </div>
+          
+          <div className="mt-4 p-4 rounded-2xl bg-primary/5 border border-primary/10 flex items-center justify-between">
+            <div>
+              <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1">Earnings Owed</p>
+              <p className="text-xl font-serif text-primary">
+                {formatINR(history?.filter(o => o.rider_payment_status === 'pending').reduce((acc, o) => acc + (Number(o.rider_commission) || 0), 0) || 0)}
+              </p>
+            </div>
+            <Wallet className="size-6 text-primary opacity-20" />
           </div>
         </div>
 
@@ -268,7 +305,7 @@ function RiderDashboardPage() {
             </div>
           ) : (
             history?.map(order => (
-              <div key={order.id} className="bg-card/60 rounded-3xl border border-border/40 p-4 shadow-sm opacity-80">
+              <div key={order.id} className="bg-card/60 rounded-3xl border border-border/40 p-4 shadow-sm">
                 <div className="flex items-center justify-between mb-2">
                   <span className="font-bold text-xs">#{order.order_number}</span>
                   <span className="text-[10px] text-muted-foreground">
@@ -276,10 +313,29 @@ function RiderDashboardPage() {
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <p className="text-xs text-muted-foreground">
-                    {(order.address_snapshot as any)?.recipient_name}
-                  </p>
-                  <p className="text-xs font-medium text-emerald-600">Delivered</p>
+                  <div>
+                    <p className="text-xs text-muted-foreground">
+                      {(order.address_snapshot as any)?.recipient_name}
+                    </p>
+                    <p className="text-[10px] font-bold text-emerald-600 mt-1">
+                      Commission: {formatINR(order.rider_commission || 0)}
+                    </p>
+                  </div>
+                  {order.rider_payment_status === 'pending' || !order.rider_payment_status ? (
+                    <button 
+                      onClick={() => confirmPay.mutate(order.id)}
+                      disabled={confirmPay.isPending}
+                      className="px-3 py-1.5 rounded-full bg-primary/10 text-primary text-[10px] font-bold hover:bg-primary hover:text-white transition-all flex items-center gap-1"
+                    >
+                      <Check className="size-3" />
+                      Request Pay
+                    </button>
+                  ) : (
+                    <span className="flex items-center gap-1 text-[10px] font-bold text-muted-foreground bg-muted px-2 py-1 rounded-full">
+                      <CheckCircle2 className="size-3" />
+                      {order.rider_payment_status?.toUpperCase()}
+                    </span>
+                  )}
                 </div>
               </div>
             ))

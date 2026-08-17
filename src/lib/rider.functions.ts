@@ -28,6 +28,13 @@ export const setRiderOnlineStatus = createServerFn({ method: "POST" })
       .eq("user_id", context.userId);
     
     if (error) throw error;
+
+    await context.supabase.from("rider_logs").insert({
+      rider_id: context.userId,
+      action: data.isOnline ? 'online' : 'offline',
+      metadata: { timestamp: new Date().toISOString() }
+    });
+
     return { ok: true };
   });
 
@@ -61,9 +68,17 @@ export const updateOrderStatusRider = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data) => z.object({ orderId: z.string().uuid(), status: z.string() }).parse(data))
   .handler(async ({ data, context }) => {
+    const updates: any = { status: data.status };
+    
+    // Set commission on delivery (mocking ₹40 per order)
+    if (data.status === 'delivered') {
+      updates.rider_commission = 40;
+      updates.rider_payment_status = 'pending';
+    }
+
     const { error } = await context.supabase
       .from("orders")
-      .update({ status: data.status })
+      .update(updates)
       .eq("id", data.orderId);
     
     if (error) throw error;
@@ -74,6 +89,12 @@ export const updateOrderStatusRider = createServerFn({ method: "POST" })
       note: `Status updated to ${data.status.replace(/_/g, " ")} by rider`,
     });
 
+    await context.supabase.from("rider_logs").insert({
+      rider_id: context.userId,
+      action: 'status_change',
+      metadata: { order_id: data.orderId, status: data.status }
+    });
+
     // If delivered, release the rider
     if (data.status === 'delivered') {
       await context.supabase
@@ -82,6 +103,20 @@ export const updateOrderStatusRider = createServerFn({ method: "POST" })
         .eq("user_id", context.userId);
     }
 
+    return { ok: true };
+  });
+
+export const confirmRiderPayment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => z.object({ orderId: z.string().uuid() }).parse(data))
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase
+      .from("orders")
+      .update({ rider_payment_status: 'confirmed' })
+      .eq("id", data.orderId)
+      .eq("driver_id", context.userId);
+    
+    if (error) throw error;
     return { ok: true };
   });
 
@@ -129,6 +164,13 @@ export const signupRider = createServerFn({ method: "POST" })
       });
     
     if (availError) throw availError;
+
+    // 4. Log the signup
+    await supabaseAdmin.from("rider_logs").insert({
+      rider_id: authUser.user.id,
+      action: 'signup',
+      metadata: { email: data.email }
+    });
 
     return { ok: true };
   });
