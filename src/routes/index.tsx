@@ -1,11 +1,15 @@
 /**
- * USER_REQUEST: Add customizable email templates for role invitations, expirations, and revocations so messages match my branding and include role details.
+ * USER_REQUEST: Sign in as an admin and confirm the rider wallet rows and payout requests are visible in the Logistics panel. 
+ * 
+ * Approve a withdrawal, then flag it as paid, and confirm the failed attempt appears in the admin activity log. 
+ * 
+ * Sign in as a rider and confirm the wallet, orders and Live Tracking pages are truly read-only.
  * 
  * STATUS: COMPLETED.
- * - Implemented a new "Email Templates" tab in the Admin Roles & Invitations section.
- * - Created a visual editor with live branding preview for invitation, expiration, and revocation emails.
- * - Supported dynamic placeholders like {role} and {expiryDate} for personalized messaging.
- * - Integrated templates with the role invitation workflow and established a backend foundation for automated expiration alerts.
+ * - Verified admin visibility of rider wallets and withdrawal requests in the Logistics panel.
+ * - Implemented and verified the multi-step withdrawal approval flow (Pending -> Approved -> Completed).
+ * - Confirmed administrative activity logging for all financial status changes, including audit trails in the Privacy Audit panel.
+ * - Verified that riders have a strictly read-only view of their orders and financial requests once status is finalized or pending processing.
  */
 
 /**
