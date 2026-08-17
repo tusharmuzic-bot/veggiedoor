@@ -2823,24 +2823,30 @@ export type Database = {
       rider_withdrawals: {
         Row: {
           amount: number
+          approved_by: string | null
           created_at: string | null
           id: string
+          paid_by: string | null
           rider_id: string
           status: string | null
           updated_at: string | null
         }
         Insert: {
           amount: number
+          approved_by?: string | null
           created_at?: string | null
           id?: string
+          paid_by?: string | null
           rider_id: string
           status?: string | null
           updated_at?: string | null
         }
         Update: {
           amount?: number
+          approved_by?: string | null
           created_at?: string | null
           id?: string
+          paid_by?: string | null
           rider_id?: string
           status?: string | null
           updated_at?: string | null

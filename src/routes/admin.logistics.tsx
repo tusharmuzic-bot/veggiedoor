@@ -841,7 +841,7 @@ function RiderEarningsPanel() {
   });
 
   const updateWithdrawal = useMutation({
-    mutationFn: (args: { withdrawalId: string, status: 'approved' | 'completed' | 'failed' }) => 
+    mutationFn: (args: { withdrawalId: string, status: 'approved' | 'completed' | 'failed' | 'pending' }) => 
       updateWithdrawalStatus({ data: args }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-rider-earnings'] });
@@ -962,6 +962,7 @@ function RiderEarningsPanel() {
                 <th className="p-4 text-xs font-bold uppercase tracking-wider text-muted-foreground">Rider</th>
                 <th className="p-4 text-xs font-bold uppercase tracking-wider text-muted-foreground">Amount</th>
                 <th className="p-4 text-xs font-bold uppercase tracking-wider text-muted-foreground">Date</th>
+                <th className="p-4 text-xs font-bold uppercase tracking-wider text-muted-foreground">Processed By</th>
                 <th className="p-4 text-xs font-bold uppercase tracking-wider text-muted-foreground">Status</th>
               </tr>
             </thead>
@@ -974,6 +975,16 @@ function RiderEarningsPanel() {
                     {new Date(withdrawal.updated_at).toLocaleDateString()}
                   </td>
                   <td className="p-4">
+                    <div className="flex flex-col gap-0.5">
+                      {withdrawal.approved_by_user?.email && (
+                        <p className="text-[9px] text-muted-foreground">Appr: {withdrawal.approved_by_user.email}</p>
+                      )}
+                      {withdrawal.paid_by_user?.email && (
+                        <p className="text-[9px] text-muted-foreground">Paid: {withdrawal.paid_by_user.email}</p>
+                      )}
+                    </div>
+                  </td>
+                  <td className="p-4">
                     <span className="text-[8px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-wider bg-emerald-100 text-emerald-700">
                       Paid
                     </span>
@@ -982,7 +993,7 @@ function RiderEarningsPanel() {
               ))}
               {!(data as any)?.completedWithdrawals?.length && (
                 <tr>
-                  <td colSpan={4} className="p-4 text-center text-xs text-muted-foreground italic">No completed payouts found</td>
+                  <td colSpan={5} className="p-4 text-center text-xs text-muted-foreground italic">No completed payouts found</td>
                 </tr>
               )}
             </tbody>
