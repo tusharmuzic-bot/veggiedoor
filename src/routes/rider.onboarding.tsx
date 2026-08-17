@@ -44,6 +44,14 @@ function RiderOnboardingPage() {
     navigate({ to: "/rider/dashboard" as any });
   }
 
+  // Auto-fill phone if available from profile
+  useEffect(() => {
+    if (status?.phone && !phone) {
+      setPhone(status.phone);
+    }
+  }, [status?.phone]);
+
+
   const uploadPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !user) return;
