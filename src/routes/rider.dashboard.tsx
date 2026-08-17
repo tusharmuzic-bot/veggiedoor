@@ -154,12 +154,22 @@ function RiderDashboardPage() {
               <p className="text-xs text-muted-foreground">Delivery Partner</p>
             </div>
           </div>
-          <button 
-            onClick={handleLogout}
-            className="p-2.5 rounded-2xl bg-card border border-border/60 text-muted-foreground hover:text-red-600 transition-colors"
-          >
-            <LogOut className="size-5" />
-          </button>
+          <div className="flex items-center gap-2">
+            <button 
+              onClick={() => navigate({ to: "/rider/profile" as any })}
+              className="p-2.5 rounded-2xl bg-card border border-border/60 text-muted-foreground hover:text-primary transition-colors"
+              title="Edit Profile"
+            >
+              <User className="size-5" />
+            </button>
+            <button 
+              onClick={handleLogout}
+              className="p-2.5 rounded-2xl bg-card border border-border/60 text-muted-foreground hover:text-red-600 transition-colors"
+              title="Logout"
+            >
+              <LogOut className="size-5" />
+            </button>
+          </div>
         </div>
 
         {/* Status Card */}
