@@ -20,9 +20,15 @@ import {
   Navigation,
   Navigation2,
   UserPlus,
-  ClipboardList
+  ClipboardList,
+  IndianRupee,
+  Search,
+  Check,
+  DollarSign
 } from "lucide-react";
 import { toast } from "sonner";
+import { getAllRiderEarnings, confirmPaymentAdmin } from "@/lib/rider.functions";
+import { formatINR } from "@/lib/veggie-data";
 
 export const Route = createFileRoute("/admin/logistics")({
   component: LogisticsManagementPage,
@@ -35,7 +41,7 @@ export const Route = createFileRoute("/admin/logistics")({
 });
 
 function LogisticsManagementPage() {
-  const [activeTab, setActiveTab] = useState<'hours' | 'slots' | 'riders' | 'pricing' | 'tracking' | 'assignment' | 'logs'>('tracking');
+  const [activeTab, setActiveTab] = useState<'hours' | 'slots' | 'riders' | 'pricing' | 'tracking' | 'assignment' | 'logs' | 'earnings'>('tracking');
 
   return (
     <div className="space-y-6">
@@ -91,6 +97,12 @@ function LogisticsManagementPage() {
           icon={Clock} 
           label="Rider Logs" 
         />
+        <TabButton 
+          active={activeTab === 'earnings'} 
+          onClick={() => setActiveTab('earnings')} 
+          icon={IndianRupee} 
+          label="Rider Earnings" 
+        />
       </div>
 
       <div className="mt-6">
@@ -101,6 +113,7 @@ function LogisticsManagementPage() {
         {activeTab === 'tracking' && <RiderTrackingPanel />}
         {activeTab === 'assignment' && <OrderAssignmentManager />}
         {activeTab === 'logs' && <RiderLogsPanel />}
+        {activeTab === 'earnings' && <RiderEarningsPanel />}
       </div>
     </div>
   );
@@ -795,6 +808,125 @@ function RiderLogsPanel() {
           </tbody>
         </table>
       </div>
+    </div>
+  );
+}
+
+function RiderEarningsPanel() {
+  const queryClient = useQueryClient();
+  const getEarnings = useServerFn(getAllRiderEarnings);
+  const confirmPay = useServerFn(confirmPaymentAdmin);
+
+  const { data: orders, isLoading } = useQuery({
+    queryKey: ['admin-rider-earnings'],
+    queryFn: () => getEarnings(),
+    refetchInterval: 10000,
+  });
+
+  const updateStatus = useMutation({
+    mutationFn: (args: { orderId: string, status: 'paid' | 'confirmed' | 'pending' }) => 
+      confirmPay({ data: args }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-rider-earnings'] });
+      toast.success("Payment status updated");
+    },
+    onError: (err: any) => toast.error(err.message),
+  });
+
+  if (isLoading) return <div className="animate-pulse space-y-4"><div className="h-64 bg-muted rounded-3xl" /></div>;
+
+  // Aggregate by rider
+  const riderStats = (orders || []).reduce((acc: any, order: any) => {
+    const riderId = order.driver_id;
+    if (!acc[riderId]) {
+      acc[riderId] = {
+        id: riderId,
+        name: order.driver_name || 'Unknown Rider',
+        totalOwed: 0,
+        totalPaid: 0,
+        pendingOrders: [],
+        confirmedOrders: [],
+        paidOrders: [],
+      };
+    }
+
+    const commission = Number(order.rider_commission) || 0;
+    if (order.rider_payment_status === 'paid') {
+      acc[riderId].totalPaid += commission;
+      acc[riderId].paidOrders.push(order);
+    } else {
+      acc[riderId].totalOwed += commission;
+      if (order.rider_payment_status === 'confirmed') {
+        acc[riderId].confirmedOrders.push(order);
+      } else {
+        acc[riderId].pendingOrders.push(order);
+      }
+    }
+    return acc;
+  }, {});
+
+  const riders = Object.values(riderStats);
+
+  return (
+    <div className="space-y-6">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {riders.map((rider: any) => (
+          <div key={rider.id} className="bg-card rounded-3xl border border-border/60 p-6 shadow-sm">
+            <div className="flex items-start justify-between mb-4">
+              <div className="flex items-center gap-3">
+                <div className="size-10 rounded-full bg-primary/10 text-primary grid place-items-center font-bold">
+                  {rider.name[0]}
+                </div>
+                <div>
+                  <h3 className="font-bold">{rider.name}</h3>
+                  <p className="text-[10px] text-muted-foreground uppercase tracking-widest">Rider Payouts</p>
+                </div>
+              </div>
+              <DollarSign className="size-5 text-primary opacity-20" />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 mb-6">
+              <div className="p-3 rounded-2xl bg-amber-500/5 border border-amber-500/10">
+                <p className="text-[9px] font-bold text-amber-600 uppercase tracking-widest mb-1">Owed</p>
+                <p className="text-lg font-serif text-amber-700">{formatINR(rider.totalOwed)}</p>
+              </div>
+              <div className="p-3 rounded-2xl bg-emerald-500/5 border border-border/40">
+                <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest mb-1">Paid</p>
+                <p className="text-lg font-serif text-emerald-600">{formatINR(rider.totalPaid)}</p>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <h4 className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider px-1">Payment Requests</h4>
+              {rider.confirmedOrders.length === 0 ? (
+                <p className="text-xs text-muted-foreground italic px-1">No pending requests</p>
+              ) : (
+                rider.confirmedOrders.map((order: any) => (
+                  <div key={order.id} className="flex items-center justify-between p-3 rounded-xl bg-muted/30 border border-border/40">
+                    <div>
+                      <p className="text-[10px] font-bold">#{order.order_number}</p>
+                      <p className="text-[10px] text-emerald-600">{formatINR(order.rider_commission)}</p>
+                    </div>
+                    <button
+                      onClick={() => updateStatus.mutate({ orderId: order.id, status: 'paid' })}
+                      className="px-3 py-1 rounded-full bg-emerald-500 text-white text-[9px] font-bold hover:bg-emerald-600 transition-colors"
+                    >
+                      Mark Paid
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {riders.length === 0 && (
+        <div className="py-20 text-center border-2 border-dashed border-border/60 rounded-[2.5rem]">
+          <IndianRupee className="size-12 mx-auto mb-4 opacity-10" />
+          <p className="text-muted-foreground font-medium">No rider earnings data found.</p>
+        </div>
+      )}
     </div>
   );
 }
