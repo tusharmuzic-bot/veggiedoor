@@ -381,7 +381,8 @@ function AdminOrderDetail() {
       
       // Release rider when order is delivered
       if (order?.driver_name) {
-        await supabase.from("rider_availability").update({ is_online: true, status: 'available' }).eq("name", order.driver_name).eq("is_online", true);
+        // @ts-ignore - rider_availability table might not be in the generated types yet
+        await supabase.from("rider_availability").update({ is_online: true, status: 'available' }).eq("name", order.driver_name);
       }
 
       await supabase
@@ -450,7 +451,8 @@ function AdminOrderDetail() {
       
       // If we just assigned a driver, ensure they are online
       if (driverName) {
-        await (supabase as any).from("rider_availability").update({ is_online: true, status: 'on_delivery' }).eq("name", driverName);
+        // @ts-ignore - rider_availability table might not be in the generated types yet
+        await supabase.from("rider_availability").update({ is_online: true, status: 'on_delivery' }).eq("name", driverName);
       }
     },
     onSuccess: () => {
