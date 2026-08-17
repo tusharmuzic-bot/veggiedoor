@@ -34,22 +34,24 @@ function RiderOnboardingPage() {
     enabled: !!user,
   });
 
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useState(0); // 0: Welcome, 1: Details, 2: Photo, 3: Review
+  const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [photoUrl, setPhotoUrl] = useState("");
   const [isUploading, setIsUploading] = useState(false);
+
 
   // If already completed, redirect to dashboard
   if (status?.onboarding_completed) {
     navigate({ to: "/rider/dashboard" as any });
   }
 
-  // Auto-fill phone if available from profile
+  // Auto-fill from profile
   useEffect(() => {
-    if (status?.phone && !phone) {
-      setPhone(status.phone);
-    }
-  }, [status?.phone]);
+    if (status?.phone && !phone) setPhone(status.phone);
+    if (status?.name && !name) setName(status.name);
+  }, [status]);
+
 
 
   const uploadPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -81,7 +83,13 @@ function RiderOnboardingPage() {
   };
 
   const onboardingMutation = useMutation({
-    mutationFn: () => finishOnboarding({ data: { phone, photo_url: photoUrl } }),
+    mutationFn: () => finishOnboarding({ 
+      data: { 
+        name,
+        phone, 
+        photo_url: photoUrl 
+      } 
+    }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["rider-onboarding-status"] });
       queryClient.invalidateQueries({ queryKey: ["rider-profile"] });
@@ -90,6 +98,7 @@ function RiderOnboardingPage() {
     },
     onError: (err: any) => toast.error(err.message || "Failed to complete onboarding"),
   });
+
 
   if (statusLoading) {
     return (
