@@ -820,6 +820,15 @@ function AdminOrderDetail() {
               {order.delivery_type}
             </span>
           </div>
+
+          <div className="h-4 w-px bg-border/40" />
+
+          <Link
+            to="/admin/logistics"
+            className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-primary hover:bg-primary/5 transition-colors"
+          >
+            Track Live <ExternalLink className="size-3" />
+          </Link>
         </div>
       </header>
 
