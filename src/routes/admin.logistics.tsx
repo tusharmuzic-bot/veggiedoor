@@ -25,10 +25,16 @@ import {
   Search,
   Check,
   DollarSign,
-  Wallet
+  Wallet,
+  ShieldCheck,
+  ShieldAlert,
+  History,
+  Lock,
+  Eye
 } from "lucide-react";
 import { toast } from "sonner";
 import { getAllRiderEarnings, updateWithdrawalStatusAdmin, getAllRidersAdmin, getRiderDetailedLogs } from "@/lib/rider.functions";
+import { getPrivacyAuditData } from "@/lib/admin.functions";
 import { sendRiderNotification } from "@/lib/notifications.functions";
 import { formatINR } from "@/lib/veggie-data";
 
@@ -43,7 +49,7 @@ export const Route = createFileRoute("/admin/logistics")({
 });
 
 function LogisticsManagementPage() {
-  const [activeTab, setActiveTab] = useState<'hours' | 'slots' | 'riders' | 'pricing' | 'tracking' | 'assignment' | 'logs' | 'earnings' | 'directory'>('tracking');
+  const [activeTab, setActiveTab] = useState<'hours' | 'slots' | 'riders' | 'pricing' | 'tracking' | 'assignment' | 'logs' | 'earnings' | 'directory' | 'privacy'>('tracking');
 
   return (
     <div className="space-y-6">
@@ -111,6 +117,12 @@ function LogisticsManagementPage() {
           icon={UserCheck} 
           label="Rider Directory" 
         />
+        <TabButton 
+          active={activeTab === 'privacy'} 
+          onClick={() => setActiveTab('privacy')} 
+          icon={ShieldCheck} 
+          label="Privacy Audit" 
+        />
       </div>
 
       <div className="mt-6">
@@ -123,6 +135,150 @@ function LogisticsManagementPage() {
         {activeTab === 'logs' && <RiderLogsPanel />}
         {activeTab === 'earnings' && <RiderEarningsPanel />}
         {activeTab === 'directory' && <RiderDirectoryPanel />}
+        {activeTab === 'privacy' && <PrivacyAuditPanel />}
+      </div>
+    </div>
+  );
+}
+
+function PrivacyAuditPanel() {
+  const fetchAuditData = useServerFn(getPrivacyAuditData);
+  const { data, isLoading } = useQuery({
+    queryKey: ['privacy-audit'],
+    queryFn: () => fetchAuditData()
+  });
+
+  if (isLoading) return <div className="animate-pulse space-y-6"><div className="h-64 bg-muted rounded-3xl" /><div className="h-64 bg-muted rounded-3xl" /></div>;
+
+  return (
+    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
+      <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/50 rounded-2xl p-4 flex gap-3">
+        <ShieldAlert className="size-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+        <div>
+          <h4 className="text-sm font-bold text-amber-900 dark:text-amber-100">Sensitive Data Access Monitoring</h4>
+          <p className="text-xs text-amber-700/80 dark:text-amber-300/60 leading-relaxed">
+            This panel shows Row-Level Security (RLS) policies and access grants for rider financial data. 
+            All administrator interactions with these tables are logged for compliance auditing.
+          </p>
+        </div>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        {data?.tables.map((table: any) => (
+          <div key={table.name} className="rounded-3xl border border-border/60 bg-card overflow-hidden shadow-sm">
+            <div className="p-5 border-b border-border/40 bg-muted/30">
+              <div className="flex items-center justify-between mb-1">
+                <h3 className="font-bold flex items-center gap-2">
+                  <Lock className="size-4 text-primary" />
+                  {table.name}
+                </h3>
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/10 text-primary font-bold uppercase tracking-wider">
+                  RLS Enabled
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground">{table.description}</p>
+            </div>
+            
+            <div className="p-5 space-y-4">
+              <div>
+                <h4 className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-3 flex items-center gap-1.5">
+                  <ShieldCheck className="size-3" />
+                  Security Policies
+                </h4>
+                <div className="space-y-3">
+                  {table.policies.map((policy: any, idx: number) => (
+                    <div key={idx} className="p-3 rounded-xl bg-muted/30 border border-border/40">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-xs font-bold text-foreground">{policy.name}</span>
+                        <span className="text-[9px] px-1.5 py-0.5 rounded bg-foreground/5 font-mono">{policy.access}</span>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5 mb-2">
+                        {policy.roles.map((role: string, ridx: number) => (
+                          <span key={ridx} className="text-[9px] px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400 font-medium">
+                            {role}
+                          </span>
+                        ))}
+                      </div>
+                      <div className="p-2 rounded bg-black/5 dark:bg-white/5 font-mono text-[9px] text-muted-foreground overflow-x-auto">
+                        {policy.condition}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <h4 className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-2 flex items-center gap-1.5">
+                  <Eye className="size-3" />
+                  Table Grants
+                </h4>
+                <div className="flex flex-wrap gap-2">
+                  {table.grants.map((grant: string, idx: number) => (
+                    <span key={idx} className="text-[10px] px-2 py-1 rounded-lg border border-border/60 bg-muted/20 text-foreground font-medium">
+                      {grant}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="rounded-3xl border border-border/60 bg-card overflow-hidden shadow-sm">
+        <div className="p-5 border-b border-border/40 bg-muted/30 flex items-center justify-between">
+          <h3 className="font-bold flex items-center gap-2">
+            <History className="size-4 text-primary" />
+            Recent Administrative Access
+          </h3>
+          <button className="text-[10px] font-bold text-primary hover:underline uppercase tracking-wider">
+            View Full Audit Log
+          </button>
+        </div>
+        
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-border/40 bg-muted/10">
+                <th className="px-5 py-3 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Timestamp</th>
+                <th className="px-5 py-3 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Administrator</th>
+                <th className="px-5 py-3 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Action</th>
+                <th className="px-5 py-3 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Target</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border/40">
+              {data?.recentAccess.length ? data.recentAccess.map((log: any) => (
+                <tr key={log.id} className="hover:bg-muted/10 transition-colors">
+                  <td className="px-5 py-4 text-xs text-muted-foreground whitespace-nowrap">
+                    {new Date(log.timestamp).toLocaleString()}
+                  </td>
+                  <td className="px-5 py-4 text-xs font-medium text-foreground">
+                    {log.actor}
+                  </td>
+                  <td className="px-5 py-4">
+                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/10 text-primary font-bold uppercase">
+                      {log.action.replace(/_/g, ' ')}
+                    </span>
+                  </td>
+                  <td className="px-5 py-4 text-xs text-muted-foreground">
+                    {log.entity}
+                    {log.details?.id && (
+                      <span className="ml-2 px-1 rounded bg-muted text-[9px] font-mono">
+                        ID: {log.details.id.slice(0, 8)}...
+                      </span>
+                    )}
+                  </td>
+                </tr>
+              )) : (
+                <tr>
+                  <td colSpan={4} className="px-5 py-12 text-center text-sm text-muted-foreground italic">
+                    No recent administrative access recorded for financial entities.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );
