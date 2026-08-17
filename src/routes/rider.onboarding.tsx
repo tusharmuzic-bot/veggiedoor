@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState, useRef, useEffect } from "react";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Camera, Phone, CheckCircle2, Loader2, ArrowRight, User } from "lucide-react";
+import { Camera, Phone, CheckCircle2, Loader2, ArrowRight, User, Truck } from "lucide-react";
 import { toast } from "sonner";
 import { Header } from "@/components/veggie/Header";
 import { useAuth } from "@/hooks/use-auth";
