@@ -41,6 +41,10 @@ import {
   Lock,
   Heart,
   Bug,
+  Truck,
+  Clock,
+  Timer,
+  BadgePercent,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createContext, useContext } from "react";
@@ -154,6 +158,7 @@ const NAV: readonly NavItem[] = [
   { to: "/admin/roles", label: "Roles & Invitations", icon: UserCog, section: "roles" },
   { to: "/admin/activity", label: "Audit Log", icon: Activity, section: "activity" },
   { to: "/admin/settings", label: "Settings", icon: Settings, section: "settings" },
+  { to: "/admin/logistics", label: "Operations", icon: Truck, section: "logistics" },
 
   { to: "/admin/diagnostics", label: "Diagnostics", icon: Stethoscope, section: "diagnostics" },
   { to: "/admin/sync-health", label: "Sync Health", icon: Radio, section: "sync" },

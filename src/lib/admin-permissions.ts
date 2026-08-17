@@ -38,7 +38,8 @@ export type AdminSection =
   | "wishlist"
   | "errors"
   | "payments"
-  | "payments_config";
+  | "payments_config"
+  | "logistics";
 
 /**
  * Which roles may access each admin section. `admin` and `super_admin`
@@ -70,6 +71,7 @@ export const SECTION_ROLES: Record<AdminSection, AppRole[]> = {
   errors: [], // admin + super_admin only
   payments: ["order_manager"],
   payments_config: [], // admin + super_admin only
+  logistics: ["delivery_manager", "order_manager"],
 };
 
 export function canAccess(roles: AppRole[], section: AdminSection): boolean {

@@ -1,0 +1,387 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { 
+  Truck, 
+  Clock, 
+  Timer, 
+  BadgePercent, 
+  Plus, 
+  Trash2, 
+  Save, 
+  AlertCircle,
+  CheckCircle2,
+  Calendar,
+  UserCheck,
+  UserMinus
+} from "lucide-react";
+import { toast } from "sonner";
+
+export const Route = createFileRoute("/admin/logistics")({
+  component: LogisticsManagementPage,
+  head: () => ({
+    meta: [
+      { title: "Logistics & Operations · Admin" },
+      { name: "robots", content: "noindex, nofollow" }
+    ],
+  }),
+});
+
+function LogisticsManagementPage() {
+  const [activeTab, setActiveTab] = useState<'hours' | 'slots' | 'riders' | 'pricing'>('hours');
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold">Logistics & Operations</h1>
+          <p className="text-sm text-muted-foreground">
+            Manage shop hours, delivery schedules, rider availability, and dynamic pricing.
+          </p>
+        </div>
+      </div>
+
+      <div className="flex gap-2 border-b border-border/60 pb-px">
+        <TabButton 
+          active={activeTab === 'hours'} 
+          onClick={() => setActiveTab('hours')} 
+          icon={Clock} 
+          label="Shop Hours" 
+        />
+        <TabButton 
+          active={activeTab === 'slots'} 
+          onClick={() => setActiveTab('slots')} 
+          icon={Calendar} 
+          label="Delivery Slots" 
+        />
+        <TabButton 
+          active={activeTab === 'riders'} 
+          onClick={() => setActiveTab('riders')} 
+          icon={Truck} 
+          label="Rider Fleet" 
+        />
+        <TabButton 
+          active={activeTab === 'pricing'} 
+          onClick={() => setActiveTab('pricing')} 
+          icon={BadgePercent} 
+          label="Dynamic Pricing" 
+        />
+      </div>
+
+      <div className="mt-6">
+        {activeTab === 'hours' && <ShopHoursManager />}
+        {activeTab === 'slots' && <DeliverySlotsManager />}
+        {activeTab === 'riders' && <RiderFleetManager />}
+        {activeTab === 'pricing' && <DynamicPricingManager />}
+      </div>
+    </div>
+  );
+}
+
+function TabButton({ active, onClick, icon: Icon, label }: any) {
+  return (
+    <button
+      onClick={onClick}
+      className={`flex items-center gap-2 border-b-2 px-4 py-2 text-sm font-medium transition-colors ${
+        active 
+          ? "border-primary text-primary" 
+          : "border-transparent text-muted-foreground hover:text-foreground hover:border-border"
+      }`}
+    >
+      <Icon className="size-4" />
+      {label}
+    </button>
+  );
+}
+
+function ShopHoursManager() {
+  const queryClient = useQueryClient();
+  const { data: hours, isLoading } = useQuery({
+    queryKey: ['shop-hours'],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any)
+        .from('shop_operating_hours')
+        .select('*')
+        .eq('key', 'general')
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    }
+  });
+
+  const mutation = useMutation({
+    mutationFn: async (updated: any) => {
+      const { error } = await (supabase as any)
+        .from("shop_operating_hours")
+        .update(updated)
+        .eq("key", "general");
+      if (error) throw error;
+      
+      // Audit log for the change
+      const { data: user } = await supabase.auth.getUser();
+      await (supabase as any).from("admin_activity_log").insert({
+        action: "update_shop_hours",
+        entity: "logistics",
+        entity_id: "general",
+        actor_id: user.user?.id,
+        actor_email: user.user?.email,
+        metadata: updated,
+        route: window.location.pathname
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["shop-hours"] });
+      toast.success("Shop hours updated successfully");
+    },
+  });
+
+  if (isLoading) return <div className="animate-pulse space-y-4"><div className="h-32 bg-muted rounded-xl" /></div>;
+
+  return (
+    <div className="rounded-2xl border border-border/60 bg-card p-6 shadow-sm">
+      <div className="flex items-center justify-between mb-6">
+        <h2 className="text-lg font-semibold flex items-center gap-2">
+          <Clock className="size-5 text-primary" />
+          Operating Status
+        </h2>
+        <div className="flex items-center gap-3">
+          <span className={`text-sm font-medium ${hours?.is_open ? 'text-emerald-600' : 'text-red-600'}`}>
+            {hours?.is_open ? 'SHOP IS OPEN' : 'SHOP IS CLOSED'}
+          </span>
+          <button
+            onClick={() => mutation.mutate({ is_open: !hours?.is_open })}
+            className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${
+              hours?.is_open 
+                ? 'bg-red-500 text-white hover:bg-red-600' 
+                : 'bg-emerald-500 text-white hover:bg-emerald-600'
+            }`}
+          >
+            {hours?.is_open ? 'Force Close Shop' : 'Open Shop Now'}
+          </button>
+        </div>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {Object.entries(hours?.weekly_schedule || {}).map(([day, schedule]: [string, any]) => (
+          <div key={day} className="p-4 rounded-xl bg-muted/30 border border-border/40">
+            <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground block mb-2">{day}</span>
+            <div className="text-sm font-semibold">
+              {schedule.open} — {schedule.close}
+            </div>
+          </div>
+        ))}
+      </div>
+      <p className="mt-6 text-xs text-muted-foreground italic">
+        * Weekly schedule changes are currently managed via database console. Only emergency status toggle is available in UI.
+      </p>
+    </div>
+  );
+}
+
+function DeliverySlotsManager() {
+  const queryClient = useQueryClient();
+  const { data: slots, isLoading } = useQuery({
+    queryKey: ['delivery-slots'],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any)
+        .from('delivery_slots')
+        .select('*')
+        .order('sort_order', { ascending: true });
+      if (error) throw error;
+      return data;
+    }
+  });
+
+  const toggleMutation = useMutation({
+    mutationFn: async ({ id, is_active }: any) => {
+      const { error } = await (supabase as any)
+        .from("delivery_slots")
+        .update({ is_active })
+        .eq("id", id);
+      if (error) throw error;
+
+      const { data: user } = await supabase.auth.getUser();
+      await (supabase as any).from("admin_activity_log").insert({
+        action: is_active ? "enable_delivery_slot" : "disable_delivery_slot",
+        entity: "delivery_slots",
+        entity_id: id,
+        actor_id: user.user?.id,
+        actor_email: user.user?.email,
+        route: window.location.pathname
+      });
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["delivery-slots"] }),
+  });
+
+  if (isLoading) return <div>Loading slots...</div>;
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-semibold flex items-center gap-2">
+          <Calendar className="size-5 text-primary" />
+          Active Delivery Windows
+        </h2>
+        <button className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-full text-sm font-semibold hover:opacity-90">
+          <Plus className="size-4" /> Add Slot
+        </button>
+      </div>
+
+      <div className="grid gap-4">
+        {slots?.map((slot: any) => (
+          <div key={slot.id} className="flex items-center justify-between p-4 rounded-2xl border border-border/60 bg-card shadow-sm">
+            <div className="flex items-center gap-4">
+              <div className={`size-3 rounded-full ${slot.is_active ? 'bg-emerald-500' : 'bg-slate-300'}`} />
+              <div>
+                <p className="font-bold">{slot.label}</p>
+                <p className="text-xs text-muted-foreground">{slot.start_time} - {slot.end_time} • Capacity: {slot.capacity} orders</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <button 
+                onClick={() => toggleMutation.mutate({ id: slot.id, is_active: !slot.is_active })}
+                className="px-3 py-1 text-xs border rounded-full hover:bg-muted"
+              >
+                {slot.is_active ? 'Disable' : 'Enable'}
+              </button>
+              <button className="p-2 text-muted-foreground hover:text-red-600">
+                <Trash2 className="size-4" />
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function RiderFleetManager() {
+  const { data: riders, isLoading } = useQuery({
+    queryKey: ['riders'],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any)
+        .from('rider_availability')
+        .select('*')
+        .order('name');
+      if (error) throw error;
+      return data;
+    }
+  });
+
+  if (isLoading) return <div>Loading fleet status...</div>;
+
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {riders?.map((rider: any) => (
+          <div key={rider.id} className="p-5 rounded-2xl border border-border/60 bg-card shadow-sm">
+            <div className="flex items-start justify-between mb-4">
+              <div className="flex items-center gap-3">
+                <div className="size-10 rounded-full bg-primary/10 grid place-items-center text-primary font-bold">
+                  {rider.name[0]}
+                </div>
+                <div>
+                  <h3 className="font-bold">{rider.name}</h3>
+                  <p className="text-xs text-muted-foreground">{rider.phone || 'No phone'}</p>
+                </div>
+              </div>
+              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                rider.is_online ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'
+              }`}>
+                {rider.is_online ? 'Online' : 'Offline'}
+              </span>
+            </div>
+            
+            <div className="flex items-center justify-between text-xs pt-4 border-t border-border/40">
+              <div className="flex items-center gap-1.5 text-muted-foreground">
+                <AlertCircle className="size-3" />
+                Status: <span className="text-foreground font-medium capitalize">{rider.status.replace('_', ' ')}</span>
+              </div>
+              <div className="flex gap-2">
+                <button className="text-primary hover:underline">Edit</button>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+      
+      {riders?.length === 0 && (
+        <div className="p-12 text-center border-2 border-dashed border-border/60 rounded-3xl text-muted-foreground">
+          <Truck className="size-12 mx-auto mb-4 opacity-20" />
+          <p>No riders registered in the fleet yet.</p>
+          <button className="mt-4 px-6 py-2 bg-primary text-primary-foreground rounded-full text-sm font-semibold">
+            Add First Rider
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DynamicPricingManager() {
+  const { data: rules, isLoading } = useQuery({
+    queryKey: ['pricing-rules'],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any)
+        .from('dynamic_pricing_rules')
+        .select('*')
+        .order('rule_type');
+      if (error) throw error;
+      return data;
+    }
+  });
+
+  if (isLoading) return <div>Loading pricing rules...</div>;
+
+  return (
+    <div className="space-y-4">
+      <div className="rounded-2xl border border-red-500/20 bg-red-500/5 p-4 flex items-start gap-3">
+        <AlertCircle className="size-5 text-red-600 mt-0.5" />
+        <div>
+          <h4 className="text-sm font-bold text-red-600">Surge Pricing Alert</h4>
+          <p className="text-xs text-red-600/80">Dynamic rules directly affect checkout totals. Verify multipliers before enabling.</p>
+        </div>
+      </div>
+
+      <div className="grid gap-4">
+        {rules?.map((rule: any) => (
+          <div key={rule.id} className="p-5 rounded-2xl border border-border/60 bg-card shadow-sm flex items-center justify-between">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <h3 className="font-bold">{rule.name}</h3>
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-muted font-mono uppercase">
+                  {rule.rule_type}
+                </span>
+              </div>
+              <div className="flex gap-4 text-xs text-muted-foreground">
+                <span>Multiplier: <b className="text-foreground">{rule.multiplier}x</b></span>
+                <span>Flat Fee: <b className="text-foreground">₹{rule.flat_fee}</b></span>
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
+              <div className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                rule.is_active ? 'bg-emerald-500 text-white' : 'bg-slate-200 text-slate-600'
+              }`}>
+                {rule.is_active ? 'ACTIVE' : 'INACTIVE'}
+              </div>
+              <button className="p-2 border rounded-xl hover:bg-muted transition-colors">
+                <Save className="size-4" />
+              </button>
+            </div>
+          </div>
+        ))}
+
+        {rules?.length === 0 && (
+          <div className="p-12 text-center border-2 border-dashed border-border/60 rounded-3xl text-muted-foreground">
+            <BadgePercent className="size-12 mx-auto mb-4 opacity-20" />
+            <p>No dynamic pricing rules configured.</p>
+            <button className="mt-4 px-6 py-2 bg-primary text-primary-foreground rounded-full text-sm font-semibold">
+              Create Rule
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
