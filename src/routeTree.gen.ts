@@ -38,6 +38,8 @@ import { Route as DeliveryAreasIndexRouteImport } from './routes/delivery-areas.
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as VideosSlugRouteImport } from './routes/videos.$slug'
 import { Route as TrackIdRouteImport } from './routes/track.$id'
+import { Route as RiderLoginRouteImport } from './routes/rider.login'
+import { Route as RiderDashboardRouteImport } from './routes/rider.dashboard'
 import { Route as QaSessionRouteImport } from './routes/qa.session'
 import { Route as QaReportRouteImport } from './routes/qa.report'
 import { Route as ProductSlugRouteImport } from './routes/product.$slug'
@@ -248,6 +250,16 @@ const TrackIdRoute = TrackIdRouteImport.update({
   id: '/$id',
   path: '/$id',
   getParentRoute: () => TrackRoute,
+} as any)
+const RiderLoginRoute = RiderLoginRouteImport.update({
+  id: '/rider/login',
+  path: '/rider/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RiderDashboardRoute = RiderDashboardRouteImport.update({
+  id: '/rider/dashboard',
+  path: '/rider/dashboard',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const QaSessionRoute = QaSessionRouteImport.update({
   id: '/qa/session',
@@ -664,6 +676,8 @@ export interface FileRoutesByFullPath {
   '/product/$slug': typeof ProductSlugRoute
   '/qa/report': typeof QaReportRoute
   '/qa/session': typeof QaSessionRoute
+  '/rider/dashboard': typeof RiderDashboardRoute
+  '/rider/login': typeof RiderLoginRoute
   '/track/$id': typeof TrackIdRoute
   '/videos/$slug': typeof VideosSlugRoute
   '/admin/': typeof AdminIndexRoute
@@ -759,6 +773,8 @@ export interface FileRoutesByTo {
   '/product/$slug': typeof ProductSlugRoute
   '/qa/report': typeof QaReportRoute
   '/qa/session': typeof QaSessionRoute
+  '/rider/dashboard': typeof RiderDashboardRoute
+  '/rider/login': typeof RiderLoginRoute
   '/track/$id': typeof TrackIdRoute
   '/videos/$slug': typeof VideosSlugRoute
   '/admin': typeof AdminIndexRoute
@@ -857,6 +873,8 @@ export interface FileRoutesById {
   '/product/$slug': typeof ProductSlugRoute
   '/qa/report': typeof QaReportRoute
   '/qa/session': typeof QaSessionRoute
+  '/rider/dashboard': typeof RiderDashboardRoute
+  '/rider/login': typeof RiderLoginRoute
   '/track/$id': typeof TrackIdRoute
   '/videos/$slug': typeof VideosSlugRoute
   '/admin/': typeof AdminIndexRoute
@@ -955,6 +973,8 @@ export interface FileRouteTypes {
     | '/product/$slug'
     | '/qa/report'
     | '/qa/session'
+    | '/rider/dashboard'
+    | '/rider/login'
     | '/track/$id'
     | '/videos/$slug'
     | '/admin/'
@@ -1050,6 +1070,8 @@ export interface FileRouteTypes {
     | '/product/$slug'
     | '/qa/report'
     | '/qa/session'
+    | '/rider/dashboard'
+    | '/rider/login'
     | '/track/$id'
     | '/videos/$slug'
     | '/admin'
@@ -1147,6 +1169,8 @@ export interface FileRouteTypes {
     | '/product/$slug'
     | '/qa/report'
     | '/qa/session'
+    | '/rider/dashboard'
+    | '/rider/login'
     | '/track/$id'
     | '/videos/$slug'
     | '/admin/'
@@ -1215,6 +1239,8 @@ export interface RootRouteChildren {
   ProductSlugRoute: typeof ProductSlugRoute
   QaReportRoute: typeof QaReportRoute
   QaSessionRoute: typeof QaSessionRoute
+  RiderDashboardRoute: typeof RiderDashboardRoute
+  RiderLoginRoute: typeof RiderLoginRoute
   DeliveryAreasIndexRoute: typeof DeliveryAreasIndexRoute
   ApiPublicHealthRoute: typeof ApiPublicHealthRoute
   ApiPublicPaymentReconcileRoute: typeof ApiPublicPaymentReconcileRoute
@@ -1429,6 +1455,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/track/$id'
       preLoaderRoute: typeof TrackIdRouteImport
       parentRoute: typeof TrackRoute
+    }
+    '/rider/login': {
+      id: '/rider/login'
+      path: '/rider/login'
+      fullPath: '/rider/login'
+      preLoaderRoute: typeof RiderLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/rider/dashboard': {
+      id: '/rider/dashboard'
+      path: '/rider/dashboard'
+      fullPath: '/rider/dashboard'
+      preLoaderRoute: typeof RiderDashboardRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/qa/session': {
       id: '/qa/session'
@@ -2106,6 +2146,8 @@ const rootRouteChildren: RootRouteChildren = {
   ProductSlugRoute: ProductSlugRoute,
   QaReportRoute: QaReportRoute,
   QaSessionRoute: QaSessionRoute,
+  RiderDashboardRoute: RiderDashboardRoute,
+  RiderLoginRoute: RiderLoginRoute,
   DeliveryAreasIndexRoute: DeliveryAreasIndexRoute,
   ApiPublicHealthRoute: ApiPublicHealthRoute,
   ApiPublicPaymentReconcileRoute: ApiPublicPaymentReconcileRoute,
