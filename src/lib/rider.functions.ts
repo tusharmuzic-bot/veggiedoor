@@ -254,11 +254,43 @@ export const getAllRiderEarnings = createServerFn({ method: "GET" })
     const { data: withdrawals, error: dError } = await context.supabase
       .from("rider_withdrawals")
       .select("*, rider:rider_id (name)")
-      .eq("status", "pending");
+      .in("status", ["pending", "approved"])
+      .order("created_at", { ascending: false });
 
     if (dError) throw dError;
 
-    return { wallets, withdrawals };
+    const { data: completedWithdrawals, error: cError } = await context.supabase
+      .from("rider_withdrawals")
+      .select("*, rider:rider_id (name)")
+      .eq("status", "completed")
+      .order("updated_at", { ascending: false })
+      .limit(20);
+
+    if (cError) throw cError;
+
+    return { wallets, withdrawals, completedWithdrawals };
+  });
+
+export const updateWithdrawalStatusAdmin = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => z.object({ withdrawalId: z.string().uuid(), status: z.enum(['approved', 'completed', 'failed']) }).parse(data))
+  .handler(async ({ data, context }) => {
+    const { data: roleData } = await context.supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", context.userId)
+      .in("role", ["admin", "super_admin"])
+      .maybeSingle();
+    
+    if (!roleData) throw new Response("Unauthorized", { status: 401 });
+
+    const { error } = await context.supabase
+      .from("rider_withdrawals")
+      .update({ status: data.status, updated_at: new Date().toISOString() })
+      .eq("id", data.withdrawalId);
+    
+    if (error) throw error;
+    return { ok: true };
   });
 
 export const approveWithdrawalAdmin = createServerFn({ method: "POST" })
