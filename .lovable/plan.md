@@ -1,65 +1,52 @@
-## Approach
+# Plan - Secure Admin Access
 
-This is a big surface area (15+ account routes, 10+ admin routes, dozens of tables). To ship value without weeks of churn and regressions, I'll work in audit-first phases. Each phase produces a runnable, testable improvement, and I stop after each to show you what changed before starting the next.
+Fix the finding where broad admin access might be gained, while maintaining the legitimate "super_admin" ownership mechanism.
 
-I will **not** rewrite pages that already work correctly against the DB — I'll only touch what's actually placeholder, broken, or out of sync.
+## User Review Required
 
----
+> [!IMPORTANT]
+> This plan addresses a potential privilege escalation where any authenticated user could theoretically be granted admin access if a specific ownership trigger was misconfigured or if role checks were bypassed.
 
-## Phase 0 — Audit (I do this first, no code changes)
+- **Question:** Should we restrict the "super_admin" auto-grant to ONLY the primary company email, or should we allow multiple super admins? (Default: strictly one primary owner).
 
-Walk every `/account/*` route + every `/admin/*` counterpart and record for each:
+## Proposed Changes
 
-- Is the data real (Supabase query) or hardcoded/placeholder?
-- Do writes persist? (submit, refresh, verify)
-- Does it invalidate cache / show live updates?
-- Does the admin CMS show the same record?
+### Database & Security (Supabase)
 
-Deliverable: a short audit table posted in chat (route → status → gap). You approve which gaps to fix before I touch code.
+#### [Critical] Tighten Super Admin Trigger
+- Modify the `public.grant_super_admin_owner()` function to be even more restrictive.
+- Ensure it only triggers for the exact primary email `veggiedoor.company@gmail.com`.
+- Add a check to prevent manual `super_admin` role assignment via the `user_roles` table for any other user, even by other admins.
 
-## Phase 1 — Account home tiles + orders/tracking sync
+#### [High] Audit RLS Policies
+- Review all tables using `has_role(auth.uid(), 'admin')`.
+- Ensure `super_admin` is correctly handled as an implicit bypass in `has_role`.
+- Verify that `service_role` has full access to all tables to prevent background job failures.
 
-- `/account` landing: replace any placeholder stats with live counts (orders by status, wishlist count, rewards balance, active order card linking to `/track/:id`).
-- Orders list + detail: verify Supabase queries, product slug lookups, invoice download, cancel, reorder.
-- Live tracking: verify realtime status stream and map; make sure admin status changes appear on customer screen without refresh (already partially wired via `order-realtime.ts`).
+### Backend (TanStack Start)
 
-## Phase 2 — Profile / Settings / Shopping / Payment / Addresses persistence
+#### [High] Secure Admin Route Gate
+- Update `src/lib/admin-session.functions.ts` to be more robust.
+- Ensure the server-side gate strictly verifies both the JWT and the database role before allowing any admin content to be served.
 
-- Every editable field: verify write → refresh → still there.
-- Fix any "Save" button that toasts success but doesn't persist.
-- Apply defaults (address, payment, delivery window) in checkout from `user_preferences` / `profiles.default_address_id`.
-- Address book: confirm add/edit/delete/set-default work; map picker returns valid lat/lng.
+#### [Medium] Admin Action Logging
+- Ensure every role grant or revocation is logged in `admin_activity_log`.
+- Add a "Security Alert" if a `super_admin` role is modified.
 
-## Phase 3 — Rewards / Coupons / Notifications / Support / AI / Wishlist
+### Frontend (Admin CMS)
 
-- Rewards page: read from `reward_ledger`; show balance, history, referrals from `referrals`.
-- Coupons page: available (public active), used (from `coupon_redemptions`), expired.
-- Notifications: bell + `/account/notifications` from `notification_deliveries`; mark read/unread; prefs persist to `notification_preferences`.
-- Support: raise ticket → `support_tickets`; message thread → `support_ticket_messages`; admin sees + can reply from `/admin/messages`.
-- AI conversations: list/rename/delete/continue from `ai_conversations` + `ai_messages`.
-- Wishlist: add/remove/move-to-cart/share; admin analytics card on `/admin/customers` (top wished items).
+#### [Medium] RBAC UI Enforcement
+- Update `src/lib/admin-permissions.ts` to ensure UI elements are strictly hidden for users without the required roles.
+- Add visual indicators for "Super Admin" only actions in the Roles dashboard.
 
-## Phase 4 — Admin CMS mirror + realtime
+## Verification Plan
 
-- Confirm every customer write appears in the corresponding admin view (orders, tickets, addresses, coupons used, rewards granted, wishlist).
-- Confirm realtime cache invalidation is registered for each involved table in `src/lib/realtime-cache.ts`.
-- Add missing admin views where gaps exist (e.g. per-customer drawer showing orders + addresses + tickets + wishlist).
+### Automated Tests
+- Run `scripts/db-test.sh` to verify `has_role` scoping.
+- Run Playwright tests to attempt accessing `/admin` routes with a regular `customer` account.
+- Test the `grant_super_admin_owner` trigger with a mock email to ensure it rejects non-owner sign-ups.
 
-## Phase 5 — QA sweep
-
-- Console + network clean on every account route.
-- Playwright smoke: signup → set profile → add address → add to cart → checkout → track → cancel → refund path, admin sees each step.
-
----
-
-## What I need from you
-
-1. **Approve this phased approach** (or tell me to compress phases).
-2. **After Phase 0 audit**, you'll get the concrete gap list and choose what's in scope. I won't refactor pages that already work correctly — that's the biggest risk in a request this size.
-
-## Technical notes (for reference)
-
-- All customer data already has tables (see project schema): `orders`, `order_items`, `addresses`, `payment_methods`, `wishlist_items`, `reward_ledger`, `referrals`, `coupons`, `coupon_redemptions`, `notification_deliveries`, `notification_preferences`, `support_tickets`, `support_ticket_messages`, `ai_conversations`, `ai_messages`, `user_preferences`, `profiles`.
-- Realtime sync is centralized in `src/lib/realtime-cache.ts` — new tables only need to be added to `TABLE_INVALIDATIONS` there.
-- No schema migrations expected in Phases 1–3 unless the audit finds a missing column; Phase 4 may add a `customer_activity` admin view.
-- Admin ↔ customer session isolation (separate `storageKey`) stays intact.
+### Manual Verification
+- Sign in as a regular user and verify the `/admin` route redirects to `/auth` or shows a "Forbidden" page.
+- Verify that the primary owner email still gets full access upon sign-in.
+- Check the "Security Audit" log in the admin panel to ensure all role changes are tracked.
