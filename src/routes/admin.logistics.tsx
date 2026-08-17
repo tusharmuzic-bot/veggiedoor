@@ -869,7 +869,9 @@ function RiderEarningsPanel() {
             </div>
           ) : (
             withdrawals.map((withdrawal: any) => (
-              <div key={withdrawal.id} className="bg-card rounded-3xl border border-border/60 p-6 shadow-sm">
+              <div key={withdrawal.id} className={`bg-card rounded-3xl border p-6 shadow-sm transition-all ${
+                withdrawal.status === 'approved' ? 'border-emerald-500/50 ring-1 ring-emerald-500/10' : 'border-border/60'
+              }`}>
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-3">
                     <div className="size-10 rounded-full bg-amber-100 text-amber-700 grid place-items-center font-bold">
@@ -880,9 +882,9 @@ function RiderEarningsPanel() {
                       <div className="flex items-center gap-2">
                         <p className="text-[10px] text-muted-foreground uppercase tracking-widest">Withdrawal</p>
                         <span className={`text-[8px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-wider ${
-                          withdrawal.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'
+                          withdrawal.status === 'approved' ? 'bg-emerald-100 text-emerald-700 animate-pulse' : 'bg-amber-100 text-amber-700'
                         }`}>
-                          {withdrawal.status}
+                          {withdrawal.status === 'approved' ? 'Approved (Action Required)' : withdrawal.status}
                         </span>
                       </div>
                     </div>
