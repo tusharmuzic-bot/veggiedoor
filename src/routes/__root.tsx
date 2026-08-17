@@ -213,7 +213,18 @@ function RootComponent() {
       
       if (isRiderOnly && !pathname.startsWith("/rider")) {
         console.log("Rider detected on storefront/admin, redirecting to dashboard...");
-        router.navigate({ to: "/rider/dashboard", replace: true });
+        // Check onboarding status
+        const { data: onboarding } = await supabase
+          .from("rider_availability")
+          .select("onboarding_completed")
+          .eq("user_id", session.user.id)
+          .maybeSingle();
+
+        if (!onboarding || !onboarding.onboarding_completed) {
+          router.navigate({ to: "/rider/onboarding", replace: true });
+        } else {
+          router.navigate({ to: "/rider/dashboard", replace: true });
+        }
       }
     });
     return () => { mounted = false; };
