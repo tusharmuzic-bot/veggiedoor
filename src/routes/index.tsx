@@ -740,6 +740,7 @@
 import { absUrl, seoHead, localBusinessLd } from "@/lib/seo-head";
 import { AREAS } from "@/lib/delivery-areas";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { QrCode } from "lucide-react";
 import {
   ArrowRight,
   Clock,
@@ -1417,6 +1418,14 @@ function Home() {
         </section>
       </main>
       <Footer2Demo />
+
+      <a
+        href="/rider/login?source=qr"
+        className="fixed bottom-6 right-6 z-50 flex size-12 items-center justify-center rounded-full bg-zinc-900 text-white shadow-xl hover:scale-110 active:scale-95 transition-all md:hidden"
+        title="Rider Portal (QR Emulation)"
+      >
+        <QrCode className="size-6" />
+      </a>
 
       {searchOpen && (
         <Suspense fallback={null}>
