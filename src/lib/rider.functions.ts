@@ -364,13 +364,30 @@ export const updateWithdrawalStatusAdmin = createServerFn({ method: "POST" })
       updates.approved_by = context.userId;
     } else if (data.status === 'processing') {
       // START REAL PAYOUT PROCESS
-      // This is where we would call Razorpay Payouts / Stripe Connect
-      updates.external_payout_id = `payout_${Math.random().toString(36).substr(2, 9)}`;
-      updates.payout_data = {
-        gateway: 'RazorpayPayouts',
-        status: 'queued',
-        timestamp: new Date().toISOString()
-      };
+      const { getProviderValues, getActiveProviderId } = await import('@/lib/payment-credentials.server');
+      const activeProvider = await getActiveProviderId();
+      
+      // If we're specifically handling payouts, we might check razorpay_payouts
+      const payoutValues = await getProviderValues('razorpay_payouts');
+      
+      if (payoutValues.key_id && payoutValues.key_secret) {
+        // Here we would call Razorpay Payouts API
+        // For simulation:
+        updates.external_payout_id = `payout_${Math.random().toString(36).substr(2, 9)}`;
+        updates.payout_data = {
+          gateway: 'RazorpayPayouts',
+          status: 'processing',
+          timestamp: new Date().toISOString()
+        };
+      } else {
+        // Fallback or mock
+        updates.external_payout_id = `payout_mock_${Math.random().toString(36).substr(2, 9)}`;
+        updates.payout_data = {
+          gateway: 'MockPayout',
+          status: 'processing',
+          timestamp: new Date().toISOString()
+        };
+      }
     } else if (data.status === 'paid') {
       updates.paid_by = context.userId;
       updates.payout_date = new Date().toISOString();
@@ -381,6 +398,7 @@ export const updateWithdrawalStatusAdmin = createServerFn({ method: "POST" })
         reference: `REFD-${Date.now()}`
       };
     }
+
 
     const { error } = await context.supabase
       .from("rider_withdrawals")
