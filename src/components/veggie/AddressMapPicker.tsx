@@ -172,7 +172,7 @@ export function AddressMapPicker({ lat, lng, onChange, className }: Props) {
         ref={containerRef}
         role="application"
         aria-label="Pick delivery location on map. Drag the pin or click to move it. Use the Use my location button below."
-        className="h-56 w-full bg-muted"
+        className="h-64 sm:h-56 w-full bg-muted"
       />
       <span aria-live="polite" className="sr-only">
         {inside == null
