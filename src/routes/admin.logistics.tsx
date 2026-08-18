@@ -33,8 +33,10 @@ import {
   Eye,
   Landmark,
   AlertTriangle,
-  CreditCard
+  CreditCard,
+  RefreshCcw
 } from "lucide-react";
+
 import { toast } from "sonner";
 import { 
   getAllRiderEarnings, 
@@ -1198,9 +1200,12 @@ function RiderEarningsPanel() {
                       <div className="flex items-center gap-2">
                         <p className="text-[10px] text-muted-foreground uppercase tracking-widest">Withdrawal</p>
                         <span className={`text-[8px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-wider ${
-                          withdrawal.status === 'approved' ? 'bg-emerald-100 text-emerald-700 animate-pulse' : 'bg-amber-100 text-amber-700'
+                          withdrawal.status === 'approved' ? 'bg-emerald-100 text-emerald-700 animate-pulse' : 
+                          withdrawal.status === 'failed' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'
                         }`}>
-                          {withdrawal.status === 'approved' ? 'Approved (Action Required)' : withdrawal.status}
+                          {withdrawal.status === 'approved' ? 'Approved (Action Required)' : 
+                           withdrawal.status === 'failed' ? 'Payout Failed' : withdrawal.status}
+
                         </span>
                       </div>
                     </div>
@@ -1234,6 +1239,14 @@ function RiderEarningsPanel() {
                     >
                       Initiate Payout
                     </button>
+                  ) : withdrawal.status === 'failed' ? (
+                    <button 
+                      onClick={() => updateWithdrawal.mutate({ withdrawalId: withdrawal.id, status: 'processing' })}
+                      className="w-full py-2 rounded-full bg-amber-500 text-white text-[10px] font-bold hover:bg-amber-600 transition-colors flex items-center justify-center gap-1.5"
+                    >
+                      <RefreshCcw className="size-3" />
+                      Retry Payout
+                    </button>
                   ) : (
                     <button 
                       onClick={() => updateWithdrawal.mutate({ withdrawalId: withdrawal.id, status: 'paid' })}
@@ -1242,6 +1255,7 @@ function RiderEarningsPanel() {
                       Mark as Paid
                     </button>
                   )}
+
                   <button 
                     onClick={() => updateWithdrawal.mutate({ withdrawalId: withdrawal.id, status: 'rejected' })}
                     className="w-full py-2 rounded-full border border-border/60 text-red-600 text-[10px] font-bold hover:bg-red-50"
