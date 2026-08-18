@@ -1,10 +1,11 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Users, Loader2 } from "lucide-react";
+import { Users, Loader2, Plus, X, UserPlus, Check } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 import { formatINR } from "@/lib/veggie-data";
-import { listAdminCustomers, type AdminCustomerRow } from "@/lib/admin-customers.functions";
+import { listAdminCustomers, createTestCustomer, type AdminCustomerRow } from "@/lib/admin-customers.functions";
 
 export const Route = createFileRoute("/admin/customers")({
   component: AdminCustomers,
