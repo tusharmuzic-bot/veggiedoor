@@ -30,10 +30,21 @@ import {
   ShieldAlert,
   History,
   Lock,
-  Eye
+  Eye,
+  Landmark,
+  AlertTriangle,
+  CreditCard
 } from "lucide-react";
 import { toast } from "sonner";
-import { getAllRiderEarnings, updateWithdrawalStatusAdmin, getAllRidersAdmin, getRiderDetailedLogs, adminRequestWithdrawal } from "@/lib/rider.functions";
+import { 
+  getAllRiderEarnings, 
+  updateWithdrawalStatusAdmin, 
+  getAllRidersAdmin, 
+  getRiderDetailedLogs, 
+  adminRequestWithdrawal,
+  getRiderBankDetailsAdmin,
+  verifyRiderBankAdmin
+} from "@/lib/rider.functions";
 import { getPrivacyAuditData } from "@/lib/admin.functions";
 import { sendRiderNotification } from "@/lib/notifications.functions";
 import { formatINR } from "@/lib/veggie-data";
