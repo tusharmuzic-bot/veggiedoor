@@ -1224,7 +1224,17 @@ function RiderEarningsPanel() {
     onError: (err: any) => toast.error(err.message),
   });
 
+  const triggerPayoutMutation = useMutation({
+    mutationFn: () => testPayout(),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ['admin-rider-earnings'] });
+      toast.success(res.message);
+    },
+    onError: (err: any) => toast.error(err.message),
+  });
+
   if (isLoading) return <div className="animate-pulse space-y-4"><div className="h-64 bg-muted rounded-3xl" /></div>;
+
 
   const { wallets = [], withdrawals = [] } = data || {};
 
