@@ -114,7 +114,38 @@ export const PAYMENT_PROVIDERS: ProviderSpec[] = [
       },
     ],
   },
+  {
+    id: "razorpay_payouts",
+    name: "Razorpay Payouts",
+    live: true,
+    description: "Powers real-time rider withdrawals and payouts.",
+    fields: [
+      {
+        key: "key_id",
+        label: "Key ID",
+        secret: false,
+        required: true,
+        placeholder: "rzp_live_…",
+      },
+      { key: "key_secret", label: "Key secret", secret: true, required: true },
+      {
+        key: "webhook_secret",
+        label: "Webhook secret",
+        secret: true,
+        required: true,
+        hint: "Verifies the HMAC on payout webhooks",
+      },
+      {
+        key: "account_number",
+        label: "Payout Account Number",
+        secret: false,
+        required: true,
+        hint: "The RazorpayX account number from your dashboard",
+      },
+    ],
+  },
 ];
+
 
 export function getProviderSpec(id: string): ProviderSpec | undefined {
   return PAYMENT_PROVIDERS.find((p) => p.id === id);

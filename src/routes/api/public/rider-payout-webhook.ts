@@ -9,15 +9,10 @@ export const Route = createFileRoute('/api/public/rider-payout-webhook')({
         const signature = request.headers.get('x-razorpay-signature')
 
         // 1. Get secret from credentials (mocked logic for now, should use shared provider secret)
-        const { supabaseAdmin } = await import('@/integrations/supabase/client.server')
-        const { data: config } = await supabaseAdmin
-          .from('payment_credentials')
-          .select('decrypted_value')
-          .eq('provider', 'razorpay_payouts')
-          .eq('key', 'webhook_secret')
-          .single()
+        const { getProviderValues } = await import('@/lib/payment-credentials.server')
+        const values = await getProviderValues('razorpay_payouts')
+        const secret = values.webhook_secret || process.env['RAZORPAY_PAYOUT_WEBHOOK_SECRET']
 
-        const secret = config?.decrypted_value || process.env['RAZORPAY_PAYOUT_WEBHOOK_SECRET']
         
         if (secret && signature) {
           const expected = createHmac('sha256', secret).update(rawBody).digest('hex')
