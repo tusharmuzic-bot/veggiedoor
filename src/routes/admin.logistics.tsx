@@ -1188,8 +1188,10 @@ function RiderEarningsPanel() {
   const getEarnings = useServerFn(getAllRiderEarnings);
   const updateWithdrawalStatus = useServerFn(updateWithdrawalStatusAdmin);
   const adminRequest = useServerFn(adminRequestWithdrawal);
+  const testPayout = useServerFn(triggerTestPayout);
 
   const { data, isLoading } = useQuery({
+
     queryKey: ['admin-rider-earnings'],
     queryFn: () => getEarnings(),
     refetchInterval: 10000,
