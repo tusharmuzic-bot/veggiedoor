@@ -1407,10 +1407,25 @@ function RiderEarningsPanel() {
 
       {/* Admin Paid Withdrawals History */}
       <section className="space-y-4">
-        <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
-          <CheckCircle2 className="size-4" />
-          Completed Payouts (History)
-        </h3>
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+            <CheckCircle2 className="size-4" />
+            Completed Payouts (History)
+          </h3>
+          <button
+            onClick={() => triggerPayoutMutation.mutate()}
+            disabled={triggerPayoutMutation.isPending}
+            className="flex items-center gap-2 px-4 py-2 rounded-xl border border-primary/20 bg-primary/5 text-primary text-[10px] font-bold hover:bg-primary/10 transition-all disabled:opacity-50"
+          >
+            {triggerPayoutMutation.isPending ? (
+              <Loader2 className="size-3 animate-spin" />
+            ) : (
+              <RefreshCcw className="size-3" />
+            )}
+            Trigger Test Payout
+          </button>
+        </div>
+
         <div className="rounded-3xl border border-border/60 bg-card overflow-hidden shadow-sm">
           <table className="w-full text-left border-collapse">
             <thead>
