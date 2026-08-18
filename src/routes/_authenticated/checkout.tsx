@@ -1217,14 +1217,15 @@ function AddressStep({
             <button
               type="button"
               onClick={() => onPickSaved("new")}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors active:scale-95 ${
                 selectedId === "new"
-                  ? "border-primary bg-primary text-primary-foreground"
+                  ? "border-primary bg-primary text-primary-foreground shadow-sm"
                   : "border-dashed border-border bg-card text-muted-foreground hover:text-foreground"
               }`}
             >
               <PlusCircle className="size-3.5" /> New address
             </button>
+
           </div>
         </div>
       )}
@@ -1403,7 +1404,7 @@ function DeliveryStep({
             <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-2">
               Choose a date
             </p>
-            <div className="grid grid-cols-5 gap-2">
+            <div className="flex -mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto no-scrollbar gap-2">
               {days.map((d) => (
                 <button
                   key={d.iso}
@@ -1411,7 +1412,7 @@ function DeliveryStep({
                     setDateISO(d.iso);
                     setSlotId(null);
                   }}
-                  className={`rounded-2xl border p-3 text-center transition-all ${dateISO === d.iso ? "border-primary bg-primary text-primary-foreground shadow-[var(--shadow-soft)]" : "border-border bg-card text-foreground hover:border-primary/40"}`}
+                  className={`rounded-2xl border p-3 min-w-[80px] text-center transition-all active:scale-95 ${dateISO === d.iso ? "border-primary bg-primary text-primary-foreground shadow-[var(--shadow-soft)]" : "border-border bg-card text-foreground hover:border-primary/40"}`}
                 >
                   <div
                     className={`text-[10px] font-semibold uppercase tracking-wider ${dateISO === d.iso ? "text-primary-foreground/80" : "text-muted-foreground"}`}
@@ -1422,12 +1423,13 @@ function DeliveryStep({
                 </button>
               ))}
             </div>
+
           </div>
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-2">
               Available slots
             </p>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2">
               {SLOTS.map((s) => {
                 const seats = seatsAvailable(dateISO, s);
                 const avail = isSlotAvailable(dateISO, s);
@@ -1491,8 +1493,9 @@ function ModeCard({
   return (
     <button
       onClick={onClick}
-      className={`rounded-2xl border p-5 text-left transition-all ${active ? "border-primary bg-primary/5 shadow-[var(--shadow-soft)]" : "border-border bg-card hover:border-primary/40"}`}
+      className={`rounded-2xl border p-5 text-left transition-all active:scale-[0.98] ${active ? "border-primary bg-primary/5 shadow-[var(--shadow-soft)]" : "border-border bg-card hover:border-primary/40"}`}
     >
+
       <div className="flex items-center gap-3">
         <span
           className={`grid size-10 place-items-center rounded-xl ${active ? "bg-primary text-primary-foreground" : "bg-primary/10 text-primary"}`}
