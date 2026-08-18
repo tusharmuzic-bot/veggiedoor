@@ -15,9 +15,25 @@ type Row = AdminCustomerRow;
 
 function AdminCustomers() {
   const [search, setSearch] = useState("");
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [addForm, setAddForm] = useState({ name: "", email: "", password: "" });
   const navigate = useNavigate();
+  const qc = useQueryClient();
   const fetchCustomers = useServerFn(listAdminCustomers);
+  const createCustomerFn = useServerFn(createTestCustomer);
+  
   const q = useQuery({ queryKey: ["admin-customers"], queryFn: () => fetchCustomers() });
+
+  const addMutation = useMutation({
+    mutationFn: (data: typeof addForm) => createCustomerFn({ data }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-customers"] });
+      toast.success("Test customer created");
+      setShowAddModal(false);
+    },
+    onError: (e: Error) => toast.error(e.message)
+  });
+
 
   const rows = ((q.data ?? []) as Row[]).filter((r) => {
     if (!search) return true;
