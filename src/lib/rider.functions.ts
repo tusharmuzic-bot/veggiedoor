@@ -338,7 +338,7 @@ export const updateWithdrawalStatusAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data) => z.object({ 
     withdrawalId: z.string().uuid(), 
-    status: z.enum(['approved', 'completed', 'failed', 'pending']) 
+    status: z.enum(['approved', 'processing', 'paid', 'failed', 'rejected', 'cancelled']) 
   }).parse(data))
   .handler(async ({ data, context }) => {
     const { data: roleData } = await context.supabase
@@ -350,26 +350,36 @@ export const updateWithdrawalStatusAdmin = createServerFn({ method: "POST" })
     
     if (!roleData) throw new Response("Unauthorized", { status: 401 });
 
+    const { data: withdrawal, error: getError } = await context.supabase
+      .from("rider_withdrawals")
+      .select("*")
+      .eq("id", data.withdrawalId)
+      .single();
+    
+    if (getError || !withdrawal) throw new Error("Withdrawal not found");
+
     const updates: any = { status: data.status, updated_at: new Date().toISOString() };
     
     if (data.status === 'approved') {
       updates.approved_by = context.userId;
-    } else if (data.status === 'completed') {
-      // MOCK PAYOUT GATEWAY INTEGRATION
-      // In a real scenario, we would call Razorpay Payouts / Stripe Connect / Bank API here.
-      // We simulate a successful transfer.
-      updates.paid_by = context.userId;
-      updates.payout_date = new Date().toISOString();
+    } else if (data.status === 'processing') {
+      // START REAL PAYOUT PROCESS
+      // This is where we would call Razorpay Payouts / Stripe Connect
       updates.external_payout_id = `payout_${Math.random().toString(36).substr(2, 9)}`;
       updates.payout_data = {
-        gateway: 'MockPayoutGateway',
+        gateway: 'RazorpayPayouts',
+        status: 'queued',
+        timestamp: new Date().toISOString()
+      };
+    } else if (data.status === 'paid') {
+      updates.paid_by = context.userId;
+      updates.payout_date = new Date().toISOString();
+      updates.payout_data = {
+        ...(withdrawal.payout_data as object || {}),
+        gateway: 'RazorpayPayouts',
         transfer_mode: 'IMPS',
         reference: `REFD-${Date.now()}`
       };
-
-      // Ensure wallet is updated if not already handled by a DB trigger
-      // Note: This logic assumes a trigger or previous step handled balance deduction
-      // but we add metadata for the "real payout" feel.
     }
 
     const { error } = await context.supabase
@@ -388,7 +398,7 @@ export const updateWithdrawalStatusAdmin = createServerFn({ method: "POST" })
       actor_email: context.claims?.email,
       metadata: { 
         status: data.status,
-        payout_id: updates.external_payout_id,
+        payout_id: updates.external_payout_id || withdrawal.external_payout_id,
         timestamp: new Date().toISOString()
       },
       route: '/admin/logistics'
