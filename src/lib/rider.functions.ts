@@ -373,7 +373,7 @@ export const updateWithdrawalStatusAdmin = createServerFn({ method: "POST" })
         .eq('rider_id', withdrawal.rider_id)
         .maybeSingle();
       
-      if (!bankDetails || !bankDetails.account_number) {
+      if (!bankDetails || !bankDetails.account_number_encrypted) {
         throw new Error("Rider has no verified bank details. Please ask them to update their profile.");
       }
 
@@ -382,9 +382,9 @@ export const updateWithdrawalStatusAdmin = createServerFn({ method: "POST" })
         riderId: withdrawal.rider_id,
         amount: Number(withdrawal.amount),
         bankDetails: {
-          account_number: bankDetails.account_number,
+          account_number: bankDetails.account_number_encrypted,
           ifsc: bankDetails.ifsc_code,
-          beneficiary_name: bankDetails.beneficiary_name
+          beneficiary_name: bankDetails.account_holder_name
         }
       });
 
