@@ -33,13 +33,44 @@ function AdminCustomers() {
     <section>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-serif text-2xl">Customers ({q.data?.length ?? 0})</h2>
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search name, email or phone…"
-          className="rounded-full border border-border bg-background px-4 py-2 text-sm"
-        />
+        <div className="flex gap-2">
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search name, email or phone…"
+            className="rounded-full border border-border bg-background px-4 py-2 text-sm"
+          />
+          <button
+            onClick={() => setShowAddModal(true)}
+            className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90"
+          >
+            <UserPlus className="size-4" /> Add Test Customer
+          </button>
+        </div>
       </div>
+
+      {showAddModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+          <div className="w-full max-w-sm rounded-3xl bg-card border border-border p-6 shadow-2xl">
+            <h3 className="text-lg font-bold mb-4">Create Test Customer</h3>
+            <div className="space-y-4">
+              <input placeholder="Full Name" className="w-full p-2 border rounded-xl" onChange={(e) => setAddForm(p => ({ ...p, name: e.target.value }))} />
+              <input placeholder="Email" type="email" className="w-full p-2 border rounded-xl" onChange={(e) => setAddForm(p => ({ ...p, email: e.target.value }))} />
+              <input placeholder="Password" type="password" className="w-full p-2 border rounded-xl" onChange={(e) => setAddForm(p => ({ ...p, password: e.target.value }))} />
+              <div className="flex gap-2 pt-2">
+                <button onClick={() => setShowAddModal(false)} className="flex-1 py-2 border rounded-full font-bold">Cancel</button>
+                <button 
+                  onClick={() => addMutation.mutate(addForm)} 
+                  disabled={addMutation.isPending}
+                  className="flex-1 py-2 bg-primary text-white rounded-full font-bold flex items-center justify-center gap-2"
+                >
+                  {addMutation.isPending ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />} Create
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
       {q.isLoading ? (
         <div className="grid place-items-center rounded-3xl border border-border/60 bg-card p-16">
           <Loader2 className="size-5 animate-spin text-muted-foreground" />
