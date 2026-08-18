@@ -2772,6 +2772,54 @@ export type Database = {
         }
         Relationships: []
       }
+      rider_bank_details: {
+        Row: {
+          account_holder_name: string
+          account_number_encrypted: string
+          account_number_masked: string
+          account_type: string | null
+          bank_name: string
+          created_at: string | null
+          external_beneficiary_id: string | null
+          id: string
+          ifsc_code: string
+          rider_id: string
+          updated_at: string | null
+          verification_error: string | null
+          verification_status: string | null
+        }
+        Insert: {
+          account_holder_name: string
+          account_number_encrypted: string
+          account_number_masked: string
+          account_type?: string | null
+          bank_name: string
+          created_at?: string | null
+          external_beneficiary_id?: string | null
+          id?: string
+          ifsc_code: string
+          rider_id: string
+          updated_at?: string | null
+          verification_error?: string | null
+          verification_status?: string | null
+        }
+        Update: {
+          account_holder_name?: string
+          account_number_encrypted?: string
+          account_number_masked?: string
+          account_type?: string | null
+          bank_name?: string
+          created_at?: string | null
+          external_beneficiary_id?: string | null
+          id?: string
+          ifsc_code?: string
+          rider_id?: string
+          updated_at?: string | null
+          verification_error?: string | null
+          verification_status?: string | null
+        }
+        Relationships: []
+      }
       rider_logs: {
         Row: {
           action: string
@@ -2801,21 +2849,27 @@ export type Database = {
           balance: number
           created_at: string | null
           id: string
+          pending_earnings: number | null
           rider_id: string
+          total_withdrawn: number | null
           updated_at: string | null
         }
         Insert: {
           balance?: number
           created_at?: string | null
           id?: string
+          pending_earnings?: number | null
           rider_id: string
+          total_withdrawn?: number | null
           updated_at?: string | null
         }
         Update: {
           balance?: number
           created_at?: string | null
           id?: string
+          pending_earnings?: number | null
           rider_id?: string
+          total_withdrawn?: number | null
           updated_at?: string | null
         }
         Relationships: []
@@ -3567,6 +3621,7 @@ export type Database = {
         Returns: undefined
       }
       mark_delivery_unread: { Args: { _id: string }; Returns: undefined }
+      mask_account_number: { Args: { account_number: string }; Returns: string }
       publish_campaign: { Args: { _campaign_id: string }; Returns: number }
       recompute_order_totals: {
         Args: { _order_id: string }

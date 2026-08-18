@@ -30,10 +30,21 @@ import {
   ShieldAlert,
   History,
   Lock,
-  Eye
+  Eye,
+  Landmark,
+  AlertTriangle,
+  CreditCard
 } from "lucide-react";
 import { toast } from "sonner";
-import { getAllRiderEarnings, updateWithdrawalStatusAdmin, getAllRidersAdmin, getRiderDetailedLogs, adminRequestWithdrawal } from "@/lib/rider.functions";
+import { 
+  getAllRiderEarnings, 
+  updateWithdrawalStatusAdmin, 
+  getAllRidersAdmin, 
+  getRiderDetailedLogs, 
+  adminRequestWithdrawal,
+  getRiderBankDetailsAdmin,
+  verifyRiderBankAdmin
+} from "@/lib/rider.functions";
 import { getPrivacyAuditData } from "@/lib/admin.functions";
 import { sendRiderNotification } from "@/lib/notifications.functions";
 import { formatINR } from "@/lib/veggie-data";
@@ -985,6 +996,84 @@ function RiderLogsPanel() {
   );
 }
 
+function BankDetailsSection({ riderId }: { riderId: string }) {
+  const getBank = useServerFn(getRiderBankDetailsAdmin);
+  const verifyBank = useServerFn(verifyRiderBankAdmin);
+  const queryClient = useQueryClient();
+
+  const { data: bank, isLoading } = useQuery({
+    queryKey: ['admin-rider-bank', riderId],
+    queryFn: () => getBank({ data: { riderId } }),
+  });
+
+  const verifyMutation = useMutation({
+    mutationFn: (args: { status: 'verified' | 'failed', error?: string }) => 
+      verifyBank({ data: { riderId, ...args } }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-rider-bank', riderId] });
+      toast.success("Bank verification updated");
+    },
+    onError: (err: any) => toast.error(err.message),
+  });
+
+  if (isLoading) return <div className="h-20 animate-pulse bg-muted/50 rounded-2xl" />;
+  if (!bank) return (
+    <div className="p-4 rounded-2xl bg-amber-500/5 border border-amber-500/10 flex items-center gap-3">
+      <AlertTriangle className="size-4 text-amber-600" />
+      <p className="text-[10px] font-bold text-amber-900 uppercase">No Bank Details Added</p>
+    </div>
+  );
+
+  return (
+    <div className="p-4 rounded-2xl bg-muted/30 border border-border/40 space-y-3">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Landmark className="size-4 text-primary" />
+          <p className="text-[10px] font-bold uppercase tracking-wider">{bank.bank_name}</p>
+        </div>
+        <span className={`text-[8px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-wider ${
+          bank.verification_status === 'verified' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'
+        }`}>
+          {bank.verification_status}
+        </span>
+      </div>
+      
+      <div className="space-y-1">
+        <p className="text-[9px] text-muted-foreground uppercase font-bold">Account Holder</p>
+        <p className="text-xs font-bold">{bank.account_holder_name}</p>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <div className="space-y-1">
+          <p className="text-[9px] text-muted-foreground uppercase font-bold">Account (Masked)</p>
+          <p className="text-xs font-mono font-bold tracking-tight">{bank.account_number_masked}</p>
+        </div>
+        <div className="space-y-1">
+          <p className="text-[9px] text-muted-foreground uppercase font-bold">IFSC</p>
+          <p className="text-xs font-bold">{bank.ifsc_code}</p>
+        </div>
+      </div>
+
+      {bank.verification_status !== 'verified' && (
+        <div className="flex gap-2 pt-2 border-t border-border/40">
+          <button 
+            onClick={() => verifyMutation.mutate({ status: 'verified' })}
+            className="flex-1 py-1.5 rounded-lg bg-emerald-500 text-white text-[9px] font-bold hover:bg-emerald-600 transition-colors"
+          >
+            Verify
+          </button>
+          <button 
+            onClick={() => verifyMutation.mutate({ status: 'failed', error: 'Invalid details' })}
+            className="flex-1 py-1.5 rounded-lg border border-red-200 text-red-600 text-[9px] font-bold hover:bg-red-50"
+          >
+            Reject
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function RiderEarningsPanel() {
   const queryClient = useQueryClient();
   const getEarnings = useServerFn(getAllRiderEarnings);
@@ -998,7 +1087,7 @@ function RiderEarningsPanel() {
   });
 
   const updateWithdrawal = useMutation({
-    mutationFn: (args: { withdrawalId: string, status: 'approved' | 'completed' | 'failed' | 'pending' }) => 
+    mutationFn: (args: { withdrawalId: string, status: 'approved' | 'processing' | 'paid' | 'failed' | 'pending' | 'rejected' | 'cancelled' }) => 
       updateWithdrawalStatus({ data: args }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-rider-earnings'] });
@@ -1109,10 +1198,18 @@ function RiderEarningsPanel() {
                   <IndianRupee className="size-5 text-amber-500 opacity-20" />
                 </div>
                 <div className="bg-amber-500/5 border border-amber-500/10 rounded-2xl p-4 mb-4">
-                  <p className="text-[9px] font-bold text-amber-600 uppercase tracking-widest mb-1">Amount</p>
+                  <div className="flex justify-between items-start mb-1">
+                    <p className="text-[9px] font-bold text-amber-600 uppercase tracking-widest">Amount</p>
+                    <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest">#{withdrawal.id.slice(0, 8)}</p>
+                  </div>
                   <p className="text-2xl font-serif text-amber-700">{formatINR(withdrawal.amount)}</p>
                 </div>
-                <div className="flex flex-col gap-2">
+
+                {withdrawal.rider_id && (
+                  <BankDetailsSection riderId={withdrawal.rider_id} />
+                )}
+
+                <div className="flex flex-col gap-2 mt-4">
                   {withdrawal.status === 'pending' ? (
                     <button 
                       onClick={() => updateWithdrawal.mutate({ withdrawalId: withdrawal.id, status: 'approved' })}
@@ -1120,16 +1217,23 @@ function RiderEarningsPanel() {
                     >
                       Approve Request
                     </button>
+                  ) : withdrawal.status === 'approved' ? (
+                    <button 
+                      onClick={() => updateWithdrawal.mutate({ withdrawalId: withdrawal.id, status: 'processing' })}
+                      className="w-full py-2 rounded-full bg-amber-500 text-white text-[10px] font-bold hover:bg-amber-600 transition-colors"
+                    >
+                      Initiate Payout
+                    </button>
                   ) : (
                     <button 
-                      onClick={() => updateWithdrawal.mutate({ withdrawalId: withdrawal.id, status: 'completed' })}
+                      onClick={() => updateWithdrawal.mutate({ withdrawalId: withdrawal.id, status: 'paid' })}
                       className="w-full py-2 rounded-full bg-emerald-500 text-white text-[10px] font-bold hover:bg-emerald-600 transition-colors"
                     >
                       Mark as Paid
                     </button>
                   )}
                   <button 
-                    onClick={() => updateWithdrawal.mutate({ withdrawalId: withdrawal.id, status: 'failed' })}
+                    onClick={() => updateWithdrawal.mutate({ withdrawalId: withdrawal.id, status: 'rejected' })}
                     className="w-full py-2 rounded-full border border-border/60 text-red-600 text-[10px] font-bold hover:bg-red-50"
                   >
                     Reject / Cancel
