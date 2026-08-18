@@ -238,3 +238,59 @@ export const createTestCustomer = createServerFn({ method: "POST" })
 
     return { id: authUser.user.id };
   });
+
+/**
+ * Create (or promote) a real store owner account with full admin access.
+ * Super-admin only — this hands out the `admin` role.
+ */
+export const createStoreAdminAccount = createServerFn({ method: "POST" })
+  .middleware([requireSuperAdmin])
+  .inputValidator((data) =>
+    z
+      .object({
+        email: z.string().trim().email().max(255),
+        password: z.string().min(10).max(72),
+        name: z.string().trim().min(2).max(100),
+        phone: z.string().trim().max(20).optional(),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    // Reuse the account when the email already exists, otherwise create it.
+    const { data: list } = await supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+    const existing = list?.users?.find(
+      (u) => (u.email ?? "").toLowerCase() === data.email.toLowerCase(),
+    );
+
+    let userId = existing?.id ?? "";
+    if (existing) {
+      await supabaseAdmin.auth.admin.updateUserById(existing.id, {
+        password: data.password,
+        email_confirm: true,
+        user_metadata: { full_name: data.name },
+      });
+    } else {
+      const { data: created, error } = await supabaseAdmin.auth.admin.createUser({
+        email: data.email,
+        password: data.password,
+        email_confirm: true,
+        user_metadata: { full_name: data.name },
+      });
+      if (error) throw error;
+      if (!created.user) throw new Error("Could not create the store account");
+      userId = created.user.id;
+    }
+
+    await supabaseAdmin
+      .from("profiles")
+      .upsert({ id: userId, display_name: data.name, phone: data.phone || null });
+
+    const { error: roleError } = await supabaseAdmin
+      .from("user_roles")
+      .upsert({ user_id: userId, role: "admin" }, { onConflict: "user_id,role" });
+    if (roleError) throw roleError;
+
+    return { id: userId, existed: Boolean(existing) };
+  });
