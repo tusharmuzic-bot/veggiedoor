@@ -92,29 +92,31 @@ function ProductCardImpl({ product, index = 0 }: { product: Product; index?: num
           </button>
         </div>
         <div className="flex flex-1 flex-col p-4">
-          <div className="flex items-start justify-between gap-3">
-            <h3 className="text-base font-semibold text-foreground truncate tracking-tight">
+          <div className="flex items-start justify-between gap-2">
+            <h3 className="text-sm sm:text-base font-semibold text-foreground truncate tracking-tight">
               {product.name}
             </h3>
-            <span className="font-serif text-xl font-normal text-primary shrink-0 tracking-tight leading-none">
+            <span className="font-serif text-lg sm:text-xl font-normal text-primary shrink-0 tracking-tight leading-none">
               {formatINR(basePriceINR(product))}
             </span>
           </div>
-          <p className="mt-1 text-xs text-muted-foreground truncate">
+          <p className="mt-1 text-[10px] sm:text-xs text-muted-foreground truncate">
             {product.unit ?? formatWeight(product.defaultWeight)} · {product.origin.split(",")[0]}
           </p>
-          <div className="mt-auto flex items-center justify-between gap-3 pt-4">
-            <div className="flex items-center gap-1 text-xs text-muted-foreground">
+          <div className="mt-auto flex items-center justify-between gap-2 pt-4">
+            <div className="flex items-center gap-1 text-[10px] sm:text-xs text-muted-foreground">
               <Star className="size-3 fill-amber-400 text-amber-400" />
               <span className="font-semibold text-foreground">{product.rating}</span>
-              <span>({product.reviews})</span>
+              <span className="hidden xs:inline">({product.reviews})</span>
             </div>
+
             <button
               type="button"
               ref={btnRef}
               onClick={handleAdd}
-              className={`inline-flex min-h-9 items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${added ? "bg-primary text-primary-foreground" : "bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground"}`}
+              className={`inline-flex min-h-8 sm:min-h-9 items-center gap-1 rounded-full px-2.5 sm:px-3 py-1.5 text-[10px] sm:text-xs font-semibold transition-all active:scale-95 ${added ? "bg-primary text-primary-foreground" : "bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground"}`}
             >
+
               {added ? (
                 <>
                   <Check className="size-3" /> Added

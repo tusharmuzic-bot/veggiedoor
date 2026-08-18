@@ -99,12 +99,13 @@ export function QuantitySelector({
                   type="button"
                   onClick={() => !disabled && commit(v.grams)}
                   disabled={disabled || outOfStock}
-                  className={`min-h-11 rounded-full px-4 py-2 text-sm font-semibold ring-1 transition-all ${
+                  className={`min-h-10 sm:min-h-11 rounded-full px-3 sm:px-4 py-2 text-xs sm:text-sm font-semibold ring-1 transition-all active:scale-95 ${
                     active
                       ? "bg-primary text-primary-foreground ring-primary shadow-[var(--shadow-soft)]"
                       : "bg-card ring-border text-muted-foreground hover:text-foreground hover:ring-primary/40"
                   } disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:ring-border`}
                 >
+
                   {v.label ?? formatWeight(v.grams)}
                   <span
                     className={`ml-2 text-[11px] font-normal ${active ? "text-primary-foreground/80" : "text-muted-foreground/70"}`}
