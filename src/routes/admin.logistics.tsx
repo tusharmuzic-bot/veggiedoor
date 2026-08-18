@@ -1625,9 +1625,10 @@ function RefundsManager() {
                 </td>
               </tr>
             ))}
-            {(!refunds || refunds.length === 0) && (
+            {(!(refunds as any[]) || (refunds as any[]).length === 0) && (
               <tr><td colSpan={5} className="p-8 text-center text-muted-foreground italic">No refund requests found.</td></tr>
             )}
+
           </tbody>
         </table>
       </div>
@@ -1677,8 +1678,9 @@ function DisputesManager() {
             </tr>
           </thead>
           <tbody className="divide-y divide-border/60">
-            {disputes?.map((dispute: any) => (
+            {(disputes as any[])?.map((dispute: any) => (
               <tr key={dispute.id} className="hover:bg-muted/30 transition-colors">
+
                 <td className="p-4">
                   <div className="font-bold text-sm">{dispute.rider?.name || 'Rider'}</div>
                   <div className="text-[10px] text-muted-foreground">{new Date(dispute.created_at).toLocaleDateString()}</div>
@@ -1723,9 +1725,10 @@ function DisputesManager() {
                 </td>
               </tr>
             ))}
-            {(!disputes || disputes.length === 0) && (
+            {(!(disputes as any[]) || (disputes as any[]).length === 0) && (
               <tr><td colSpan={5} className="p-8 text-center text-muted-foreground italic">No disputes found.</td></tr>
             )}
+
           </tbody>
         </table>
       </div>
