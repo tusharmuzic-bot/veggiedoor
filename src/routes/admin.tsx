@@ -271,6 +271,7 @@ function AdminLayout() {
         className={`fixed inset-y-0 left-0 z-40 flex w-72 sm:w-64 flex-col border-r border-border/60 bg-card transition-all duration-300 ease-in-out lg:translate-x-0 ${asideWidth} ${open ? "translate-x-0" : "-translate-x-full"} shadow-2xl lg:shadow-none`}
       >
 
+
         <div
           className={`flex items-center gap-2 border-b border-border/60 py-3 ${collapsed ? "px-2 justify-center" : "px-4"}`}
         >
@@ -684,6 +685,157 @@ function AdminLoginScreen({ onSuccess }: { onSuccess: () => void }) {
   );
 }
 
+function AdminLayout() {
+  const router = useRouter();
+  const location = useLocation();
+  const { roles } = useContext(AdminGateContext);
+  const [collapsed, setCollapsed] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return window.localStorage.getItem("veggiedoor-admin-sidebar-collapsed") === "1";
+  });
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    window.localStorage.setItem("veggiedoor-admin-sidebar-collapsed", collapsed ? "1" : "0");
+  }, [collapsed]);
+
+  const signOut = async () => {
+    await adminSupabase.auth.signOut();
+    await clearAdminCookie();
+    await restoreCustomerSession();
+    toast.success("Signed out from admin");
+    router.invalidate();
+  };
+
+  const sections: { to: string; label: string; icon: any; section: AdminSection }[] = [
+    { to: "/admin", label: "Dashboard", icon: LayoutDashboard, section: "dashboard" },
+    { to: "/admin/orders", label: "Orders", icon: ClipboardList, section: "orders" },
+    { to: "/admin/products", label: "Catalog", icon: Package, section: "products" },
+    { to: "/admin/categories", label: "Categories", icon: LayoutGrid, section: "products" },
+    { to: "/admin/logistics", label: "Logistics", icon: Truck, section: "logistics" },
+    { to: "/admin/users", label: "Users & RBAC", icon: Users, section: "users" },
+    { to: "/admin/coupons", label: "Coupons", icon: Ticket, section: "marketing" },
+    { to: "/admin/marketing", label: "Newsletter", icon: Mail, section: "marketing" },
+    { to: "/admin/media", label: "Media Library", icon: ImageIcon, section: "media" },
+    { to: "/admin/settings", label: "Settings", icon: Settings, section: "settings" },
+    { to: "/admin/system", label: "Health", icon: Activity, section: "system" },
+  ];
+
+  const items = sections.filter((s) => canAccess(roles, s.section));
+  const active = (t: (typeof items)[0]) =>
+    location.pathname === t.to || (t.to !== "/admin" && location.pathname.startsWith(t.to));
+
+  const asideWidth = collapsed ? "lg:w-16" : "lg:w-64";
+  const mainOffset = collapsed ? "lg:pl-16" : "lg:pl-64";
+  const mainPadding = "p-4 sm:p-6 lg:p-8";
+
+  return (
+    <div className="flex min-h-screen w-full bg-background selection:bg-primary/10">
+      <AdminKeyHandler onToggle={() => setCollapsed((c) => !c)} />
+      {/* Sidebar */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-40 flex w-72 sm:w-64 flex-col border-r border-border/60 bg-card transition-all duration-300 ease-in-out lg:translate-x-0 ${asideWidth} ${open ? "translate-x-0" : "-translate-x-full"} shadow-2xl lg:shadow-none`}
+      >
+        <div
+          className={`flex items-center gap-2 border-b border-border/60 py-3 ${collapsed ? "px-2 justify-center" : "px-4"}`}
+        >
+          {!collapsed && <Logo className="h-9 w-auto" />}
+          {!collapsed && (
+            <span className="ml-1 rounded-full bg-primary/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.18em] text-primary">
+              Admin
+            </span>
+          )}
+          <button
+            onClick={() => setCollapsed((c) => !c)}
+            className={`hidden lg:grid size-8 place-items-center rounded-full hover:bg-muted ${collapsed ? "" : "ml-auto"}`}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          >
+            {collapsed ? <ChevronRight className="size-4" /> : <ChevronLeft className="size-4" />}
+          </button>
+          <button
+            onClick={() => setOpen(false)}
+            className="ml-auto grid size-8 place-items-center rounded-full hover:bg-muted lg:hidden"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
+        <nav className={`flex-1 overflow-y-auto ${collapsed ? "p-2" : "p-3"}`}>
+          {items.map((t) => (
+            <Link
+              key={t.to}
+              to={t.to as never}
+              onClick={() => setOpen(false)}
+              className={`mb-0.5 flex items-center gap-3 rounded-xl py-2.5 text-sm font-semibold transition-colors ${
+                collapsed ? "justify-center px-2" : "px-3"
+              } ${
+                active(t)
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:text-foreground hover:bg-muted"
+              }`}
+            >
+              <t.icon className="size-4" /> {!collapsed && t.label}
+            </Link>
+          ))}
+        </nav>
+        <div className={`border-t border-border/60 ${collapsed ? "p-2" : "p-3"}`}>
+          <a
+            href="/?preview=1"
+            target="_blank"
+            rel="noreferrer"
+            className={`mb-1 flex items-center gap-3 rounded-xl py-2.5 text-sm font-semibold text-amber-700 hover:bg-amber-500/10 ${collapsed ? "justify-center px-2" : "px-3"}`}
+          >
+            <Eye className="size-4" /> {!collapsed && "Preview storefront"}
+          </a>
+          <button
+            onClick={signOut}
+            className={`flex w-full items-center gap-3 rounded-xl py-2.5 text-sm font-semibold text-muted-foreground hover:bg-destructive/10 hover:text-destructive ${collapsed ? "justify-center px-2" : "px-3"}`}
+          >
+            <LogOut className="size-4" /> {!collapsed && "Sign out"}
+          </button>
+        </div>
+      </aside>
+
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-30 bg-black/40 backdrop-blur-sm lg:hidden"
+            onClick={() => setOpen(false)}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Main */}
+      <div className={`transition-all duration-300 ease-in-out w-full ${mainOffset}`}>
+        <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-border/60 bg-card/90 px-4 py-3 backdrop-blur lg:px-8">
+          <button
+            onClick={() => setOpen(true)}
+            className="grid size-9 place-items-center rounded-full hover:bg-muted lg:hidden"
+            aria-label="Open menu"
+          >
+            <Menu className="size-5" />
+          </button>
+          <div className="flex flex-1 items-center justify-between gap-4">
+            <h2 className="text-sm font-bold uppercase tracking-widest text-muted-foreground hidden sm:block">
+              VeggieDoor <span className="text-primary">Admin</span>
+            </h2>
+            <div className="flex items-center gap-2 ml-auto">
+              <button className="grid size-9 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground">
+                <Bell className="size-4" />
+              </button>
+            </div>
+          </div>
+        </header>
+        <main className={mainPadding}>
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+}
+
 function AccessDeniedScreen({
   email,
   onSignedOut,
@@ -727,3 +879,4 @@ function AccessDeniedScreen({
     </div>
   );
 }
+
