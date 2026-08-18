@@ -2825,8 +2825,11 @@ export type Database = {
           amount: number
           approved_by: string | null
           created_at: string | null
+          external_payout_id: string | null
           id: string
           paid_by: string | null
+          payout_data: Json | null
+          payout_date: string | null
           rider_id: string
           status: string | null
           updated_at: string | null
@@ -2835,8 +2838,11 @@ export type Database = {
           amount: number
           approved_by?: string | null
           created_at?: string | null
+          external_payout_id?: string | null
           id?: string
           paid_by?: string | null
+          payout_data?: Json | null
+          payout_date?: string | null
           rider_id: string
           status?: string | null
           updated_at?: string | null
@@ -2845,8 +2851,11 @@ export type Database = {
           amount?: number
           approved_by?: string | null
           created_at?: string | null
+          external_payout_id?: string | null
           id?: string
           paid_by?: string | null
+          payout_data?: Json | null
+          payout_date?: string | null
           rider_id?: string
           status?: string | null
           updated_at?: string | null
