@@ -696,58 +696,6 @@ function AdminLoginScreen({ onSuccess }: { onSuccess: () => void }) {
   );
 }
 
-function AdminLayout() {
-  const router = useRouter();
-  const location = useLocation();
-  const { roles } = useContext(AdminGateContext);
-  const [collapsed, setCollapsed] = useState(() => {
-    if (typeof window === "undefined") return false;
-    return window.localStorage.getItem("veggiedoor-admin-sidebar-collapsed") === "1";
-  });
-  const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    window.localStorage.setItem("veggiedoor-admin-sidebar-collapsed", collapsed ? "1" : "0");
-  }, [collapsed]);
-
-  const signOut = async () => {
-    await adminSupabase.auth.signOut();
-    await clearAdminCookie();
-    await restoreCustomerSession();
-    toast.success("Signed out from admin");
-    router.invalidate();
-  };
-
-  const sections: { to: string; label: string; icon: any; section: AdminSection }[] = [
-    { to: "/admin", label: "Dashboard", icon: LayoutDashboard, section: "dashboard" },
-    { to: "/admin/orders", label: "Orders", icon: ClipboardList, section: "orders" },
-    { to: "/admin/products", label: "Catalog", icon: Package, section: "products" },
-    { to: "/admin/categories", label: "Categories", icon: LayoutGrid, section: "products" },
-    { to: "/admin/logistics", label: "Logistics", icon: Truck, section: "logistics" },
-    { to: "/admin/users", label: "Users & RBAC", icon: Users, section: "users" },
-    { to: "/admin/coupons", label: "Coupons", icon: Ticket, section: "marketing" },
-    { to: "/admin/marketing", label: "Newsletter", icon: Mail, section: "marketing" },
-    { to: "/admin/media", label: "Media Library", icon: ImageIcon, section: "media" },
-    { to: "/admin/settings", label: "Settings", icon: Settings, section: "settings" },
-    { to: "/admin/system", label: "Health", icon: Activity, section: "system" },
-  ];
-
-  const items = sections.filter((s) => canAccess(roles, s.section));
-  const active = (t: (typeof items)[0]) =>
-    location.pathname === t.to || (t.to !== "/admin" && location.pathname.startsWith(t.to));
-
-  const asideWidth = collapsed ? "lg:w-16" : "lg:w-64";
-  const mainOffset = collapsed ? "lg:pl-16" : "lg:pl-64";
-  const mainPadding = "p-4 sm:p-6 lg:p-8";
-
-  return (
-    <div className="flex min-h-screen w-full bg-background selection:bg-primary/10">
-      <AdminKeyHandler onToggle={() => setCollapsed((c) => !c)} />
-      {/* Sidebar */}
-      <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-72 sm:w-64 flex-col border-r border-border/60 bg-card transition-all duration-300 ease-in-out lg:translate-x-0 ${asideWidth} ${open ? "translate-x-0" : "-translate-x-full"} shadow-2xl lg:shadow-none`}
-      >
-        <div
           className={`flex items-center gap-2 border-b border-border/60 py-3 ${collapsed ? "px-2 justify-center" : "px-4"}`}
         >
           {!collapsed && <Logo className="h-9 w-auto" />}
