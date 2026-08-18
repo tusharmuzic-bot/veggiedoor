@@ -696,3 +696,48 @@ function AdminLoginScreen({ onSuccess }: { onSuccess: () => void }) {
   );
 }
 
+function AccessDeniedScreen({
+  email,
+  onSignedOut,
+}: {
+  email: string | null;
+  onSignedOut: () => void;
+}) {
+  const signOut = async () => {
+    await adminSupabase.auth.signOut();
+    await clearAdminCookie();
+    toast.success("Signed out");
+    onSignedOut();
+  };
+  return (
+    <div className="min-h-screen grid place-items-center bg-muted/30 p-6" data-admin-denied>
+      <div className="max-w-md w-full rounded-2xl border border-border/60 bg-card p-8 text-center shadow-sm">
+        <div className="mx-auto mb-4 grid size-12 place-items-center rounded-full bg-destructive/10 text-destructive">
+          <ShieldCheck className="size-6" />
+        </div>
+        <h1 className="text-2xl font-bold">Admin access required</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          You're signed in as{" "}
+          <span className="font-semibold text-foreground">{email ?? "unknown"}</span>, but this
+          account doesn't have admin permissions.
+        </p>
+        <div className="mt-6 flex flex-col gap-2">
+          <button
+            onClick={signOut}
+            className="w-full rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90"
+          >
+            Sign in with another account
+          </button>
+          <Link
+            to="/"
+            className="w-full rounded-full border border-border px-4 py-2.5 text-sm font-semibold hover:bg-muted"
+          >
+            Back to storefront
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
