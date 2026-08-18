@@ -2735,8 +2735,12 @@ export type Database = {
       }
       rider_availability: {
         Row: {
+          approved_at: string | null
+          approved_by: string | null
           id: string
           is_online: boolean
+          kyc_notes: string | null
+          kyc_status: string
           last_location: Json | null
           name: string
           onboarding_completed: boolean | null
@@ -2747,8 +2751,12 @@ export type Database = {
           user_id: string | null
         }
         Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
           id?: string
           is_online?: boolean
+          kyc_notes?: string | null
+          kyc_status?: string
           last_location?: Json | null
           name: string
           onboarding_completed?: boolean | null
@@ -2759,8 +2767,12 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
+          approved_at?: string | null
+          approved_by?: string | null
           id?: string
           is_online?: boolean
+          kyc_notes?: string | null
+          kyc_status?: string
           last_location?: Json | null
           name?: string
           onboarding_completed?: boolean | null
@@ -2817,6 +2829,48 @@ export type Database = {
           updated_at?: string | null
           verification_error?: string | null
           verification_status?: string | null
+        }
+        Relationships: []
+      }
+      rider_kyc_documents: {
+        Row: {
+          created_at: string
+          doc_number: string | null
+          doc_type: string
+          file_url: string | null
+          id: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          reviewer_notes: string | null
+          rider_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          doc_number?: string | null
+          doc_type: string
+          file_url?: string | null
+          id?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          reviewer_notes?: string | null
+          rider_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          doc_number?: string | null
+          doc_type?: string
+          file_url?: string | null
+          id?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          reviewer_notes?: string | null
+          rider_id?: string
+          status?: string
+          updated_at?: string
         }
         Relationships: []
       }
