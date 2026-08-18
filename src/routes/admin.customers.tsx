@@ -1,11 +1,16 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Users, Loader2, Plus, X, UserPlus, Check } from "lucide-react";
+import { Users, Loader2, Plus, X, UserPlus, Check, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { formatINR } from "@/lib/veggie-data";
-import { listAdminCustomers, createTestCustomer, type AdminCustomerRow } from "@/lib/admin-customers.functions";
+import {
+  listAdminCustomers,
+  createTestCustomer,
+  createStoreAdminAccount,
+  type AdminCustomerRow,
+} from "@/lib/admin-customers.functions";
 
 export const Route = createFileRoute("/admin/customers")({
   component: AdminCustomers,
@@ -17,10 +22,13 @@ function AdminCustomers() {
   const [search, setSearch] = useState("");
   const [showAddModal, setShowAddModal] = useState(false);
   const [addForm, setAddForm] = useState({ name: "", email: "", password: "" });
+  const [showAdminModal, setShowAdminModal] = useState(false);
+  const [adminForm, setAdminForm] = useState({ name: "", email: "", password: "", phone: "" });
   const navigate = useNavigate();
   const qc = useQueryClient();
   const fetchCustomers = useServerFn(listAdminCustomers);
   const createCustomerFn = useServerFn(createTestCustomer);
+  const createStoreAdminFn = useServerFn(createStoreAdminAccount);
   
   const q = useQuery({ queryKey: ["admin-customers"], queryFn: () => fetchCustomers() });
 
@@ -32,6 +40,20 @@ function AdminCustomers() {
       setShowAddModal(false);
     },
     onError: (e: Error) => toast.error(e.message)
+  });
+
+  const storeAdminMutation = useMutation({
+    mutationFn: (data: typeof adminForm) => createStoreAdminFn({ data }),
+    onSuccess: (res: { existed: boolean }) => {
+      qc.invalidateQueries({ queryKey: ["admin-customers"] });
+      toast.success(
+        res.existed
+          ? "Existing account upgraded to store admin"
+          : "Store admin account created — you can sign in with it now",
+      );
+      setShowAdminModal(false);
+    },
+    onError: (e: Error) => toast.error(e.message),
   });
 
 
@@ -62,8 +84,42 @@ function AdminCustomers() {
           >
             <UserPlus className="size-4" /> Add Test Customer
           </button>
+          <button
+            onClick={() => setShowAdminModal(true)}
+            className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/5 px-4 py-2 text-sm font-semibold text-primary hover:bg-primary/10"
+          >
+            <ShieldCheck className="size-4" /> Add Store Admin
+          </button>
         </div>
       </div>
+
+      {showAdminModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+          <div className="w-full max-w-sm rounded-3xl bg-card border border-border p-6 shadow-2xl">
+            <h3 className="text-lg font-bold">Add Store Admin</h3>
+            <p className="mt-1 mb-4 text-xs text-muted-foreground">
+              Creates a real owner login with full admin access to products, orders and settings.
+              If the email already exists, its password is reset and the admin role is granted.
+            </p>
+            <div className="space-y-4">
+              <input placeholder="Full Name" className="w-full p-2 border rounded-xl" value={adminForm.name} onChange={(e) => setAdminForm(p => ({ ...p, name: e.target.value }))} />
+              <input placeholder="Email" type="email" className="w-full p-2 border rounded-xl" value={adminForm.email} onChange={(e) => setAdminForm(p => ({ ...p, email: e.target.value }))} />
+              <input placeholder="Phone (optional)" className="w-full p-2 border rounded-xl" value={adminForm.phone} onChange={(e) => setAdminForm(p => ({ ...p, phone: e.target.value }))} />
+              <input placeholder="Password (min 10 characters)" type="password" className="w-full p-2 border rounded-xl" value={adminForm.password} onChange={(e) => setAdminForm(p => ({ ...p, password: e.target.value }))} />
+              <div className="flex gap-2 pt-2">
+                <button onClick={() => setShowAdminModal(false)} className="flex-1 py-2 border rounded-full font-bold">Cancel</button>
+                <button
+                  onClick={() => storeAdminMutation.mutate(adminForm)}
+                  disabled={storeAdminMutation.isPending}
+                  className="flex-1 py-2 bg-primary text-primary-foreground rounded-full font-bold flex items-center justify-center gap-2 disabled:opacity-50"
+                >
+                  {storeAdminMutation.isPending ? <Loader2 className="size-4 animate-spin" /> : <ShieldCheck className="size-4" />} Create
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {showAddModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
