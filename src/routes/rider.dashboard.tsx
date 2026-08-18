@@ -277,7 +277,7 @@ function RiderDashboardPage() {
             <div className="p-4 rounded-2xl bg-muted/50 border border-border/40">
               <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1">Lifetime Earnings</p>
               <p className="text-2xl font-serif text-emerald-600">
-                {formatINR((wallet as any)?.total_withdrawn ? (wallet.balance + Number((wallet as any).total_withdrawn)) : (history?.reduce((acc, o) => acc + (Number(o.rider_commission) || 0), 0) || 0))}
+                {formatINR((wallet as any)?.total_withdrawn ? ((wallet?.balance || 0) + Number((wallet as any).total_withdrawn)) : (history?.reduce((acc, o) => acc + (Number(o.rider_commission) || 0), 0) || 0))}
               </p>
             </div>
           </div>
@@ -306,11 +306,11 @@ function RiderDashboardPage() {
             <div className="grid grid-cols-2 gap-4 pt-4 border-t border-primary/10">
               <div>
                 <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest mb-1">Pending Earnings</p>
-                <p className="text-sm font-bold text-amber-600">{formatINR(wallet?.pending_earnings || 0)}</p>
+                <p className="text-sm font-bold text-amber-600">{formatINR((wallet as any)?.pending_earnings || 0)}</p>
               </div>
               <div>
                 <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest mb-1">Total Withdrawn</p>
-                <p className="text-sm font-bold text-emerald-600">{formatINR(wallet?.total_withdrawn || 0)}</p>
+                <p className="text-sm font-bold text-emerald-600">{formatINR((wallet as any)?.total_withdrawn || 0)}</p>
               </div>
             </div>
           </div>
