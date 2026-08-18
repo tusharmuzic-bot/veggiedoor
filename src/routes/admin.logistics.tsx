@@ -1580,7 +1580,8 @@ function RefundsManager() {
             </tr>
           </thead>
           <tbody className="divide-y divide-border/60">
-            {refunds?.map((refund: any) => (
+            {(refunds as any[])?.map((refund: any) => (
+
               <tr key={refund.id} className="hover:bg-muted/30 transition-colors">
                 <td className="p-4">
                   <div className="font-bold text-sm">#{refund.order?.order_number || 'N/A'}</div>
