@@ -49,9 +49,16 @@ import {
   verifyRiderBankAdmin,
   signupRider
 } from "@/lib/rider.functions";
+import { 
+  getAdminRefunds, 
+  updateRefundStatus, 
+  getAdminDisputes, 
+  updateDisputeStatus 
+} from "@/lib/disputes.functions";
 import { getPrivacyAuditData } from "@/lib/admin.functions";
 import { PaymentProviders } from "@/components/admin/PaymentProviders";
 import { sendRiderNotification } from "@/lib/notifications.functions";
+
 
 import { formatINR } from "@/lib/veggie-data";
 
@@ -66,7 +73,7 @@ export const Route = createFileRoute("/admin/logistics")({
 });
 
 function LogisticsManagementPage() {
-  const [activeTab, setActiveTab] = useState<'hours' | 'slots' | 'riders' | 'pricing' | 'tracking' | 'assignment' | 'logs' | 'earnings' | 'directory' | 'privacy' | 'payout-config'>('tracking');
+  const [activeTab, setActiveTab] = useState<'hours' | 'slots' | 'riders' | 'pricing' | 'tracking' | 'assignment' | 'logs' | 'earnings' | 'directory' | 'privacy' | 'payout-config' | 'refunds' | 'disputes'>('tracking');
   const [showAddRider, setShowAddRider] = useState(false);
   const [riderForm, setRiderForm] = useState({ name: "", email: "", phone: "", password: "" });
   
@@ -177,6 +184,19 @@ function LogisticsManagementPage() {
           icon={CreditCard} 
           label="Payouts" 
         />
+        <TabButton 
+          active={activeTab === 'refunds'} 
+          onClick={() => setActiveTab('refunds')} 
+          icon={RefreshCcw} 
+          label="Refunds" 
+        />
+        <TabButton 
+          active={activeTab === 'disputes'} 
+          onClick={() => setActiveTab('disputes')} 
+          icon={AlertTriangle} 
+          label="Disputes" 
+        />
+
       </div>
 
 
@@ -192,6 +212,9 @@ function LogisticsManagementPage() {
         {activeTab === 'directory' && <RiderDirectoryPanel />}
         {activeTab === 'privacy' && <PrivacyAuditPanel />}
         {activeTab === 'payout-config' && <PaymentProviders />}
+        {activeTab === 'refunds' && <RefundsManager />}
+        {activeTab === 'disputes' && <DisputesManager />}
+
       </div>
 
       {showAddRider && (
@@ -1513,3 +1536,199 @@ function RiderDirectoryPanel() {
     </div>
   );
 }
+
+function RefundsManager() {
+  const fetchRefunds = useServerFn(getAdminRefunds);
+  const updateStatus = useServerFn(updateRefundStatus);
+  const qc = useQueryClient();
+
+  const { data: refunds, isLoading } = useQuery({
+    queryKey: ['admin-refunds'],
+    queryFn: () => fetchRefunds()
+  });
+
+  const mutation = useMutation({
+    mutationFn: (vars: { refundId: string, status: string, adminNotes?: string }) => updateStatus({ data: vars }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin-refunds'] });
+      toast.success("Refund status updated");
+    },
+    onError: (e: Error) => toast.error(e.message)
+  });
+
+  if (isLoading) return <div className="animate-pulse space-y-4"><div className="h-64 bg-muted rounded-3xl" /></div>;
+
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-semibold flex items-center gap-2">
+          <RefreshCcw className="size-5 text-primary" />
+          Order Refund Requests
+        </h2>
+      </div>
+
+      <div className="rounded-3xl border border-border/60 bg-card overflow-hidden shadow-sm">
+        <table className="w-full text-left border-collapse">
+          <thead>
+            <tr className="bg-muted/50 border-b border-border/60">
+              <th className="p-4 text-xs font-bold uppercase tracking-wider text-muted-foreground">Order</th>
+              <th className="p-4 text-xs font-bold uppercase tracking-wider text-muted-foreground">Reason</th>
+              <th className="p-4 text-xs font-bold uppercase tracking-wider text-muted-foreground">Amount</th>
+              <th className="p-4 text-xs font-bold uppercase tracking-wider text-muted-foreground">Status</th>
+              <th className="p-4 text-xs font-bold uppercase tracking-wider text-muted-foreground text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border/60">
+            {refunds?.map((refund: any) => (
+              <tr key={refund.id} className="hover:bg-muted/30 transition-colors">
+                <td className="p-4">
+                  <div className="font-bold text-sm">#{refund.order?.order_number || 'N/A'}</div>
+                  <div className="text-[10px] text-muted-foreground">{new Date(refund.created_at).toLocaleDateString()}</div>
+                </td>
+                <td className="p-4 text-xs max-w-xs truncate" title={refund.reason}>{refund.reason}</td>
+                <td className="p-4 font-serif text-sm">{formatINR(refund.amount)}</td>
+                <td className="p-4">
+                  <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                    refund.status === 'completed' ? 'bg-emerald-100 text-emerald-700' : 
+                    refund.status === 'rejected' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'
+                  }`}>
+                    {refund.status}
+                  </span>
+                </td>
+                <td className="p-4 text-right space-x-2">
+                  {refund.status === 'pending' && (
+                    <>
+                      <button 
+                        onClick={() => mutation.mutate({ refundId: refund.id, status: 'approved' })}
+                        className="text-[10px] font-bold text-emerald-600 hover:underline"
+                      >
+                        Approve
+                      </button>
+                      <button 
+                        onClick={() => mutation.mutate({ refundId: refund.id, status: 'rejected' })}
+                        className="text-[10px] font-bold text-red-600 hover:underline"
+                      >
+                        Reject
+                      </button>
+                    </>
+                  )}
+                  {refund.status === 'approved' && (
+                    <button 
+                      onClick={() => mutation.mutate({ refundId: refund.id, status: 'completed' })}
+                      className="text-[10px] font-bold text-primary hover:underline"
+                    >
+                      Process Payout
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))}
+            {(!refunds || refunds.length === 0) && (
+              <tr><td colSpan={5} className="p-8 text-center text-muted-foreground italic">No refund requests found.</td></tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function DisputesManager() {
+  const fetchDisputes = useServerFn(getAdminDisputes);
+  const updateStatus = useServerFn(updateDisputeStatus);
+  const qc = useQueryClient();
+
+  const { data: disputes, isLoading } = useQuery({
+    queryKey: ['admin-disputes'],
+    queryFn: () => fetchDisputes()
+  });
+
+  const mutation = useMutation({
+    mutationFn: (vars: { disputeId: string, status: string, adminNotes?: string }) => updateStatus({ data: vars }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin-disputes'] });
+      toast.success("Dispute status updated");
+    },
+    onError: (e: Error) => toast.error(e.message)
+  });
+
+  if (isLoading) return <div className="animate-pulse space-y-4"><div className="h-64 bg-muted rounded-3xl" /></div>;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-semibold flex items-center gap-2">
+          <AlertTriangle className="size-5 text-primary" />
+          Rider Payment Disputes
+        </h2>
+      </div>
+
+      <div className="rounded-3xl border border-border/60 bg-card overflow-hidden shadow-sm">
+        <table className="w-full text-left border-collapse">
+          <thead>
+            <tr className="bg-muted/50 border-b border-border/60">
+              <th className="p-4 text-xs font-bold uppercase tracking-wider text-muted-foreground">Rider</th>
+              <th className="p-4 text-xs font-bold uppercase tracking-wider text-muted-foreground">Reason</th>
+              <th className="p-4 text-xs font-bold uppercase tracking-wider text-muted-foreground">Amount</th>
+              <th className="p-4 text-xs font-bold uppercase tracking-wider text-muted-foreground">Status</th>
+              <th className="p-4 text-xs font-bold uppercase tracking-wider text-muted-foreground text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border/60">
+            {disputes?.map((dispute: any) => (
+              <tr key={dispute.id} className="hover:bg-muted/30 transition-colors">
+                <td className="p-4">
+                  <div className="font-bold text-sm">{dispute.rider?.name || 'Rider'}</div>
+                  <div className="text-[10px] text-muted-foreground">{new Date(dispute.created_at).toLocaleDateString()}</div>
+                </td>
+                <td className="p-4 text-xs max-w-xs truncate" title={dispute.reason}>{dispute.reason}</td>
+                <td className="p-4 font-serif text-sm">{formatINR(dispute.amount)}</td>
+                <td className="p-4">
+                  <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                    dispute.status === 'resolved' ? 'bg-emerald-100 text-emerald-700' : 
+                    dispute.status === 'dismissed' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'
+                  }`}>
+                    {dispute.status}
+                  </span>
+                </td>
+                <td className="p-4 text-right space-x-2">
+                  {dispute.status === 'open' && (
+                    <>
+                      <button 
+                        onClick={() => mutation.mutate({ disputeId: dispute.id, status: 'investigating' })}
+                        className="text-[10px] font-bold text-primary hover:underline"
+                      >
+                        Investigate
+                      </button>
+                    </>
+                  )}
+                  {(dispute.status === 'open' || dispute.status === 'investigating') && (
+                    <>
+                      <button 
+                        onClick={() => mutation.mutate({ disputeId: dispute.id, status: 'resolved' })}
+                        className="text-[10px] font-bold text-emerald-600 hover:underline"
+                      >
+                        Resolve
+                      </button>
+                      <button 
+                        onClick={() => mutation.mutate({ disputeId: dispute.id, status: 'dismissed' })}
+                        className="text-[10px] font-bold text-red-600 hover:underline"
+                      >
+                        Dismiss
+                      </button>
+                    </>
+                  )}
+                </td>
+              </tr>
+            ))}
+            {(!disputes || disputes.length === 0) && (
+              <tr><td colSpan={5} className="p-8 text-center text-muted-foreground italic">No disputes found.</td></tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
