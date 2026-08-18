@@ -542,3 +542,93 @@ export const getRiderDetailedLogs = createServerFn({ method: "GET" })
     if (error) throw error;
     return logs;
   });
+
+export const getRiderBankDetails = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data, error } = await context.supabase
+      .from("rider_bank_details")
+      .select("*")
+      .eq("rider_id", context.userId)
+      .maybeSingle();
+    
+    if (error) throw error;
+    return data;
+  });
+
+export const updateRiderBankDetails = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => z.object({ 
+    account_holder_name: z.string().min(2),
+    bank_name: z.string().min(2),
+    account_number: z.string().min(8),
+    ifsc_code: z.string().length(11),
+    account_type: z.enum(['savings', 'current']).default('savings')
+  }).parse(data))
+  .handler(async ({ data, context }) => {
+    // Masking logic
+    const masked = `XXXX XXXX ${data.account_number.slice(-4)}`;
+    
+    const { error } = await context.supabase
+      .from("rider_bank_details")
+      .upsert({
+        rider_id: context.userId,
+        account_holder_name: data.account_holder_name,
+        bank_name: data.bank_name,
+        account_number_masked: masked,
+        account_number_encrypted: data.account_number, // In production, encrypt this
+        ifsc_code: data.ifsc_code,
+        account_type: data.account_type,
+        verification_status: 'pending',
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'rider_id' });
+    
+    if (error) throw error;
+
+    await context.supabase.from("rider_logs").insert({
+      rider_id: context.userId,
+      action: 'bank_details_update',
+      metadata: { timestamp: new Date().toISOString() }
+    });
+
+    return { ok: true };
+  });
+
+export const verifyRiderBankAdmin = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => z.object({ 
+    riderId: z.string().uuid(),
+    status: z.enum(['verified', 'failed']),
+    error: z.string().optional()
+  }).parse(data))
+  .handler(async ({ data, context }) => {
+    const { data: roleData } = await context.supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", context.userId)
+      .in("role", ["admin", "super_admin"])
+      .maybeSingle();
+    
+    if (!roleData) throw new Response("Unauthorized", { status: 401 });
+
+    const { error } = await context.supabase
+      .from("rider_bank_details")
+      .update({
+        verification_status: data.status,
+        verification_error: data.error || null,
+        updated_at: new Date().toISOString()
+      })
+      .eq("rider_id", data.riderId);
+    
+    if (error) throw error;
+
+    await context.supabase.from("admin_activity_log").insert({
+      action: `bank_verification_${data.status}`,
+      entity: 'rider_bank_details',
+      actor_id: context.userId,
+      metadata: { rider_id: data.riderId, status: data.status, error: data.error },
+      route: '/admin/logistics'
+    });
+
+    return { ok: true };
+  });
