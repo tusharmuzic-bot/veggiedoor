@@ -201,3 +201,38 @@ export const getAdminCustomerDetail = createServerFn({ method: "POST" })
       history,
     };
   });
+
+export const createTestCustomer = createServerFn({ method: "POST" })
+  .middleware([requireAdmin])
+  .inputValidator((data) =>
+    z.object({
+      email: z.string().email(),
+      password: z.string().min(8),
+      name: z.string().min(2),
+      phone: z.string().optional(),
+    }).parse(data)
+  )
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    // 1. Create Auth User
+    const { data: authUser, error: authError } = await supabaseAdmin.auth.admin.createUser({
+      email: data.email,
+      password: data.password,
+      email_confirm: true,
+      user_metadata: { full_name: data.name },
+    });
+    if (authError) throw authError;
+    if (!authUser.user) throw new Error("Failed to create test customer auth");
+
+    // 2. Profile row is usually created via trigger, but let's ensure it has the name/phone
+    await supabaseAdmin
+      .from("profiles")
+      .upsert({
+        id: authUser.user.id,
+        display_name: data.name,
+        phone: data.phone || null,
+      });
+
+    return { id: authUser.user.id };
+  });
