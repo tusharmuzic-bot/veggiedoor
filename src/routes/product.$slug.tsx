@@ -288,19 +288,19 @@ function ProductPage() {
                 <QuantitySelector product={product} grams={grams} onGramsChange={setGrams} />
               </div>
 
-              <div className="mt-6 flex items-center gap-3">
-                <div className="inline-flex items-center gap-1 rounded-full border border-border bg-card p-1">
+              <div className="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                <div className="inline-flex items-center justify-between sm:justify-start gap-1 rounded-full border border-border bg-card p-1">
                   <button
                     onClick={() => setQty((n) => Math.max(1, n - 1))}
-                    className="grid size-9 place-items-center rounded-full hover:bg-muted"
+                    className="grid size-10 place-items-center rounded-full hover:bg-muted active:scale-95 transition-transform"
                     aria-label="Decrease qty"
                   >
                     −
                   </button>
-                  <span className="w-8 text-center text-sm font-semibold">{qty}</span>
+                  <span className="w-10 text-center text-sm font-semibold tabular-nums">{qty}</span>
                   <button
                     onClick={() => setQty((n) => Math.min(20, n + 1))}
-                    className="grid size-9 place-items-center rounded-full hover:bg-muted"
+                    className="grid size-10 place-items-center rounded-full hover:bg-muted active:scale-95 transition-transform"
                     aria-label="Increase qty"
                   >
                     +
@@ -309,12 +309,13 @@ function ProductPage() {
                 <button
                   ref={addBtnRef}
                   onClick={handleAdd}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-full bg-primary px-6 py-3.5 font-semibold text-primary-foreground shadow-[var(--shadow-soft)] transition-transform hover:-translate-y-0.5"
+                  className="flex flex-1 items-center justify-center gap-2 rounded-full bg-primary px-6 py-4 font-semibold text-primary-foreground shadow-[var(--shadow-soft)] transition-all hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]"
                 >
                   <ShoppingBasket className="size-5" />
-                  Add to basket · {formatINR(unitPrice * qty)}
+                  <span className="truncate">Add to basket · {formatINR(unitPrice * qty)}</span>
                 </button>
               </div>
+
 
               <div className="mt-6 grid grid-cols-2 gap-3 text-xs text-muted-foreground">
                 <MetaRow label="Origin" value={product.origin} />

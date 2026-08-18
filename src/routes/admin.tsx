@@ -265,8 +265,9 @@ function AdminLayout() {
     <div className="min-h-screen bg-muted/30" data-admin-shell>
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-border/60 bg-card transition-all duration-200 lg:translate-x-0 ${asideWidth} ${open ? "translate-x-0" : "-translate-x-full"}`}
+        className={`fixed inset-y-0 left-0 z-40 flex w-72 sm:w-64 flex-col border-r border-border/60 bg-card transition-all duration-300 ease-in-out lg:translate-x-0 ${asideWidth} ${open ? "translate-x-0" : "-translate-x-full"}`}
       >
+
         <div
           className={`flex items-center gap-2 border-b border-border/60 py-3 ${collapsed ? "px-2 justify-center" : "px-4"}`}
         >
