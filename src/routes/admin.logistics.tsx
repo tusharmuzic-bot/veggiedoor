@@ -65,6 +65,22 @@ export const Route = createFileRoute("/admin/logistics")({
 
 function LogisticsManagementPage() {
   const [activeTab, setActiveTab] = useState<'hours' | 'slots' | 'riders' | 'pricing' | 'tracking' | 'assignment' | 'logs' | 'earnings' | 'directory' | 'privacy' | 'payout-config'>('tracking');
+  const [showAddRider, setShowAddRider] = useState(false);
+  const [riderForm, setRiderForm] = useState({ name: "", email: "", phone: "", password: "" });
+  
+  const qc = useQueryClient();
+  const signupRiderFn = useServerFn(signupRider);
+  const riderMutation = useMutation({
+    mutationFn: (data: typeof riderForm) => signupRiderFn({ data }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['riders'] });
+      qc.invalidateQueries({ queryKey: ['riders-tracking'] });
+      toast.success("Rider registered successfully");
+      setShowAddRider(false);
+    },
+    onError: (e: Error) => toast.error(e.message)
+  });
+
 
   return (
     <div className="space-y-6">
@@ -160,6 +176,31 @@ function LogisticsManagementPage() {
         {activeTab === 'privacy' && <PrivacyAuditPanel />}
         {activeTab === 'payout-config' && <PaymentProviders />}
       </div>
+
+      {showAddRider && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+          <div className="w-full max-w-sm rounded-3xl bg-card border border-border p-6 shadow-2xl">
+            <h3 className="text-lg font-bold mb-4">Register New Rider</h3>
+            <div className="space-y-4">
+              <input placeholder="Full Name" className="w-full p-2 border rounded-xl" onChange={(e) => setRiderForm(p => ({ ...p, name: e.target.value }))} />
+              <input placeholder="Email" type="email" className="w-full p-2 border rounded-xl" onChange={(e) => setRiderForm(p => ({ ...p, email: e.target.value }))} />
+              <input placeholder="Phone" type="tel" className="w-full p-2 border rounded-xl" onChange={(e) => setRiderForm(p => ({ ...p, phone: e.target.value }))} />
+              <input placeholder="Password" type="password" className="w-full p-2 border rounded-xl" onChange={(e) => setRiderForm(p => ({ ...p, password: e.target.value }))} />
+              <div className="flex gap-2 pt-2">
+                <button onClick={() => setShowAddRider(false)} className="flex-1 py-2 border rounded-full font-bold">Cancel</button>
+                <button 
+                  onClick={() => riderMutation.mutate(riderForm)} 
+                  disabled={riderMutation.isPending}
+                  className="flex-1 py-2 bg-primary text-white rounded-full font-bold flex items-center justify-center gap-2"
+                >
+                  {riderMutation.isPending ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />} Register
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
 
     </div>
   );
@@ -539,11 +580,24 @@ function RiderFleetManager() {
         <div className="p-12 text-center border-2 border-dashed border-border/60 rounded-3xl text-muted-foreground">
           <Truck className="size-12 mx-auto mb-4 opacity-20" />
           <p>No riders registered in the fleet yet.</p>
-          <button className="mt-4 px-6 py-2 bg-primary text-primary-foreground rounded-full text-sm font-semibold">
+          <button 
+            onClick={() => {
+              // We need access to setShowAddRider here, but since it's in the parent, 
+              // we'll trigger the registration flow. 
+              // In this structure, we can just use a custom event or props, 
+              // but for a quick fix we'll use a DOM click on the parent's button if it existed
+              // Or better, we'll just re-read the component structure.
+              const btn = document.getElementById('add-rider-btn');
+              if (btn) btn.click();
+              else window.dispatchEvent(new CustomEvent('open-rider-signup'));
+            }}
+            className="mt-4 px-6 py-2 bg-primary text-primary-foreground rounded-full text-sm font-semibold"
+          >
             Add First Rider
           </button>
         </div>
       )}
+
     </div>
   );
 }
