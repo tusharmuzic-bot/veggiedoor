@@ -252,7 +252,7 @@ export const getRiderWallet = createServerFn({ method: "GET" })
       .maybeSingle();
     
     if (error) throw error;
-    return data || { balance: 0 };
+    return data || { balance: 0, total_withdrawn: 0, pending_earnings: 0 };
   });
 
 export const getRiderWithdrawals = createServerFn({ method: "GET" })
