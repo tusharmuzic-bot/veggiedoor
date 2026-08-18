@@ -265,7 +265,7 @@ function AdminLayout() {
     <div className="min-h-screen bg-muted/30" data-admin-shell>
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-72 sm:w-64 flex-col border-r border-border/60 bg-card transition-all duration-300 ease-in-out lg:translate-x-0 ${asideWidth} ${open ? "translate-x-0" : "-translate-x-full"}`}
+        className={`fixed inset-y-0 left-0 z-40 flex w-72 sm:w-64 flex-col border-r border-border/60 bg-card transition-all duration-300 ease-in-out lg:translate-x-0 ${asideWidth} ${open ? "translate-x-0" : "-translate-x-full"} shadow-2xl lg:shadow-none`}
       >
 
         <div
@@ -337,9 +337,18 @@ function AdminLayout() {
           </button>
         </div>
       </aside>
-      {open && (
-        <div className="fixed inset-0 z-30 bg-black/40 lg:hidden" onClick={() => setOpen(false)} />
-      )}
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-30 bg-black/40 backdrop-blur-sm lg:hidden"
+            onClick={() => setOpen(false)}
+          />
+        )}
+      </AnimatePresence>
+
 
       {/* Main */}
       <div className={`transition-all duration-200 ${mainOffset}`}>
