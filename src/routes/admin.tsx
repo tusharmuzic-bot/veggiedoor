@@ -1,4 +1,6 @@
 import { createFileRoute, Link, Outlet, useLocation, useRouter } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
 import { adminSupabase } from "@/integrations/supabase/admin-client";
 import { verifyAdminCookie, type AdminGatePhase } from "@/lib/admin-session.functions";
@@ -38,6 +40,8 @@ import {
   RefreshCw,
   Loader2,
   Mail as MailIcon,
+  Truck,
+
   Lock,
   Heart,
   Bug,
