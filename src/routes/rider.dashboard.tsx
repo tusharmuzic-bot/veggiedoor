@@ -277,7 +277,7 @@ function RiderDashboardPage() {
             <div className="p-4 rounded-2xl bg-muted/50 border border-border/40">
               <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1">Lifetime Earnings</p>
               <p className="text-2xl font-serif text-emerald-600">
-                {formatINR(wallet?.total_withdrawn ? (wallet.balance + Number(wallet.total_withdrawn)) : (history?.reduce((acc, o) => acc + (Number(o.rider_commission) || 0), 0) || 0))}
+                {formatINR((wallet as any)?.total_withdrawn ? (wallet.balance + Number((wallet as any).total_withdrawn)) : (history?.reduce((acc, o) => acc + (Number(o.rider_commission) || 0), 0) || 0))}
               </p>
             </div>
           </div>
