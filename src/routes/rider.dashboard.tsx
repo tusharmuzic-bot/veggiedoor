@@ -277,29 +277,42 @@ function RiderDashboardPage() {
             <div className="p-4 rounded-2xl bg-muted/50 border border-border/40">
               <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1">Lifetime Earnings</p>
               <p className="text-2xl font-serif text-emerald-600">
-                {formatINR(history?.reduce((acc, o) => acc + (Number(o.rider_commission) || 0), 0) || 0)}
+                {formatINR(wallet?.total_withdrawn ? (wallet.balance + Number(wallet.total_withdrawn)) : (history?.reduce((acc, o) => acc + (Number(o.rider_commission) || 0), 0) || 0))}
               </p>
             </div>
           </div>
           
-          <div className="mt-4 p-4 rounded-2xl bg-primary/5 border border-primary/10 flex items-center justify-between">
-            <div>
-              <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1">Wallet Balance</p>
-              <p className="text-xl font-serif text-primary">
-                {formatINR(wallet?.balance || 0)}
-              </p>
+          <div className="mt-4 p-5 rounded-2xl bg-primary/5 border border-primary/10 space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1">Available to Withdraw</p>
+                <p className="text-2xl font-serif text-primary">
+                  {formatINR(wallet?.balance || 0)}
+                </p>
+              </div>
+              <button
+                onClick={() => {
+                  if (wallet?.balance && wallet.balance > 0) {
+                    withdrawalMutation.mutate(wallet.balance);
+                  }
+                }}
+                disabled={withdrawalMutation.isPending || !wallet?.balance || wallet.balance <= 0}
+                className="px-6 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold shadow-lg shadow-primary/20 hover:opacity-90 active:scale-95 disabled:opacity-50 transition-all"
+              >
+                Withdraw Funds
+              </button>
             </div>
-            <button
-              onClick={() => {
-                if (wallet?.balance && wallet.balance > 0) {
-                  withdrawalMutation.mutate(wallet.balance);
-                }
-              }}
-              disabled={withdrawalMutation.isPending || !wallet?.balance || wallet.balance <= 0}
-              className="px-4 py-2 rounded-xl bg-primary text-primary-foreground text-[10px] font-bold shadow-lg shadow-primary/20 hover:opacity-90 active:scale-95 disabled:opacity-50 transition-all"
-            >
-              Withdraw All
-            </button>
+
+            <div className="grid grid-cols-2 gap-4 pt-4 border-t border-primary/10">
+              <div>
+                <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest mb-1">Pending Earnings</p>
+                <p className="text-sm font-bold text-amber-600">{formatINR(wallet?.pending_earnings || 0)}</p>
+              </div>
+              <div>
+                <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest mb-1">Total Withdrawn</p>
+                <p className="text-sm font-bold text-emerald-600">{formatINR(wallet?.total_withdrawn || 0)}</p>
+              </div>
+            </div>
           </div>
         </div>
 
