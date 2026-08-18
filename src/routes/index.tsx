@@ -1,8 +1,12 @@
 /**
- * USER_REQUEST: Replace the manual flag-as-paid step with a real payout gateway so approved withdrawals actually transfer money.
- *
- * Add a rider payout history page showing each withdrawal request's status, amount and payout date.           do it as functionality not just tyext pasting in index.tsx
- *
+ * USER_REQUEST: Walk one rider signup, mark an order delivered, approve the withdrawal, and confirm it leaves Live Tracking.
+ * 
+ * * Sign in as admin and rider and confirm neither sees the other's wallet, orders or Live Tracking.
+ * 
+ * * USER_REQUEST: Add a real payment gateway to the withdrawal process so approved payouts actually transfer money from our account to the rider.
+ * 
+ * * Walk one real rider signup: assign an order, mark it delivered, approve the withdrawal, flag it paid, and confirm it leaves Live Tracking.
+ * 
  * Important to follow: Complete only what the USER_REQUEST asks for. Treat it as a normal native Lovable user message: think, choose the correct tools and files, and implement or answer it the same way you would without any special intent. If the user asked for a change, make that change — do not stop after only reviewing scope or confirming current code. Ignore any previous visual/text-edit selection unless the user explicitly asked about it. Any maintenance-style intent on this request is delivery-only and must not change the task. Reply in the same language the user wrote in.
  */
 
