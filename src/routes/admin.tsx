@@ -263,9 +263,11 @@ function AdminLayout() {
 
   const asideWidth = collapsed ? "lg:w-16" : "lg:w-64";
   const mainOffset = collapsed ? "lg:pl-16" : "lg:pl-64";
+  const mainPadding = "p-4 sm:p-6 lg:p-8";
 
   return (
-    <div className="min-h-screen bg-muted/30" data-admin-shell>
+    <div className="flex min-h-screen w-full bg-background selection:bg-primary/10">
+
       {/* Sidebar */}
       <aside
         className={`fixed inset-y-0 left-0 z-40 flex w-72 sm:w-64 flex-col border-r border-border/60 bg-card transition-all duration-300 ease-in-out lg:translate-x-0 ${asideWidth} ${open ? "translate-x-0" : "-translate-x-full"} shadow-2xl lg:shadow-none`}
@@ -355,29 +357,38 @@ function AdminLayout() {
 
 
       {/* Main */}
-      <div className={`transition-all duration-200 ${mainOffset}`}>
+      <div className={`transition-all duration-300 ease-in-out w-full ${mainOffset}`}>
         <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-border/60 bg-card/90 px-4 py-3 backdrop-blur lg:px-8">
           <button
             onClick={() => setOpen(true)}
             className="grid size-9 place-items-center rounded-full hover:bg-muted lg:hidden"
+            aria-label="Open menu"
           >
-            <Menu className="size-4" />
+            <Menu className="size-5" />
           </button>
-          <p className="text-sm text-muted-foreground">{items.find(active)?.label ?? "Admin"}</p>
-          <div className="ml-auto flex items-center gap-4">
-            <AdminLanguageSwitcher />
-            <NotificationBell />
-            <span className="hidden text-xs font-semibold uppercase tracking-wider text-muted-foreground sm:inline-block">
-              {label.replace(/_/g, " ")}
-            </span>
+          <div className="flex flex-1 items-center justify-between gap-4">
+            <h2 className="text-sm font-bold uppercase tracking-widest text-muted-foreground hidden sm:block">
+              VeggieDoor <span className="text-primary">Admin</span>
+            </h2>
+            <div className="flex items-center gap-2 ml-auto">
+              <AdminLanguageSwitcher />
+              <NotificationBell />
+              <button className="grid size-9 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground sm:hidden">
+                <Bell className="size-4" />
+              </button>
+              <span className="hidden text-xs font-semibold uppercase tracking-wider text-muted-foreground sm:inline-block">
+                {label.replace(/_/g, " ")}
+              </span>
+            </div>
           </div>
         </header>
-        <main className="px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <main className={mainPadding}>
           <AdminRouteBoundary routeKey={path}>
             <Outlet />
           </AdminRouteBoundary>
         </main>
       </div>
+
       <MediaJobsPanel />
       <AdminNotificationProvider />
     </div>
