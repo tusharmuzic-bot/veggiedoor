@@ -97,14 +97,16 @@ function LogisticsManagementPage() {
           <p className="text-sm text-muted-foreground">
             Manage shop hours, delivery schedules, rider availability, and dynamic pricing.
           </p>
-        <button
-          id="add-rider-btn"
-          onClick={() => setShowAddRider(true)}
-          className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-full text-sm font-bold shadow-lg shadow-primary/20 hover:opacity-90 transition-all"
-        >
-          <UserPlus className="size-4" /> Add Rider
-        </button>
-      </div>
+          <div className="flex items-center gap-2 mt-2">
+            <button
+              id="add-rider-btn"
+              onClick={() => setShowAddRider(true)}
+              className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-full text-sm font-bold shadow-lg shadow-primary/20 hover:opacity-90 transition-all"
+            >
+              <UserPlus className="size-4" /> Add Rider
+            </button>
+          </div>
+        </div>
 
       </div>
 
