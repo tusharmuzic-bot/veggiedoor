@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
@@ -34,7 +34,8 @@ import {
   Landmark,
   AlertTriangle,
   CreditCard,
-  RefreshCcw
+  RefreshCcw,
+  Loader2
 } from "lucide-react";
 
 import { toast } from "sonner";
@@ -45,7 +46,8 @@ import {
   getRiderDetailedLogs, 
   adminRequestWithdrawal,
   getRiderBankDetailsAdmin,
-  verifyRiderBankAdmin
+  verifyRiderBankAdmin,
+  signupRider
 } from "@/lib/rider.functions";
 import { getPrivacyAuditData } from "@/lib/admin.functions";
 import { PaymentProviders } from "@/components/admin/PaymentProviders";
