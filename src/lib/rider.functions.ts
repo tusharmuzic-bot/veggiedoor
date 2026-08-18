@@ -364,30 +364,50 @@ export const updateWithdrawalStatusAdmin = createServerFn({ method: "POST" })
       updates.approved_by = context.userId;
     } else if (data.status === 'processing') {
       // START REAL PAYOUT PROCESS
-      const { getProviderValues, getActiveProviderId } = await import('@/lib/payment-credentials.server');
-      const activeProvider = await getActiveProviderId();
+      const { initiateRiderPayout } = await import('@/lib/rider-payout.server');
       
-      // If we're specifically handling payouts, we might check razorpay_payouts
-      const payoutValues = await getProviderValues('razorpay_payouts');
+      // Get bank details for the rider
+      const { data: bankDetails } = await context.supabase
+        .from('rider_bank_details')
+        .select('*')
+        .eq('rider_id', withdrawal.rider_id)
+        .maybeSingle();
       
-      if (payoutValues.key_id && payoutValues.key_secret) {
-        // Here we would call Razorpay Payouts API
-        // For simulation:
-        updates.external_payout_id = `payout_${Math.random().toString(36).substr(2, 9)}`;
-        updates.payout_data = {
-          gateway: 'RazorpayPayouts',
-          status: 'processing',
-          timestamp: new Date().toISOString()
-        };
-      } else {
-        // Fallback or mock
-        updates.external_payout_id = `payout_mock_${Math.random().toString(36).substr(2, 9)}`;
-        updates.payout_data = {
-          gateway: 'MockPayout',
-          status: 'processing',
-          timestamp: new Date().toISOString()
-        };
+      if (!bankDetails || !bankDetails.account_number) {
+        throw new Error("Rider has no verified bank details. Please ask them to update their profile.");
       }
+
+      const payout = await initiateRiderPayout({
+        withdrawalId: withdrawal.id,
+        riderId: withdrawal.rider_id,
+        amount: Number(withdrawal.amount),
+        bankDetails: {
+          account_number: bankDetails.account_number,
+          ifsc: bankDetails.ifsc_code,
+          beneficiary_name: bankDetails.beneficiary_name
+        }
+      });
+
+      if (!payout.ok) {
+        // Log failure
+        await context.supabase.from("rider_logs").insert({
+          rider_id: withdrawal.rider_id,
+          action: 'payout_failed',
+          metadata: { 
+            withdrawal_id: withdrawal.id, 
+            error: payout.error,
+            timestamp: new Date().toISOString()
+          }
+        });
+        throw new Error(payout.error || "Payout initiation failed");
+      }
+
+      updates.external_payout_id = payout.payoutId;
+      updates.payout_data = {
+        gateway: 'RazorpayPayouts',
+        status: payout.status,
+        timestamp: new Date().toISOString()
+      };
     } else if (data.status === 'paid') {
       updates.paid_by = context.userId;
       updates.payout_date = new Date().toISOString();
