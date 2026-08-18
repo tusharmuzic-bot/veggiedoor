@@ -47,8 +47,10 @@ import {
   adminRequestWithdrawal,
   getRiderBankDetailsAdmin,
   verifyRiderBankAdmin,
-  signupRider
+  signupRider,
+  triggerTestPayout
 } from "@/lib/rider.functions";
+
 import { 
   getAdminRefunds, 
   updateRefundStatus, 
