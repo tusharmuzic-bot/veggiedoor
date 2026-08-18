@@ -1205,6 +1205,10 @@ function RiderEarningsPanel() {
                   <p className="text-2xl font-serif text-amber-700">{formatINR(withdrawal.amount)}</p>
                 </div>
 
+                {withdrawal.rider_id && (
+                  <BankDetailsSection riderId={withdrawal.rider_id} />
+                )}
+
                 <div className="flex flex-col gap-2 mt-4">
                   {withdrawal.status === 'pending' ? (
                     <button 
