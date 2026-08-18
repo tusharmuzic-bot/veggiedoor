@@ -46,7 +46,9 @@ import {
   verifyRiderBankAdmin
 } from "@/lib/rider.functions";
 import { getPrivacyAuditData } from "@/lib/admin.functions";
+import { PaymentProviders } from "@/components/admin/PaymentProviders";
 import { sendRiderNotification } from "@/lib/notifications.functions";
+
 import { formatINR } from "@/lib/veggie-data";
 
 export const Route = createFileRoute("/admin/logistics")({
@@ -60,7 +62,7 @@ export const Route = createFileRoute("/admin/logistics")({
 });
 
 function LogisticsManagementPage() {
-  const [activeTab, setActiveTab] = useState<'hours' | 'slots' | 'riders' | 'pricing' | 'tracking' | 'assignment' | 'logs' | 'earnings' | 'directory' | 'privacy'>('tracking');
+  const [activeTab, setActiveTab] = useState<'hours' | 'slots' | 'riders' | 'pricing' | 'tracking' | 'assignment' | 'logs' | 'earnings' | 'directory' | 'privacy' | 'payout-config'>('tracking');
 
   return (
     <div className="space-y-6">
