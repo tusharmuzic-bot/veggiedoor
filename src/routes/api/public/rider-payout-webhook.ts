@@ -31,19 +31,21 @@ export const Route = createFileRoute('/api/public/rider-payout-webhook')({
         if (event === 'payout.failed' || event === 'payout.rejected') status = 'failed'
 
         if (status !== 'processing') {
+          const { supabaseAdmin } = await import('@/integrations/supabase/client.server')
           const { error } = await supabaseAdmin
             .from('rider_withdrawals')
             .update({ 
               status, 
               updated_at: new Date().toISOString(),
               payout_data: { ...payout, webhook_event: event }
-            })
+            } as never) // Using as never to avoid strict type checking on payload during migration
             .eq('external_payout_id', externalId)
 
           if (error) console.error('Webhook update failed:', error)
         }
 
         return new Response('ok')
+
       }
     }
   }
