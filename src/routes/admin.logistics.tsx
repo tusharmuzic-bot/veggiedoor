@@ -47,8 +47,10 @@ import {
   adminRequestWithdrawal,
   getRiderBankDetailsAdmin,
   verifyRiderBankAdmin,
-  signupRider
+  signupRider,
+  triggerTestPayout
 } from "@/lib/rider.functions";
+
 import { 
   getAdminRefunds, 
   updateRefundStatus, 
@@ -1186,8 +1188,10 @@ function RiderEarningsPanel() {
   const getEarnings = useServerFn(getAllRiderEarnings);
   const updateWithdrawalStatus = useServerFn(updateWithdrawalStatusAdmin);
   const adminRequest = useServerFn(adminRequestWithdrawal);
+  const testPayout = useServerFn(triggerTestPayout);
 
   const { data, isLoading } = useQuery({
+
     queryKey: ['admin-rider-earnings'],
     queryFn: () => getEarnings(),
     refetchInterval: 10000,
@@ -1220,7 +1224,17 @@ function RiderEarningsPanel() {
     onError: (err: any) => toast.error(err.message),
   });
 
+  const triggerPayoutMutation = useMutation({
+    mutationFn: () => testPayout(),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ['admin-rider-earnings'] });
+      toast.success(res.message);
+    },
+    onError: (err: any) => toast.error(err.message),
+  });
+
   if (isLoading) return <div className="animate-pulse space-y-4"><div className="h-64 bg-muted rounded-3xl" /></div>;
+
 
   const { wallets = [], withdrawals = [] } = data || {};
 
@@ -1393,10 +1407,25 @@ function RiderEarningsPanel() {
 
       {/* Admin Paid Withdrawals History */}
       <section className="space-y-4">
-        <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
-          <CheckCircle2 className="size-4" />
-          Completed Payouts (History)
-        </h3>
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+            <CheckCircle2 className="size-4" />
+            Completed Payouts (History)
+          </h3>
+          <button
+            onClick={() => triggerPayoutMutation.mutate()}
+            disabled={triggerPayoutMutation.isPending}
+            className="flex items-center gap-2 px-4 py-2 rounded-xl border border-primary/20 bg-primary/5 text-primary text-[10px] font-bold hover:bg-primary/10 transition-all disabled:opacity-50"
+          >
+            {triggerPayoutMutation.isPending ? (
+              <Loader2 className="size-3 animate-spin" />
+            ) : (
+              <RefreshCcw className="size-3" />
+            )}
+            Trigger Test Payout
+          </button>
+        </div>
+
         <div className="rounded-3xl border border-border/60 bg-card overflow-hidden shadow-sm">
           <table className="w-full text-left border-collapse">
             <thead>
@@ -1580,7 +1609,8 @@ function RefundsManager() {
             </tr>
           </thead>
           <tbody className="divide-y divide-border/60">
-            {refunds?.map((refund: any) => (
+            {(refunds as any[])?.map((refund: any) => (
+
               <tr key={refund.id} className="hover:bg-muted/30 transition-colors">
                 <td className="p-4">
                   <div className="font-bold text-sm">#{refund.order?.order_number || 'N/A'}</div>
@@ -1624,9 +1654,10 @@ function RefundsManager() {
                 </td>
               </tr>
             ))}
-            {(!refunds || refunds.length === 0) && (
+            {(!(refunds as any[]) || (refunds as any[]).length === 0) && (
               <tr><td colSpan={5} className="p-8 text-center text-muted-foreground italic">No refund requests found.</td></tr>
             )}
+
           </tbody>
         </table>
       </div>
@@ -1676,8 +1707,9 @@ function DisputesManager() {
             </tr>
           </thead>
           <tbody className="divide-y divide-border/60">
-            {disputes?.map((dispute: any) => (
+            {(disputes as any[])?.map((dispute: any) => (
               <tr key={dispute.id} className="hover:bg-muted/30 transition-colors">
+
                 <td className="p-4">
                   <div className="font-bold text-sm">{dispute.rider?.name || 'Rider'}</div>
                   <div className="text-[10px] text-muted-foreground">{new Date(dispute.created_at).toLocaleDateString()}</div>
@@ -1722,9 +1754,10 @@ function DisputesManager() {
                 </td>
               </tr>
             ))}
-            {(!disputes || disputes.length === 0) && (
+            {(!(disputes as any[]) || (disputes as any[]).length === 0) && (
               <tr><td colSpan={5} className="p-8 text-center text-muted-foreground italic">No disputes found.</td></tr>
             )}
+
           </tbody>
         </table>
       </div>

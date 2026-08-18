@@ -693,3 +693,30 @@ export const verifyRiderBankAdmin = createServerFn({ method: "POST" })
 
     return { ok: true };
   });
+
+export const triggerTestPayout = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    // Check admin role
+    const { data: roleData } = await context.supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", context.userId)
+      .in("role", ["admin", "super_admin"])
+      .maybeSingle();
+    
+    if (!roleData) throw new Response("Unauthorized", { status: 401 });
+
+    // Mock payout logic - in production this would call Razorpay
+    await context.supabase.from("admin_activity_log").insert({
+      action: 'trigger_test_payout',
+      entity: 'payouts',
+      actor_id: context.userId,
+      actor_email: context.claims?.email,
+      metadata: { timestamp: new Date().toISOString(), env: 'test' },
+      route: '/admin/logistics'
+    });
+
+    return { ok: true, message: "Test payout cycle triggered" };
+  });
+

@@ -18,13 +18,13 @@ export const getAdminRefunds = createServerFn({ method: "GET" })
     
     if (!roleData) throw new Response("Unauthorized", { status: 401 });
 
-    const { data, error } = await context.supabase
+    const { data, error } = await (context.supabase as any)
       .from("order_refunds")
       .select("*, order:order_id(order_number, total)")
       .order("created_at", { ascending: false });
     
     if (error) throw error;
-    return data;
+    return (data || []) as any[];
   });
 
 /**
@@ -48,7 +48,7 @@ export const updateRefundStatus = createServerFn({ method: "POST" })
     
     if (!roleData) throw new Response("Unauthorized", { status: 401 });
 
-    const { error } = await context.supabase
+    const { error } = await (context.supabase as any)
       .from("order_refunds")
       .update({ 
         status: data.status,
@@ -88,13 +88,13 @@ export const getAdminDisputes = createServerFn({ method: "GET" })
     
     if (!roleData) throw new Response("Unauthorized", { status: 401 });
 
-    const { data, error } = await context.supabase
+    const { data, error } = await (context.supabase as any)
       .from("rider_disputes")
       .select("*, rider:rider_id(name, phone)")
       .order("created_at", { ascending: false });
     
     if (error) throw error;
-    return data;
+    return (data || []) as any[];
   });
 
 /**
@@ -118,7 +118,7 @@ export const updateDisputeStatus = createServerFn({ method: "POST" })
     
     if (!roleData) throw new Response("Unauthorized", { status: 401 });
 
-    const { error } = await context.supabase
+    const { error } = await (context.supabase as any)
       .from("rider_disputes")
       .update({ 
         status: data.status,
@@ -141,3 +141,4 @@ export const updateDisputeStatus = createServerFn({ method: "POST" })
 
     return { ok: true };
   });
+
