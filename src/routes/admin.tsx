@@ -49,6 +49,7 @@ import {
   BadgePercent,
   Calendar,
   IndianRupee,
+  Smartphone,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
