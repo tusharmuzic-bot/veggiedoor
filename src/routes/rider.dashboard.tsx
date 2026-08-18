@@ -472,40 +472,49 @@ function RiderDashboardPage() {
         <div className="space-y-4">
           <div className="flex items-center justify-between px-2">
             <h2 className="font-bold text-sm uppercase tracking-wider text-muted-foreground">
-              Withdrawals History
+              Payout History
             </h2>
           </div>
 
           {(!withdrawals || withdrawals.length === 0) ? (
             <div className="py-12 text-center bg-card/50 rounded-3xl border border-border/40 border-dashed">
-              <p className="text-xs text-muted-foreground">No withdrawal requests found</p>
+              <p className="text-xs text-muted-foreground">No payouts found</p>
             </div>
           ) : (
             withdrawals.map(request => (
-              <div key={`withdrawal-${request.id}`} className="bg-card rounded-3xl border border-border/60 p-4 shadow-sm flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className={`size-8 rounded-full grid place-items-center ${
-                    request.status === 'completed' ? 'bg-emerald-100 text-emerald-600' : 
-                    request.status === 'failed' ? 'bg-red-100 text-red-600' : 'bg-amber-100 text-amber-600'
-                  }`}>
-                    <Wallet className="size-4" />
+              <div key={`withdrawal-${request.id}`} className="bg-card rounded-3xl border border-border/60 p-4 shadow-sm flex flex-col gap-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className={`size-8 rounded-full grid place-items-center ${
+                      request.status === 'completed' ? 'bg-emerald-100 text-emerald-600' : 
+                      request.status === 'failed' ? 'bg-red-100 text-red-600' : 'bg-amber-100 text-amber-600'
+                    }`}>
+                      <Wallet className="size-4" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold">{request.status === 'completed' ? 'Payout Success' : 'Withdrawal Request'}</p>
+                      <p className="text-[10px] text-muted-foreground">
+                        {request.created_at ? new Date(request.created_at).toLocaleDateString() : 'Pending'}
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-xs font-bold">{request.status === 'completed' ? 'Cash Out' : 'Withdrawal Request'}</p>
-                    <p className="text-[10px] text-muted-foreground">
-                      {request.created_at ? new Date(request.created_at).toLocaleDateString() : 'Pending'}
-                    </p>
+                  <div className="text-right">
+                    <p className="text-sm font-bold">{formatINR(request.amount)}</p>
+                    <span className={`text-[9px] font-bold uppercase tracking-widest ${
+                      request.status === 'completed' ? 'text-emerald-600' : 
+                      request.status === 'failed' ? 'text-red-600' : 'text-amber-600'
+                    }`}>
+                      {request.status || 'pending'}
+                    </span>
                   </div>
                 </div>
-                <div className="text-right">
-                  <p className="text-sm font-bold">{formatINR(request.amount)}</p>
-                  <span className={`text-[9px] font-bold uppercase tracking-widest ${
-                    request.status === 'completed' ? 'text-emerald-600' : 
-                    request.status === 'failed' ? 'text-red-600' : 'text-amber-600'
-                  }`}>
-                    {request.status || 'pending'}
-                  </span>
-                </div>
+                
+                {request.status === 'completed' && request.payout_date && (
+                  <div className="pt-2 border-t border-border/40 flex items-center justify-between text-[9px] text-muted-foreground uppercase tracking-wider font-bold">
+                    <span>Paid on {new Date(request.payout_date).toLocaleDateString()}</span>
+                    <span>Ref: {request.external_payout_id?.slice(0, 10)}</span>
+                  </div>
+                )}
               </div>
             ))
           )}
