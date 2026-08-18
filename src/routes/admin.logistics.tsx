@@ -82,6 +82,11 @@ function LogisticsManagementPage() {
     },
     onError: (e: Error) => toast.error(e.message)
   });
+  useEffect(() => {
+    const handler = () => setShowAddRider(true);
+    window.addEventListener('open-rider-signup', handler);
+    return () => window.removeEventListener('open-rider-signup', handler);
+  }, []);
 
 
   return (
@@ -92,7 +97,15 @@ function LogisticsManagementPage() {
           <p className="text-sm text-muted-foreground">
             Manage shop hours, delivery schedules, rider availability, and dynamic pricing.
           </p>
-        </div>
+        <button
+          id="add-rider-btn"
+          onClick={() => setShowAddRider(true)}
+          className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-full text-sm font-bold shadow-lg shadow-primary/20 hover:opacity-90 transition-all"
+        >
+          <UserPlus className="size-4" /> Add Rider
+        </button>
+      </div>
+
       </div>
 
       <div className="flex -mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto no-scrollbar gap-2 border-b border-border/60 pb-1">
