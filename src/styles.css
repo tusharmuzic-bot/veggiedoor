@@ -162,6 +162,8 @@
   html {
     overflow-x: hidden;
     width: 100%;
+    /* Use dynamic viewport height for mobile browsers */
+    height: -webkit-fill-available;
   }
 
   body {
@@ -174,6 +176,8 @@
     width: 100%;
     min-width: 320px;
     overflow-x: hidden;
+    min-height: 100vh;
+    min-height: -webkit-fill-available;
   }
 
   h1,
@@ -186,6 +190,17 @@
     hyphens: auto;
   }
 }
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
+
 
 
 @utility glass {

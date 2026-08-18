@@ -166,7 +166,8 @@ function CartPage() {
   return (
     <div className="min-h-screen bg-[radial-gradient(1200px_600px_at_10%_-10%,color-mix(in_oklab,var(--primary)_10%,transparent),transparent),radial-gradient(1000px_500px_at_90%_10%,color-mix(in_oklab,var(--accent-warm)_10%,transparent),transparent)]">
       <Header />
-      <main className="mx-auto max-w-7xl px-4 sm:px-6 py-10 md:py-16">
+      <main className="mx-auto max-w-7xl px-4 sm:px-6 pt-24 pb-16 md:py-16">
+
         {/* Page header */}
         <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
           <div>
