@@ -1109,16 +1109,27 @@ function RiderEarningsPanel() {
                   <IndianRupee className="size-5 text-amber-500 opacity-20" />
                 </div>
                 <div className="bg-amber-500/5 border border-amber-500/10 rounded-2xl p-4 mb-4">
-                  <p className="text-[9px] font-bold text-amber-600 uppercase tracking-widest mb-1">Amount</p>
+                  <div className="flex justify-between items-start mb-1">
+                    <p className="text-[9px] font-bold text-amber-600 uppercase tracking-widest">Amount</p>
+                    <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest">#{withdrawal.id.slice(0, 8)}</p>
+                  </div>
                   <p className="text-2xl font-serif text-amber-700">{formatINR(withdrawal.amount)}</p>
                 </div>
-                <div className="flex flex-col gap-2">
+
+                <div className="flex flex-col gap-2 mt-4">
                   {withdrawal.status === 'pending' ? (
                     <button 
                       onClick={() => updateWithdrawal.mutate({ withdrawalId: withdrawal.id, status: 'approved' })}
                       className="w-full py-2 rounded-full bg-primary text-primary-foreground text-[10px] font-bold hover:opacity-90 transition-all"
                     >
                       Approve Request
+                    </button>
+                  ) : withdrawal.status === 'approved' ? (
+                    <button 
+                      onClick={() => updateWithdrawal.mutate({ withdrawalId: withdrawal.id, status: 'processing' })}
+                      className="w-full py-2 rounded-full bg-amber-500 text-white text-[10px] font-bold hover:bg-amber-600 transition-colors"
+                    >
+                      Initiate Payout
                     </button>
                   ) : (
                     <button 
@@ -1129,7 +1140,7 @@ function RiderEarningsPanel() {
                     </button>
                   )}
                   <button 
-                    onClick={() => updateWithdrawal.mutate({ withdrawalId: withdrawal.id, status: 'failed' })}
+                    onClick={() => updateWithdrawal.mutate({ withdrawalId: withdrawal.id, status: 'rejected' })}
                     className="w-full py-2 rounded-full border border-border/60 text-red-600 text-[10px] font-bold hover:bg-red-50"
                   >
                     Reject / Cancel
