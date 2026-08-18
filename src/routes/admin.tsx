@@ -533,10 +533,11 @@ function AdminGate() {
   if (status === "denied") return <AccessDeniedScreen email={email} onSignedOut={refresh} />;
   return (
     <AdminGateContext.Provider value={{ roles }}>
-      <AdminLayout />
+      <AdminLayout key="admin-layout" />
     </AdminGateContext.Provider>
   );
 }
+
 
 function AdminLoginScreen({ onSuccess }: { onSuccess: () => void }) {
   const [email, setEmail] = useState("");
