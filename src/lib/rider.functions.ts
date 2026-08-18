@@ -594,6 +594,29 @@ export const updateRiderBankDetails = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+export const getRiderBankDetailsAdmin = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => z.object({ riderId: z.string().uuid() }).parse(data))
+  .handler(async ({ data, context }) => {
+    const { data: roleData } = await context.supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", context.userId)
+      .in("role", ["admin", "super_admin"])
+      .maybeSingle();
+    
+    if (!roleData) throw new Response("Unauthorized", { status: 401 });
+
+    const { data: bank, error } = await context.supabase
+      .from("rider_bank_details")
+      .select("*")
+      .eq("rider_id", data.riderId)
+      .maybeSingle();
+    
+    if (error) throw error;
+    return bank;
+  });
+
 export const verifyRiderBankAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data) => z.object({ 
