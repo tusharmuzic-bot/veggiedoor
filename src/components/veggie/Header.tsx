@@ -259,18 +259,19 @@ export function Header() {
           <Logo />
           <HeaderPrimaryNav />
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button
             onClick={() => handleSearchOpenChange(true)}
             aria-label="Open command search"
-            className="hidden md:inline-flex items-center gap-2 rounded-full border border-border/60 bg-muted/50 px-3 py-2 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+            className="inline-flex size-10 items-center justify-center rounded-full border border-border/60 bg-muted/50 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors md:w-auto md:h-auto md:px-3 md:py-2 md:gap-2 md:rounded-full md:text-xs"
           >
-            <Search className="size-3.5" />
-            <span>Quick search</span>
-            <kbd className="ml-1 rounded-md border border-border/60 bg-background/70 px-1.5 py-0.5 text-[10px]">
+            <Search className="size-4 md:size-3.5" />
+            <span className="hidden md:inline">Quick search</span>
+            <kbd className="hidden md:inline-flex ml-1 rounded-md border border-border/60 bg-background/70 px-1.5 py-0.5 text-[10px]">
               ⌘K
             </kbd>
           </button>
+
           <ThemeToggle />
           {user && <NotificationBell />}
           <Link

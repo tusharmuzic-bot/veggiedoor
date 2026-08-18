@@ -77,74 +77,75 @@ function LogisticsManagementPage() {
         </div>
       </div>
 
-      <div className="flex gap-2 border-b border-border/60 pb-px">
+      <div className="flex -mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto no-scrollbar gap-2 border-b border-border/60 pb-1">
         <TabButton 
           active={activeTab === 'hours'} 
           onClick={() => setActiveTab('hours')} 
           icon={Clock} 
-          label="Shop Hours" 
+          label="Hours" 
         />
         <TabButton 
           active={activeTab === 'slots'} 
           onClick={() => setActiveTab('slots')} 
           icon={Calendar} 
-          label="Delivery Slots" 
+          label="Slots" 
         />
         <TabButton 
           active={activeTab === 'riders'} 
           onClick={() => setActiveTab('riders')} 
           icon={Truck} 
-          label="Rider Fleet" 
+          label="Fleet" 
         />
         <TabButton 
           active={activeTab === 'pricing'} 
           onClick={() => setActiveTab('pricing')} 
           icon={BadgePercent} 
-          label="Dynamic Pricing" 
+          label="Pricing" 
         />
         <TabButton 
           active={activeTab === 'tracking'} 
           onClick={() => setActiveTab('tracking')} 
           icon={Navigation} 
-          label="Live Tracking" 
+          label="Tracking" 
         />
         <TabButton 
           active={activeTab === 'assignment'} 
           onClick={() => setActiveTab('assignment')} 
           icon={ClipboardList} 
-          label="Assign Orders" 
+          label="Assign" 
         />
         <TabButton 
           active={activeTab === 'logs'} 
           onClick={() => setActiveTab('logs')} 
           icon={Clock} 
-          label="Rider Logs" 
+          label="Logs" 
         />
         <TabButton 
           active={activeTab === 'earnings'} 
           onClick={() => setActiveTab('earnings')} 
           icon={IndianRupee} 
-          label="Rider Earnings" 
+          label="Earnings" 
         />
         <TabButton 
           active={activeTab === 'directory'} 
           onClick={() => setActiveTab('directory')} 
           icon={UserCheck} 
-          label="Rider Directory" 
+          label="Directory" 
         />
         <TabButton 
           active={activeTab === 'privacy'} 
           onClick={() => setActiveTab('privacy')} 
           icon={ShieldCheck} 
-          label="Privacy Audit" 
+          label="Audit" 
         />
         <TabButton 
           active={activeTab === 'payout-config'} 
           onClick={() => setActiveTab('payout-config')} 
           icon={CreditCard} 
-          label="Payout Config" 
+          label="Payouts" 
         />
       </div>
+
 
       <div className="mt-6">
         {activeTab === 'hours' && <ShopHoursManager />}

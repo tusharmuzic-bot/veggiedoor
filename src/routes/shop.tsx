@@ -153,14 +153,14 @@ function ShopPage() {
         </div>
 
         {/* Category chips */}
-        <div className="mb-8 flex flex-wrap gap-2">
+        <div className="mb-8 -mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto no-scrollbar flex flex-nowrap sm:flex-wrap gap-2 pb-2">
           <button
             type="button"
             onClick={() => setCategory(null)}
-            className={`rounded-full px-4 py-1.5 text-sm font-semibold transition-colors ${
+            className={`rounded-full px-4 py-2 text-xs sm:text-sm font-semibold whitespace-nowrap transition-all active:scale-95 ${
               category === null
-                ? "bg-primary text-primary-foreground"
-                : "border border-border/60 bg-card text-muted-foreground hover:text-foreground"
+                ? "bg-primary text-primary-foreground shadow-[var(--shadow-soft)]"
+                : "border border-border/60 bg-card text-muted-foreground hover:text-foreground hover:bg-muted"
             }`}
           >
             All ({PRODUCTS.length})
@@ -173,10 +173,10 @@ function ShopPage() {
                 key={c.slug}
                 type="button"
                 onClick={() => setCategory(active ? null : c.slug)}
-                className={`rounded-full px-4 py-1.5 text-sm font-semibold transition-colors ${
+                className={`rounded-full px-4 py-2 text-xs sm:text-sm font-semibold whitespace-nowrap transition-all active:scale-95 ${
                   active
-                    ? "bg-primary text-primary-foreground"
-                    : "border border-border/60 bg-card text-muted-foreground hover:text-foreground"
+                    ? "bg-primary text-primary-foreground shadow-[var(--shadow-soft)]"
+                    : "border border-border/60 bg-card text-muted-foreground hover:text-foreground hover:bg-muted"
                 }`}
               >
                 {c.name} ({count})
@@ -184,6 +184,7 @@ function ShopPage() {
             );
           })}
         </div>
+
 
         {/* Results */}
         {list.length === 0 ? (
