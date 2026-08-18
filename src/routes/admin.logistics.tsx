@@ -134,6 +134,12 @@ function LogisticsManagementPage() {
           icon={ShieldCheck} 
           label="Privacy Audit" 
         />
+        <TabButton 
+          active={activeTab === 'payout-config'} 
+          onClick={() => setActiveTab('payout-config')} 
+          icon={CreditCard} 
+          label="Payout Config" 
+        />
       </div>
 
       <div className="mt-6">
@@ -147,7 +153,9 @@ function LogisticsManagementPage() {
         {activeTab === 'earnings' && <RiderEarningsPanel />}
         {activeTab === 'directory' && <RiderDirectoryPanel />}
         {activeTab === 'privacy' && <PrivacyAuditPanel />}
+        {activeTab === 'payout-config' && <PaymentProviders />}
       </div>
+
     </div>
   );
 }
