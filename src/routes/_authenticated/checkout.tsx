@@ -411,7 +411,11 @@ function CheckoutPage() {
     );
   }
 
+  // Use a more compact padding for mobile
+  const mainPadding = "pt-24 pb-16 md:py-24 px-4 sm:px-6";
+
   if (hydrated && items.length === 0 && !placedOrder) {
+
     return (
       <div className="min-h-screen bg-background">
         <Header />
