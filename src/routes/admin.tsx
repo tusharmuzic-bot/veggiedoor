@@ -65,6 +65,7 @@ import { AdminNotificationProvider } from "@/components/admin/AdminNotificationP
 import { AdminRouteBoundary } from "@/components/admin/AdminRouteBoundary";
 import { Logo } from "@/components/veggie/Logo";
 import { AdminLanguageSwitcher } from "@/components/admin/LanguageSwitcher";
+import { MobilePreview } from "@/components/admin/MobilePreview";
 
 // Server-side gate: reads the httpOnly `vd_admin_at` cookie and returns
 // { phase: 'ok' | 'login' | 'denied' } BEFORE the admin component tree
@@ -198,6 +199,7 @@ function sectionForPath(pathname: string): AdminSection | null {
 function AdminLayout() {
   const loc = useLocation();
   const [open, setOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
   // Desktop collapse (icon-only). Persist per user across visits.
   const [collapsed, setCollapsed] = useState<boolean>(() => {
     if (typeof window === "undefined") return false;
@@ -318,6 +320,13 @@ function AdminLayout() {
           ))}
         </nav>
         <div className={`border-t border-border/60 ${collapsed ? "p-2" : "p-3"}`}>
+          <button
+            onClick={() => setPreviewOpen(true)}
+            title={collapsed ? "Mobile Validator" : undefined}
+            className={`mb-1 flex w-full items-center gap-3 rounded-xl py-2.5 text-sm font-semibold text-primary hover:bg-primary/10 ${collapsed ? "justify-center px-2" : "px-3"}`}
+          >
+            <Smartphone className="size-4" /> {!collapsed && "Mobile Validator"}
+          </button>
           <a
             href="/?preview=1"
             target="_blank"
@@ -391,6 +400,7 @@ function AdminLayout() {
 
       <MediaJobsPanel />
       <AdminNotificationProvider />
+      <MobilePreview open={previewOpen} onClose={() => setPreviewOpen(false)} url="/shop" />
     </div>
   );
 }

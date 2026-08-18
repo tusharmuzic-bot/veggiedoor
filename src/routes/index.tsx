@@ -1,11 +1,11 @@
 /**
- * USER_REQUEST: Walk one rider signup, mark an order delivered, approve the withdrawal, and confirm it leaves Live Tracking.
+ * USER_REQUEST: Walk a real order on a phone: add a product, go through checkout, delivery slot, payment, and confirm the order arrives in the customer dashboard.
  * 
- * * Sign in as admin and rider and confirm neither sees the other's wallet, orders or Live Tracking.
+ * Wire the Admin CMS login and sidebar drawer so I can actually log in, add a product, and see it on the storefront.
  * 
- * * USER_REQUEST: Add a real payment gateway to the withdrawal process so approved payouts actually transfer money from our account to the rider.
+ * Add a mobile preview button in the admin that shows the storefront at 375px and 768px, with a screenshot export.
  * 
- * * Walk one real rider signup: assign an order, mark it delivered, approve the withdrawal, flag it paid, and confirm it leaves Live Tracking.
+ * Test the storefront, cart, checkout and admin at 375px and 768px, and list any leftover horizontal overflow or clipped buttons.
  * 
  * Important to follow: Complete only what the USER_REQUEST asks for. Treat it as a normal native Lovable user message: think, choose the correct tools and files, and implement or answer it the same way you would without any special intent. If the user asked for a change, make that change — do not stop after only reviewing scope or confirming current code. Ignore any previous visual/text-edit selection unless the user explicitly asked about it. Any maintenance-style intent on this request is delivery-only and must not change the task. Reply in the same language the user wrote in.
  */
