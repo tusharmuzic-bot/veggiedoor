@@ -1122,7 +1122,7 @@ function RiderEarningsPanel() {
                     </button>
                   ) : (
                     <button 
-                      onClick={() => updateWithdrawal.mutate({ withdrawalId: withdrawal.id, status: 'completed' })}
+                      onClick={() => updateWithdrawal.mutate({ withdrawalId: withdrawal.id, status: 'paid' })}
                       className="w-full py-2 rounded-full bg-emerald-500 text-white text-[10px] font-bold hover:bg-emerald-600 transition-colors"
                     >
                       Mark as Paid
