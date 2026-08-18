@@ -1,35 +1,44 @@
-# Plan - Complete Order Flow & Admin Management
+# Plan - End-to-End Verification & Real Shop Content
 
-Implement test account creation, rider admin registration, and verify production payment capture.
+Establish a fully functional, verified E2E flow for the VeggieDoor platform, including real shop content and integrated payment/order lifecycles.
 
 ## User Review Required
 
 > [!IMPORTANT]
-> - I have already implemented the **Add Test Customer** and **Register Rider** UI in the Admin CMS to unblock your testing.
-> - I am now focusing on the **Payment Gateway Connection** and **Shop Seeding**.
+> The plan uses `supabaseAdmin` for seeding and test user creation, which bypasses RLS. Ensure this matches your testing policy.
 
-- **Payment Gateway**: Razorpay is set to `live: true` in `src/lib/payment-providers.ts`. I will verify that `confirmOrderPayment` correctly reconciles with the Razorpay API.
-- **Shop Content**: I will seed the database with real vegetable categories and products using Unsplash images to replace empty placeholders.
+- **Payment Gateway**: The system is wired for Razorpay. Testing real payments requires valid credentials in Admin → Payouts.
+- **Rider Signups**: Manual rider registration via Admin bypasses the QR-code-only restriction for delivery partners.
+
+## Proposed Changes
+
+### Database & Content
+- Seed `categories` and `products` with real metadata (Unsplash images, descriptions, pricing modes).
+- Ensure `pricing_mode` is set correctly for all seeded products.
+
+### Admin Tools
+- **Customer Management**: Add "Create Test Customer" to `src/routes/admin.customers.tsx` to facilitate E2E testing.
+- **Logistics**: Add "Register New Rider" to `src/routes/admin.logistics.tsx` for admin-driven fleet expansion.
+
+### Checkout & Payments
+- Verify `confirmOrderPayment` correctly settles Razorpay transactions server-side.
+- Ensure the receipt printer animation in `CheckoutStatusAnimation.tsx` receives live data from the confirmed order.
+
+### Verification (E2E)
+- Run a multi-step Playwright script to verify:
+    1. Product exists in shop.
+    2. Test customer creation.
+    3. Order placement (mocking/verifying gateway calls).
+    4. Admin order visibility.
+    5. Rider assignment and delivery.
 
 ## Technical Details
 
-### 1. Database Seeding
-- Insert categories: `Leafy Greens`, `Root Vegetables`, `Exotic`, `Fruits`.
-- Insert products: `Organic Spinach`, `Farm Fresh Carrots`, `Hass Avocado`, `Jammu Apples`.
-- Use high-quality Unsplash URLs for `image_url`.
+- **Supabase**: Uses migrations for idempotent seeding.
+- **TanStack Start**: All new actions implemented as `createServerFn` with RBAC guards.
+- **Playwright**: Scripts stored in `/tmp/browser/order-flow/` for verification.
 
-### 2. Payment Integration Verification
-- Audit `src/lib/order-confirm.functions.ts` to ensure signature verification and payment capture are robust against race conditions.
-- Ensure `payment_status` updates to `paid` only after the server verifies the transaction with the Razorpay secret.
-
-### 3. Rider Management Enhancements
-- Update `src/routes/admin.logistics.tsx` to ensure the manual rider signup bypasses the QR code restriction while maintaining RLS integrity.
-- Verify that assigned orders show up correctly in the new rider's dashboard.
-
-### 4. End-to-End Walkthrough (E2E)
-- Create test customer.
-- Place order with "Razorpay" (simulated or test mode).
-- Verify order appears in Admin Orders.
-- Assign to Rider.
-- Mark as Delivered via Rider Dashboard.
-- Verify payout appears in Admin Earnings.
+## Deployment Tasks
+- Apply SQL migration for shop content.
+- Update Admin UI components.
+- Run final E2E smoke tests.
