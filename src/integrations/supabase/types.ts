@@ -2733,6 +2733,42 @@ export type Database = {
           },
         ]
       }
+      rider_applications: {
+        Row: {
+          created_at: string | null
+          email: string
+          experience_years: string | null
+          id: string
+          name: string
+          phone: string
+          status: string
+          updated_at: string | null
+          vehicle_type: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          email: string
+          experience_years?: string | null
+          id?: string
+          name: string
+          phone: string
+          status?: string
+          updated_at?: string | null
+          vehicle_type?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          email?: string
+          experience_years?: string | null
+          id?: string
+          name?: string
+          phone?: string
+          status?: string
+          updated_at?: string | null
+          vehicle_type?: string | null
+        }
+        Relationships: []
+      }
       rider_availability: {
         Row: {
           approved_at: string | null
