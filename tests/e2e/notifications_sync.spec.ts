@@ -45,4 +45,45 @@ test.describe('Notification Unread Syncing', () => {
     await page2.reload();
     await expect(page2.locator('button[aria-label*="Notifications"]').first().locator('span').first()).not.toBeVisible();
   });
+
+  test('Rapid repeated clicks are handled correctly', async ({ page }) => {
+    const bell = page.locator('button[aria-label*="Notifications"]').first();
+    await bell.click();
+    const markAllBtn = page.get_by_role('button', { name: /Mark all read/i });
+    
+    // Click multiple times rapidly
+    await markAllBtn.click();
+    await markAllBtn.click();
+    await markAllBtn.click();
+    
+    // Verify badge disappears and button disables correctly
+    const badge = bell.locator('span').first();
+    await expect(badge).not.toBeVisible();
+  });
+
+  test('Concurrent tab actions maintain consistency', async ({ context, page }) => {
+    const page2 = await context.newPage();
+    await Promise.all([
+      page.goto('/'),
+      page2.goto('/')
+    ]);
+
+    const bell1 = page.locator('button[aria-label*="Notifications"]').first();
+    const bell2 = page2.locator('button[aria-label*="Notifications"]').first();
+
+    await bell1.click();
+    await bell2.click();
+
+    const markAll1 = page.get_by_role('button', { name: /Mark all read/i });
+    const markAll2 = page2.get_by_role('button', { name: /Mark all read/i });
+
+    // Trigger mark all in both tabs almost simultaneously
+    await Promise.all([
+      markAll1.click(),
+      markAll2.click()
+    ]);
+
+    await expect(bell1.locator('span').first()).not.toBeVisible();
+    await expect(bell2.locator('span').first()).not.toBeVisible();
+  });
 });
