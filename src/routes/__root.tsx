@@ -348,6 +348,7 @@ function RootComponent() {
 import { Truck, User, LogOut, LayoutDashboard } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
+import { NotificationBell } from "@/components/veggie/NotificationBell";
 
 function RiderLayout({ children }: { children: ReactNode }) {
   const { user } = useAuth();
@@ -379,13 +380,16 @@ function RiderLayout({ children }: { children: ReactNode }) {
             </div>
             <span className="font-bold text-sm tracking-tight">Rider Portal</span>
           </div>
-          <button
-            onClick={handleLogout}
-            className="p-2 rounded-full text-muted-foreground hover:text-destructive transition-colors"
-            title="Sign out"
-          >
-            <LogOut className="size-5" />
-          </button>
+          <div className="flex items-center gap-1">
+            <NotificationBell className="scale-90" />
+            <button
+              onClick={handleLogout}
+              className="p-2 rounded-full text-muted-foreground hover:text-destructive transition-colors"
+              title="Sign out"
+            >
+              <LogOut className="size-5" />
+            </button>
+          </div>
         </div>
       </header>
       

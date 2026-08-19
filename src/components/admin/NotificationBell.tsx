@@ -1,24 +1,15 @@
-import { useEffect, useMemo, useRef, useState, useCallback } from "react";
-import {
-  Bell,
-  CheckCheck,
-  Trash2,
-  X,
-  Filter,
-} from "lucide-react";
+import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import {
   useAdminNotifications,
   markAllRead,
-  clearNotifications,
-  dismissNotification,
   markNotificationRead,
   type AdminNotifKind,
   type AdminNotif,
 } from "@/lib/admin-notifications";
 import { SOURCE_LABELS, type NotifSource } from "@/lib/notif-prefs";
-import Notification2, { type TeamUpdate, type UpdateType, type UpdatePriority } from "@/components/ui/notification2";
-import { useFocusTrap } from "@/hooks/use-focus-trap";
+import AvatarNotifications, { type NotificationItem } from "@/components/ui/avatar-notifications";
 import { NotificationPreferencesPanel } from "@/components/ui/notification-preferences-panel";
+import { useFocusTrap } from "@/hooks/use-focus-trap";
 
 function timeAgo(ts: number): string {
   const s = Math.round((Date.now() - ts) / 1000);
@@ -32,7 +23,7 @@ function timeAgo(ts: number): string {
 
 // KindIcon removed in favor of Notification2 design system
 
-export function NotificationBell() {
+export function NotificationBell({ className }: { className?: string }) {
   const items = useAdminNotifications();
   const [open, setOpen] = useState(false);
   const [showPrefs, setShowPrefs] = useState(false);
@@ -49,12 +40,12 @@ export function NotificationBell() {
   const [source, setSource] = useState<"all" | NotifSource>("all");
   const [kind, setKind] = useState<"all" | AdminNotifKind | "unread">("all");
   const [range, setRange] = useState<"all" | "24h" | "7d" | "30d">("all");
-  const [showFilters, setShowFilters] = useState(false);
-  // Screen-reader live announcements. Errors/warnings go through an
-  // assertive region so they interrupt; info/success stays polite.
+  
+  // Screen-reader live announcements.
   const [politeMsg, setPoliteMsg] = useState("");
   const [assertiveMsg, setAssertiveMsg] = useState("");
   const lastAnnouncedId = useRef<string | null>(null);
+
   useEffect(() => {
     const latest = items[0];
     if (!latest || latest.id === lastAnnouncedId.current) return;
@@ -95,21 +86,21 @@ export function NotificationBell() {
         (cutoff === 0 || i.createdAt >= cutoff),
     );
   }, [items, source, kind, range]);
-  const unread = items.filter((i) => !i.read).length;
-  const activeFilters =
-    (source !== "all" ? 1 : 0) + (kind !== "all" ? 1 : 0) + (range !== "all" ? 1 : 0);
 
-  useEffect(() => {
-    if (!open) return;
-    const onDoc = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setOpen(false);
-        setShowPrefs(false);
-      }
-    };
-    document.addEventListener("mousedown", onDoc);
-    return () => document.removeEventListener("mousedown", onDoc);
-  }, [open]);
+  const unread = items.filter((i) => !i.read).length;
+
+  const notificationItems = useMemo((): NotificationItem[] => {
+    return filtered.map((n) => ({
+      id: n.id,
+      user: SOURCE_LABELS[n.source] ?? n.source,
+      message: n.title,
+      time: timeAgo(n.createdAt),
+      isUnread: !n.read,
+      initials: (SOURCE_LABELS[n.source] ?? n.source).substring(0, 2).toUpperCase(),
+      detail: n.detail,
+      onClick: () => markNotificationRead(n.id),
+    }));
+  }, [filtered]);
 
   return (
     <div className="relative" ref={containerRef}>
@@ -119,90 +110,34 @@ export function NotificationBell() {
       <div role="alert" aria-live="assertive" aria-atomic="true" className="sr-only">
         {assertiveMsg}
       </div>
-      <button
-        ref={triggerRef}
-        onClick={() => {
-          const next = !open;
-          setOpen(next);
-          if (next) {
-            (window as any).posthog?.capture('admin_notification_bell_opened');
-          } else {
-            setShowPrefs(false);
-          }
-        }}
 
-        aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        className="relative grid size-9 place-items-center rounded-full hover:bg-muted"
-      >
-        <Bell className="size-4" aria-hidden="true" />
-        {unread > 0 && (
-          <span 
-            className="absolute -right-0.5 -top-0.5 grid min-w-[18px] place-items-center rounded-full bg-destructive px-1 text-[10px] font-bold leading-[18px] text-destructive-foreground"
-            aria-hidden="true"
-          >
-            {unread > 9 ? "9+" : unread}
-          </span>
-        )}
-      </button>
-      {open && (
+      {showPrefs ? (
         <div className="absolute right-0 top-11 z-50 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-border/60 bg-card shadow-2xl">
-          <div className="w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-border/60 bg-card shadow-2xl">
-            {showPrefs ? (
-              <div className="bg-popover">
-                <div className="px-6 py-4 border-b flex items-center justify-between">
-                  <h3 className="font-semibold">Preferences</h3>
-                  <button 
-                    onClick={() => setShowPrefs(false)}
-                    className="text-sm text-primary font-medium hover:underline"
-                  >
-                    Back
-                  </button>
-                </div>
-                <NotificationPreferencesPanel role="admin" />
-              </div>
-            ) : (
-              <Notification2
-                heading="Admin Notifications"
-                onMarkAllRead={async () => {
-                  markAllRead();
-                  setPoliteMsg("All notifications marked as read");
-                }}
-                onTogglePreferences={() => setShowPrefs(true)}
-            onTabChange={(tab) => {
-              setKind(tab === 'unread' ? 'unread' as any : 'all');
-              (window as any).posthog?.capture('notification_tab_switched', { tab, context: 'admin' });
-            }}
-            onUpdateClick={(u) => {
-              (window as any).posthog?.capture('notification_item_clicked', { 
-                id: u.id, 
-                type: u.type,
-                context: 'admin'
-              });
-              markNotificationRead(u.id);
-            }}
-            updates={filtered
-              .filter(n => kind !== 'unread' || !n.read)
-              .map(n => ({
-              id: n.id,
-              type: (n.kind === 'error' ? 'alert' : n.kind === 'warning' ? 'alert' : 'team') as UpdateType,
-              priority: (n.kind === 'error' ? 'urgent' : n.kind === 'warning' ? 'normal' : 'low') as UpdatePriority,
-              author: {
-                name: (SOURCE_LABELS as any)[n.source] ?? n.source,
-                initials: ((SOURCE_LABELS as any)[n.source] ?? n.source).substring(0, 2).toUpperCase(),
-              },
-              project: "System",
-              message: n.title,
-              detail: n.detail,
-              timestamp: timeAgo(n.createdAt),
-              isUnread: !n.read,
-              isMention: false,
-            }))}
-              />
-            )}
+          <div className="px-6 py-4 border-b flex items-center justify-between bg-muted/30">
+            <h3 className="font-semibold text-sm">Preferences</h3>
+            <button 
+              onClick={() => setShowPrefs(false)}
+              className="text-xs text-primary font-bold hover:underline uppercase tracking-wider"
+            >
+              Back
+            </button>
+          </div>
+          <div className="max-h-[400px] overflow-y-auto">
+            <NotificationPreferencesPanel role="admin" />
           </div>
         </div>
+      ) : (
+        <AvatarNotifications
+          heading="Admin Notifications"
+          items={notificationItems}
+          unreadCount={unread}
+          onMarkAllRead={() => {
+            markAllRead();
+            setPoliteMsg("All notifications marked as read");
+          }}
+          onTogglePreferences={() => setShowPrefs(true)}
+          className={className}
+        />
       )}
     </div>
   );

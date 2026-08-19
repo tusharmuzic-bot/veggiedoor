@@ -1,0 +1,186 @@
+"use client"
+
+import * as React from "react"
+import { Bell, X, CheckCheck, Settings2 } from "lucide-react"
+import {
+  Popover,
+  PopoverTrigger,
+  PopoverContent,
+} from "@/components/ui/popover"
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar"
+import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
+
+export interface NotificationItem {
+  id: string
+  user: string
+  avatarUrl?: string
+  initials?: string
+  message: string
+  time: string
+  isUnread?: boolean
+  detail?: string
+  onClick?: () => void
+}
+
+interface AvatarNotificationsProps {
+  items?: NotificationItem[]
+  unreadCount?: number
+  heading?: string
+  isLoading?: boolean
+  onMarkAllRead?: () => void
+  onTogglePreferences?: () => void
+  onClearAll?: () => void
+  className?: string
+}
+
+export default function AvatarNotifications({ 
+  items = [], 
+  unreadCount = 0,
+  heading = "Notifications",
+  isLoading = false,
+  onMarkAllRead,
+  onTogglePreferences,
+  onClearAll,
+  className
+}: AvatarNotificationsProps) {
+  const hasNotifications = items.length > 0
+
+  return (
+    <div className={cn("relative", className)}>
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="relative h-11 w-11 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-all duration-200"
+            aria-label={unreadCount > 0 ? `${heading}, ${unreadCount} unread` : heading}
+          >
+            <Bell className="h-[1.2rem] w-[1.2rem]" />
+            {unreadCount > 0 && (
+              <span className="absolute right-2 top-2 flex h-3.5 w-3.5 items-center justify-center">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75"></span>
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-primary"></span>
+              </span>
+            )}
+          </Button>
+        </PopoverTrigger>
+
+        <PopoverContent 
+          align="end" 
+          sideOffset={8}
+          className="w-80 sm:w-96 p-0 border-border/40 shadow-2xl backdrop-blur-sm overflow-hidden"
+        >
+          <div className="flex items-center justify-between border-b border-border/40 px-4 py-3 bg-muted/30">
+            <div className="flex items-center gap-2">
+              <span className="font-semibold text-sm">{heading}</span>
+              {unreadCount > 0 && (
+                <span className="flex h-5 items-center justify-center rounded-full bg-primary/10 px-2 text-[10px] font-bold text-primary">
+                  {unreadCount}
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-1">
+              {onMarkAllRead && (
+                <Button 
+                  variant="ghost" 
+                  size="icon" 
+                  className="h-8 w-8 text-muted-foreground hover:text-primary transition-colors"
+                  onClick={onMarkAllRead}
+                  disabled={isLoading || unreadCount === 0}
+                  title="Mark all as read"
+                >
+                  <CheckCheck className="h-4 w-4" />
+                </Button>
+              )}
+              {onTogglePreferences && (
+                <Button 
+                  variant="ghost" 
+                  size="icon" 
+                  className="h-8 w-8 text-muted-foreground hover:text-foreground transition-colors"
+                  onClick={onTogglePreferences}
+                  title="Preferences"
+                >
+                  <Settings2 className="h-4 w-4" />
+                </Button>
+              )}
+              {onClearAll && (
+                <Button 
+                  variant="ghost" 
+                  size="icon" 
+                  className="h-8 w-8 text-muted-foreground hover:text-destructive transition-colors"
+                  onClick={onClearAll}
+                  title="Clear all"
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              )}
+            </div>
+          </div>
+
+          <div className="max-h-[400px] overflow-y-auto">
+            {!hasNotifications ? (
+              <div className="flex flex-col items-center justify-center py-10 px-4 text-center">
+                <div className="h-12 w-12 rounded-full bg-muted/50 flex items-center justify-center mb-3">
+                  <Bell className="h-6 w-6 text-muted-foreground/40" />
+                </div>
+                <p className="text-sm font-medium text-muted-foreground">No new notifications</p>
+                <p className="text-xs text-muted-foreground/60 mt-1">We'll let you know when something happens.</p>
+              </div>
+            ) : (
+              <div className="divide-y divide-border/30">
+                {items.map((item) => (
+                  <div
+                    key={item.id}
+                    className={cn(
+                      "relative flex gap-3 p-4 transition-all duration-200 cursor-pointer group",
+                      item.isUnread ? "bg-primary/[0.03] hover:bg-primary/[0.05]" : "hover:bg-muted/50"
+                    )}
+                    onClick={() => item.onClick?.()}
+                  >
+                    <div className="relative shrink-0">
+                      <Avatar className="h-10 w-10 border border-border/10 shadow-sm">
+                        <AvatarImage src={item.avatarUrl} alt={item.user} />
+                        <AvatarFallback className="bg-muted text-[10px] font-bold">
+                          {item.initials || item.user[0]}
+                        </AvatarFallback>
+                      </Avatar>
+                      {item.isUnread && (
+                        <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-background bg-primary shadow-sm" />
+                      )}
+                    </div>
+                    
+                    <div className="flex-1 space-y-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-foreground truncate">{item.user}</span>
+                        <span className="text-[10px] text-muted-foreground whitespace-nowrap">{item.time}</span>
+                      </div>
+                      <p className="text-sm text-foreground/80 leading-snug line-clamp-2">
+                        {item.message}
+                      </p>
+                      {item.detail && (
+                        <div className="mt-2 p-2 rounded bg-muted/40 border border-border/20">
+                          <p className="text-[11px] text-muted-foreground italic leading-relaxed">
+                            {item.detail}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {hasNotifications && (
+            <div className="border-t border-border/40 p-2 bg-muted/10 text-center">
+              <Button variant="ghost" size="sm" className="w-full text-[11px] font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground">
+                View All History
+              </Button>
+            </div>
+          )}
+        </PopoverContent>
+      </Popover>
+    </div>
+  )
+}

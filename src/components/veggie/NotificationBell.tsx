@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { Bell } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { playSfx } from "@/lib/sfx";
 import { checkNotificationDesync } from "@/lib/notification-monitor";
-import Notification2, { type TeamUpdate, type UpdateType, type UpdatePriority } from "@/components/ui/notification2";
+import AvatarNotifications, { type NotificationItem } from "@/components/ui/avatar-notifications";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { NotificationPreferencesPanel } from "@/components/ui/notification-preferences-panel";
 import { markAllNotificationsReadServer, markNotificationReadServer } from "@/lib/notifications.server.functions";
@@ -70,7 +69,7 @@ function timeAgo(iso: string): string {
   return `${Math.round(h / 24)}d ago`;
 }
 
-export function NotificationBell() {
+export function NotificationBell({ className }: { className?: string }) {
   const { user } = useAuth();
   const nav = useNavigate();
   const [open, setOpen] = useState(false);
@@ -428,97 +427,50 @@ export function NotificationBell() {
   }
   handleClickRef.current = handleClick;
 
+  const notificationItems = useMemo((): NotificationItem[] => {
+    return visible.map((n) => ({
+      id: n.id,
+      user: CAT_LABELS[n.category] ?? n.category,
+      message: n.body ?? n.title,
+      time: timeAgo(n.sent_at),
+      isUnread: !n.opened_at,
+      avatarUrl: n.image_url ?? undefined,
+      initials: (CAT_LABELS[n.category] ?? n.category).substring(0, 2).toUpperCase(),
+      detail: n.cta_label ?? undefined,
+      onClick: () => handleClick(n),
+    }));
+  }, [visible, handleClick]);
+
   return (
-    <div ref={containerRef} className="relative">
+    <div className="relative">
       <div role="status" aria-live="polite" className="sr-only">
         {announcement}
       </div>
-      <button
-        ref={triggerRef}
-        onClick={() => {
-          const next = !open;
-          setOpen(next);
-          if (next) {
-            (window as any).posthog?.capture('notification_bell_opened');
-          } else {
-            setShowPrefs(false);
-          }
-        }}
-        aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        className="relative grid size-11 place-items-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus-visible:ring-2 focus-visible:ring-primary/40"
-      >
-        <Bell className="size-4" aria-hidden="true" />
-        {unread > 0 && (
-          <span 
-            className="absolute right-1.5 top-1.5 grid min-w-4 h-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground"
-            aria-hidden="true"
-          >
-            {unread > 9 ? "9+" : unread}
-          </span>
-        )}
-      </button>
-      {open && (
-        <div
-          role="menu"
-          className="absolute right-0 mt-2 w-[22rem] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-border/60 bg-popover/95 shadow-2xl backdrop-blur-xl"
-        >
-          <div className="w-[22rem] max-w-[calc(100vw-2rem)]">
-            {showPrefs ? (
-              <div className="bg-popover rounded-2xl">
-                <div className="px-6 py-4 border-b flex items-center justify-between">
-                  <h3 className="font-semibold">Preferences</h3>
-                  <button 
-                    onClick={() => setShowPrefs(false)}
-                    className="text-sm text-primary font-medium hover:underline"
-                  >
-                    Back
-                  </button>
-                </div>
-                <NotificationPreferencesPanel role="customer" />
-              </div>
-            ) : (
-              <Notification2
-                heading="Notifications"
-                onMarkAllRead={markAll}
-                isLoading={isMarkingAll}
-                onTogglePreferences={() => setShowPrefs(true)}
-                onTabChange={(tab) => {
-                  setFilter(tab === "unread" ? "unread" : "all");
-                  (window as any).posthog?.capture('notification_tab_switched', { tab, context: 'storefront' });
-                }}
-            onUpdateClick={(u) => {
-              (window as any).posthog?.capture('notification_item_clicked', { 
-                id: u.id, 
-                type: u.type,
-                context: 'storefront'
-              });
-              const raw = items.find(i => i.id === u.id);
-              if (raw) handleClick(raw);
-            }}
-            updates={visible
-              .filter(n => filter !== 'unread' || (!n.opened_at && !n.dismissed_at))
-              .map(n => ({
-              id: n.id,
-              type: (n.category === 'emergency' ? 'alert' : 'team') as UpdateType,
-              priority: (n.category === 'emergency' ? 'urgent' : 'normal') as UpdatePriority,
-              author: {
-                name: CAT_LABELS[n.category] ?? n.category,
-                initials: (CAT_LABELS[n.category] ?? n.category).substring(0, 2).toUpperCase(),
-                avatar: n.image_url ?? undefined,
-              },
-              project: n.title,
-              message: n.body ?? "",
-              detail: n.cta_link ? `Link: ${n.cta_label || 'Open'}` : undefined,
-              timestamp: timeAgo(n.sent_at),
-              isUnread: !n.opened_at,
-              isMention: false,
-            }))}
-              />
-            )}
+      
+      {showPrefs ? (
+        <div className="absolute right-0 mt-2 w-80 sm:w-96 overflow-hidden rounded-2xl border border-border/60 bg-popover shadow-2xl z-50">
+          <div className="px-6 py-4 border-b flex items-center justify-between bg-muted/30">
+            <h3 className="font-semibold text-sm">Preferences</h3>
+            <button 
+              onClick={() => setShowPrefs(false)}
+              className="text-xs text-primary font-bold hover:underline uppercase tracking-wider"
+            >
+              Back
+            </button>
+          </div>
+          <div className="max-h-[400px] overflow-y-auto">
+            <NotificationPreferencesPanel role="customer" />
           </div>
         </div>
+      ) : (
+        <AvatarNotifications
+          items={notificationItems}
+          unreadCount={unread}
+          isLoading={isMarkingAll}
+          onMarkAllRead={markAll}
+          onTogglePreferences={() => setShowPrefs(true)}
+          className={className}
+        />
       )}
     </div>
   );
