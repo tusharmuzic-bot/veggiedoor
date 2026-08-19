@@ -109,7 +109,7 @@ function CareersPage() {
         kycDocs["id_proof"] = supabase.storage.from("rider-assets").getPublicUrl(data.path).data.publicUrl;
       }
 
-      mutation.mutate({
+      await mutation.mutateAsync({
         name: formData.get("name") as string,
         email: formData.get("email") as string,
         phone: formData.get("phone") as string,
