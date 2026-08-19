@@ -123,14 +123,41 @@ export default function AvatarNotifications({
             </div>
           </div>
 
-          <div className="max-h-[400px] overflow-y-auto">
-            {!hasNotifications ? (
-              <div className="flex flex-col items-center justify-center py-10 px-4 text-center">
-                <div className="h-12 w-12 rounded-full bg-muted/50 flex items-center justify-center mb-3">
-                  <Bell className="h-6 w-6 text-muted-foreground/40" />
+          <div className="max-h-[min(400px,70vh)] overflow-y-auto overflow-x-hidden touch-pan-y overscroll-contain">
+            {isLoading && items.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-12 px-6 text-center animate-in fade-in duration-300">
+                <RefreshCcw className="h-8 w-8 text-primary animate-spin mb-4" />
+                <p className="text-sm font-medium text-muted-foreground">Updating your feed...</p>
+              </div>
+            ) : error && items.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-12 px-6 text-center animate-in zoom-in-95 duration-200">
+                <div className="h-12 w-12 rounded-full bg-destructive/10 flex items-center justify-center mb-4">
+                  <AlertCircle className="h-6 w-6 text-destructive" />
                 </div>
-                <p className="text-sm font-medium text-muted-foreground">No new notifications</p>
-                <p className="text-xs text-muted-foreground/60 mt-1">We'll let you know when something happens.</p>
+                <p className="text-sm font-semibold text-foreground">Failed to load</p>
+                <p className="text-xs text-muted-foreground mt-1 mb-4">
+                  {typeof error === 'string' ? error : 'Something went wrong while fetching notifications.'}
+                </p>
+                {onRetry && (
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={onRetry}
+                    className="h-8 px-4 text-xs font-bold uppercase tracking-tight"
+                  >
+                    Retry Connection
+                  </Button>
+                )}
+              </div>
+            ) : !hasNotifications ? (
+              <div className="flex flex-col items-center justify-center py-12 px-6 text-center animate-in fade-in duration-300">
+                <div className="h-14 w-14 rounded-full bg-muted/50 flex items-center justify-center mb-4 ring-8 ring-muted/20">
+                  <Bell className="h-7 w-7 text-muted-foreground/40" />
+                </div>
+                <p className="text-sm font-bold text-foreground">Zero notifications</p>
+                <p className="text-xs text-muted-foreground mt-2 max-w-[200px] leading-relaxed">
+                  We'll notify you when order status updates or system alerts arrive.
+                </p>
               </div>
             ) : (
               <div className="divide-y divide-border/30">
@@ -138,33 +165,33 @@ export default function AvatarNotifications({
                   <div
                     key={item.id}
                     className={cn(
-                      "relative flex gap-3 p-4 transition-all duration-200 cursor-pointer group",
+                      "relative flex gap-3 p-4 transition-all duration-200 cursor-pointer group active:bg-muted min-h-[80px]",
                       item.isUnread ? "bg-primary/[0.03] hover:bg-primary/[0.05]" : "hover:bg-muted/50"
                     )}
                     onClick={() => item.onClick?.()}
                   >
-                    <div className="relative shrink-0">
-                      <Avatar className="h-10 w-10 border border-border/10 shadow-sm">
+                    <div className="relative shrink-0 pt-0.5">
+                      <Avatar className="h-10 w-10 border border-border/10 shadow-sm ring-2 ring-transparent group-hover:ring-primary/20 transition-all">
                         <AvatarImage src={item.avatarUrl} alt={item.user} />
                         <AvatarFallback className="bg-muted text-[10px] font-bold">
                           {item.initials || item.user[0]}
                         </AvatarFallback>
                       </Avatar>
                       {item.isUnread && (
-                        <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-background bg-primary shadow-sm" />
+                        <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-background bg-primary shadow-sm" />
                       )}
                     </div>
                     
-                    <div className="flex-1 space-y-1 min-w-0">
+                    <div className="flex-1 space-y-1.5 min-w-0">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-foreground truncate">{item.user}</span>
-                        <span className="text-[10px] text-muted-foreground whitespace-nowrap">{item.time}</span>
+                        <span className="text-xs font-bold text-foreground truncate tracking-tight">{item.user}</span>
+                        <span className="text-[10px] text-muted-foreground font-medium whitespace-nowrap">{item.time}</span>
                       </div>
-                      <p className="text-sm text-foreground/80 leading-snug line-clamp-2">
+                      <p className="text-sm text-foreground/80 leading-snug line-clamp-2 font-medium">
                         {item.message}
                       </p>
                       {item.detail && (
-                        <div className="mt-2 p-2 rounded bg-muted/40 border border-border/20">
+                        <div className="mt-2.5 p-2.5 rounded-xl bg-muted/40 border border-border/20 group-hover:bg-muted/60 transition-colors">
                           <p className="text-[11px] text-muted-foreground italic leading-relaxed">
                             {item.detail}
                           </p>
