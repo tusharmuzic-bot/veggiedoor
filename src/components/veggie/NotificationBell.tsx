@@ -208,14 +208,7 @@ export function NotificationBell({ className }: { className?: string }) {
         });
         snoozeRef.current = map;
       });
-    void supabase
-      .from("notification_deliveries" as never)
-      .select("*")
-      .order("sent_at", { ascending: false })
-      .limit(50)
-      .then(({ data }: { data: unknown }) => {
-        if (alive && Array.isArray(data)) setItems(data as Delivery[]);
-      });
+    void fetchNotifications();
 
     const ch = supabase
       .channel(`nd:${user.id}`)
