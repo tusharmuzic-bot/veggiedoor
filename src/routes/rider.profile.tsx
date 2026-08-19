@@ -329,8 +329,7 @@ function RiderProfilePage() {
             </p>
           </div>
         </div>
-      </main>
-    </div>
+      </div>
   );
 }
 
