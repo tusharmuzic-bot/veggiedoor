@@ -120,8 +120,7 @@ function RiderProfilePage() {
   }
 
   return (
-    <div className="min-h-screen bg-muted/30 flex flex-col">
-      <main className="flex-1 max-w-lg mx-auto w-full px-4 py-8 pb-32">
+    <div className="w-full px-4 py-8 pb-32">
         <div className="flex items-center gap-4 mb-8">
           <button 
             onClick={() => navigate({ to: "/rider/dashboard" as any })}
@@ -438,5 +437,4 @@ function RiderKycSection() {
         })}
       </div>
     </div>
-  );
 }
