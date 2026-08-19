@@ -302,7 +302,7 @@ export function NotificationBell() {
       .eq("id", n.id);
   }
 
-  function handleClick(n: Delivery) {
+  async function handleClick(n: Delivery) {
     const now = new Date().toISOString();
     setItems((prev) =>
       prev.map((i) =>
