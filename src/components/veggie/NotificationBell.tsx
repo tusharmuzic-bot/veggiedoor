@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { playSfx } from "@/lib/sfx";
+import { checkNotificationDesync } from "@/lib/notification-monitor";
 import Notification2, { type TeamUpdate, type UpdateType, type UpdatePriority } from "@/components/ui/notification2";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { NotificationPreferencesPanel } from "@/components/ui/notification-preferences-panel";
@@ -90,7 +91,7 @@ export function NotificationBell() {
     [items],
   );
 
-  // Live region announcements
+  // Live region announcements & Desync monitoring
   const [announcement, setAnnouncement] = useState("");
   useEffect(() => {
     if (unread > 0) {
@@ -98,7 +99,19 @@ export function NotificationBell() {
     } else {
       setAnnouncement("No unread notifications");
     }
-  }, [unread]);
+
+    if (user) {
+      const timer = setTimeout(() => {
+        void checkNotificationDesync(user.id, unread).then(dbCount => {
+          if (dbCount !== undefined) {
+            // Optional: force sync if desync is detected
+            // void supabase.from("notification_deliveries").select("*")...
+          }
+        });
+      }, 5000); // Check 5s after stable unread state
+      return () => clearTimeout(timer);
+    }
+  }, [unread, user]);
   const prefsRef = useRef<{
     enabled: boolean;
     sound_muted: boolean;

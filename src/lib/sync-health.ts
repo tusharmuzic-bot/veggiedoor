@@ -138,6 +138,9 @@ export const syncHealth = {
     state.lastWriteAt = Date.now();
     emit();
   },
+  recordDesync(message: string, detail: string) {
+    push({ kind: "error", message, detail });
+  },
   clear() {
     state.events = [];
     state.errorCount = 0;
