@@ -10,6 +10,8 @@ export const submitRiderApplication = createServerFn({ method: "POST" })
       phone: z.string().min(10),
       vehicle_type: z.string().optional(),
       experience_years: z.string().optional(),
+      kyc_documents_url: z.record(z.string()).optional(),
+      photo_url: z.string().optional(),
     }).parse(data)
   )
   .handler(async ({ data }) => {
@@ -21,6 +23,9 @@ export const submitRiderApplication = createServerFn({ method: "POST" })
         phone: data.phone,
         vehicle_type: data.vehicle_type,
         experience_years: data.experience_years,
+        kyc_documents_url: data.kyc_documents_url,
+        photo_url: data.photo_url,
+        status: 'pending'
       });
 
     if (error) throw error;
