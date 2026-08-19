@@ -52,4 +52,38 @@ test.describe('Notification System', () => {
     // Check if the component is rendered without errors
     await expect(page.locator('button[aria-label*="Notifications"]')).toBeVisible();
   });
+
+  test('clicking a notification marks it as read and persists', async ({ page }) => {
+    await page.goto('/');
+    
+    // Open the notification bell
+    const trigger = page.locator('button[aria-label*="Notifications"]');
+    await trigger.click();
+    
+    // Find first unread notification
+    const firstUnread = page.locator('div[role="menuitem"]').first();
+    if (!(await firstUnread.isVisible())) {
+      console.log('Skipping individual mark-read test: no notifications found');
+      return;
+    }
+
+    // Capture the ID or content to verify
+    const notificationText = await firstUnread.innerText();
+    
+    // Click it to mark as read (this triggers the server function)
+    await firstUnread.click();
+    
+    // The popover might close on click, or the item might change style. 
+    // We'll reload to verify persistence against the DB.
+    await page.reload();
+    await page.wait_for_selector('button[aria-label*="Notifications"]');
+    await trigger.click();
+    
+    // Verify the specific notification no longer has the unread indicator
+    // In our implementation, unread items have a specific class or dot.
+    // We look for the item with the same text and check if the unread dot is gone.
+    const updatedItem = page.locator('div[role="menuitem"]').filter({ hasText: notificationText.substring(0, 20) });
+    const unreadDot = updatedItem.locator('span.bg-primary');
+    await expect(unreadDot).not.toBeVisible();
+  });
 });
