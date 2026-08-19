@@ -1,11 +1,5 @@
 /**
- * USER_REQUEST: Seed a few sample products, categories, customers and riders so /admin and /rider aren't empty, and walk an order from checkout to rider delivery.
- * 
- * Wire the Admin Riders page so assigning an order to a rider actually updates the order status and sends the rider a notification.
- * 
- * Log in as a customer, an admin and a rider, and confirm each can't reach the other's area, and that checkout and tracking still work.
- * 
- * Add a Join VeggieDoor application flow on the public Careers page so riders can apply, then approve them in /admin.
+ * USER_REQUEST: Make sure there should be no, uh, portal-- rider portal button in, in public website and, like, uh, and make it more clear and perfect
  * 
  * Important to follow: Complete only what the USER_REQUEST asks for. Treat it as a normal native Lovable user message: think, choose the correct tools and files, and implement or answer it the same way you would without any special intent. If the user asked for a change, make that change — do not stop after only reviewing scope or confirming current code. Ignore any previous visual/text-edit selection unless the user explicitly asked about it. Any maintenance-style intent on this request is delivery-only and must not change the task. Reply in the same language the user wrote in.
  */
@@ -1085,14 +1079,7 @@ function Home() {
                 </Link>
               </div>
 
-              <div className="mt-10 grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-2xl">
-                <Link 
-                  to="/rider/dashboard" 
-                  className="group flex flex-col items-center justify-center gap-2 rounded-2xl bg-card border border-border/60 p-4 text-center transition-all hover:border-primary/40 hover:bg-muted"
-                >
-                  <Truck className="size-6 text-primary group-hover:animate-bounce" />
-                  <span className="uppercase tracking-widest text-[9px] font-bold text-muted-foreground">Rider Portal</span>
-                </Link>
+              <div className="mt-10 grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-2xl">
                 {(
                   heroConfig.stats ?? [
                     { k: "12", v: "Local farms" },
@@ -1100,7 +1087,7 @@ function Home() {
                     { k: "4.9★", v: "Customer rating" },
                   ]
                 ).map((s) => (
-                  <div key={s.v} className="rounded-2xl bg-muted/30 p-4 text-center">
+                  <div key={s.v} className="rounded-2xl bg-muted/30 p-4 text-center border border-border/40 transition-colors hover:border-primary/20">
                     <dt className="font-serif text-3xl font-normal text-primary tracking-tight leading-none">
                       {s.k}
                     </dt>
