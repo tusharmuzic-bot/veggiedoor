@@ -165,7 +165,7 @@ export function NotificationBell() {
             ) : (
               <Notification2
                 heading="Admin Notifications"
-                onMarkAllRead={() => {
+                onMarkAllRead={async () => {
                   markAllRead();
                   setPoliteMsg("All notifications marked as read");
                 }}
