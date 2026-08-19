@@ -2,8 +2,6 @@ import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-r
 import { Mail, Lock, ArrowRight, Loader2, ShieldAlert } from "lucide-react";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
-import { Header } from "@/components/veggie/Header";
-import { Footer } from "@/components/veggie/Footer";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { fetchUserRoles } from "@/lib/admin-permissions";
@@ -108,7 +106,12 @@ function RiderLoginPage() {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      <Header />
+      <header className="h-16 flex items-center px-4 border-b border-border/60">
+        <div className="flex items-center gap-2">
+          <Truck className="size-6 text-primary" />
+          <span className="font-bold text-sm tracking-tight">Rider Portal</span>
+        </div>
+      </header>
       <main className="flex-1 flex items-center justify-center px-4 py-24">
         {accessBlocked ? (
           <div className="w-full max-w-md text-center space-y-6">
@@ -189,7 +192,7 @@ function RiderLoginPage() {
           </div>
         )}
       </main>
-      <Footer />
+      
     </div>
   );
 }
