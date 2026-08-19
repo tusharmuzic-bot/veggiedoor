@@ -130,13 +130,10 @@ export function Footer() {
                 </a>
               )}
               {region && (
-                <Link
-                  to="/delivery-areas"
-                  className="flex items-start gap-3 text-foreground/80 hover:text-primary transition-colors"
-                >
+                <div className="flex items-start gap-3 text-foreground/80">
                   <MapPin className="size-4 text-primary mt-0.5" />
                   <span>{region}</span>
-                </Link>
+                </div>
               )}
             </div>
           </div>
