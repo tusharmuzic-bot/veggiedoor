@@ -111,14 +111,7 @@ export function NotificationBell({ className }: { className?: string }) {
       const timer = setTimeout(() => {
         void checkNotificationDesync(user.id, unread).then(dbCount => {
           if (dbCount !== undefined) {
-            void supabase
-              .from("notification_deliveries" as never)
-              .select("*")
-              .order("sent_at", { ascending: false })
-              .limit(50)
-              .then(({ data }) => {
-                if (data) setItems(data as Delivery[]);
-              });
+            void fetchNotifications(false, 0);
           }
         });
       }, 5000); // Check 5s after stable unread state
@@ -467,11 +460,17 @@ export function NotificationBell({ className }: { className?: string }) {
       <AvatarNotifications
         items={notificationItems}
         unreadCount={unread}
-        isLoading={isMarkingAll || isLoading}
+        isLoading={isLoading}
+        isLoadingMore={isLoadingMore}
+        hasMore={hasMore}
+        onLoadMore={loadMore}
         error={error}
         onMarkAllRead={markAll}
         onTogglePreferences={() => setShowPrefs(true)}
-        onRetry={() => fetchNotifications(true)}
+        onRetry={() => fetchNotifications(true, 0)}
+        onFilterChange={handleFilterChange}
+        activeFilter={filter}
+        availableCategories={availableCategories}
         className={className}
       />
     </div>
