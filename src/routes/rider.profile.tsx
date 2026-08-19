@@ -2,11 +2,12 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { User, Phone, CheckCircle2, ChevronLeft, Save, Loader2, Building2, CreditCard, Landmark, AlertCircle } from "lucide-react";
+import { User, Phone, CheckCircle2, ChevronLeft, Save, Loader2, Building2, CreditCard, Landmark, AlertCircle, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Header } from "@/components/veggie/Header";
 import { useAuth } from "@/hooks/use-auth";
 import { getRiderProfile, updateRiderProfile, getRiderBankDetails, updateRiderBankDetails } from "@/lib/rider.functions";
+import { getMyKycDocuments, submitKycDocument } from "@/lib/rider-kyc.functions";
 
 export const Route = createFileRoute("/rider/profile")({
   component: RiderProfilePage,
@@ -316,6 +317,8 @@ function RiderProfilePage() {
             </button>
           </form>
         </div>
+
+        <RiderKycSection />
         
         <div className="mt-8 p-6 rounded-3xl bg-emerald-500/5 border border-emerald-500/10 flex items-start gap-4">
           <div className="size-10 rounded-2xl bg-emerald-500 text-white grid place-items-center flex-shrink-0">
