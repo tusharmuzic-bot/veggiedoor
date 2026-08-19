@@ -1977,11 +1977,11 @@ function RiderRecruitmentManager() {
 
   const approveMutation = useMutation({
     mutationFn: (id: string) => approveApp({ data: { id } }),
-    onSuccess: (res) => {
+    onSuccess: (res: any) => {
       qc.invalidateQueries({ queryKey: ['rider-applications'] });
       qc.invalidateQueries({ queryKey: ['riders'] });
       toast.success("Application approved! Rider account created.");
-      if (res.tempPassword) {
+      if (res?.tempPassword) {
         alert(`Rider account created!\nEmail: ${res.email}\nTemp Password: ${res.tempPassword}\n\nPlease share these credentials with the rider.`);
       }
     },
