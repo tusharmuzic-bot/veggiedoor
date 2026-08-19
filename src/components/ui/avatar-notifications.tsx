@@ -29,9 +29,11 @@ interface AvatarNotificationsProps {
   unreadCount?: number
   heading?: string
   isLoading?: boolean
+  error?: Error | string | null
   onMarkAllRead?: () => void
   onTogglePreferences?: () => void
   onClearAll?: () => void
+  onRetry?: () => void
   className?: string
 }
 
@@ -40,9 +42,11 @@ export default function AvatarNotifications({
   unreadCount = 0,
   heading = "Notifications",
   isLoading = false,
+  error,
   onMarkAllRead,
   onTogglePreferences,
   onClearAll,
+  onRetry,
   className
 }: AvatarNotificationsProps) {
   const hasNotifications = items.length > 0
