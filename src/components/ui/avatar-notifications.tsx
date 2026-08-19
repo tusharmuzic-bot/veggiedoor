@@ -172,12 +172,17 @@ export default function AvatarNotifications({
           </div>
 
           {showFilters && onFilterChange && (
-            <div className="flex flex-wrap gap-1.5 p-3 bg-muted/20 border-b border-border/40 animate-in slide-in-from-top-2 duration-200">
+            <div 
+              className="flex flex-wrap gap-1.5 p-3 bg-muted/20 border-b border-border/40 animate-in slide-in-from-top-2 duration-200"
+              role="group"
+              aria-label="Filter notifications"
+            >
               <Button
                 variant={activeFilter === "all" ? "default" : "outline"}
                 size="sm"
                 className="h-7 px-2.5 text-[10px] font-bold uppercase"
                 onClick={() => onFilterChange("all")}
+                aria-pressed={activeFilter === "all"}
               >
                 All
               </Button>
@@ -188,6 +193,7 @@ export default function AvatarNotifications({
                   size="sm"
                   className="h-7 px-2.5 text-[10px] font-bold uppercase"
                   onClick={() => onFilterChange(cat.id)}
+                  aria-pressed={activeFilter === cat.id}
                 >
                   {cat.label}
                 </Button>
@@ -195,14 +201,29 @@ export default function AvatarNotifications({
             </div>
           )}
 
+
           <div className="max-h-[min(400px,70vh)] overflow-y-auto overflow-x-hidden touch-pan-y overscroll-contain">
             {isLoading && items.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-12 px-6 text-center animate-in fade-in duration-300">
-                <RefreshCcw className="h-8 w-8 text-primary animate-spin mb-4" />
-                <p className="text-sm font-medium text-muted-foreground">Updating your feed...</p>
+              <div className="divide-y divide-border/30" aria-hidden="true">
+                {[...Array(4)].map((_, i) => (
+                  <div key={i} className="flex gap-3 p-4 animate-pulse">
+                    <div className="h-10 w-10 rounded-full bg-muted shrink-0" />
+                    <div className="flex-1 space-y-2">
+                      <div className="flex justify-between">
+                        <div className="h-3 w-20 bg-muted rounded" />
+                        <div className="h-2 w-10 bg-muted rounded" />
+                      </div>
+                      <div className="h-4 w-full bg-muted rounded" />
+                      <div className="h-4 w-2/3 bg-muted rounded" />
+                    </div>
+                  </div>
+                ))}
               </div>
             ) : error && items.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-12 px-6 text-center animate-in zoom-in-95 duration-200">
+              <div 
+                className="flex flex-col items-center justify-center py-12 px-6 text-center animate-in zoom-in-95 duration-200"
+                role="alert"
+              >
                 <div className="h-12 w-12 rounded-full bg-destructive/10 flex items-center justify-center mb-4">
                   <AlertCircle className="h-6 w-6 text-destructive" />
                 </div>
@@ -232,20 +253,29 @@ export default function AvatarNotifications({
                 </p>
               </div>
             ) : (
-              <div className="divide-y divide-border/30">
+
+              <div className="divide-y divide-border/30" role="list">
                 {items.map((item) => (
                   <div
                     key={item.id}
-                    role="menuitem"
+                    role="listitem"
+                    tabIndex={0}
                     className={cn(
-                      "relative flex gap-3 p-4 transition-all duration-200 cursor-pointer group active:bg-muted min-h-[80px]",
+                      "relative flex gap-3 p-4 transition-all duration-200 cursor-pointer group active:bg-muted min-h-[80px] focus:outline-none focus:ring-2 focus:ring-inset focus:ring-primary/40",
                       item.isUnread ? "bg-primary/[0.03] hover:bg-primary/[0.05]" : "hover:bg-muted/50"
                     )}
                     onClick={() => item.onClick?.()}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        item.onClick?.();
+                      }
+                    }}
+                    aria-label={`${item.isUnread ? 'Unread notification from ' : 'Notification from '}${item.user}: ${item.message}`}
                   >
-                    <div className="relative shrink-0 pt-0.5">
+                    <div className="relative shrink-0 pt-0.5" aria-hidden="true">
                       <Avatar className="h-10 w-10 border border-border/10 shadow-sm ring-2 ring-transparent group-hover:ring-primary/20 transition-all">
-                        <AvatarImage src={item.avatarUrl} alt={item.user} />
+                        <AvatarImage src={item.avatarUrl} alt="" />
                         <AvatarFallback className="bg-muted text-[10px] font-bold">
                           {item.initials || item.user[0]}
                         </AvatarFallback>
@@ -273,13 +303,17 @@ export default function AvatarNotifications({
                     </div>
                   </div>
                 ))}
+
                 {hasMore && (
                   <div 
                     ref={observerTarget}
                     className="flex justify-center py-6 border-t border-border/10"
                   >
                     {isLoadingMore ? (
-                      <RefreshCcw className="h-5 w-5 text-primary animate-spin" />
+                      <div className="flex flex-col items-center gap-2">
+                        <RefreshCcw className="h-5 w-5 text-primary animate-spin" />
+                        <span className="text-[10px] font-bold uppercase text-muted-foreground animate-pulse">Loading more...</span>
+                      </div>
                     ) : (
                       <Button 
                         variant="ghost" 
@@ -290,6 +324,7 @@ export default function AvatarNotifications({
                         Load More
                       </Button>
                     )}
+
                   </div>
                 )}
               </div>
