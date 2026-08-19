@@ -160,7 +160,7 @@ export function NotificationBell() {
                     Back
                   </button>
                 </div>
-                <NotificationPreferencesPanel />
+                <NotificationPreferencesPanel role="admin" />
               </div>
             ) : (
               <Notification2

@@ -42,40 +42,37 @@ const CAT_GROUPS: { label: string; items: { key: string; label: string; hint: st
         label: "Delivery alerts",
         hint: "Rider assigned, ETA, address issues.",
       },
+      {
+        key: "payment_update",
+        label: "Payment updates",
+        hint: "Refunds, receipt confirmations, and wallet alerts.",
+      },
     ],
   },
   {
-    label: "Deals",
+    label: "Deals & Offers",
     items: [
       { key: "flash_sale", label: "Flash sales", hint: "Time-boxed price drops." },
       { key: "discount", label: "Discounts & coupons", hint: "Site-wide promos." },
       { key: "coupon", label: "Personal coupons", hint: "Coupons issued to your account." },
       { key: "festival_offer", label: "Festival & seasonal", hint: "Festival and seasonal picks." },
+      { key: "rewards", label: "Rewards & Loyalty", hint: "Points earned and level ups." },
     ],
   },
   {
-    label: "Catalog",
+    label: "Catalog & Interest",
     items: [
       { key: "new_product", label: "New arrivals", hint: "Fresh additions to the shop." },
       { key: "back_in_stock", label: "Back in stock", hint: "Items you follow are back." },
-      { key: "limited_stock", label: "Limited stock", hint: "Almost sold out." },
+      { key: "wishlist_update", label: "Wishlist updates", hint: "Price drops on items you love." },
     ],
   },
   {
-    label: "Content & community",
+    label: "Account & Support",
     items: [
-      { key: "recipe", label: "Recipes", hint: "New recipe ideas." },
-      { key: "blog", label: "Blog", hint: "Long-form stories." },
-      { key: "video", label: "Videos", hint: "Farm/kitchen videos." },
-      { key: "referral", label: "Referral rewards", hint: "Friends you invited." },
-      { key: "membership", label: "Membership", hint: "Status updates." },
-    ],
-  },
-  {
-    label: "System",
-    items: [
+      { key: "security", label: "Account & Security", hint: "Login alerts and profile changes." },
+      { key: "support", label: "Support Messages", hint: "Replies to your tickets." },
       { key: "announcement", label: "Announcements", hint: "General site news." },
-      { key: "maintenance", label: "Maintenance", hint: "Planned downtime." },
       { key: "emergency", label: "Emergency", hint: "Always on — critical alerts." },
     ],
   },
