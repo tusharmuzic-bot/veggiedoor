@@ -49,7 +49,8 @@ export interface Notification2Props {
   heading?: string;
   updates?: TeamUpdate[];
   className?: string;
-  onMarkAllRead?: () => void;
+  onMarkAllRead?: () => Promise<void>;
+  isLoading?: boolean;
   onUpdateClick?: (update: TeamUpdate) => void;
   onTabChange?: (tab: string) => void;
 }
@@ -161,6 +162,7 @@ export default function Notification2({
   updates = defaultUpdates,
   className,
   onMarkAllRead,
+  isLoading = false,
   onUpdateClick,
   onTabChange,
   showPreferences = false,
@@ -207,14 +209,15 @@ export default function Notification2({
           <Button 
             variant="ghost" 
             size="sm" 
-            className="text-primary hover:text-primary hover:bg-primary/5 gap-2"
+            className="text-primary hover:text-primary hover:bg-primary/5 gap-2 disabled:opacity-50"
+            disabled={isLoading || unreadCount === 0}
             onClick={(e) => {
               e.stopPropagation();
-              onMarkAllRead?.();
+              void onMarkAllRead?.();
             }}
           >
-            <RiCheckDoubleFill className="w-4 h-4" />
-            Mark all read
+            <RiCheckDoubleFill className={cn("w-4 h-4", isLoading && "animate-pulse")} />
+            {isLoading ? "Marking..." : "Mark all read"}
           </Button>
           <Button
             variant="ghost"
