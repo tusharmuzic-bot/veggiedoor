@@ -1965,3 +1965,82 @@ function RiderKycManager() {
   );
 }
 
+function RiderRecruitmentManager() {
+  const qc = useQueryClient();
+  const listApps = useServerFn(require("@/lib/recruitment.functions").listRiderApplications);
+  const approveApp = useServerFn(require("@/lib/recruitment.functions").approveRiderApplication);
+
+  const { data: apps, isLoading } = useQuery({
+    queryKey: ['rider-applications'],
+    queryFn: () => listApps()
+  });
+
+  const approveMutation = useMutation({
+    mutationFn: (id: string) => approveApp({ data: { id } }),
+    onSuccess: (res) => {
+      qc.invalidateQueries({ queryKey: ['rider-applications'] });
+      qc.invalidateQueries({ queryKey: ['riders'] });
+      toast.success("Application approved! Rider account created.");
+      if (res.tempPassword) {
+        alert(`Rider account created!\nEmail: ${res.email}\nTemp Password: ${res.tempPassword}\n\nPlease share these credentials with the rider.`);
+      }
+    },
+    onError: (e: any) => toast.error(e.message)
+  });
+
+  if (isLoading) return <div className="p-8 text-center"><Loader2 className="size-8 animate-spin mx-auto text-primary" /></div>;
+
+  return (
+    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
+      <div className="flex items-center justify-between">
+        <h2 className="font-serif text-2xl font-bold">Rider Applications</h2>
+        <span className="text-xs text-muted-foreground">{apps?.length || 0} applications total</span>
+      </div>
+
+      <div className="grid gap-4">
+        {apps?.map((app: any) => (
+          <div key={app.id} className="bg-card rounded-3xl border border-border/60 p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <h3 className="font-bold text-lg">{app.name}</h3>
+                <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider ${
+                  app.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : 
+                  app.status === 'rejected' ? 'bg-red-100 text-red-700' : 
+                  'bg-amber-100 text-amber-700'
+                }`}>
+                  {app.status}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                <span className="flex items-center gap-1"><MapPin className="size-3" /> {app.email}</span>
+                <span className="flex items-center gap-1"><Clock className="size-3" /> {app.phone}</span>
+                <span className="flex items-center gap-1"><Truck className="size-3" /> {app.vehicle_type}</span>
+                <span className="flex items-center gap-1"><Briefcase className="size-3" /> {app.experience_years}yr exp</span>
+              </div>
+              <p className="text-[10px] text-muted-foreground mt-2">Applied on {new Date(app.created_at).toLocaleDateString()}</p>
+            </div>
+
+            {app.status === 'pending' && (
+              <div className="flex gap-2">
+                <button 
+                  onClick={() => approveMutation.mutate(app.id)}
+                  disabled={approveMutation.isPending}
+                  className="flex-1 md:flex-none px-6 py-2 bg-primary text-white rounded-full font-bold shadow-lg shadow-primary/20 hover:opacity-90 transition-all disabled:opacity-50 inline-flex items-center justify-center gap-2"
+                >
+                  {approveMutation.isPending ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle2 className="size-4" />}
+                  Approve
+                </button>
+              </div>
+            )}
+          </div>
+        ))}
+        {apps?.length === 0 && (
+          <div className="p-12 text-center text-muted-foreground italic border-2 border-dashed border-border/60 rounded-3xl">
+            No rider applications yet. Applications submitted via the Careers page will appear here.
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
