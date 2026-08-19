@@ -86,7 +86,10 @@ describe('NotificationBell - Mark All Read', () => {
       eq: vi.fn().mockReturnThis(),
       is: vi.fn().mockReturnThis(),
       select: vi.fn().mockReturnThis(),
+      order: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockReturnThis(),
       gt: vi.fn().mockReturnThis(),
+      maybeSingle: vi.fn().mockReturnThis(),
       then: vi.fn((cb) => Promise.resolve(cb({ error: new Error('DB Error') }))),
     }));
 
