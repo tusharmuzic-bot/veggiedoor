@@ -77,6 +77,8 @@ export function NotificationBell({ className }: { className?: string }) {
   const [items, setItems] = useState<Delivery[]>([]);
   const [filter, setFilter] = useState<string | "unread">("all");
   const [isMarkingAll, setIsMarkingAll] = useState(false);
+  const [error, setError] = useState<Error | string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
   
   const markAllReadFn = useServerFn(markAllNotificationsReadServer);
   const markReadFn = useServerFn(markNotificationReadServer);
