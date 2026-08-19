@@ -23,9 +23,9 @@ export const submitSupportTicket = createServerFn({ method: "POST" })
         subject: data.subject,
         message: data.message,
         kind: "support",
-        metadata: { source: "support_form" },
-        user_id: session?.user?.id,
-      });
+        metadata: { source: "support_form" } as any,
+        user_id: session?.user?.id as any,
+      } as any);
 
     if (error) throw new Error(error.message);
     return { success: true };
@@ -52,7 +52,7 @@ export const updateTicketStatus = createServerFn({ method: "POST" })
         admin_notes: data.notes || null,
         is_read: data.status === "resolved",
         updated_at: new Date().toISOString() 
-      })
+      } as any)
       .eq("id", data.id);
 
     if (error) throw new Error(error.message);
