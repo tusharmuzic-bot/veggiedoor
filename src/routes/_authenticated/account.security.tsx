@@ -272,6 +272,21 @@ function SecurityPage() {
         </GlassPanel>
 
 
+        <GlassPanel className="lg:col-span-2">
+          <SectionHeading title="Data & Privacy" />
+          <div className="flex items-start gap-3">
+            <ShieldCheck className="size-5 text-primary shrink-0 mt-0.5" />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm text-foreground">
+                We value your privacy. In compliance with our security policies, full data exports are processed manually to ensure the highest level of protection.
+              </p>
+              <p className="mt-2 text-sm text-muted-foreground">
+                To request a complete copy of your personal data or for other privacy inquiries, please refer to our <a href="/privacy" className="text-primary hover:underline font-medium">Privacy Policy</a> or contact our data protection officer.
+              </p>
+            </div>
+          </div>
+        </GlassPanel>
+
         <GlassPanel className="lg:col-span-2 border-destructive/30">
           <SectionHeading title="Delete account" />
           <div className="flex items-start gap-3">

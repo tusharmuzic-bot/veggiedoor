@@ -50,7 +50,10 @@ test.describe('Customer Content Safety', () => {
     await expect(page.getByText('Change password')).toBeVisible();
     await expect(page.getByText('Change email')).toBeVisible();
     await expect(page.getByText('Active sessions')).toBeVisible();
-    await expect(page.getByText('Your data')).toBeVisible();
+    await expect(page.getByText('Data & Privacy')).toBeVisible();
+    await expect(page.getByText('Privacy Policy')).toBeVisible();
+    await expect(page.queryByText('Your data')).toBeNull();
+    await expect(page.queryByText('Download a JSON copy')).toBeNull();
     await expect(page.getByText('Delete account')).toBeVisible();
     await expect(page.getByText('Recent security activity')).toBeVisible();
 
