@@ -42,7 +42,7 @@ const DEFAULT_BLOCK: ContentBlock = {
     "Host images at a stable production domain",
     "Verify that /public/og-image.png is reachable publicly"
   ],
-  quick_example: "Implement a cache-busting strategy (e.g., versioned og-image URLs) and explain how to force re-scrapes after metadata changes.   Verify that /public/og-image.png is reachable at an absolute production URL and add a quick debug page to test social scrapers."
+  quick_example: "Implement a cache-busting strategy (e.g., versioned og-image URLs) and explain how to force re-scrapes after metadata changes. Verify that /public/og-image.png is reachable at an absolute production URL and add a quick debug page to test social scrapers."
 };
 
 const DEFAULT_CONTENT: LocalizedContent = {
