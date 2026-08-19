@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { Mail, Lock, ArrowRight, Loader2, ShieldAlert } from "lucide-react";
+import { Mail, Lock, ArrowRight, Loader2, ShieldAlert, Truck } from "lucide-react";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
