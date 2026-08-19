@@ -5,8 +5,10 @@ import {
   createRootRouteWithContext,
   useRouter,
   useRouterState,
+  useNavigate,
   HeadContent,
   Scripts,
+
 } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, type ReactNode } from "react";
@@ -306,17 +308,18 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {isAdmin || isRider ? (
+      {isAdmin ? (
         <Outlet />
+      ) : isRider ? (
+        <RiderLayout>
+          <Outlet />
+        </RiderLayout>
       ) : (
-
         <>
           <div className="ambient-depth" aria-hidden />
-          {/* SplashLoader removed to ensure immediate page access as requested. */}
           <CatalogHydrator>
             <PreviewBanner />
             <AnnouncementBar />
-            {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
             <Outlet />
           </CatalogHydrator>
           <MobileBottomNav />
@@ -331,6 +334,75 @@ function RootComponent() {
       <Toaster position="bottom-right" theme="system" richColors closeButton />
       <QaDebugPanel />
     </QueryClientProvider>
+  );
+}
+
+import { Truck, User, LogOut, LayoutDashboard, Wallet, History } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
+import { supabase } from "@/integrations/supabase/client";
+
+function RiderLayout({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+
+  // Do not show navigation on login/signup pages
+  const isAuthPage = pathname === "/rider/login" || pathname === "/rider/signup";
+
+  if (isAuthPage) return <>{children}</>;
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    navigate({ to: "/rider/login", search: { source: "qr" } as any });
+  };
+
+  const navItems = [
+    { to: "/rider/dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { to: "/rider/profile", label: "Profile", icon: User },
+  ];
+
+  return (
+    <div className="min-h-screen bg-muted/30 flex flex-col">
+      <header className="sticky top-0 z-50 border-b border-border/60 bg-background/70 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-lg items-center justify-between px-4">
+          <div className="flex items-center gap-2">
+            <div className="size-8 rounded-xl bg-primary/10 text-primary grid place-items-center">
+              <Truck className="size-5" />
+            </div>
+            <span className="font-bold text-sm tracking-tight">Rider Portal</span>
+          </div>
+          <button
+            onClick={handleLogout}
+            className="p-2 rounded-full text-muted-foreground hover:text-destructive transition-colors"
+            title="Sign out"
+          >
+            <LogOut className="size-5" />
+          </button>
+        </div>
+      </header>
+      
+      <main className="flex-1 w-full max-w-lg mx-auto">
+        {children}
+      </main>
+
+      <nav className="glass-strong fixed inset-x-3 bottom-3 z-40 flex items-center justify-around rounded-3xl px-2 py-2 shadow-lg max-w-md mx-auto">
+        {navItems.map((item) => {
+          const active = pathname === item.to;
+          return (
+            <Link
+              key={item.to}
+              to={item.to}
+              className={`flex flex-col items-center gap-1 rounded-2xl px-6 py-2 text-[10px] font-bold transition-colors ${
+                active ? "text-primary" : "text-muted-foreground"
+              }`}
+            >
+              <item.icon className="size-5" />
+              <span>{item.label}</span>
+            </Link>
+          );
+        })}
+      </nav>
+    </div>
   );
 }
 

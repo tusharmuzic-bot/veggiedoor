@@ -64,7 +64,14 @@ function RiderSignupPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4">
+    <div className="min-h-screen bg-background flex flex-col">
+      <header className="h-16 flex items-center px-4 border-b border-border/60">
+        <div className="flex items-center gap-2">
+          <Truck className="size-6 text-primary" />
+          <span className="font-bold text-sm tracking-tight">Rider Portal</span>
+        </div>
+      </header>
+      <main className="flex-1 flex items-center justify-center p-4">
       {!isHydrated ? (
         <div className="w-full max-w-md text-center space-y-6">
           <div className="animate-pulse flex flex-col items-center space-y-4">
@@ -188,6 +195,7 @@ function RiderSignupPage() {
           </div>
         </div>
       )}
+      </main>
     </div>
   );
 }

@@ -217,9 +217,8 @@ function RiderDashboardPage() {
 
 
   return (
-    <div className="min-h-screen bg-muted/30 flex flex-col">
-      <Header />
-      <main className="flex-1 max-w-lg mx-auto w-full px-4 py-24 pb-32">
+    <>
+      <div className="w-full px-4 py-8 pb-32">
         <div className="flex items-center justify-between mb-8">
           <div className="flex items-center gap-3">
             <div className="size-12 rounded-2xl bg-primary/10 text-primary grid place-items-center font-bold text-lg ring-1 ring-primary/20">
@@ -573,8 +572,8 @@ function RiderDashboardPage() {
             </div>
           </div>
         </div>
-      </main>
-      <Footer />
+      </div>
+      
       
       {/* Floating GPS Indicator */}
       {isOnline && (
@@ -583,6 +582,6 @@ function RiderDashboardPage() {
           GPS TRACKING ACTIVE
         </div>
       )}
-    </div>
+    </>
   );
 }

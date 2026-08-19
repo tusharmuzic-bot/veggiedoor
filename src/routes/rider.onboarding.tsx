@@ -4,7 +4,7 @@ import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Camera, Phone, CheckCircle2, Loader2, ArrowRight, User, Truck } from "lucide-react";
 import { toast } from "sonner";
-import { Header } from "@/components/veggie/Header";
+
 import { useAuth } from "@/hooks/use-auth";
 import { completeOnboarding, getOnboardingStatus } from "@/lib/rider.functions";
 import { supabase } from "@/integrations/supabase/client";
@@ -129,9 +129,7 @@ function RiderOnboardingPage() {
   }
 
   return (
-    <div className="min-h-screen bg-muted/30 flex flex-col">
-      <Header />
-      <main className="flex-1 max-w-lg mx-auto w-full px-4 py-24 pb-32 relative z-0">
+    <div className="w-full px-4 py-8 pb-32">
         <div className="mb-8 text-center">
           <h1 className="font-serif text-3xl font-normal mb-2">Welcome, {status?.name || 'Partner'}</h1>
           <p className="text-muted-foreground text-sm">Let's get you ready for your first delivery.</p>
@@ -359,7 +357,6 @@ function RiderOnboardingPage() {
           )}
 
         </div>
-      </main>
     </div>
   );
 }
