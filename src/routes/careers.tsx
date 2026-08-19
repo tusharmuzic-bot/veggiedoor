@@ -196,6 +196,7 @@ function CareersPage() {
                   <label className="text-sm font-medium">KYC Document (ID/License)</label>
                   <input name="kyc_doc" type="file" accept=".pdf,image/*" required className="w-full text-xs file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20" />
                 </div>
+              </div>
               <div className="pt-4 flex items-center gap-4">
                 <button
                   type="submit"
