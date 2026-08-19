@@ -573,7 +573,7 @@ function RiderDashboardPage() {
           </div>
         </div>
       </main>
-      <Footer />
+      
       
       {/* Floating GPS Indicator */}
       {isOnline && (
