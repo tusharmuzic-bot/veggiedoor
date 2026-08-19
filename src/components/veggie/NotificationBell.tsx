@@ -179,11 +179,16 @@ export function NotificationBell({ className }: { className?: string }) {
 
   const availableCategories = useMemo(() => {
     const distinct = Array.from(new Set(items.map((i) => i.category)));
-    return distinct.map(cat => ({
-      id: cat,
-      label: CAT_LABELS[cat] || cat
-    }));
+    const enabledCategories = prefsRef.current.categories;
+    
+    return distinct
+      .filter(cat => enabledCategories[cat] !== false)
+      .map(cat => ({
+        id: cat,
+        label: CAT_LABELS[cat] || cat
+      }));
   }, [items]);
+
 
   useEffect(() => {
     if (!user) {
