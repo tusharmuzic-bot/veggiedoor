@@ -201,5 +201,3 @@ function RiderSignupPage() {
     </div>
   );
 }
-  );
-}
