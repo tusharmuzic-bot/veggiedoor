@@ -77,6 +77,8 @@ export function NotificationBell({ className }: { className?: string }) {
   const [items, setItems] = useState<Delivery[]>([]);
   const [filter, setFilter] = useState<string | "unread">("all");
   const [isMarkingAll, setIsMarkingAll] = useState(false);
+  const [error, setError] = useState<Error | string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
   
   const markAllReadFn = useServerFn(markAllNotificationsReadServer);
   const markReadFn = useServerFn(markNotificationReadServer);
@@ -144,12 +146,34 @@ export function NotificationBell({ className }: { className?: string }) {
   );
   const categories = useMemo(() => Array.from(new Set(items.map((i) => i.category))), [items]);
 
+  const fetchNotifications = useCallback(async (isManual = false) => {
+    if (!user) return;
+    if (isManual) setIsLoading(true);
+    setError(null);
+    try {
+      const { data, error: dbError } = await supabase
+        .from("notification_deliveries" as never)
+        .select("*")
+        .order("sent_at", { ascending: false })
+        .limit(50);
+      
+      if (dbError) throw dbError;
+      if (data) setItems(data as Delivery[]);
+    } catch (err) {
+      console.error("Failed to fetch notifications:", err);
+      setError(err instanceof Error ? err : "Failed to load notifications");
+    } finally {
+      setIsLoading(false);
+    }
+  }, [user]);
+
   useEffect(() => {
     if (!user) {
       setItems([]);
       return;
     }
     let alive = true;
+    setIsLoading(true);
     void supabase
       .from("notification_preferences" as never)
       .select("enabled, sound_muted, categories")
@@ -184,14 +208,7 @@ export function NotificationBell({ className }: { className?: string }) {
         });
         snoozeRef.current = map;
       });
-    void supabase
-      .from("notification_deliveries" as never)
-      .select("*")
-      .order("sent_at", { ascending: false })
-      .limit(50)
-      .then(({ data }: { data: unknown }) => {
-        if (alive && Array.isArray(data)) setItems(data as Delivery[]);
-      });
+    void fetchNotifications();
 
     const ch = supabase
       .channel(`nd:${user.id}`)
@@ -447,31 +464,16 @@ export function NotificationBell({ className }: { className?: string }) {
         {announcement}
       </div>
       
-      {showPrefs ? (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 overflow-hidden rounded-2xl border border-border/60 bg-popover shadow-2xl z-50">
-          <div className="px-6 py-4 border-b flex items-center justify-between bg-muted/30">
-            <h3 className="font-semibold text-sm">Preferences</h3>
-            <button 
-              onClick={() => setShowPrefs(false)}
-              className="text-xs text-primary font-bold hover:underline uppercase tracking-wider"
-            >
-              Back
-            </button>
-          </div>
-          <div className="max-h-[400px] overflow-y-auto">
-            <NotificationPreferencesPanel role="customer" />
-          </div>
-        </div>
-      ) : (
-        <AvatarNotifications
-          items={notificationItems}
-          unreadCount={unread}
-          isLoading={isMarkingAll}
-          onMarkAllRead={markAll}
-          onTogglePreferences={() => setShowPrefs(true)}
-          className={className}
-        />
-      )}
+      <AvatarNotifications
+        items={notificationItems}
+        unreadCount={unread}
+        isLoading={isMarkingAll || isLoading}
+        error={error}
+        onMarkAllRead={markAll}
+        onTogglePreferences={() => setShowPrefs(true)}
+        onRetry={() => fetchNotifications(true)}
+        className={className}
+      />
     </div>
   );
 }
