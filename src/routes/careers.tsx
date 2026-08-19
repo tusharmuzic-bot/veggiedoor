@@ -7,10 +7,6 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { submitRiderApplication } from "@/lib/recruitment.functions";
-import { useMutation } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
-import { submitRiderApplication } from "@/lib/recruitment.functions";
-import { toast } from "sonner";
 
 const ROLES = [
   {
