@@ -9,6 +9,8 @@ import { checkNotificationDesync } from "@/lib/notification-monitor";
 import Notification2, { type TeamUpdate, type UpdateType, type UpdatePriority } from "@/components/ui/notification2";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { NotificationPreferencesPanel } from "@/components/ui/notification-preferences-panel";
+import { markAllNotificationsReadServer, markNotificationReadServer } from "@/lib/notifications.server.functions";
+import { useServerFn } from "@tanstack/react-start";
 
 /**
  * Customer-facing notification center. Reads from `notification_deliveries`
@@ -76,6 +78,9 @@ export function NotificationBell() {
   const [items, setItems] = useState<Delivery[]>([]);
   const [filter, setFilter] = useState<string | "unread">("all");
   const [isMarkingAll, setIsMarkingAll] = useState(false);
+  
+  const markAllReadFn = useServerFn(markAllNotificationsReadServer);
+  const markReadFn = useServerFn(markNotificationReadServer);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   
@@ -308,23 +313,16 @@ export function NotificationBell() {
     
     while (attempts < maxAttempts && !success) {
       try {
-        const { error } = await supabase
-          .from("notification_deliveries" as never)
-          .update({ opened_at: now } as never)
-          .eq("user_id", user.id)
-          .is("opened_at", null);
-        
-        if (!error) {
+        const result = await markAllReadFn({ data: { userId: user.id } });
+        if (result.success) {
           success = true;
         } else {
-          lastError = error;
           attempts++;
           if (attempts < maxAttempts) {
-            await new Promise(r => setTimeout(r, 1000 * Math.pow(2, attempts))); // Exponential backoff
+            await new Promise(r => setTimeout(r, 1000 * Math.pow(2, attempts)));
           }
         }
       } catch (err) {
-        lastError = err;
         attempts++;
         if (attempts < maxAttempts) {
           await new Promise(r => setTimeout(r, 1000 * Math.pow(2, attempts)));
@@ -387,15 +385,13 @@ export function NotificationBell() {
         i.id === n.id ? { ...i, clicked_at: now, opened_at: i.opened_at ?? now } : i,
       ),
     );
-    const { error } = await supabase
-      .from("notification_deliveries" as never)
-      .update({ clicked_at: now, opened_at: now } as never)
-      .eq("id", n.id);
+    const result = await markReadFn({ data: { id: n.id } });
     
-    if (!error) {
+    if (result.success) {
       const { data } = await supabase
         .from("notification_deliveries" as never)
         .select("*")
+        .eq("user_id", user.id)
         .order("sent_at", { ascending: false })
         .limit(50);
       if (data) setItems(data as Delivery[]);
