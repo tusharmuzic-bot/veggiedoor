@@ -110,6 +110,10 @@ function RiderDashboardPage() {
   const isOnline = profile?.is_online ?? false;
   const coords = useRiderLocation(isOnline);
 
+  const getPayoutHistory = useServerFn(async () => {
+    return withdrawals || [];
+  });
+
 
   useEffect(() => {
     if (!statusLoading && status && !status.onboarding_completed) {
@@ -504,9 +508,12 @@ function RiderDashboardPage() {
                       <Wallet className="size-4" />
                     </div>
                     <div>
-                      <p className="text-xs font-bold">{request.status === 'completed' ? 'Payout Success' : 'Withdrawal Request'}</p>
+                      <p className="text-xs font-bold">
+                        {request.status === 'completed' ? 'Payout Success' : 
+                         request.status === 'failed' ? 'Payout Failed' : 'Withdrawal Request'}
+                      </p>
                       <p className="text-[10px] text-muted-foreground">
-                        {request.created_at ? new Date(request.created_at).toLocaleDateString() : 'Pending'}
+                        {request.created_at ? new Date(request.created_at).toLocaleString() : 'Pending'}
                       </p>
                     </div>
                   </div>

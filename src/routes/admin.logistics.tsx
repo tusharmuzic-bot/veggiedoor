@@ -36,7 +36,8 @@ import {
   CreditCard,
   RefreshCcw,
   Loader2,
-  Briefcase
+  Briefcase,
+  ExternalLink
 } from "lucide-react";
 
 import { toast } from "sonner";
@@ -240,7 +241,7 @@ function LogisticsManagementPage() {
         {activeTab === 'refunds' && <RefundsManager />}
         {activeTab === 'disputes' && <DisputesManager />}
         {activeTab === 'kyc' && <RiderKycManager />}
-        {activeTab === 'recruitment' && <RiderRecruitmentManager />}
+        {activeTab === 'recruitment' && <RiderRecruitmentTab />}
 
       </div>
 
@@ -1496,6 +1497,130 @@ function RiderEarningsPanel() {
           </table>
         </div>
       </section>
+    </div>
+  );
+}
+
+function RiderRecruitmentTab() {
+  const fetchApplications = useServerFn(listRiderApplications);
+  const approveApp = useServerFn(approveRiderApplication);
+  const qc = useQueryClient();
+
+  const { data: apps, isLoading } = useQuery({
+    queryKey: ['admin-rider-applications'],
+    queryFn: () => fetchApplications()
+  });
+
+  const mutation = useMutation({
+    mutationFn: (id: string) => approveApp({ data: { id } }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin-rider-applications'] });
+      toast.success("Rider approved and account created");
+    },
+    onError: (e: Error) => toast.error(e.message)
+  });
+
+  if (isLoading) return <div className="animate-pulse space-y-4"><div className="h-64 bg-muted rounded-3xl" /></div>;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-semibold flex items-center gap-2">
+          <Briefcase className="size-5 text-primary" />
+          Fleet Recruitment
+        </h2>
+      </div>
+
+      <div className="grid gap-6">
+        {apps?.map((app: any) => (
+          <div key={app.id} className="rounded-3xl border border-border/60 bg-card overflow-hidden shadow-sm p-6">
+            <div className="flex flex-col md:flex-row gap-6">
+              {/* Photo & Basic Info */}
+              <div className="flex items-start gap-4 flex-1">
+                <div className="size-20 rounded-2xl bg-primary/10 overflow-hidden ring-1 ring-primary/20 shrink-0">
+                  {app.photo_url ? (
+                    <img src={app.photo_url} alt={app.name} className="size-full object-cover" />
+                  ) : (
+                    <div className="size-full grid place-items-center text-primary font-bold text-2xl">
+                      {app.name[0]}
+                    </div>
+                  )}
+                </div>
+                <div>
+                  <h3 className="font-bold text-lg">{app.name}</h3>
+                  <div className="text-sm text-muted-foreground">{app.email}</div>
+                  <div className="text-sm text-muted-foreground">{app.phone}</div>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/10 text-primary font-bold uppercase">
+                      {app.vehicle_type}
+                    </span>
+                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-muted text-muted-foreground font-bold uppercase">
+                      {app.experience_years} Exp
+                    </span>
+                    <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase ${
+                      app.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : 
+                      app.status === 'rejected' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'
+                    }`}>
+                      {app.status}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Documents */}
+              <div className="flex-1 space-y-3">
+                <h4 className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">KYC Documents</h4>
+                <div className="grid gap-2">
+                  {app.kyc_documents_url && Object.entries(app.kyc_documents_url as Record<string, string>).map(([type, url]) => (
+                    <a 
+                      key={type} 
+                      href={url} 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-between p-3 rounded-xl bg-muted/50 border border-border/40 hover:bg-muted transition-colors"
+                    >
+                      <div className="flex items-center gap-2">
+                        <ShieldCheck className="size-4 text-primary" />
+                        <span className="text-xs font-medium capitalize">{type.replace('_', ' ')}</span>
+                      </div>
+                      <ExternalLink className="size-3 text-muted-foreground" />
+                    </a>
+                  ))}
+                  {!app.kyc_documents_url && (
+                    <div className="text-xs text-muted-foreground italic">No documents uploaded</div>
+                  )}
+                </div>
+              </div>
+
+              {/* Actions */}
+              <div className="flex md:flex-col justify-end gap-2">
+                {app.status === 'pending' && (
+                  <>
+                    <button 
+                      onClick={() => mutation.mutate(app.id)}
+                      disabled={mutation.isPending}
+                      className="px-6 py-2 rounded-full bg-primary text-white text-xs font-bold shadow-lg shadow-primary/20 hover:opacity-90 transition-all flex items-center justify-center gap-2"
+                    >
+                      {mutation.isPending ? <Loader2 className="size-3 animate-spin" /> : <CheckCircle2 className="size-3" />}
+                      Approve Applicant
+                    </button>
+                    <button className="px-6 py-2 rounded-full border border-border text-xs font-bold hover:bg-red-50 hover:text-red-600 transition-all">
+                      Reject
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        ))}
+
+        {(!apps || apps.length === 0) && (
+          <div className="py-20 text-center bg-card rounded-3xl border border-dashed border-border">
+            <Briefcase className="size-10 mx-auto text-muted-foreground/30 mb-3" />
+            <p className="text-sm text-muted-foreground">No pending recruitment applications.</p>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

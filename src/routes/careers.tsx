@@ -1,11 +1,12 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { Briefcase, MapPin, Heart, Zap, Users, Leaf, Truck, ArrowRight, Loader2, CheckCircle2 } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Briefcase, MapPin, Heart, Zap, Users, Leaf, Truck, ArrowRight, Loader2, CheckCircle2, Upload, IndianRupee, Wallet } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 import { PageShell } from "@/components/veggie/PageShell";
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { submitRiderApplication } from "@/lib/recruitment.functions";
+import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { submitRiderApplication } from "@/lib/recruitment.functions";
 
 const ROLES = [
   {
@@ -59,27 +60,68 @@ function CareersPage() {
   const submitApplication = useServerFn(submitRiderApplication);
 
   const mutation = useMutation({
-    mutationFn: (data: { name: string; email: string; phone: string; vehicle_type?: string; experience_years?: string }) => 
-      submitApplication({ data }),
+    mutationFn: (data: { 
+      name: string; 
+      email: string; 
+      phone: string; 
+      vehicle_type?: string; 
+      experience_years?: string;
+      photo_url?: string;
+      kyc_documents_url?: Record<string, string>;
+    }) => submitApplication({ data }),
     onSuccess: () => {
       toast.success("Application submitted successfully!");
       setShowRiderForm(false);
+      setUploading(false);
     },
     onError: (error: any) => {
       toast.error(error.message || "Failed to submit application");
+      setUploading(false);
     },
   });
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const [uploading, setUploading] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setUploading(true);
     const formData = new FormData(e.currentTarget);
-    mutation.mutate({
-      name: formData.get("name") as string,
-      email: formData.get("email") as string,
-      phone: formData.get("phone") as string,
-      vehicle_type: formData.get("vehicle_type") as string,
-      experience_years: formData.get("experience_years") as string,
-    });
+    
+    // File upload logic for KYC and Photo
+    let photoUrl = "";
+    const kycDocs: Record<string, string> = {};
+
+    try {
+      const photoFile = formData.get("photo") as File;
+      const kycFile = formData.get("kyc_doc") as File;
+
+      if (photoFile && photoFile.size > 0) {
+        const path = `applications/photos/${Date.now()}-${photoFile.name}`;
+        const { data, error } = await supabase.storage.from("rider-assets").upload(path, photoFile);
+        if (error) throw error;
+        photoUrl = supabase.storage.from("rider-assets").getPublicUrl(data.path).data.publicUrl;
+      }
+
+      if (kycFile && kycFile.size > 0) {
+        const path = `applications/kyc/${Date.now()}-${kycFile.name}`;
+        const { data, error } = await supabase.storage.from("rider-assets").upload(path, kycFile);
+        if (error) throw error;
+        kycDocs["id_proof"] = supabase.storage.from("rider-assets").getPublicUrl(data.path).data.publicUrl;
+      }
+
+      await mutation.mutateAsync({
+        name: formData.get("name") as string,
+        email: formData.get("email") as string,
+        phone: formData.get("phone") as string,
+        vehicle_type: formData.get("vehicle_type") as string,
+        experience_years: formData.get("experience_years") as string,
+        photo_url: photoUrl,
+        kyc_documents_url: kycDocs,
+      });
+    } catch (err: any) {
+      toast.error("File upload failed: " + err.message);
+      setUploading(false);
+    }
   };
 
   return (
@@ -146,14 +188,24 @@ function CareersPage() {
                   </select>
                 </div>
               </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">Profile Photo</label>
+                  <input name="photo" type="file" accept="image/*" required className="w-full text-xs file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20" />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">KYC Document (ID/License)</label>
+                  <input name="kyc_doc" type="file" accept=".pdf,image/*" required className="w-full text-xs file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20" />
+                </div>
+              </div>
               <div className="pt-4 flex items-center gap-4">
                 <button
                   type="submit"
-                  disabled={mutation.isPending}
+                  disabled={mutation.isPending || uploading}
                   className="flex-1 bg-primary text-primary-foreground font-bold py-3 px-6 rounded-xl hover:bg-primary/90 transition-colors disabled:opacity-50 inline-flex items-center justify-center gap-2"
                 >
-                  {mutation.isPending ? <Loader2 className="size-5 animate-spin" /> : <CheckCircle2 className="size-5" />}
-                  Submit Application
+                  {(mutation.isPending || uploading) ? <Loader2 className="size-5 animate-spin" /> : <CheckCircle2 className="size-5" />}
+                  {uploading ? "Uploading..." : "Submit Application"}
                 </button>
                 <button
                   type="button"

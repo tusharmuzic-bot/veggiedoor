@@ -10,6 +10,8 @@ export const submitRiderApplication = createServerFn({ method: "POST" })
       phone: z.string().min(10),
       vehicle_type: z.string().optional(),
       experience_years: z.string().optional(),
+      kyc_documents_url: z.record(z.string()).optional(),
+      photo_url: z.string().optional(),
     }).parse(data)
   )
   .handler(async ({ data }) => {
@@ -21,7 +23,10 @@ export const submitRiderApplication = createServerFn({ method: "POST" })
         phone: data.phone,
         vehicle_type: data.vehicle_type,
         experience_years: data.experience_years,
-      });
+        kyc_documents_url: data.kyc_documents_url as any,
+        photo_url: data.photo_url,
+        status: 'pending'
+      } as any);
 
     if (error) throw error;
     return { ok: true };
@@ -77,7 +82,8 @@ export const approveRiderApplication = createServerFn({ method: "POST" })
         name: app.name,
         phone: app.phone,
         status: 'offline',
-        is_online: false
+        is_online: false,
+        photo_url: (app as any).photo_url
       });
 
     // 5. Update application status
