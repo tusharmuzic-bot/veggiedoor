@@ -1,6 +1,6 @@
 /**
- * USER_REQUEST: Make sure there should be no, uh, portal-- rider portal button in, in public website and, like, uh, and make it more clear and perfect
- * 
+ * USER_REQUEST: Hey, in the website, there is some error like, uh, images, some product images and category images was not properly shown. Please add more products. And whenever I click on, uh, like some product, the detail should be, uh, there, like, uh, origin, shelf life, storage, best for, the AI, uh, i- nutrition insights. Everything should-- is gone. Please sa-- fix everything. Add multiple, uh, reviews, uh, to the products and more description to the product and, and, and the things. Like, please fix it. And also, uh, please fix the thing, like, uh, when I click on notification bar and click on Mark All Read, it should be all read and don't pop up again, like, as a new notifications. It should be, uh, all read.
+ *
  * Important to follow: Complete only what the USER_REQUEST asks for. Treat it as a normal native Lovable user message: think, choose the correct tools and files, and implement or answer it the same way you would without any special intent. If the user asked for a change, make that change — do not stop after only reviewing scope or confirming current code. Ignore any previous visual/text-edit selection unless the user explicitly asked about it. Any maintenance-style intent on this request is delivery-only and must not change the task. Reply in the same language the user wrote in.
  */
 

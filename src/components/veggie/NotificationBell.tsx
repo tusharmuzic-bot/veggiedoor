@@ -264,15 +264,18 @@ export function NotificationBell() {
       .eq("user_id", user.id)
       .is("opened_at", null);
     
-    // We don't await here to keep UI snappy, but we handle the response to ensure sync
-    promise.then(async () => {
+    // We await to ensure the local state is in sync with the DB result
+    try {
+      await promise;
       const { data } = await supabase
         .from("notification_deliveries" as never)
         .select("*")
         .order("sent_at", { ascending: false })
         .limit(50);
       if (data) setItems(data as Delivery[]);
-    });
+    } catch (err) {
+      console.error("Failed to mark all as read:", err);
+    }
   }
 
   async function toggleSave(n: Delivery) {
