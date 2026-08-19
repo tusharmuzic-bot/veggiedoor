@@ -753,7 +753,10 @@ import {
   Apple,
   Flower2,
   Wheat,
+  MapPin,
+  Calendar,
 } from "lucide-react";
+
 import { motion } from "framer-motion";
 import { Suspense, lazy, useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { Sparkle, Plus, FileArrowDown } from "@phosphor-icons/react";
