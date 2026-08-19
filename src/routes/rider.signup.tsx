@@ -3,8 +3,6 @@ import { Mail, Lock, User, Phone, ArrowRight, Loader2, ShieldAlert, Truck } from
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
-import { Header } from "@/components/veggie/Header";
-import { Footer } from "@/components/veggie/Footer";
 import { signupRider } from "@/lib/rider.functions";
 
 export const Route = createFileRoute("/rider/signup")({

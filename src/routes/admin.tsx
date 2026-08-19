@@ -245,18 +245,18 @@ function AdminLayout() {
   if (roles.includes("rider") && !roles.includes("admin") && !roles.includes("super_admin")) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 text-center">
-        <div className="size-20 rounded-full bg-red-100 text-red-600 mb-6 grid place-items-center">
-          <ShieldCheck className="size-10" />
+        <div className="size-20 rounded-2xl bg-primary/10 text-primary mb-6 grid place-items-center">
+          <Truck className="size-10" />
         </div>
-        <h1 className="text-2xl font-bold">Rider Access Denied</h1>
-        <p className="mt-2 text-muted-foreground max-w-md">
-          Delivery partners do not have access to the management CMS. Please use the Rider Dashboard.
+        <h1 className="text-2xl font-serif font-bold">Rider Access Denied</h1>
+        <p className="mt-2 text-muted-foreground max-w-sm text-sm leading-relaxed">
+          Delivery partners do not have access to the management CMS. Please use the mobile Rider Dashboard.
         </p>
-        <div className="mt-8 flex gap-4">
-          <Link to="/rider/dashboard" className="px-6 py-2 bg-primary text-white rounded-full font-bold">
+        <div className="mt-8 flex flex-col gap-3 w-full max-w-[240px]">
+          <Link to="/rider/dashboard" className="w-full inline-flex items-center justify-center rounded-full bg-primary px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg shadow-primary/20 hover:opacity-90">
             Go to Dashboard
           </Link>
-          <button onClick={signOut} className="px-6 py-2 border rounded-full font-bold">
+          <button onClick={signOut} className="w-full px-6 py-3 border border-border rounded-full text-sm font-bold hover:bg-muted">
             Sign Out
           </button>
         </div>
