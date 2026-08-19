@@ -84,7 +84,7 @@ export const Route = createFileRoute("/admin/logistics")({
 });
 
 function LogisticsManagementPage() {
-  const [activeTab, setActiveTab] = useState<'hours' | 'slots' | 'riders' | 'pricing' | 'tracking' | 'assignment' | 'logs' | 'earnings' | 'directory' | 'privacy' | 'payout-config' | 'refunds' | 'disputes' | 'kyc'>('tracking');
+  const [activeTab, setActiveTab] = useState<'hours' | 'slots' | 'riders' | 'pricing' | 'tracking' | 'assignment' | 'logs' | 'earnings' | 'directory' | 'privacy' | 'payout-config' | 'refunds' | 'disputes' | 'kyc' | 'recruitment'>('tracking');
   const [showAddRider, setShowAddRider] = useState(false);
   const [riderForm, setRiderForm] = useState({ name: "", email: "", phone: "", password: "" });
   
