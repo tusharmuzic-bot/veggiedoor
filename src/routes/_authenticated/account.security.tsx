@@ -236,8 +236,9 @@ function SecurityPage() {
       description="Protect your account and control your data."
     >
       <div className="grid gap-6 lg:grid-cols-2">
-
+        <GlassPanel>
           <SectionHeading title="Change password" />
+
           <div className="space-y-2">
             <input
               type="password"
