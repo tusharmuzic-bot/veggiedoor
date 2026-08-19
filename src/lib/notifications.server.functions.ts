@@ -1,6 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { type Database } from "@/integrations/supabase/types";
+
+type NotifCategory = Database["public"]["Enums"]["notif_category"];
 
 /**
  * Server-side helper to mark notifications as read to ensure consistency.
@@ -64,7 +67,7 @@ export const getNotificationsServer = createServerFn({ method: "GET" })
       .range(from, to);
 
     if (category && category !== "all") {
-      query = query.eq("category", category);
+      query = query.eq("category", category as NotifCategory);
     }
 
     const { data: notifications, count, error } = await query;
