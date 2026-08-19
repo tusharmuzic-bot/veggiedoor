@@ -14,6 +14,7 @@ vi.mock('@/integrations/supabase/client', () => ({
       update: vi.fn().mockReturnThis(),
       eq: vi.fn().mockReturnThis(),
       is: vi.fn().mockReturnThis(),
+      gt: vi.fn().mockReturnThis(),
       maybeSingle: vi.fn().mockReturnThis(),
       then: vi.fn((cb) => Promise.resolve(cb({ data: [], error: null }))),
     })),
@@ -60,6 +61,7 @@ describe('NotificationBell - Mark All Read', () => {
       update: vi.fn().mockReturnThis(),
       eq: vi.fn().mockReturnThis(),
       is: vi.fn().mockReturnThis(),
+      gt: vi.fn().mockReturnThis(),
       maybeSingle: vi.fn().mockReturnThis(),
       then: vi.fn((cb) => {
           if (table === 'notification_deliveries') {
@@ -83,6 +85,8 @@ describe('NotificationBell - Mark All Read', () => {
       update: vi.fn().mockReturnThis(),
       eq: vi.fn().mockReturnThis(),
       is: vi.fn().mockReturnThis(),
+      select: vi.fn().mockReturnThis(),
+      gt: vi.fn().mockReturnThis(),
       then: vi.fn((cb) => Promise.resolve(cb({ error: new Error('DB Error') }))),
     }));
 
