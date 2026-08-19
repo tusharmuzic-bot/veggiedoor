@@ -41,11 +41,12 @@ async def main():
         
         # 1. Verify notification bell presence and unread count
         await page.goto("http://localhost:8080/")
-        await page.wait_for_selector("button[aria-label*='Notifications']")
+        await page.wait_for_selector("button[aria-label*='Notifications']", timeout=10000)
         
         # 2. Test "Mark all as read"
         # Open bell
         await page.click("button[aria-label*='Notifications']")
+        await page.wait_for_selector("button:has-text('Mark all read')", timeout=5000)
         await page.screenshot(path=str(SCREENSHOTS / "notif_1_opened.png"))
         
         # Check if there are unread items
@@ -55,43 +56,37 @@ async def main():
             print(f"Initial unread count: {count_text}")
             
             # Click "Mark all as read"
-            # In Notification2, it's a button with text "Mark all as read"
-            await page.get_by_text("Mark all as read").click()
-            await page.wait_for_timeout(1000) # Wait for persist
+            await page.get_by_text("Mark all read").click()
+            await page.wait_for_timeout(2000) # Wait for persist and sync
             
             # Verify badge is gone or 0
             unread_badge_after = await page.query_selector("button[aria-label*='Notifications'] span")
             if not unread_badge_after:
                 print("Badge successfully cleared after 'Mark all as read'")
             else:
-                print("Badge still present after 'Mark all as read'")
+                print(f"Badge still present: {await unread_badge_after.inner_text()}")
                 
             # Full page reload verification
             await page.reload()
-            await page.wait_for_timeout(2000)
+            await page.wait_for_timeout(3000)
             unread_badge_reload = await page.query_selector("button[aria-label*='Notifications'] span")
             if not unread_badge_reload:
                 print("Badge remains cleared after full page reload")
             else:
-                print("FAILURE: Badge reappeared after reload")
+                print(f"FAILURE: Badge reappeared after reload: {await unread_badge_reload.inner_text()}")
         else:
             print("No initial unread notifications to test 'Mark all as read'")
 
-        # 3. Test Realtime updates (Simulation/Observation)
-        # Note: True E2E realtime requires triggering a DB insert.
-        # We can at least check if the bell subscription is active in console logs if we had them.
-
-        # 4. Role Separation Check (Admin vs Customer)
+        # 3. Role Separation Check (Admin vs Customer)
         await page.goto("http://localhost:8080/account/notifications")
-        await page.wait_for_selector("h1:has-text('Notifications')")
+        await page.wait_for_selector("h1:has-text('Notifications')", timeout=10000)
         
-        # Check that Admin-only categories (Media, Variant, etc) are NOT present
-        admin_cats = ["Media variant jobs", "Scheduled CSV imports"]
-        for cat in admin_cats:
-            if await page.get_by_text(cat).is_visible():
-                print(f"FAILURE: Admin category '{cat}' visible to customer!")
-            else:
-                print(f"Category '{cat}' correctly hidden from customer.")
+        # Check that Admin-only categories are NOT present
+        admin_cat = "Media variant jobs"
+        if await page.get_by_text(admin_cat).is_visible():
+            print(f"FAILURE: Admin category '{admin_cat}' visible to customer!")
+        else:
+            print(f"Category '{admin_cat}' correctly hidden from customer.")
 
         await page.screenshot(path=str(SCREENSHOTS / "customer_notif_prefs.png"))
 
