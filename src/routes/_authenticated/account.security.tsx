@@ -94,46 +94,6 @@ function SecurityPage() {
     navigate({ to: "/", replace: true });
   }
 
-  async function exportData() {
-    if (!user) return;
-    setBusy("export");
-    try {
-      // status must match data_export_requests_status_check: pending|ready|failed
-      const { error: reqErr } = await supabase
-        .from("data_export_requests")
-        .insert({ user_id: user.id, status: "pending" } as never);
-      if (reqErr) throw reqErr;
-      const [profile, orders, addresses, rewards, prefs] = await Promise.all([
-        supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
-        supabase.from("orders").select("*").eq("user_id", user.id),
-        supabase.from("addresses").select("*").eq("user_id", user.id),
-        supabase.from("reward_ledger").select("*").eq("user_id", user.id),
-        supabase.from("user_preferences").select("*").eq("user_id", user.id).maybeSingle(),
-      ]);
-      const bundle = {
-        exported_at: new Date().toISOString(),
-        user: { id: user.id, email: user.email },
-        profile: profile.data,
-        orders: orders.data,
-        addresses: addresses.data,
-        rewards: rewards.data,
-        preferences: prefs.data,
-      };
-      const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `veggiedoor-export-${Date.now()}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      await logSec("data_exported");
-      toast.success("Your data has been downloaded");
-    } catch (e) {
-      toast.error("Export failed", { description: (e as Error).message });
-    } finally {
-      setBusy(null);
-    }
-  }
 
   async function requestDeletion() {
     if (!user) return;
@@ -311,24 +271,6 @@ function SecurityPage() {
           </button>
         </GlassPanel>
 
-        <GlassPanel>
-          <SectionHeading title="Your data" />
-          <p className="text-sm text-muted-foreground mb-3">
-            Download a JSON copy of everything we store about you.
-          </p>
-          <button
-            onClick={exportData}
-            disabled={busy === "export"}
-            className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card px-4 py-2 text-sm font-semibold hover:bg-muted disabled:opacity-60"
-          >
-            {busy === "export" ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <Download className="size-4" />
-            )}{" "}
-            Export my data
-          </button>
-        </GlassPanel>
 
         <GlassPanel className="lg:col-span-2 border-destructive/30">
           <SectionHeading title="Delete account" />
