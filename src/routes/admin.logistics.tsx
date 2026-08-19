@@ -35,7 +35,8 @@ import {
   AlertTriangle,
   CreditCard,
   RefreshCcw,
-  Loader2
+  Loader2,
+  Briefcase
 } from "lucide-react";
 
 import { toast } from "sonner";
