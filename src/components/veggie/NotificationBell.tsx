@@ -146,12 +146,34 @@ export function NotificationBell({ className }: { className?: string }) {
   );
   const categories = useMemo(() => Array.from(new Set(items.map((i) => i.category))), [items]);
 
+  const fetchNotifications = useCallback(async (isManual = false) => {
+    if (!user) return;
+    if (isManual) setIsLoading(true);
+    setError(null);
+    try {
+      const { data, error: dbError } = await supabase
+        .from("notification_deliveries" as never)
+        .select("*")
+        .order("sent_at", { ascending: false })
+        .limit(50);
+      
+      if (dbError) throw dbError;
+      if (data) setItems(data as Delivery[]);
+    } catch (err) {
+      console.error("Failed to fetch notifications:", err);
+      setError(err instanceof Error ? err : "Failed to load notifications");
+    } finally {
+      setIsLoading(false);
+    }
+  }, [user]);
+
   useEffect(() => {
     if (!user) {
       setItems([]);
       return;
     }
     let alive = true;
+    setIsLoading(true);
     void supabase
       .from("notification_preferences" as never)
       .select("enabled, sound_muted, categories")
