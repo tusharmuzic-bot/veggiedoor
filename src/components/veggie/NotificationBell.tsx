@@ -69,7 +69,7 @@ function timeAgo(iso: string): string {
   return `${Math.round(h / 24)}d ago`;
 }
 
-export function NotificationBell() {
+export function NotificationBell({ className }: { className?: string }) {
   const { user } = useAuth();
   const nav = useNavigate();
   const [open, setOpen] = useState(false);
