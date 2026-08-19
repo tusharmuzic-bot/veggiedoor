@@ -436,4 +436,5 @@ function RiderKycSection() {
         })}
       </div>
     </div>
+  );
 }
