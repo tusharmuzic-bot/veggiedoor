@@ -82,7 +82,8 @@ export const approveRiderApplication = createServerFn({ method: "POST" })
         name: app.name,
         phone: app.phone,
         status: 'offline',
-        is_online: false
+        is_online: false,
+        photo_url: (app as any).photo_url
       });
 
     // 5. Update application status
