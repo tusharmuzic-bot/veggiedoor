@@ -25,17 +25,7 @@ export async function checkNotificationDesync(userId: string, localCount: number
       // 1. Record in sync-health for admin visibility
       syncHealth.recordDesync("Notification Badge Desync", detail);
       
-      // 2. Notify admins if this is a systemic issue (e.g. from high-volume tabs)
-      // Note: We only do this if it's a significant desync to avoid spam
-      if (Math.abs(dbCount - localCount) > 2) {
-        notify({
-          kind: "warning",
-          title: "Notification Desync Detected",
-          detail: `User ${userId.slice(0, 8)}... has badge mismatch. ${detail}`,
-          source: "system"
-        });
-      }
-
+      // 2. Return the correct count to trigger a force-sync in the caller
       return dbCount;
     }
   } catch (err) {

@@ -104,8 +104,14 @@ export function NotificationBell() {
       const timer = setTimeout(() => {
         void checkNotificationDesync(user.id, unread).then(dbCount => {
           if (dbCount !== undefined) {
-            // Optional: force sync if desync is detected
-            // void supabase.from("notification_deliveries").select("*")...
+            void supabase
+              .from("notification_deliveries" as never)
+              .select("*")
+              .order("sent_at", { ascending: false })
+              .limit(50)
+              .then(({ data }) => {
+                if (data) setItems(data as Delivery[]);
+              });
           }
         });
       }, 5000); // Check 5s after stable unread state
@@ -265,11 +271,7 @@ export function NotificationBell() {
     if (!user || items.every((i) => i.opened_at || i.dismissed_at)) return;
     const now = new Date().toISOString();
     
-    // 1. Optimistic UI update
-    setItems((prev) => prev.map((i) => (i.opened_at || i.dismissed_at ? i : { ...i, opened_at: now })));
-    setAnnouncement("All notifications marked as read");
-    
-    // 2. Persist to database
+    // 1. Persist to database FIRST
     const { error } = await supabase
       .from("notification_deliveries" as never)
       .update({ opened_at: now } as never)
@@ -277,24 +279,26 @@ export function NotificationBell() {
       .is("opened_at", null);
     
     if (error) {
+      console.error("Failed to mark all as read:", error);
       toast.error("Failed to mark all as read");
-      // Rollback on error
-      const { data } = await supabase
-        .from("notification_deliveries" as never)
-        .select("*")
-        .order("sent_at", { ascending: false })
-        .limit(50);
-      if (data) setItems(data as Delivery[]);
       return;
     }
 
-    // 3. Confirm sync
+    // 2. Clear state locally for immediate response
+    setItems((prev) => prev.map((i) => (i.opened_at || i.dismissed_at ? i : { ...i, opened_at: now })));
+    setAnnouncement("All notifications marked as read");
+    
+    // 3. Confirm sync by fetching fresh data
     const { data } = await supabase
       .from("notification_deliveries" as never)
       .select("*")
+      .eq("user_id", user.id)
       .order("sent_at", { ascending: false })
       .limit(50);
-    if (data) setItems(data as Delivery[]);
+    
+    if (data) {
+      setItems(data as Delivery[]);
+    }
   }
 
   async function toggleSave(n: Delivery) {
