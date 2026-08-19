@@ -75,6 +75,7 @@ export function NotificationBell() {
   const [showPrefs, setShowPrefs] = useState(false);
   const [items, setItems] = useState<Delivery[]>([]);
   const [filter, setFilter] = useState<string | "unread">("all");
+  const [isMarkingAll, setIsMarkingAll] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   
@@ -249,9 +250,23 @@ export function NotificationBell() {
         },
       )
       .subscribe();
+    const syncBc = typeof window !== "undefined" && typeof BroadcastChannel !== "undefined" 
+      ? new BroadcastChannel("veggiedoor:notifications") 
+      : null;
+    
+    if (syncBc) {
+      syncBc.onmessage = (ev) => {
+        if (ev.data?.type === "MARK_ALL_READ" && ev.data?.userId === user.id) {
+          const openedAt = ev.data.openedAt;
+          setItems((prev) => prev.map((i) => (i.opened_at || i.dismissed_at ? i : { ...i, opened_at: openedAt })));
+        }
+      };
+    }
+
     return () => {
       alive = false;
       supabase.removeChannel(ch);
+      syncBc?.close();
     };
   }, [user]);
 
@@ -268,27 +283,52 @@ export function NotificationBell() {
   }, [open]);
 
   async function markAll() {
-    if (!user || items.every((i) => i.opened_at || i.dismissed_at)) return;
+    if (!user || isMarkingAll || items.every((i) => i.opened_at || i.dismissed_at)) return;
+    
+    setIsMarkingAll(true);
     const now = new Date().toISOString();
     
-    // 1. Persist to database FIRST
-    const { error } = await supabase
-      .from("notification_deliveries" as never)
-      .update({ opened_at: now } as never)
-      .eq("user_id", user.id)
-      .is("opened_at", null);
+    // 1. Persist to database FIRST with retry logic
+    let attempts = 0;
+    const maxAttempts = 3;
+    let success = false;
     
-    if (error) {
-      console.error("Failed to mark all as read:", error);
-      toast.error("Failed to mark all as read");
+    while (attempts < maxAttempts && !success) {
+      const { error } = await supabase
+        .from("notification_deliveries" as never)
+        .update({ opened_at: now } as never)
+        .eq("user_id", user.id)
+        .is("opened_at", null);
+      
+      if (!error) {
+        success = true;
+      } else {
+        attempts++;
+        if (attempts < maxAttempts) {
+          await new Promise(r => setTimeout(r, 1000 * attempts)); // Exponential backoff
+        }
+      }
+    }
+    
+    if (!success) {
+      toast.error("Failed to mark all as read. Please try again.");
+      setIsMarkingAll(false);
       return;
     }
 
-    // 2. Clear state locally for immediate response
+    // 2. Broadcast the change to other tabs
+    if (typeof window !== "undefined" && typeof BroadcastChannel !== "undefined") {
+      const bc = new BroadcastChannel("veggiedoor:notifications");
+      bc.postMessage({ type: "MARK_ALL_READ", userId: user.id, openedAt: now });
+      bc.close();
+    }
+
+    // 3. Clear state locally for immediate response
     setItems((prev) => prev.map((i) => (i.opened_at || i.dismissed_at ? i : { ...i, opened_at: now })));
     setAnnouncement("All notifications marked as read");
+    toast.success("All caught up!");
     
-    // 3. Confirm sync by fetching fresh data
+    // 4. Confirm sync by fetching fresh data
     const { data } = await supabase
       .from("notification_deliveries" as never)
       .select("*")
@@ -299,6 +339,7 @@ export function NotificationBell() {
     if (data) {
       setItems(data as Delivery[]);
     }
+    setIsMarkingAll(false);
   }
 
   async function toggleSave(n: Delivery) {
@@ -403,6 +444,7 @@ export function NotificationBell() {
               <Notification2
                 heading="Notifications"
                 onMarkAllRead={markAll}
+                isLoading={isMarkingAll}
                 onTogglePreferences={() => setShowPrefs(true)}
                 onTabChange={(tab) => {
                   setFilter(tab === "unread" ? "unread" : "all");
