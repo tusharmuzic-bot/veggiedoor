@@ -59,7 +59,8 @@ function CareersPage() {
   const submitApplication = useServerFn(submitRiderApplication);
 
   const mutation = useMutation({
-    mutationFn: submitApplication,
+    mutationFn: (data: { name: string; email: string; phone: string; vehicle_type?: string; experience_years?: string }) => 
+      submitApplication({ data }),
     onSuccess: () => {
       toast.success("Application submitted successfully!");
       setShowRiderForm(false);
