@@ -8,7 +8,6 @@ import {
   useNavigate,
   HeadContent,
   Scripts,
-
 } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, type ReactNode } from "react";
@@ -34,6 +33,7 @@ import { subscribeRealtimeCache } from "@/lib/realtime-cache";
 import { getSiteBundle } from "@/lib/site-content.functions";
 import { initPrefsSync } from "@/lib/prefs-sync";
 import { loadHapticSettings } from "@/lib/haptics";
+import { absUrl } from "@/lib/seo-head";
 
 const catalogQueryOptions = queryOptions({
   queryKey: ["public-catalog"],
@@ -140,48 +140,44 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       ],
       links: [
         { rel: "canonical", href: canonical },
-        // ... rest of links
+        {
+          rel: "stylesheet",
+          href: appCss,
+        },
+        { rel: "icon", href: "/favicon.png", type: "image/png", sizes: "192x192" },
+        { rel: "apple-touch-icon", href: "/apple-touch-icon.png", sizes: "512x512" },
+        { rel: "manifest", href: "/manifest.webmanifest" },
+        { rel: "preconnect", href: "https://fonts.googleapis.com" },
+        { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+        {
+          rel: "stylesheet",
+          href: "https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700;800;900&display=swap",
+        },
+      ],
+      scripts: [
+        {
+          type: "application/ld+json",
+          children: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            name: "VeggieDoor",
+            url: "https://www.veggiedoor.com",
+            description:
+              "Premium farm-to-home vegetables, fruits and herbs with same-day delivery and an AI nutrition assistant.",
+          }),
+        },
+        {
+          type: "application/ld+json",
+          children: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            name: "VeggieDoor",
+            url: "https://www.veggiedoor.com",
+          }),
+        },
       ],
     };
   },
-    links: [
-      {
-        rel: "stylesheet",
-        href: appCss,
-      },
-      { rel: "icon", href: "/favicon.png", type: "image/png", sizes: "192x192" },
-      { rel: "apple-touch-icon", href: "/apple-touch-icon.png", sizes: "512x512" },
-      { rel: "manifest", href: "/manifest.webmanifest" },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700;800;900&display=swap",
-      },
-    ],
-    scripts: [
-      {
-        type: "application/ld+json",
-        children: JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "Organization",
-          name: "VeggieDoor",
-          url: "https://www.veggiedoor.com",
-          description:
-            "Premium farm-to-home vegetables, fruits and herbs with same-day delivery and an AI nutrition assistant.",
-        }),
-      },
-      {
-        type: "application/ld+json",
-        children: JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "WebSite",
-          name: "VeggieDoor",
-          url: "https://www.veggiedoor.com",
-        }),
-      },
-    ],
-  }),
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
@@ -249,9 +245,6 @@ function RootComponent() {
     });
     return () => { mounted = false; };
   }, [pathname]);
-
-
-
 
   // Boot lightweight perf monitoring once per session; safe to call more than once.
   useEffect(() => {
@@ -352,7 +345,7 @@ function RootComponent() {
   );
 }
 
-import { Truck, User, LogOut, LayoutDashboard, Wallet, History } from "lucide-react";
+import { Truck, User, LogOut, LayoutDashboard } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 
