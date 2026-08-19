@@ -14,6 +14,7 @@ import {
   Trash2,
   TrendingDown,
   Gauge,
+  Bell,
 } from "lucide-react";
 import { fetchRecentMetrics, type MetricRow } from "@/lib/propagation-metrics";
 import { Timer } from "lucide-react";
@@ -173,7 +174,52 @@ function SyncHealthPage() {
       </div>
 
       <PropagationPanel />
+      <NotificationDesyncPanel />
       <PricingMismatchPanel />
+    </div>
+  );
+}
+
+function NotificationDesyncPanel() {
+  const health = useSyncHealth();
+  const desyncs = health.events.filter(e => e.message === "Notification Badge Desync");
+  
+  if (desyncs.length === 0) {
+    return (
+      <div className="rounded-2xl border border-border/60 bg-card p-5">
+        <div className="flex items-center justify-between">
+          <h2 className="flex items-center gap-2 font-semibold">
+            <Bell className="size-4" /> Notification Sync
+          </h2>
+          <span className="text-xs text-emerald-600 flex items-center gap-1">
+            <CheckCircle2 className="size-3" /> No desync detected
+          </span>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="rounded-2xl border border-red-500/60 bg-red-500/5 p-5">
+      <div className="flex items-center justify-between mb-4">
+        <h2 className="flex items-center gap-2 font-semibold text-red-700">
+          <Bell className="size-4" /> Notification Desync Alerts
+        </h2>
+        <span className="text-xs bg-red-100 text-red-700 px-2 py-0.5 rounded-full font-bold">
+          {desyncs.length} issues
+        </span>
+      </div>
+      <div className="space-y-3">
+        {desyncs.slice(0, 5).map(d => (
+          <div key={d.id} className="text-xs flex items-start gap-2 bg-white/50 p-2 rounded-lg border border-red-200">
+            <AlertTriangle className="size-3.5 text-red-600 mt-0.5 shrink-0" />
+            <div>
+              <p className="font-bold text-red-900">{d.detail}</p>
+              <p className="text-red-700/70">{ago(d.at)}</p>
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
