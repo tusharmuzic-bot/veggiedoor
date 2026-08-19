@@ -32,6 +32,7 @@ This plan outlines the steps to replace test payments with real Razorpay integra
 ```sql
 CREATE TABLE public.support_tickets (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid REFERENCES auth.users(id),
   name text NOT NULL,
   email text NOT NULL,
   subject text NOT NULL,
