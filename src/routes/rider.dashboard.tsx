@@ -218,7 +218,7 @@ function RiderDashboardPage() {
 
   return (
     <>
-      
+      <div className="w-full px-4 py-8 pb-32">
         <div className="flex items-center justify-between mb-8">
           <div className="flex items-center gap-3">
             <div className="size-12 rounded-2xl bg-primary/10 text-primary grid place-items-center font-bold text-lg ring-1 ring-primary/20">
@@ -572,7 +572,7 @@ function RiderDashboardPage() {
             </div>
           </div>
         </div>
-      </main>
+      </div>
       
       
       {/* Floating GPS Indicator */}
