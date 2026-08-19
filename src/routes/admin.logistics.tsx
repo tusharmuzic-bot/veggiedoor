@@ -239,6 +239,7 @@ function LogisticsManagementPage() {
         {activeTab === 'refunds' && <RefundsManager />}
         {activeTab === 'disputes' && <DisputesManager />}
         {activeTab === 'kyc' && <RiderKycManager />}
+        {activeTab === 'recruitment' && <RiderRecruitmentManager />}
 
       </div>
 
