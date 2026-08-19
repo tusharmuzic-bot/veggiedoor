@@ -213,6 +213,12 @@ function LogisticsManagementPage() {
           icon={ShieldCheck} 
           label="Onboarding/KYC" 
         />
+        <TabButton 
+          active={activeTab === 'recruitment'} 
+          onClick={() => setActiveTab('recruitment')} 
+          icon={Briefcase} 
+          label="Recruitment" 
+        />
 
       </div>
 
