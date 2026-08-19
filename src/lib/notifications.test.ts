@@ -4,11 +4,7 @@ import { getNotificationsInternal } from './notifications.server';
 // Mock supabaseAdmin
 vi.mock('@/integrations/supabase/client.server', () => ({
   supabaseAdmin: {
-    from: vi.fn().mockReturnThis(),
-    select: vi.fn().mockReturnThis(),
-    eq: vi.fn().mockReturnThis(),
-    order: vi.fn().mockReturnThis(),
-    range: vi.fn().mockReturnThis(),
+    from: vi.fn(),
   }
 }));
 
@@ -21,20 +17,31 @@ describe('getNotificationsInternal', () => {
     vi.clearAllMocks();
   });
 
-  it('should fetch notifications with correct pagination', async () => {
-    const mockData = [{ id: '1', title: 'Notif 1' }, { id: '2', title: 'Notif 2' }];
-    const fromSpy = vi.spyOn(supabaseAdmin, 'from').mockReturnValue({
+  const createMockQuery = (overrides = {}) => {
+    const query = {
       select: vi.fn().mockReturnThis(),
       eq: vi.fn().mockReturnThis(),
       order: vi.fn().mockReturnThis(),
+      range: vi.fn().mockResolvedValue({ data: [], count: 0, error: null }),
+      ...overrides
+    };
+    return query;
+  };
+
+  it('should fetch notifications with correct pagination', async () => {
+    const mockData = [{ id: '1', title: 'Notif 1' }, { id: '2', title: 'Notif 2' }];
+    const mockQuery = createMockQuery({
       range: vi.fn().mockResolvedValue({ data: mockData, count: 50, error: null }),
-    } as any);
+    });
+    
+    vi.mocked(supabaseAdmin.from).mockReturnValue(mockQuery as any);
 
     const result = await getNotificationsInternal({ 
       userId, page: 0, pageSize: 20 
     });
 
-    expect(fromSpy).toHaveBeenCalledWith('notification_deliveries');
+    expect(supabaseAdmin.from).toHaveBeenCalledWith('notification_deliveries');
+    expect(mockQuery.range).toHaveBeenCalledWith(0, 19);
     expect(result.notifications).toEqual(mockData);
     expect(result.hasMore).toBe(true);
     expect(result.totalCount).toBe(50);
@@ -42,28 +49,23 @@ describe('getNotificationsInternal', () => {
 
   it('should handle category filtering', async () => {
     const category = 'order_update';
-    const eqSpy = vi.fn().mockReturnThis();
-    vi.spyOn(supabaseAdmin, 'from').mockReturnValue({
-      select: vi.fn().mockReturnThis(),
-      eq: eqSpy,
-      order: vi.fn().mockReturnThis(),
-      range: vi.fn().mockResolvedValue({ data: [], count: 0, error: null }),
-    } as any);
+    const mockQuery = createMockQuery();
+    vi.mocked(supabaseAdmin.from).mockReturnValue(mockQuery as any);
 
     await getNotificationsInternal({ 
       userId, category 
     });
 
-    expect(eqSpy).toHaveBeenCalledWith('category', category);
+    // It should be called twice: once for user_id, once for category
+    expect(mockQuery.eq).toHaveBeenCalledWith('user_id', userId);
+    expect(mockQuery.eq).toHaveBeenCalledWith('category', category);
   });
 
   it('should calculate hasMore correctly on the last page', async () => {
-    vi.spyOn(supabaseAdmin, 'from').mockReturnValue({
-      select: vi.fn().mockReturnThis(),
-      eq: vi.fn().mockReturnThis(),
-      order: vi.fn().mockReturnThis(),
+    const mockQuery = createMockQuery({
       range: vi.fn().mockResolvedValue({ data: Array(5), count: 25, error: null }),
-    } as any);
+    });
+    vi.mocked(supabaseAdmin.from).mockReturnValue(mockQuery as any);
 
     const result = await getNotificationsInternal({ 
       userId, page: 1, pageSize: 20 
@@ -73,12 +75,10 @@ describe('getNotificationsInternal', () => {
   });
 
   it('should throw error when Supabase fails', async () => {
-    vi.spyOn(supabaseAdmin, 'from').mockReturnValue({
-      select: vi.fn().mockReturnThis(),
-      eq: vi.fn().mockReturnThis(),
-      order: vi.fn().mockReturnThis(),
+    const mockQuery = createMockQuery({
       range: vi.fn().mockResolvedValue({ data: null, count: 0, error: { message: 'DB Error' } }),
-    } as any);
+    });
+    vi.mocked(supabaseAdmin.from).mockReturnValue(mockQuery as any);
 
     await expect(getNotificationsInternal({ userId }))
       .rejects.toThrow('Failed to fetch notifications');
