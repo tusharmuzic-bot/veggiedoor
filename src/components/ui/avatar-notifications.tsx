@@ -164,6 +164,7 @@ export default function AvatarNotifications({
                 {items.map((item) => (
                   <div
                     key={item.id}
+                    role="menuitem"
                     className={cn(
                       "relative flex gap-3 p-4 transition-all duration-200 cursor-pointer group active:bg-muted min-h-[80px]",
                       item.isUnread ? "bg-primary/[0.03] hover:bg-primary/[0.05]" : "hover:bg-muted/50"
