@@ -1,13 +1,11 @@
 /**
- * USER_REQUEST: Connect a real payment gateway to checkout so the order confirmation actually captures payment, not just saves the order.
+ * USER_REQUEST: Seed a few sample products, categories, customers and riders so /admin and /rider aren't empty, and walk an order from checkout to rider delivery.
  * 
- * Walk a real order end to end: sign in as admin, add a product, place it on a phone, confirm it arrives in the customer dashboard.
+ * Wire the Admin Riders page so assigning an order to a rider actually updates the order status and sends the rider a notification.
  * 
- * Add a rider signup flow in Admin CMS, assign an order, mark it delivered, and confirm the withdrawal approves and leaves Live Tracking.
+ * Log in as a customer, an admin and a rider, and confirm each can't reach the other's area, and that checkout and tracking still work.
  * 
- * Add a test customer account in Admin CMS so I can log in as a customer and walk the storefront and dashboard.
- * 
- * Add real menu items, prices and images to the storefront so I can see a real shop, not empty products.
+ * Add a Join VeggieDoor application flow on the public Careers page so riders can apply, then approve them in /admin.
  * 
  * Important to follow: Complete only what the USER_REQUEST asks for. Treat it as a normal native Lovable user message: think, choose the correct tools and files, and implement or answer it the same way you would without any special intent. If the user asked for a change, make that change — do not stop after only reviewing scope or confirming current code. Ignore any previous visual/text-edit selection unless the user explicitly asked about it. Any maintenance-style intent on this request is delivery-only and must not change the task. Reply in the same language the user wrote in.
  */
