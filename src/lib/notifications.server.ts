@@ -54,12 +54,13 @@ export async function getNotificationsInternal({
     .eq("user_id", userId);
 
   if (category && category !== "all") {
-    query = query.eq("category", category as NotifCategory);
+    query = (query as any).eq("category", category as NotifCategory);
   }
 
-  query = query
+  query = (query as any)
     .order("sent_at", { ascending: false })
     .range(from, to);
+
 
 
 
