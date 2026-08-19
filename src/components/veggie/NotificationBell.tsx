@@ -287,48 +287,68 @@ export function NotificationBell() {
     
     setIsMarkingAll(true);
     const now = new Date().toISOString();
+    const previousItems = [...items];
     
-    // 1. Persist to database FIRST with retry logic
-    let attempts = 0;
-    const maxAttempts = 3;
-    let success = false;
-    
-    while (attempts < maxAttempts && !success) {
-      const { error } = await supabase
-        .from("notification_deliveries" as never)
-        .update({ opened_at: now } as never)
-        .eq("user_id", user.id)
-        .is("opened_at", null);
-      
-      if (!error) {
-        success = true;
-      } else {
-        attempts++;
-        if (attempts < maxAttempts) {
-          await new Promise(r => setTimeout(r, 1000 * attempts)); // Exponential backoff
-        }
-      }
-    }
-    
-    if (!success) {
-      toast.error("Failed to mark all as read. Please try again.");
-      setIsMarkingAll(false);
-      return;
-    }
+    // 1. Optimistic UI update
+    setItems((prev) => prev.map((i) => (i.opened_at || i.dismissed_at ? i : { ...i, opened_at: now })));
+    setAnnouncement("All notifications marked as read");
 
-    // 2. Broadcast the change to other tabs
+    // 2. Broadcast optimistic state to other tabs
     if (typeof window !== "undefined" && typeof BroadcastChannel !== "undefined") {
       const bc = new BroadcastChannel("veggiedoor:notifications");
       bc.postMessage({ type: "MARK_ALL_READ", userId: user.id, openedAt: now });
       bc.close();
     }
+    
+    // 3. Persist to database with retry logic
+    let attempts = 0;
+    const maxAttempts = 3;
+    let success = false;
+    let lastError = null;
+    
+    while (attempts < maxAttempts && !success) {
+      try {
+        const { error } = await supabase
+          .from("notification_deliveries" as never)
+          .update({ opened_at: now } as never)
+          .eq("user_id", user.id)
+          .is("opened_at", null);
+        
+        if (!error) {
+          success = true;
+        } else {
+          lastError = error;
+          attempts++;
+          if (attempts < maxAttempts) {
+            await new Promise(r => setTimeout(r, 1000 * Math.pow(2, attempts))); // Exponential backoff
+          }
+        }
+      } catch (err) {
+        lastError = err;
+        attempts++;
+        if (attempts < maxAttempts) {
+          await new Promise(r => setTimeout(r, 1000 * Math.pow(2, attempts)));
+        }
+      }
+    }
+    
+    if (!success) {
+      // 4. Rollback on failure
+      setItems(previousItems);
+      toast.error("Sync failed", {
+        description: "We couldn't mark all as read. Please try again.",
+        action: {
+          label: "Retry",
+          onClick: () => markAll()
+        }
+      });
+      setIsMarkingAll(false);
+      return;
+    }
 
-    // 3. Clear state locally for immediate response
-    setItems((prev) => prev.map((i) => (i.opened_at || i.dismissed_at ? i : { ...i, opened_at: now })));
-    setAnnouncement("All notifications marked as read");
     toast.success("All caught up!");
     
-    // 4. Confirm sync by fetching fresh data
+    // 5. Final sync to ensure accuracy
     const { data } = await supabase
       .from("notification_deliveries" as never)
       .select("*")
