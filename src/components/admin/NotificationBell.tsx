@@ -1,23 +1,13 @@
-import { useEffect, useMemo, useRef, useState, useCallback } from "react";
-import {
-  Bell,
-  CheckCheck,
-  Trash2,
-  X,
-  Filter,
-} from "lucide-react";
+import { useEffect, useMemo, useState, useCallback } from "react";
 import {
   useAdminNotifications,
   markAllRead,
-  clearNotifications,
-  dismissNotification,
   markNotificationRead,
   type AdminNotifKind,
   type AdminNotif,
 } from "@/lib/admin-notifications";
 import { SOURCE_LABELS, type NotifSource } from "@/lib/notif-prefs";
-import Notification2, { type TeamUpdate, type UpdateType, type UpdatePriority } from "@/components/ui/notification2";
-import { useFocusTrap } from "@/hooks/use-focus-trap";
+import AvatarNotifications, { type NotificationItem } from "@/components/ui/avatar-notifications";
 import { NotificationPreferencesPanel } from "@/components/ui/notification-preferences-panel";
 
 function timeAgo(ts: number): string {
