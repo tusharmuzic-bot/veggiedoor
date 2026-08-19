@@ -2,11 +2,12 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { User, Phone, CheckCircle2, ChevronLeft, Save, Loader2, Building2, CreditCard, Landmark, AlertCircle } from "lucide-react";
+import { User, Phone, CheckCircle2, ChevronLeft, Save, Loader2, Building2, CreditCard, Landmark, AlertCircle, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Header } from "@/components/veggie/Header";
 import { useAuth } from "@/hooks/use-auth";
 import { getRiderProfile, updateRiderProfile, getRiderBankDetails, updateRiderBankDetails } from "@/lib/rider.functions";
+import { getMyKycDocuments, submitKycDocument } from "@/lib/rider-kyc.functions";
 
 export const Route = createFileRoute("/rider/profile")({
   component: RiderProfilePage,
@@ -316,6 +317,8 @@ function RiderProfilePage() {
             </button>
           </form>
         </div>
+
+        <RiderKycSection />
         
         <div className="mt-8 p-6 rounded-3xl bg-emerald-500/5 border border-emerald-500/10 flex items-start gap-4">
           <div className="size-10 rounded-2xl bg-emerald-500 text-white grid place-items-center flex-shrink-0">
@@ -329,6 +332,112 @@ function RiderProfilePage() {
           </div>
         </div>
       </main>
+    </div>
+  );
+}
+
+function RiderKycSection() {
+  const getKyc = useServerFn(getMyKycDocuments);
+  const submitDoc = useServerFn(submitKycDocument);
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+
+  const { data: documents, isLoading } = useQuery({
+    queryKey: ['my-kyc-docs', user?.id],
+    queryFn: () => getKyc(),
+    enabled: !!user
+  });
+
+  const mutation = useMutation({
+    mutationFn: (data: { doc_type: any; doc_number: string; file_url?: string }) => submitDoc({ data }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['my-kyc-docs'] });
+      toast.success("Document submitted successfully");
+    },
+    onError: (err: any) => toast.error(err.message || "Submission failed")
+  });
+
+  const docTypes = [
+    { type: 'aadhaar', label: 'Aadhaar Card' },
+    { type: 'pan', label: 'PAN Card' },
+    { type: 'driving_license', label: 'Driving License' },
+    { type: 'vehicle_rc', label: 'Vehicle RC' },
+    { type: 'insurance', label: 'Vehicle Insurance' },
+    { type: 'bank_proof', label: 'Passbook/Cancelled Cheque' },
+  ] as const;
+
+  if (isLoading) return <div className="animate-pulse h-48 bg-muted rounded-3xl mt-8" />;
+
+  return (
+    <div className="mt-8 bg-card rounded-3xl border border-border/60 p-6 shadow-sm">
+      <div className="flex items-center gap-3 mb-6">
+        <div className="size-10 rounded-2xl bg-primary/10 text-primary grid place-items-center">
+          <ShieldCheck className="size-5" />
+        </div>
+        <div>
+          <h2 className="font-bold text-sm">KYC & Onboarding</h2>
+          <p className="text-[10px] text-muted-foreground uppercase tracking-widest">Document Verification</p>
+        </div>
+      </div>
+
+      <div className="space-y-4">
+        {docTypes.map(docType => {
+          const doc = documents?.find(d => d.doc_type === docType.type);
+          return (
+            <div key={docType.type} className="p-4 rounded-2xl bg-muted/30 border border-border/40">
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-xs font-bold">{docType.label}</span>
+                {doc ? (
+                  <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full uppercase ${
+                    doc.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : 
+                    doc.status === 'rejected' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'
+                  }`}>{doc.status}</span>
+                ) : (
+                  <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-500 uppercase">Missing</span>
+                )}
+              </div>
+
+              {(!doc || doc.status === 'rejected') ? (
+                <form 
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const form = e.target as HTMLFormElement;
+                    const num = (form.elements.namedItem('doc_number') as HTMLInputElement).value;
+                    const url = (form.elements.namedItem('file_url') as HTMLInputElement).value;
+                    mutation.mutate({ doc_type: docType.type, doc_number: num, file_url: url });
+                  }}
+                  className="space-y-3"
+                >
+                  <input 
+                    name="doc_number" 
+                    placeholder={`Enter ${docType.label} Number`} 
+                    required 
+                    className="w-full px-4 py-2 text-xs rounded-xl bg-card border border-border/40 focus:outline-none focus:ring-1 focus:ring-primary/30 transition-all" 
+                  />
+                  <input 
+                    name="file_url" 
+                    placeholder="Document Image URL (Cloud Link)" 
+                    className="w-full px-4 py-2 text-xs rounded-xl bg-card border border-border/40 focus:outline-none focus:ring-1 focus:ring-primary/30 transition-all" 
+                  />
+                  <button 
+                    type="submit" 
+                    disabled={mutation.isPending}
+                    className="w-full py-2 bg-primary text-white rounded-xl text-xs font-bold hover:opacity-90 active:scale-95 transition-all flex items-center justify-center gap-2"
+                  >
+                    {mutation.isPending && <Loader2 className="size-3 animate-spin" />}
+                    Upload & Submit
+                  </button>
+                </form>
+              ) : (
+                <div className="flex items-center justify-between text-[10px] text-muted-foreground">
+                  <span>ID: {doc.doc_number}</span>
+                  {doc.reviewer_notes && <span className="text-red-500 font-medium">Note: {doc.reviewer_notes}</span>}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

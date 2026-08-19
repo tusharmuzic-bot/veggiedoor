@@ -57,6 +57,15 @@ import {
   getAdminDisputes, 
   updateDisputeStatus 
 } from "@/lib/disputes.functions";
+
+import {
+  adminListRiderKyc,
+  adminSaveRiderKycDoc,
+  adminReviewKycDoc,
+  adminSetRiderApproval,
+  RiderKycDoc
+} from "@/lib/rider-kyc.functions";
+
 import { getPrivacyAuditData } from "@/lib/admin.functions";
 import { PaymentProviders } from "@/components/admin/PaymentProviders";
 import { sendRiderNotification } from "@/lib/notifications.functions";
@@ -75,7 +84,7 @@ export const Route = createFileRoute("/admin/logistics")({
 });
 
 function LogisticsManagementPage() {
-  const [activeTab, setActiveTab] = useState<'hours' | 'slots' | 'riders' | 'pricing' | 'tracking' | 'assignment' | 'logs' | 'earnings' | 'directory' | 'privacy' | 'payout-config' | 'refunds' | 'disputes'>('tracking');
+  const [activeTab, setActiveTab] = useState<'hours' | 'slots' | 'riders' | 'pricing' | 'tracking' | 'assignment' | 'logs' | 'earnings' | 'directory' | 'privacy' | 'payout-config' | 'refunds' | 'disputes' | 'kyc'>('tracking');
   const [showAddRider, setShowAddRider] = useState(false);
   const [riderForm, setRiderForm] = useState({ name: "", email: "", phone: "", password: "" });
   
@@ -198,6 +207,12 @@ function LogisticsManagementPage() {
           icon={AlertTriangle} 
           label="Disputes" 
         />
+        <TabButton 
+          active={activeTab === 'kyc'} 
+          onClick={() => setActiveTab('kyc')} 
+          icon={ShieldCheck} 
+          label="Onboarding/KYC" 
+        />
 
       </div>
 
@@ -216,6 +231,7 @@ function LogisticsManagementPage() {
         {activeTab === 'payout-config' && <PaymentProviders />}
         {activeTab === 'refunds' && <RefundsManager />}
         {activeTab === 'disputes' && <DisputesManager />}
+        {activeTab === 'kyc' && <RiderKycManager />}
 
       </div>
 
@@ -1761,6 +1777,182 @@ function DisputesManager() {
           </tbody>
         </table>
       </div>
+    </div>
+  );
+}
+
+function RiderKycManager() {
+  const listKyc = useServerFn(adminListRiderKyc);
+  const reviewDoc = useServerFn(adminReviewKycDoc);
+  const setApproval = useServerFn(adminSetRiderApproval);
+  const qc = useQueryClient();
+
+  const { data: riders, isLoading } = useQuery({
+    queryKey: ['admin-rider-kyc'],
+    queryFn: () => listKyc()
+  });
+
+  const [selectedRider, setSelectedRider] = useState<any>(null);
+
+  const reviewMutation = useMutation({
+    mutationFn: (data: { docId: string; status: 'approved' | 'rejected'; reviewer_notes?: string }) => reviewDoc({ data }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin-rider-kyc'] });
+      toast.success("Document reviewed");
+    }
+  });
+
+  const approvalMutation = useMutation({
+    mutationFn: (data: { riderId: string; status: 'approved' | 'rejected'; notes?: string }) => setApproval({ data }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin-rider-kyc'] });
+      toast.success("Rider status updated");
+    }
+  });
+
+  if (isLoading) return <div className="animate-pulse h-64 bg-muted rounded-3xl" />;
+
+  return (
+    <div className="space-y-6">
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {riders?.map((rider: any) => (
+          <div key={rider.user_id} className="bg-card border border-border/60 rounded-3xl p-5 shadow-sm hover:shadow-md transition-all">
+            <div className="flex items-center gap-4 mb-4">
+              <div className="size-12 rounded-2xl bg-primary/10 text-primary grid place-items-center font-bold relative">
+                {rider.photo_url ? <img src={rider.photo_url} className="size-full object-cover rounded-2xl" /> : rider.name?.[0]}
+                {rider.kyc_status === 'approved' && <div className="absolute -top-1 -right-1 bg-emerald-500 text-white rounded-full p-0.5"><Check className="size-3" /></div>}
+              </div>
+              <div className="flex-1 min-w-0">
+                <h3 className="font-bold truncate">{rider.name}</h3>
+                <p className="text-xs text-muted-foreground truncate">{rider.phone}</p>
+                <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full uppercase ${
+                  rider.kyc_status === 'approved' ? 'bg-emerald-100 text-emerald-700' : 
+                  rider.kyc_status === 'rejected' ? 'bg-red-100 text-red-700' : 
+                  'bg-amber-100 text-amber-700'
+                }`}>
+                  {rider.kyc_status || 'not_submitted'}
+                </span>
+              </div>
+            </div>
+
+            <div className="space-y-2 mb-4">
+              <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Documents ({rider.documents?.length || 0}/6)</p>
+              <div className="flex flex-wrap gap-1">
+                {['aadhaar', 'pan', 'driving_license', 'vehicle_rc', 'insurance', 'bank_proof'].map(type => {
+                  const doc = rider.documents?.find((d: any) => d.doc_type === type);
+                  return (
+                    <div key={type} className={`size-6 rounded-lg border grid place-items-center ${
+                      doc?.status === 'approved' ? 'bg-emerald-50 border-emerald-200 text-emerald-600' :
+                      doc?.status === 'rejected' ? 'bg-red-50 border-red-200 text-red-600' :
+                      doc ? 'bg-amber-50 border-amber-200 text-amber-600' : 'bg-muted/30 border-dashed border-border text-muted-foreground'
+                    }`} title={type}>
+                      <ShieldCheck className="size-3" />
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <button 
+              onClick={() => setSelectedRider(rider)}
+              className="w-full py-2 bg-muted/50 hover:bg-muted rounded-xl text-xs font-bold transition-colors"
+            >
+              Review Documents
+            </button>
+          </div>
+        ))}
+      </div>
+
+      {selectedRider && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-md">
+          <div className="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-3xl bg-card border border-border p-6 shadow-2xl space-y-6">
+            <div className="flex items-center justify-between border-b pb-4">
+              <div>
+                <h2 className="text-xl font-bold">{selectedRider.name} - KYC Review</h2>
+                <p className="text-sm text-muted-foreground">User ID: {selectedRider.user_id}</p>
+              </div>
+              <button onClick={() => setSelectedRider(null)} className="p-2 hover:bg-muted rounded-full">
+                <Trash2 className="size-5" />
+              </button>
+            </div>
+
+            <div className="grid gap-6 md:grid-cols-2">
+              <div className="space-y-4">
+                <h3 className="font-bold text-sm uppercase tracking-wider text-muted-foreground">Submitted Documents</h3>
+                {selectedRider.documents?.length > 0 ? selectedRider.documents.map((doc: any) => (
+                  <div key={doc.id} className="p-4 rounded-2xl bg-muted/30 border border-border/40 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold capitalize">{doc.doc_type.replace(/_/g, ' ')}</span>
+                        <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full uppercase ${
+                          doc.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : 
+                          doc.status === 'rejected' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'
+                        }`}>{doc.status}</span>
+                      </div>
+                      <span className="text-[10px] font-mono">{doc.doc_number}</span>
+                    </div>
+                    {doc.file_url && (
+                      <a href={doc.file_url} target="_blank" rel="noreferrer" className="block p-2 rounded-xl bg-card border border-border hover:border-primary transition-all text-center text-xs font-bold text-primary">
+                        View Document File
+                      </a>
+                    )}
+                    <div className="flex gap-2">
+                      <button 
+                        onClick={() => reviewMutation.mutate({ docId: doc.id, status: 'approved' })}
+                        disabled={reviewMutation.isPending}
+                        className="flex-1 py-2 bg-emerald-500 text-white rounded-xl text-xs font-bold hover:bg-emerald-600 transition-all"
+                      >
+                        Approve
+                      </button>
+                      <button 
+                        onClick={() => {
+                          const notes = prompt("Enter rejection reason:");
+                          if (notes) reviewMutation.mutate({ docId: doc.id, status: 'rejected', reviewer_notes: notes });
+                        }}
+                        disabled={reviewMutation.isPending}
+                        className="flex-1 py-2 bg-red-500 text-white rounded-xl text-xs font-bold hover:bg-red-600 transition-all"
+                      >
+                        Reject
+                      </button>
+                    </div>
+                    {doc.reviewer_notes && <p className="text-[10px] text-red-600 italic">Note: {doc.reviewer_notes}</p>}
+                  </div>
+                )) : <div className="p-8 text-center text-muted-foreground italic bg-muted/10 rounded-2xl">No documents uploaded yet.</div>}
+              </div>
+
+              <div className="space-y-4">
+                <h3 className="font-bold text-sm uppercase tracking-wider text-muted-foreground">Overall Approval</h3>
+                <div className="p-6 rounded-3xl bg-primary/5 border border-primary/20 space-y-4">
+                  <div className="space-y-1">
+                    <p className="text-xs font-bold">Rider Eligibility</p>
+                    <p className="text-[10px] text-muted-foreground">Only approved riders can see assigned orders and withdraw their wallet balance.</p>
+                  </div>
+                  
+                  <div className="flex flex-col gap-3">
+                    <button 
+                      onClick={() => approvalMutation.mutate({ riderId: selectedRider.user_id, status: 'approved' })}
+                      disabled={approvalMutation.isPending}
+                      className="w-full py-3 bg-primary text-white rounded-full font-bold shadow-lg shadow-primary/20 hover:opacity-90 transition-all"
+                    >
+                      Approve Delivery Partner
+                    </button>
+                    <button 
+                      onClick={() => {
+                        const notes = prompt("Enter rejection reason:");
+                        if (notes) approvalMutation.mutate({ riderId: selectedRider.user_id, status: 'rejected', notes });
+                      }}
+                      disabled={approvalMutation.isPending}
+                      className="w-full py-3 border border-red-200 text-red-600 bg-red-50/30 rounded-full font-bold hover:bg-red-50 transition-all"
+                    >
+                      Reject Application
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
