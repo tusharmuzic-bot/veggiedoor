@@ -86,4 +86,54 @@ test.describe('Notification System', () => {
     const unreadDot = updatedItem.locator('span.bg-primary');
     await expect(unreadDot).not.toBeVisible();
   });
+
+  test('retry button recovers from failed load and marks as read', async ({ page }) => {
+    await page.goto('/');
+    
+    // We'll simulate a failure by intercepting the server function call if possible,
+    // or just checking if the UI handles the error state correctly.
+    // Since we're using TanStack Server Functions, they call /_server...
+    
+    // Intercept the notification fetch and force a 500
+    await page.route('**/_server/**', async route => {
+      const request = route.request();
+      if (request.postData()?.includes('getNotificationsServer')) {
+        await route.fulfill({
+          status: 500,
+          contentType: 'application/json',
+          body: JSON.stringify({ error: 'Forced failure' }),
+        });
+      } else {
+        await route.continue();
+      }
+    });
+
+    // Open bell
+    const trigger = page.locator('button[aria-label*="Notifications"]');
+    await trigger.click();
+
+    // Verify error state
+    await expect(page.getByText('Failed to load')).toBeVisible();
+    const retryButton = page.getByRole('button', { name: 'Retry Connection' });
+    await expect(retryButton).toBeVisible();
+
+    // Remove the interception
+    await page.unroute('**/_server/**');
+
+    // Click retry
+    await retryButton.click();
+
+    // Verify notifications loaded (should no longer show error)
+    await expect(page.getByText('Failed to load')).not.toBeVisible();
+    
+    // Mark a notification as read
+    const firstUnread = page.locator('div[role="menuitem"]').first();
+    if (await firstUnread.isVisible()) {
+      await firstUnread.click();
+      
+      // Verify it's marked as read (dot disappears)
+      const unreadDot = firstUnread.locator('span.bg-primary');
+      await expect(unreadDot).not.toBeVisible();
+    }
+  });
 });
