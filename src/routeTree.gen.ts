@@ -87,6 +87,7 @@ import { Route as ApiPublicRiderPayoutWebhookRouteImport } from './routes/api/pu
 import { Route as ApiPublicRazorpayWebhookRouteImport } from './routes/api/public/razorpay-webhook'
 import { Route as ApiPublicPaymentReconcileRouteImport } from './routes/api/public/payment-reconcile'
 import { Route as ApiPublicHealthRouteImport } from './routes/api/public/health'
+import { Route as ApiPublicDebugSeoRouteImport } from './routes/api/public/debug-seo'
 import { Route as AdminOrdersIdRouteImport } from './routes/admin.orders.$id'
 import { Route as AdminCustomersIdRouteImport } from './routes/admin.customers.$id'
 import { Route as AuthenticatedOrderStatusIdRouteImport } from './routes/_authenticated/order-status.$id'
@@ -505,6 +506,11 @@ const ApiPublicHealthRoute = ApiPublicHealthRouteImport.update({
   path: '/api/public/health',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicDebugSeoRoute = ApiPublicDebugSeoRouteImport.update({
+  id: '/api/public/debug-seo',
+  path: '/api/public/debug-seo',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminOrdersIdRoute = AdminOrdersIdRouteImport.update({
   id: '/$id',
   path: '/$id',
@@ -737,6 +743,7 @@ export interface FileRoutesByFullPath {
   '/order-status/$id': typeof AuthenticatedOrderStatusIdRoute
   '/admin/customers/$id': typeof AdminCustomersIdRoute
   '/admin/orders/$id': typeof AdminOrdersIdRoute
+  '/api/public/debug-seo': typeof ApiPublicDebugSeoRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/payment-reconcile': typeof ApiPublicPaymentReconcileRoute
   '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
@@ -839,6 +846,7 @@ export interface FileRoutesByTo {
   '/order-status/$id': typeof AuthenticatedOrderStatusIdRoute
   '/admin/customers/$id': typeof AdminCustomersIdRoute
   '/admin/orders/$id': typeof AdminOrdersIdRoute
+  '/api/public/debug-seo': typeof ApiPublicDebugSeoRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/payment-reconcile': typeof ApiPublicPaymentReconcileRoute
   '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
@@ -944,6 +952,7 @@ export interface FileRoutesById {
   '/_authenticated/order-status/$id': typeof AuthenticatedOrderStatusIdRoute
   '/admin/customers/$id': typeof AdminCustomersIdRoute
   '/admin/orders/$id': typeof AdminOrdersIdRoute
+  '/api/public/debug-seo': typeof ApiPublicDebugSeoRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/payment-reconcile': typeof ApiPublicPaymentReconcileRoute
   '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
@@ -1049,6 +1058,7 @@ export interface FileRouteTypes {
     | '/order-status/$id'
     | '/admin/customers/$id'
     | '/admin/orders/$id'
+    | '/api/public/debug-seo'
     | '/api/public/health'
     | '/api/public/payment-reconcile'
     | '/api/public/razorpay-webhook'
@@ -1151,6 +1161,7 @@ export interface FileRouteTypes {
     | '/order-status/$id'
     | '/admin/customers/$id'
     | '/admin/orders/$id'
+    | '/api/public/debug-seo'
     | '/api/public/health'
     | '/api/public/payment-reconcile'
     | '/api/public/razorpay-webhook'
@@ -1255,6 +1266,7 @@ export interface FileRouteTypes {
     | '/_authenticated/order-status/$id'
     | '/admin/customers/$id'
     | '/admin/orders/$id'
+    | '/api/public/debug-seo'
     | '/api/public/health'
     | '/api/public/payment-reconcile'
     | '/api/public/razorpay-webhook'
@@ -1307,6 +1319,7 @@ export interface RootRouteChildren {
   RiderProfileRoute: typeof RiderProfileRoute
   RiderSignupRoute: typeof RiderSignupRoute
   DeliveryAreasIndexRoute: typeof DeliveryAreasIndexRoute
+  ApiPublicDebugSeoRoute: typeof ApiPublicDebugSeoRoute
   ApiPublicHealthRoute: typeof ApiPublicHealthRoute
   ApiPublicPaymentReconcileRoute: typeof ApiPublicPaymentReconcileRoute
   ApiPublicRazorpayWebhookRoute: typeof ApiPublicRazorpayWebhookRoute
@@ -1865,6 +1878,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHealthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/debug-seo': {
+      id: '/api/public/debug-seo'
+      path: '/api/public/debug-seo'
+      fullPath: '/api/public/debug-seo'
+      preLoaderRoute: typeof ApiPublicDebugSeoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/orders/$id': {
       id: '/admin/orders/$id'
       path: '/$id'
@@ -2254,6 +2274,7 @@ const rootRouteChildren: RootRouteChildren = {
   RiderProfileRoute: RiderProfileRoute,
   RiderSignupRoute: RiderSignupRoute,
   DeliveryAreasIndexRoute: DeliveryAreasIndexRoute,
+  ApiPublicDebugSeoRoute: ApiPublicDebugSeoRoute,
   ApiPublicHealthRoute: ApiPublicHealthRoute,
   ApiPublicPaymentReconcileRoute: ApiPublicPaymentReconcileRoute,
   ApiPublicRazorpayWebhookRoute: ApiPublicRazorpayWebhookRoute,
