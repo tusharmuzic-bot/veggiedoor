@@ -48,7 +48,7 @@ export async function getNotificationsInternal({
   const from = page * pageSize;
   const to = from + pageSize - 1;
 
-  let query = supabaseAdmin
+  const query = supabaseAdmin
     .from("notification_deliveries")
     .select("*", { count: "exact" })
     .eq("user_id", userId)
@@ -56,8 +56,9 @@ export async function getNotificationsInternal({
     .range(from, to);
 
   if (category && category !== "all") {
-    query = query.eq("category", category as NotifCategory);
+    (query as any).eq("category", category as NotifCategory);
   }
+
 
   const { data: notifications, count, error } = await query;
 
