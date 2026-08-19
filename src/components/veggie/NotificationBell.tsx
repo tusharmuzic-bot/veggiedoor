@@ -464,31 +464,16 @@ export function NotificationBell({ className }: { className?: string }) {
         {announcement}
       </div>
       
-      {showPrefs ? (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 overflow-hidden rounded-2xl border border-border/60 bg-popover shadow-2xl z-50">
-          <div className="px-6 py-4 border-b flex items-center justify-between bg-muted/30">
-            <h3 className="font-semibold text-sm">Preferences</h3>
-            <button 
-              onClick={() => setShowPrefs(false)}
-              className="text-xs text-primary font-bold hover:underline uppercase tracking-wider"
-            >
-              Back
-            </button>
-          </div>
-          <div className="max-h-[400px] overflow-y-auto">
-            <NotificationPreferencesPanel role="customer" />
-          </div>
-        </div>
-      ) : (
-        <AvatarNotifications
-          items={notificationItems}
-          unreadCount={unread}
-          isLoading={isMarkingAll}
-          onMarkAllRead={markAll}
-          onTogglePreferences={() => setShowPrefs(true)}
-          className={className}
-        />
-      )}
+      <AvatarNotifications
+        items={notificationItems}
+        unreadCount={unread}
+        isLoading={isMarkingAll || isLoading}
+        error={error}
+        onMarkAllRead={markAll}
+        onTogglePreferences={() => setShowPrefs(true)}
+        onRetry={() => fetchNotifications(true)}
+        className={className}
+      />
     </div>
   );
 }
