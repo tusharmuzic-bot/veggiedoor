@@ -112,23 +112,38 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => ({
-    meta: [
-      { charSet: "utf-8" },
-      { title: "VeggieDoor — Fresh vegetables & fruits delivered" },
-      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { name: "theme-color", content: "#2f6b3a" },
-      { name: "apple-mobile-web-app-capable", content: "yes" },
-      { name: "mobile-web-app-capable", content: "yes" },
-      { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
-      { name: "apple-mobile-web-app-title", content: "VeggieDoor" },
-      { name: "format-detection", content: "telephone=no" },
-      { name: "author", content: "VeggieDoor" },
-      { name: "google-site-verification", content: "502N8aLcIgFnbW9klwRMugCOO0eqWEVECNTPmvPVZxc" },
-      { property: "og:type", content: "website" },
-      { property: "og:site_name", content: "VeggieDoor" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
+  head: () => {
+    const title = "VeggieDoor — Fresh vegetables & fruits delivered";
+    const description = "Premium farm-to-home vegetables, fruits and herbs with same-day delivery and an AI nutrition assistant.";
+    const ogImage = "/og-image.png";
+    const v = "2026.1";
+    const absOg = absUrl(ogImage, v);
+    const canonical = absUrl("/");
+
+    return {
+      meta: [
+        { charSet: "utf-8" },
+        { title },
+        { name: "description", content: description },
+        { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+        { name: "theme-color", content: "#2f6b3a" },
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
+        { property: "og:image", content: absOg },
+        { property: "og:type", content: "website" },
+        { property: "og:url", content: canonical },
+        { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:title", content: title },
+        { name: "twitter:description", content: description },
+        { name: "twitter:image", content: absOg },
+        { name: "google-site-verification", content: "502N8aLcIgFnbW9klwRMugCOO0eqWEVECNTPmvPVZxc" },
+      ],
+      links: [
+        { rel: "canonical", href: canonical },
+        // ... rest of links
+      ],
+    };
+  },
     links: [
       {
         rel: "stylesheet",
