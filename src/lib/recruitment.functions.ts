@@ -1,9 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
-import { Tables } from "@/integrations/supabase/types";
-
-type RiderApplicationInsert = Tables<"rider_applications">["Insert"];
 
 export const submitRiderApplication = createServerFn({ method: "POST" })
   .inputValidator((data) =>

@@ -36,7 +36,8 @@ import {
   CreditCard,
   RefreshCcw,
   Loader2,
-  Briefcase
+  Briefcase,
+  ExternalLink
 } from "lucide-react";
 
 import { toast } from "sonner";
