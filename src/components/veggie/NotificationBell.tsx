@@ -379,12 +379,7 @@ export function NotificationBell() {
   }
 
   async function handleClick(n: Delivery) {
-    const now = new Date().toISOString();
-    setItems((prev) =>
-      prev.map((i) =>
-        i.id === n.id ? { ...i, clicked_at: now, opened_at: i.opened_at ?? now } : i,
-      ),
-    );
+    if (!user) return;
     const result = await markReadFn({ data: { id: n.id } });
     
     if (result.success) {
