@@ -12,14 +12,19 @@ const ticketSchema = z.object({
 export const submitSupportTicket = createServerFn({ method: "POST" })
   .inputValidator((data) => ticketSchema.parse(data))
   .handler(async ({ data }) => {
+    // Check if user is authenticated to link the ticket
+    const { data: { session } } = await supabase.auth.getSession();
+    
     const { error } = await supabase
-      .from("support_tickets")
+      .from("contact_messages")
       .insert({
         name: data.name,
         email: data.email,
         subject: data.subject,
         message: data.message,
-        status: "open",
+        kind: "support",
+        metadata: { source: "support_form" },
+        user_id: session?.user?.id,
       });
 
     if (error) throw new Error(error.message);
@@ -27,10 +32,11 @@ export const submitSupportTicket = createServerFn({ method: "POST" })
   });
 
 export const listSupportTickets = createServerFn({ method: "GET" })
-  .handler(async ({ context }) => {
+  .handler(async () => {
     const { data, error } = await supabase
-      .from("support_tickets")
+      .from("contact_messages")
       .select("*")
+      .eq("kind", "support")
       .order("created_at", { ascending: false });
 
     if (error) throw new Error(error.message);
@@ -38,11 +44,15 @@ export const listSupportTickets = createServerFn({ method: "GET" })
   });
 
 export const updateTicketStatus = createServerFn({ method: "POST" })
-  .inputValidator((data) => z.object({ id: z.string(), status: z.string() }).parse(data))
+  .inputValidator((data) => z.object({ id: z.string(), status: z.string(), notes: z.string().optional() }).parse(data))
   .handler(async ({ data }) => {
     const { error } = await supabase
-      .from("support_tickets")
-      .update({ status: data.status, updated_at: new Date().toISOString() })
+      .from("contact_messages")
+      .update({ 
+        admin_notes: data.notes || null,
+        is_read: data.status === "resolved",
+        updated_at: new Date().toISOString() 
+      })
       .eq("id", data.id);
 
     if (error) throw new Error(error.message);
