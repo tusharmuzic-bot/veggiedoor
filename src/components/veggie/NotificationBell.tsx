@@ -252,30 +252,36 @@ export function NotificationBell() {
     if (!user || items.every((i) => i.opened_at || i.dismissed_at)) return;
     const now = new Date().toISOString();
     
-    // Optimistic UI update
+    // 1. Optimistic UI update
     setItems((prev) => prev.map((i) => (i.opened_at || i.dismissed_at ? i : { ...i, opened_at: now })));
-    // Removed: setFilter("all"); // Maintain current tab view to allow filtering logic to apply properly
     setAnnouncement("All notifications marked as read");
     
-    // Background request
-    const promise = supabase
+    // 2. Persist to database
+    const { error } = await supabase
       .from("notification_deliveries" as never)
       .update({ opened_at: now } as never)
       .eq("user_id", user.id)
       .is("opened_at", null);
     
-    // We await to ensure the local state is in sync with the DB result
-    try {
-      await promise;
+    if (error) {
+      toast.error("Failed to mark all as read");
+      // Rollback on error
       const { data } = await supabase
         .from("notification_deliveries" as never)
         .select("*")
         .order("sent_at", { ascending: false })
         .limit(50);
       if (data) setItems(data as Delivery[]);
-    } catch (err) {
-      console.error("Failed to mark all as read:", err);
+      return;
     }
+
+    // 3. Confirm sync
+    const { data } = await supabase
+      .from("notification_deliveries" as never)
+      .select("*")
+      .order("sent_at", { ascending: false })
+      .limit(50);
+    if (data) setItems(data as Delivery[]);
   }
 
   async function toggleSave(n: Delivery) {
@@ -296,26 +302,26 @@ export function NotificationBell() {
       .eq("id", n.id);
   }
 
-  function handleClick(n: Delivery) {
+  async function handleClick(n: Delivery) {
     const now = new Date().toISOString();
     setItems((prev) =>
       prev.map((i) =>
         i.id === n.id ? { ...i, clicked_at: now, opened_at: i.opened_at ?? now } : i,
       ),
     );
-    const promise = supabase
+    const { error } = await supabase
       .from("notification_deliveries" as never)
       .update({ clicked_at: now, opened_at: now } as never)
       .eq("id", n.id);
     
-    promise.then(async () => {
+    if (!error) {
       const { data } = await supabase
         .from("notification_deliveries" as never)
         .select("*")
         .order("sent_at", { ascending: false })
         .limit(50);
       if (data) setItems(data as Delivery[]);
-    });
+    }
     if (!n.cta_link) return;
     if (/^https?:\/\//i.test(n.cta_link)) {
       window.open(n.cta_link, "_blank", "noopener,noreferrer");
@@ -374,7 +380,7 @@ export function NotificationBell() {
                     Back
                   </button>
                 </div>
-                <NotificationPreferencesPanel />
+                <NotificationPreferencesPanel role="customer" />
               </div>
             ) : (
               <Notification2
