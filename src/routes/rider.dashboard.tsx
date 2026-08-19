@@ -110,6 +110,10 @@ function RiderDashboardPage() {
   const isOnline = profile?.is_online ?? false;
   const coords = useRiderLocation(isOnline);
 
+  const getPayoutHistory = useServerFn(async () => {
+    return withdrawals || [];
+  });
+
 
   useEffect(() => {
     if (!statusLoading && status && !status.onboarding_completed) {

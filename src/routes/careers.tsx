@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Briefcase, MapPin, Heart, Zap, Users, Leaf, Truck, ArrowRight, Loader2, CheckCircle2 } from "lucide-react";
+import { Briefcase, MapPin, Heart, Zap, Users, Leaf, Truck, ArrowRight, Loader2, CheckCircle2, Upload } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 import { PageShell } from "@/components/veggie/PageShell";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";

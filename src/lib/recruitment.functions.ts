@@ -1,6 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
+import { Tables } from "@/integrations/supabase/types";
+
+type RiderApplicationInsert = Tables<"rider_applications">["Insert"];
 
 export const submitRiderApplication = createServerFn({ method: "POST" })
   .inputValidator((data) =>
@@ -23,10 +26,10 @@ export const submitRiderApplication = createServerFn({ method: "POST" })
         phone: data.phone,
         vehicle_type: data.vehicle_type,
         experience_years: data.experience_years,
-        kyc_documents_url: data.kyc_documents_url,
+        kyc_documents_url: data.kyc_documents_url as any,
         photo_url: data.photo_url,
         status: 'pending'
-      });
+      } as any);
 
     if (error) throw error;
     return { ok: true };
