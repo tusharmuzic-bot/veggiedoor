@@ -70,6 +70,7 @@ import {
 import { getPrivacyAuditData } from "@/lib/admin.functions";
 import { PaymentProviders } from "@/components/admin/PaymentProviders";
 import { sendRiderNotification } from "@/lib/notifications.functions";
+import { listRiderApplications, approveRiderApplication } from "@/lib/recruitment.functions";
 
 
 import { formatINR } from "@/lib/veggie-data";
