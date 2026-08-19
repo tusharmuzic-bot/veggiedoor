@@ -204,13 +204,24 @@ export default function AvatarNotifications({
             )}
           </div>
 
-          {hasNotifications && (
-            <div className="border-t border-border/40 p-2 bg-muted/10 text-center">
-              <Button variant="ghost" size="sm" className="w-full text-[11px] font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground">
-                View All History
-              </Button>
-            </div>
-          )}
+          <div className="border-t border-border/40 p-2 bg-muted/10 grid grid-cols-2 gap-2">
+            <Link 
+              to="/account/security" 
+              onClick={() => (window as any).posthog?.capture('notification_settings_clicked')}
+              className="flex items-center justify-center gap-2 rounded-xl py-2 px-3 text-[11px] font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground hover:bg-muted transition-all group"
+            >
+              <Settings2 className="h-3.5 w-3.5 group-hover:rotate-45 transition-transform" />
+              Settings
+            </Link>
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="h-auto py-2 px-3 text-[11px] font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground rounded-xl"
+            >
+              History
+              <ChevronRight className="h-3.5 w-3.5 ml-1" />
+            </Button>
+          </div>
         </PopoverContent>
       </Popover>
     </div>
