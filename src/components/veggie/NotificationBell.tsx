@@ -7,8 +7,7 @@ import { playSfx } from "@/lib/sfx";
 import { checkNotificationDesync } from "@/lib/notification-monitor";
 import AvatarNotifications, { type NotificationItem } from "@/components/ui/avatar-notifications";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
-import { NotificationPreferencesPanel } from "@/components/ui/notification-preferences-panel";
-import { markAllNotificationsReadServer, markNotificationReadServer } from "@/lib/notifications.server.functions";
+import { markAllNotificationsReadServer, markNotificationReadServer, getNotificationsServer } from "@/lib/notifications.server.functions";
 import { useServerFn } from "@tanstack/react-start";
 
 /**
@@ -75,11 +74,15 @@ export function NotificationBell({ className }: { className?: string }) {
   const [open, setOpen] = useState(false);
   const [showPrefs, setShowPrefs] = useState(false);
   const [items, setItems] = useState<Delivery[]>([]);
-  const [filter, setFilter] = useState<string | "unread">("all");
+  const [filter, setFilter] = useState<string>("all");
   const [isMarkingAll, setIsMarkingAll] = useState(false);
   const [error, setError] = useState<Error | string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [page, setPage] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
   
+  const getNotificationsFn = useServerFn(getNotificationsServer);
   const markAllReadFn = useServerFn(markAllNotificationsReadServer);
   const markReadFn = useServerFn(markNotificationReadServer);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -98,8 +101,51 @@ export function NotificationBell({ className }: { className?: string }) {
     [items],
   );
 
-  // Live region announcements & Desync monitoring
   const [announcement, setAnnouncement] = useState("");
+
+  const fetchNotifications = useCallback(async (isManual = false, targetPage = 0, targetFilter = filter) => {
+    if (!user) return;
+    
+    const isInitial = targetPage === 0;
+    if (isInitial) {
+      setIsLoading(true);
+      if (isManual) setPage(0);
+    } else {
+      setIsLoadingMore(true);
+    }
+    
+    setError(null);
+    try {
+      const result = await getNotificationsFn({ 
+        data: { 
+          userId: user.id, 
+          page: targetPage, 
+          category: targetFilter === "all" ? undefined : targetFilter 
+        } 
+      });
+      
+      const newDeliveries = result.notifications as Delivery[];
+      if (targetPage === 0) {
+        setItems(newDeliveries);
+      } else {
+        setItems(prev => {
+          const existingIds = new Set(prev.map(p => p.id));
+          const filtered = newDeliveries.filter(n => !existingIds.has(n.id));
+          return [...prev, ...filtered];
+        });
+      }
+      
+      setHasMore(result.hasMore);
+      setPage(targetPage);
+    } catch (err) {
+      console.error("Failed to fetch notifications:", err);
+      setError(err instanceof Error ? err : "Failed to load notifications");
+    } finally {
+      setIsLoading(false);
+      setIsLoadingMore(false);
+    }
+  }, [user, filter, getNotificationsFn]);
+
   useEffect(() => {
     if (unread > 0) {
       setAnnouncement(`${unread} unread notifications`);
@@ -114,10 +160,11 @@ export function NotificationBell({ className }: { className?: string }) {
             void fetchNotifications(false, 0);
           }
         });
-      }, 5000); // Check 5s after stable unread state
+      }, 5000);
       return () => clearTimeout(timer);
     }
-  }, [unread, user]);
+  }, [unread, user, fetchNotifications]);
+
   const prefsRef = useRef<{
     enabled: boolean;
     sound_muted: boolean;
@@ -128,37 +175,15 @@ export function NotificationBell({ className }: { className?: string }) {
     categories: {},
   });
   const snoozeRef = useRef<{ all?: number; cats: Record<string, number> }>({ cats: {} });
-  // Realtime toasts are wired up inside an effect that only re-runs on user
-  // change, so they must call the latest handler through a ref instead of
-  // capturing a stale closure from the render that created the channel.
   const handleClickRef = useRef<(n: Delivery) => void>(() => {});
 
-  const visible = useMemo(
-    () => items.filter((i) => !i.dismissed_at && (filter === "all" || filter === "unread" || i.category === filter)),
-    [items, filter],
-  );
-  const categories = useMemo(() => Array.from(new Set(items.map((i) => i.category))), [items]);
-
-  const fetchNotifications = useCallback(async (isManual = false) => {
-    if (!user) return;
-    if (isManual) setIsLoading(true);
-    setError(null);
-    try {
-      const { data, error: dbError } = await supabase
-        .from("notification_deliveries" as never)
-        .select("*")
-        .order("sent_at", { ascending: false })
-        .limit(50);
-      
-      if (dbError) throw dbError;
-      if (data) setItems(data as Delivery[]);
-    } catch (err) {
-      console.error("Failed to fetch notifications:", err);
-      setError(err instanceof Error ? err : "Failed to load notifications");
-    } finally {
-      setIsLoading(false);
-    }
-  }, [user]);
+  const availableCategories = useMemo(() => {
+    const distinct = Array.from(new Set(items.map((i) => i.category)));
+    return distinct.map(cat => ({
+      id: cat,
+      label: CAT_LABELS[cat] || cat
+    }));
+  }, [items]);
 
   useEffect(() => {
     if (!user) {
@@ -201,7 +226,7 @@ export function NotificationBell({ className }: { className?: string }) {
         });
         snoozeRef.current = map;
       });
-    void fetchNotifications();
+    void fetchNotifications(false, 0);
 
     const ch = supabase
       .channel(`nd:${user.id}`)
@@ -247,6 +272,7 @@ export function NotificationBell({ className }: { className?: string }) {
         },
       )
       .subscribe();
+    
     const syncBc = typeof window !== "undefined" && typeof BroadcastChannel !== "undefined" 
       ? new BroadcastChannel("veggiedoor:notifications") 
       : null;
@@ -270,7 +296,7 @@ export function NotificationBell({ className }: { className?: string }) {
       supabase.removeChannel(ch);
       syncBc?.close();
     };
-  }, [user]);
+  }, [user, fetchNotifications]);
 
   useEffect(() => {
     if (!open) return;
@@ -291,154 +317,89 @@ export function NotificationBell({ className }: { className?: string }) {
     const now = new Date().toISOString();
     const previousItems = [...items];
     
-    // 1. Optimistic UI update
     setItems((prev) => prev.map((i) => (i.opened_at || i.dismissed_at ? i : { ...i, opened_at: now })));
     setAnnouncement("All notifications marked as read");
 
-    // 2. Broadcast optimistic state to other tabs
     if (typeof window !== "undefined" && typeof BroadcastChannel !== "undefined") {
       const bc = new BroadcastChannel("veggiedoor:notifications");
       bc.postMessage({ type: "MARK_ALL_READ", userId: user.id, openedAt: now });
       bc.close();
     }
     
-    // 3. Persist to database with retry logic
-    let attempts = 0;
-    const maxAttempts = 3;
     let success = false;
-    let lastError = null;
-    
-    while (attempts < maxAttempts && !success) {
+    let attempts = 0;
+    while (attempts < 3 && !success) {
       try {
         const result = await markAllReadFn({ data: { userId: user.id } });
-        if (result.success) {
-          success = true;
-        } else {
-          attempts++;
-          if (attempts < maxAttempts) {
-            await new Promise(r => setTimeout(r, 1000 * Math.pow(2, attempts)));
-          }
-        }
+        if (result.success) success = true;
+        else attempts++;
       } catch (err) {
         attempts++;
-        if (attempts < maxAttempts) {
-          await new Promise(r => setTimeout(r, 1000 * Math.pow(2, attempts)));
-        }
       }
     }
     
     if (!success) {
-      // 4. Rollback on failure
       setItems(previousItems);
       toast.error("Sync failed", {
-        description: "We couldn't mark all as read. Please try again.",
-        action: {
-          label: "Retry",
-          onClick: () => markAll()
-        }
+        description: "We couldn't mark all as read.",
+        action: { label: "Retry", onClick: () => markAll() }
       });
-      setIsMarkingAll(false);
-      return;
-    }
-
-    toast.success("All caught up!");
-    
-    // 5. Final sync to ensure accuracy
-    const { data } = await supabase
-      .from("notification_deliveries" as never)
-      .select("*")
-      .eq("user_id", user.id)
-      .order("sent_at", { ascending: false })
-      .limit(50);
-    
-    if (data) {
-      setItems(data as Delivery[]);
+    } else {
+      toast.success("All caught up!");
+      void fetchNotifications(false, 0);
     }
     setIsMarkingAll(false);
-  }
-
-  async function toggleSave(n: Delivery) {
-    const nextSaved = !n.saved;
-    setItems((prev) => prev.map((i) => (i.id === n.id ? { ...i, saved: nextSaved } : i)));
-    await supabase
-      .from("notification_deliveries" as never)
-      .update({ saved: nextSaved } as never)
-      .eq("id", n.id);
-  }
-
-  async function dismiss(n: Delivery) {
-    const now = new Date().toISOString();
-    setItems((prev) => prev.map((i) => (i.id === n.id ? { ...i, dismissed_at: now } : i)));
-    await supabase
-      .from("notification_deliveries" as never)
-      .update({ dismissed_at: now } as never)
-      .eq("id", n.id);
   }
 
   async function handleClick(n: Delivery) {
     if (!user || n.opened_at) {
       if (n.cta_link) {
-        if (/^https?:\/\//i.test(n.cta_link)) {
-          window.open(n.cta_link, "_blank", "noopener,noreferrer");
-        } else {
-          setOpen(false);
-          void nav({ to: n.cta_link as string });
-        }
+        if (/^https?:\/\//i.test(n.cta_link)) window.open(n.cta_link, "_blank", "noopener,noreferrer");
+        else { setOpen(false); void nav({ to: n.cta_link as string }); }
       }
       return;
     }
 
     const now = new Date().toISOString();
     const previousItems = [...items];
-
-    // 1. Optimistic Update
     setItems((prev) => prev.map((i) => (i.id === n.id ? { ...i, opened_at: now } : i)));
 
-    // 2. Broadcast to other tabs
     if (typeof window !== "undefined" && typeof BroadcastChannel !== "undefined") {
       const bc = new BroadcastChannel("veggiedoor:notifications");
       bc.postMessage({ type: "MARK_READ", userId: user.id, id: n.id, openedAt: now });
       bc.close();
     }
 
-    // 3. Persist with retry
-    let attempts = 0;
-    const maxAttempts = 3;
     let success = false;
-
-    while (attempts < maxAttempts && !success) {
-      try {
-        const result = await markReadFn({ data: { id: n.id } });
-        if (result.success) {
-          success = true;
-        } else {
-          attempts++;
-          if (attempts < maxAttempts) await new Promise(r => setTimeout(r, 1000 * Math.pow(2, attempts)));
-        }
-      } catch (err) {
-        attempts++;
-        if (attempts < maxAttempts) await new Promise(r => setTimeout(r, 1000 * Math.pow(2, attempts)));
-      }
-    }
+    try {
+      const result = await markReadFn({ data: { id: n.id } });
+      if (result.success) success = true;
+    } catch (err) {}
 
     if (!success) {
       setItems(previousItems);
-      toast.error("Failed to sync", { description: "Notification status might not persist." });
+      toast.error("Failed to sync status");
     }
 
     if (n.cta_link) {
-      if (/^https?:\/\//i.test(n.cta_link)) {
-        window.open(n.cta_link, "_blank", "noopener,noreferrer");
-      } else {
-        setOpen(false);
-        void nav({ to: n.cta_link as string });
-      }
+      if (/^https?:\/\//i.test(n.cta_link)) window.open(n.cta_link, "_blank", "noopener,noreferrer");
+      else { setOpen(false); void nav({ to: n.cta_link as string }); }
     }
   }
   handleClickRef.current = handleClick;
 
+  const loadMore = useCallback(() => {
+    if (!hasMore || isLoadingMore) return;
+    void fetchNotifications(false, page + 1);
+  }, [hasMore, isLoadingMore, page, fetchNotifications]);
+
+  const handleFilterChange = useCallback((newFilter: string) => {
+    setFilter(newFilter);
+    void fetchNotifications(false, 0, newFilter);
+  }, [fetchNotifications]);
+
   const notificationItems = useMemo((): NotificationItem[] => {
-    return visible.map((n) => ({
+    return items.map((n) => ({
       id: n.id,
       user: CAT_LABELS[n.category] ?? n.category,
       message: n.body ?? n.title,
@@ -449,10 +410,10 @@ export function NotificationBell({ className }: { className?: string }) {
       detail: n.cta_label ?? undefined,
       onClick: () => handleClick(n),
     }));
-  }, [visible, handleClick]);
+  }, [items, handleClick]);
 
   return (
-    <div className="relative">
+    <div className="relative" ref={containerRef}>
       <div role="status" aria-live="polite" className="sr-only">
         {announcement}
       </div>
