@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { getNotificationsServer } from '../../src/lib/notifications.server.functions';
+import { getNotificationsInternal } from './notifications.server';
 
 // Mock supabaseAdmin
 vi.mock('@/integrations/supabase/client.server', () => ({
@@ -14,7 +14,7 @@ vi.mock('@/integrations/supabase/client.server', () => ({
 
 import { supabaseAdmin } from '@/integrations/supabase/client.server';
 
-describe('getNotificationsServer', () => {
+describe('getNotificationsInternal', () => {
   const userId = '00000000-0000-0000-0000-000000000000';
 
   beforeEach(() => {
@@ -30,8 +30,8 @@ describe('getNotificationsServer', () => {
       range: vi.fn().mockResolvedValue({ data: mockData, count: 50, error: null }),
     });
 
-    const result = await getNotificationsServer({ 
-      data: { userId, page: 0, pageSize: 20 } 
+    const result = await getNotificationsInternal({ 
+      userId, page: 0, pageSize: 20 
     });
 
     expect(supabaseAdmin.from).toHaveBeenCalledWith('notification_deliveries');
@@ -50,8 +50,8 @@ describe('getNotificationsServer', () => {
       range: vi.fn().mockResolvedValue({ data: [], count: 0, error: null }),
     });
 
-    await getNotificationsServer({ 
-      data: { userId, category } 
+    await getNotificationsInternal({ 
+      userId, category 
     });
 
     // Check that eq was called with the category
@@ -66,8 +66,8 @@ describe('getNotificationsServer', () => {
       range: vi.fn().mockResolvedValue({ data: Array(5), count: 25, error: null }),
     });
 
-    const result = await getNotificationsServer({ 
-      data: { userId, page: 1, pageSize: 20 } // Range 20-39
+    const result = await getNotificationsInternal({ 
+      userId, page: 1, pageSize: 20 // Range 20-39
     });
 
     expect(result.hasMore).toBe(false);
@@ -81,7 +81,7 @@ describe('getNotificationsServer', () => {
       range: vi.fn().mockResolvedValue({ data: null, count: 0, error: { message: 'DB Error' } }),
     });
 
-    await expect(getNotificationsServer({ data: { userId } }))
+    await expect(getNotificationsInternal({ userId }))
       .rejects.toThrow('Failed to fetch notifications');
   });
 });
