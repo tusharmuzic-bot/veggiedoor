@@ -86,4 +86,71 @@ test.describe('Notification Unread Syncing', () => {
     await expect(bell1.locator('span').first()).not.toBeVisible();
     await expect(bell2.locator('span').first()).not.toBeVisible();
   });
+
+  test('Marking individual notification as read persists across tabs and reloads', async ({ context, page }) => {
+    // 1. Setup two tabs
+    await page.goto('/');
+    const page2 = await context.newPage();
+    await page2.goto('/');
+
+    const bell1 = page.locator('button[aria-label*="Notifications"]').first();
+    const bell2 = page2.locator('button[aria-label*="Notifications"]').first();
+
+    await bell1.click();
+    const firstNotification = page.locator('div[role="menu"] li').first();
+    await expect(firstNotification).toBeVisible();
+
+    const badge1 = bell1.locator('span').first();
+    const initialCount = await badge1.isVisible() ? parseInt(await badge1.innerText()) : 0;
+    
+    if (initialCount === 0) {
+      console.log("No unread notifications for individual read test");
+      return;
+    }
+
+    // 2. Click a single notification in tab 1
+    await firstNotification.click();
+
+    // 3. Check badge in tab 1 (should decrease or disappear)
+    if (initialCount === 1) {
+      await expect(badge1).not.toBeVisible();
+    } else {
+      await expect(badge1).toHaveText((initialCount - 1).toString());
+    }
+
+    // 4. Check badge in tab 2 (BroadcastChannel sync)
+    const badge2 = bell2.locator('span').first();
+    if (initialCount === 1) {
+      await expect(badge2).not.toBeVisible();
+    } else {
+      await expect(badge2).toHaveText((initialCount - 1).toString());
+    }
+
+    // 5. Verify persistence after reload
+    await page.reload();
+    const finalBadge = page.locator('button[aria-label*="Notifications"]').first().locator('span').first();
+    if (initialCount === 1) {
+      await expect(finalBadge).not.toBeVisible();
+    } else {
+      await expect(finalBadge).toHaveText((initialCount - 1).toString());
+    }
+  });
+
+  test('Rapid unread state persistence after multiple reloads', async ({ page }) => {
+    const bell = page.locator('button[aria-label*="Notifications"]').first();
+    await bell.click();
+    const markAllBtn = page.get_by_role('button', { name: /Mark all read/i });
+    
+    if (await markAllBtn.isVisible()) {
+      await markAllBtn.click();
+      await expect(bell.locator('span').first()).not.toBeVisible();
+
+      // Stress test persistence with multiple reloads
+      await page.reload();
+      await expect(page.locator('button[aria-label*="Notifications"]').first().locator('span').first()).not.toBeVisible();
+      
+      await page.reload();
+      await expect(page.locator('button[aria-label*="Notifications"]').first().locator('span').first()).not.toBeVisible();
+    }
+  });
 });

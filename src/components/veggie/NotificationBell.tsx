@@ -199,59 +199,42 @@ export function NotificationBell() {
       .on(
         "postgres_changes",
         {
-          event: "INSERT",
+          event: "*",
           schema: "public",
           table: "notification_deliveries",
           filter: `user_id=eq.${user.id}`,
         },
         (payload) => {
-          const n = payload.new as unknown as Delivery;
-          setItems((prev) => [n, ...prev].slice(0, 100));
-          const p = prefsRef.current;
-          const catOn = p.categories[n.category] !== false;
-          const isEmergency = n.category === "emergency" || n.priority === "urgent";
-          const now = Date.now();
-          const snoozed =
-            !isEmergency &&
-            ((snoozeRef.current.all && snoozeRef.current.all > now) ||
-              (snoozeRef.current.cats[n.category] && snoozeRef.current.cats[n.category] > now));
-          const showToast = isEmergency || (p.enabled && catOn && !snoozed);
-          if (showToast) {
-            if (!p.sound_muted || isEmergency) playSfx("notify");
-            toast(n.title, {
-              description: n.body ?? undefined,
-              action: n.cta_link
-                ? { label: n.cta_label ?? "Open", onClick: () => handleClickRef.current(n) }
-                : undefined,
-            });
+          if (payload.eventType === "INSERT") {
+            const n = payload.new as unknown as Delivery;
+            setItems((prev) => [n, ...prev].slice(0, 100));
+            const p = prefsRef.current;
+            const catOn = p.categories[n.category] !== false;
+            const isEmergency = n.category === "emergency" || n.priority === "urgent";
+            const now = Date.now();
+            const snoozed =
+              !isEmergency &&
+              ((snoozeRef.current.all && snoozeRef.current.all > now) ||
+                (snoozeRef.current.cats[n.category] && snoozeRef.current.cats[n.category] > now));
+            const showToast = isEmergency || (p.enabled && catOn && !snoozed);
+            if (showToast) {
+              if (!p.sound_muted || isEmergency) playSfx("notify");
+              toast(n.title, {
+                description: n.body ?? undefined,
+                action: n.cta_link
+                  ? { label: n.cta_label ?? "Open", onClick: () => handleClickRef.current(n) }
+                  : undefined,
+              });
+            }
+          } else if (payload.eventType === "UPDATE") {
+            const n = payload.new as unknown as Delivery;
+            setItems((prev) => prev.map((i) => (i.id === n.id ? { ...i, ...n } : i)));
+          } else if (payload.eventType === "DELETE") {
+            const oldRow = payload.old as unknown as { id?: string };
+            if (oldRow?.id) {
+              setItems((prev) => prev.filter((i) => i.id !== oldRow.id));
+            }
           }
-        },
-      )
-      .on(
-        "postgres_changes",
-        {
-          event: "UPDATE",
-          schema: "public",
-          table: "notification_deliveries",
-          filter: `user_id=eq.${user.id}`,
-        },
-        (payload) => {
-          const n = payload.new as unknown as Delivery;
-          setItems((prev) => prev.map((i) => (i.id === n.id ? { ...i, ...n } : i)));
-        },
-      )
-      .on(
-        "postgres_changes",
-        {
-          event: "DELETE",
-          schema: "public",
-          table: "notification_deliveries",
-          filter: `user_id=eq.${user.id}`,
-        },
-        (payload) => {
-          const oldRow = payload.old as unknown as { id?: string };
-          if (!oldRow?.id) return;
-          setItems((prev) => prev.filter((i) => i.id !== oldRow.id));
         },
       )
       .subscribe();
@@ -261,9 +244,14 @@ export function NotificationBell() {
     
     if (syncBc) {
       syncBc.onmessage = (ev) => {
-        if (ev.data?.type === "MARK_ALL_READ" && ev.data?.userId === user.id) {
-          const openedAt = ev.data.openedAt;
-          setItems((prev) => prev.map((i) => (i.opened_at || i.dismissed_at ? i : { ...i, opened_at: openedAt })));
+        if (ev.data?.userId === user.id) {
+          if (ev.data?.type === "MARK_ALL_READ") {
+            const openedAt = ev.data.openedAt;
+            setItems((prev) => prev.map((i) => (i.opened_at || i.dismissed_at ? i : { ...i, opened_at: openedAt })));
+          } else if (ev.data?.type === "MARK_READ") {
+            const { id, openedAt } = ev.data;
+            setItems((prev) => prev.map((i) => (i.id === id ? { ...i, opened_at: openedAt } : i)));
+          }
         }
       };
     }
@@ -379,24 +367,63 @@ export function NotificationBell() {
   }
 
   async function handleClick(n: Delivery) {
-    if (!user) return;
-    const result = await markReadFn({ data: { id: n.id } });
-    
-    if (result.success) {
-      const { data } = await supabase
-        .from("notification_deliveries" as never)
-        .select("*")
-        .eq("user_id", user.id)
-        .order("sent_at", { ascending: false })
-        .limit(50);
-      if (data) setItems(data as Delivery[]);
+    if (!user || n.opened_at) {
+      if (n.cta_link) {
+        if (/^https?:\/\//i.test(n.cta_link)) {
+          window.open(n.cta_link, "_blank", "noopener,noreferrer");
+        } else {
+          setOpen(false);
+          void nav({ to: n.cta_link as string });
+        }
+      }
+      return;
     }
-    if (!n.cta_link) return;
-    if (/^https?:\/\//i.test(n.cta_link)) {
-      window.open(n.cta_link, "_blank", "noopener,noreferrer");
-    } else {
-      setOpen(false);
-      void nav({ to: n.cta_link as string });
+
+    const now = new Date().toISOString();
+    const previousItems = [...items];
+
+    // 1. Optimistic Update
+    setItems((prev) => prev.map((i) => (i.id === n.id ? { ...i, opened_at: now } : i)));
+
+    // 2. Broadcast to other tabs
+    if (typeof window !== "undefined" && typeof BroadcastChannel !== "undefined") {
+      const bc = new BroadcastChannel("veggiedoor:notifications");
+      bc.postMessage({ type: "MARK_READ", userId: user.id, id: n.id, openedAt: now });
+      bc.close();
+    }
+
+    // 3. Persist with retry
+    let attempts = 0;
+    const maxAttempts = 3;
+    let success = false;
+
+    while (attempts < maxAttempts && !success) {
+      try {
+        const result = await markReadFn({ data: { id: n.id } });
+        if (result.success) {
+          success = true;
+        } else {
+          attempts++;
+          if (attempts < maxAttempts) await new Promise(r => setTimeout(r, 1000 * Math.pow(2, attempts)));
+        }
+      } catch (err) {
+        attempts++;
+        if (attempts < maxAttempts) await new Promise(r => setTimeout(r, 1000 * Math.pow(2, attempts)));
+      }
+    }
+
+    if (!success) {
+      setItems(previousItems);
+      toast.error("Failed to sync", { description: "Notification status might not persist." });
+    }
+
+    if (n.cta_link) {
+      if (/^https?:\/\//i.test(n.cta_link)) {
+        window.open(n.cta_link, "_blank", "noopener,noreferrer");
+      } else {
+        setOpen(false);
+        void nav({ to: n.cta_link as string });
+      }
     }
   }
   handleClickRef.current = handleClick;
