@@ -1,209 +1,181 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Loader2, Mail, Check, Archive, Trash2 } from "lucide-react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { listSupportTickets, updateTicketStatus } from "@/lib/support.functions";
+import { 
+  MessageSquare, 
+  Clock, 
+  CheckCircle2, 
+  AlertCircle, 
+  Search, 
+  Filter,
+  User,
+  Mail,
+  Calendar,
+  ChevronRight,
+  MoreVertical,
+  Loader2
+} from "lucide-react";
+import { format } from "date-fns";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
 
-export const Route = createFileRoute("/admin/messages")({ component: AdminMessages });
+export const Route = createFileRoute("/admin/messages")({
+  component: SupportAdminPage,
+  head: () => ({
+    meta: [
+      { title: "Support Messages · Admin" },
+      { name: "robots", content: "noindex, nofollow" }
+    ],
+  }),
+});
 
-type Msg = {
-  id: string;
-  kind: string;
-  name: string | null;
-  email: string | null;
-  phone: string | null;
-  subject: string | null;
-  message: string | null;
-  is_read: boolean;
-  is_archived: boolean;
-  admin_notes: string | null;
-  created_at: string;
-};
-
-const KINDS = [
-  "all",
-  "contact",
-  "support",
-  "career",
-  "feedback",
-  "partnership",
-  "newsletter",
-] as const;
-
-function AdminMessages() {
+function SupportAdminPage() {
+  const [filter, setFilter] = useState<'all' | 'open' | 'resolved'>('all');
+  const [search, setSearch] = useState("");
+  
   const qc = useQueryClient();
-  const [kind, setKind] = useState<(typeof KINDS)[number]>("all");
-  const [showArchived, setShowArchived] = useState(false);
-  const [open, setOpen] = useState<Msg | null>(null);
+  const fetchTickets = useServerFn(listSupportTickets);
+  const updateStatus = useServerFn(updateTicketStatus);
 
-  const q = useQuery({
-    queryKey: ["admin-messages", kind, showArchived],
-    queryFn: async () => {
-      let query = supabase
-        .from("contact_messages" as never)
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(500);
-      if (kind !== "all") query = query.eq("kind", kind);
-      query = query.eq("is_archived", showArchived);
-      const { data, error } = await query;
-      if (error) throw error;
-      return data as unknown as Msg[];
-    },
+  const { data: tickets, isLoading } = useQuery({
+    queryKey: ['support-tickets'],
+    queryFn: () => fetchTickets()
   });
 
-  const update = useMutation({
-    mutationFn: async (p: { id: string; patch: Partial<Msg> }) => {
-      const { error } = await supabase
-        .from("contact_messages" as never)
-        .update(p.patch as never)
-        .eq("id", p.id);
-      if (error) throw error;
-    },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-messages"] }),
-  });
-  const del = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase
-        .from("contact_messages" as never)
-        .delete()
-        .eq("id", id);
-      if (error) throw error;
-    },
+  const mutation = useMutation({
+    mutationFn: (args: { id: string, status: string, notes?: string }) => updateStatus({ data: args }),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["admin-messages"] });
-      setOpen(null);
-      toast.success("Deleted");
+      qc.invalidateQueries({ queryKey: ['support-tickets'] });
+      toast.success("Ticket status updated");
     },
+    onError: (err: any) => toast.error(err.message)
+  });
+
+  const filtered = (tickets || []).filter(t => {
+    const matchesFilter = filter === 'all' || (filter === 'open' ? !t.is_read : t.is_read);
+    const matchesSearch = 
+      t.name?.toLowerCase().includes(search.toLowerCase()) || 
+      t.email?.toLowerCase().includes(search.toLowerCase()) || 
+      t.subject?.toLowerCase().includes(search.toLowerCase());
+    return matchesFilter && matchesSearch;
   });
 
   return (
-    <section>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-serif text-2xl">Email Center ({q.data?.length ?? 0})</h2>
-        <div className="flex flex-wrap gap-1 rounded-full border border-border/60 bg-card p-1">
-          {KINDS.map((k) => (
-            <button
-              key={k}
-              onClick={() => setKind(k)}
-              className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold capitalize ${kind === k ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
-            >
-              {k}
-            </button>
-          ))}
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold">Support Messages</h1>
+          <p className="text-sm text-muted-foreground">Manage customer inquiries and support requests.</p>
         </div>
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={showArchived}
-            onChange={(e) => setShowArchived(e.target.checked)}
-          />{" "}
-          Show archived
-        </label>
+        
+        <div className="flex items-center gap-2">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+            <input 
+              placeholder="Search tickets..." 
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="pl-9 pr-4 py-2 border rounded-full text-sm w-full sm:w-64 focus:ring-2 focus:ring-primary/20 outline-none"
+            />
+          </div>
+          <select 
+            value={filter}
+            onChange={(e) => setFilter(e.target.value as any)}
+            className="px-4 py-2 border rounded-full text-sm bg-card outline-none"
+          >
+            <option value="all">All Status</option>
+            <option value="open">Open</option>
+            <option value="resolved">Resolved</option>
+          </select>
+        </div>
       </div>
 
-      {q.isLoading ? (
-        <div className="grid place-items-center rounded-3xl border border-border/60 bg-card p-16">
-          <Loader2 className="size-5 animate-spin text-muted-foreground" />
+      {isLoading ? (
+        <div className="flex items-center justify-center py-20">
+          <Loader2 className="size-8 animate-spin text-primary" />
         </div>
-      ) : q.data?.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-border bg-card p-12 text-center text-muted-foreground">
-          <Mail className="mx-auto size-8 text-primary" />
-          <p className="mt-2">Inbox zero.</p>
+      ) : filtered.length === 0 ? (
+        <div className="text-center py-20 border-2 border-dashed rounded-3xl">
+          <MessageSquare className="size-12 mx-auto mb-4 opacity-20" />
+          <p className="text-muted-foreground">No support messages found.</p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-3xl border border-border/60 bg-card">
-          <ul className="divide-y divide-border/60">
-            {q.data?.map((m) => (
-              <li
-                key={m.id}
-                className={`flex items-start gap-3 p-4 ${!m.is_read ? "bg-primary/5" : ""}`}
-              >
-                <button
-                  onClick={() => {
-                    setOpen(m);
-                    if (!m.is_read) update.mutate({ id: m.id, patch: { is_read: true } });
-                  }}
-                  className="min-w-0 flex-1 text-left"
-                >
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${m.is_read ? "bg-muted text-muted-foreground" : "bg-primary text-primary-foreground"}`}
-                    >
-                      {m.kind}
+        <div className="grid gap-4">
+          {filtered.map((ticket: any) => (
+            <div key={ticket.id} className="group rounded-2xl border border-border/60 bg-card p-6 shadow-sm hover:shadow-md transition-all">
+              <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
+                <div className="space-y-4 flex-1">
+                  <div className="flex items-center gap-3">
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                      ticket.is_read ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'
+                    }`}>
+                      {ticket.is_read ? 'Resolved' : 'Open'}
                     </span>
-                    <span className="truncate font-semibold text-sm">
-                      {m.name ?? m.email ?? "Anonymous"}
-                    </span>
-                    <span className="ml-auto text-xs text-muted-foreground">
-                      {new Date(m.created_at).toLocaleDateString()}
+                    <span className="text-xs text-muted-foreground flex items-center gap-1">
+                      <Calendar className="size-3" />
+                      {format(new Date(ticket.created_at), "MMM d, h:mm a")}
                     </span>
                   </div>
-                  <p className="mt-1 truncate text-sm text-muted-foreground">
-                    {m.subject ?? m.message}
-                  </p>
-                </button>
-                <button
-                  onClick={() =>
-                    update.mutate({ id: m.id, patch: { is_archived: !m.is_archived } })
-                  }
-                  title={m.is_archived ? "Unarchive" : "Archive"}
-                  className="grid size-8 place-items-center rounded-full hover:bg-muted"
-                >
-                  <Archive className="size-4" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+                  
+                  <div>
+                    <h3 className="text-lg font-bold text-foreground">{ticket.subject}</h3>
+                    <p className="mt-2 text-sm text-foreground/80 leading-relaxed whitespace-pre-wrap">
+                      {ticket.message}
+                    </p>
+                  </div>
 
-      {open && (
-        <div
-          className="fixed inset-0 z-[100] grid place-items-center bg-black/60 p-4"
-          onClick={() => setOpen(null)}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-2xl rounded-3xl border border-border/60 bg-card shadow-2xl"
-          >
-            <div className="border-b border-border/60 p-6">
-              <p className="text-xs font-bold uppercase text-primary">{open.kind}</p>
-              <h3 className="mt-1 font-serif text-2xl">{open.subject ?? "(no subject)"}</h3>
-              <p className="mt-1 text-sm text-muted-foreground">
-                From <b>{open.name ?? "—"}</b> · {open.email ?? "—"} · {open.phone ?? "—"} ·{" "}
-                {new Date(open.created_at).toLocaleString()}
-              </p>
+                  <div className="flex flex-wrap items-center gap-4 pt-2">
+                    <div className="flex items-center gap-2 text-xs">
+                      <div className="size-6 rounded-full bg-primary/10 grid place-items-center text-primary font-bold">
+                        {ticket.name?.[0]}
+                      </div>
+                      <span className="font-semibold">{ticket.name}</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <Mail className="size-3" />
+                      {ticket.email}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="lg:w-64 space-y-4 pt-4 lg:pt-0 lg:border-l lg:pl-6 border-border/40">
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Admin Notes</label>
+                    <textarea 
+                      defaultValue={ticket.admin_notes || ""}
+                      onBlur={(e) => {
+                        if (e.target.value !== (ticket.admin_notes || "")) {
+                          mutation.mutate({ id: ticket.id, status: ticket.is_read ? 'resolved' : 'open', notes: e.target.value });
+                        }
+                      }}
+                      className="w-full text-xs p-3 rounded-xl border bg-muted/30 focus:bg-background transition-all outline-none resize-none"
+                      placeholder="Add resolution notes..."
+                      rows={3}
+                    />
+                  </div>
+                  
+                  <button 
+                    onClick={() => mutation.mutate({ 
+                      id: ticket.id, 
+                      status: ticket.is_read ? 'open' : 'resolved',
+                      notes: ticket.admin_notes 
+                    })}
+                    className={`w-full py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${
+                      ticket.is_read 
+                        ? 'bg-muted text-foreground hover:bg-border' 
+                        : 'bg-emerald-500 text-white hover:bg-emerald-600'
+                    }`}
+                  >
+                    {ticket.is_read ? <Clock className="size-3.5" /> : <CheckCircle2 className="size-3.5" />}
+                    {ticket.is_read ? 'Mark as Open' : 'Mark Resolved'}
+                  </button>
+                </div>
+              </div>
             </div>
-            <div className="p-6">
-              <p className="whitespace-pre-wrap text-sm">{open.message}</p>
-            </div>
-            <div className="flex flex-wrap justify-end gap-2 border-t border-border/60 p-4">
-              {open.email && (
-                <a
-                  href={`mailto:${open.email}?subject=Re: ${encodeURIComponent(open.subject ?? "")}`}
-                  className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
-                >
-                  <Check className="size-4" /> Reply by email
-                </a>
-              )}
-              <button
-                onClick={() => confirm("Delete?") && del.mutate(open.id)}
-                className="inline-flex items-center gap-2 rounded-full border border-destructive/30 px-4 py-2 text-sm font-semibold text-destructive hover:bg-destructive/10"
-              >
-                <Trash2 className="size-4" /> Delete
-              </button>
-              <button
-                onClick={() => setOpen(null)}
-                className="rounded-full border border-border px-4 py-2 text-sm font-semibold hover:bg-muted"
-              >
-                Close
-              </button>
-            </div>
-          </div>
+          ))}
         </div>
       )}
-    </section>
+    </div>
   );
 }
