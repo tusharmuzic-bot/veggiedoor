@@ -1967,8 +1967,8 @@ function RiderKycManager() {
 
 function RiderRecruitmentManager() {
   const qc = useQueryClient();
-  const listApps = useServerFn(require("@/lib/recruitment.functions").listRiderApplications);
-  const approveApp = useServerFn(require("@/lib/recruitment.functions").approveRiderApplication);
+  const listApps = useServerFn(listRiderApplications);
+  const approveApp = useServerFn(approveRiderApplication);
 
   const { data: apps, isLoading } = useQuery({
     queryKey: ['rider-applications'],
