@@ -1311,8 +1311,86 @@ function Home() {
           </section>
         )}
 
+        {/* Coverage Section */}
+        <section className="mx-auto max-w-7xl px-4 sm:px-6 py-24">
+          <div className="grid lg:grid-cols-2 gap-12 items-center bg-card/60 backdrop-blur rounded-[3rem] border border-border/60 p-8 md:p-12 shadow-sm overflow-hidden relative">
+            <div className="absolute top-0 right-0 p-8 opacity-5">
+              <MapPin className="size-64 text-primary" />
+            </div>
+            
+            <div className="space-y-8 relative z-10">
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-widest text-primary mb-4 block">Delivery Area</span>
+                <h2 className="text-4xl sm:text-5xl font-serif text-foreground leading-tight tracking-tight">
+                  Fresh from farm to door across Jammu.
+                </h2>
+                <p className="mt-6 text-lg text-muted-foreground leading-relaxed max-w-xl">
+                  We currently serve a 28km radius around our central hub. From Gandhi Nagar to Janipur, we bring the best of Jammu's harvests to your doorstep.
+                </p>
+              </div>
+
+              <div className="grid sm:grid-cols-2 gap-6">
+                {[
+                  { icon: Truck, title: "Speedy Delivery", desc: "60–90 min in core city areas." },
+                  { icon: MapPin, title: "Hyper-local", desc: "Serving 30+ Jammu neighborhoods." },
+                  { icon: Calendar, title: "Daily Slots", desc: "Morning, afternoon & evening runs." },
+                  { icon: ShieldCheck, title: "Quality Guaranteed", desc: "Harvested same-day or next-day." }
+                ].map((item, i) => (
+                  <div key={i} className="flex gap-4">
+                    <div className="size-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                      <item.icon className="size-5" />
+                    </div>
+                    <div>
+                      <h4 className="font-bold text-foreground">{item.title}</h4>
+                      <p className="text-xs text-muted-foreground mt-1">{item.desc}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap gap-3 pt-4">
+                <Link to="/delivery-areas" className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-primary text-primary-foreground font-bold hover:opacity-90 transition-all shadow-lg shadow-primary/20">
+                  Check your area <ArrowRight className="size-4" />
+                </Link>
+                <Link to="/support" className="inline-flex items-center gap-2 px-6 py-3 rounded-full border border-border bg-card/50 font-bold hover:bg-muted transition-all">
+                  Contact Support
+                </Link>
+              </div>
+            </div>
+
+            <div className="relative z-10 hidden lg:block">
+              <div className="aspect-square rounded-[2.5rem] bg-gradient-to-br from-primary/10 to-accent-warm/10 border border-primary/20 overflow-hidden p-6">
+                <div className="h-full w-full rounded-[2rem] border border-primary/10 bg-white/50 backdrop-blur-xl shadow-2xl relative overflow-hidden flex flex-col items-center justify-center text-center p-8">
+                  <div className="size-20 rounded-full bg-primary/10 flex items-center justify-center text-primary mb-6 animate-pulse">
+                    <MapPin className="size-10" />
+                  </div>
+                  <h3 className="text-2xl font-serif font-bold text-foreground mb-4">Coverage Radius</h3>
+                  <div className="text-7xl font-serif font-bold text-primary mb-2">28km</div>
+                  <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">Central Jammu Hub</p>
+                  
+                  <div className="absolute inset-0 pointer-events-none opacity-20">
+                    {["Gandhi Nagar", "Trikuta Nagar", "Janipur", "Channi Himmat", "Bahu Fort"].map((name, i) => (
+                      <div 
+                        key={i}
+                        className="absolute text-[9px] font-bold uppercase tracking-widest text-primary border border-primary/40 px-2.5 py-1 rounded-full whitespace-nowrap"
+                        style={{
+                          top: `${20 + (i * 15)}%`,
+                          left: `${10 + (i * 20) % 60}%`
+                        }}
+                      >
+                        {name}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
         {/* Why VeggieDoor */}
         <section className="mx-auto max-w-7xl px-6 py-24">
+
           <div className="grid gap-12 md:grid-cols-3">
             {[
               {
