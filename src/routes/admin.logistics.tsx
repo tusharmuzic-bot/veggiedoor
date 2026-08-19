@@ -57,6 +57,15 @@ import {
   getAdminDisputes, 
   updateDisputeStatus 
 } from "@/lib/disputes.functions";
+
+import {
+  adminListRiderKyc,
+  adminSaveRiderKycDoc,
+  adminReviewKycDoc,
+  adminSetRiderApproval,
+  RiderKycDoc
+} from "@/lib/rider-kyc.functions";
+
 import { getPrivacyAuditData } from "@/lib/admin.functions";
 import { PaymentProviders } from "@/components/admin/PaymentProviders";
 import { sendRiderNotification } from "@/lib/notifications.functions";
@@ -75,7 +84,7 @@ export const Route = createFileRoute("/admin/logistics")({
 });
 
 function LogisticsManagementPage() {
-  const [activeTab, setActiveTab] = useState<'hours' | 'slots' | 'riders' | 'pricing' | 'tracking' | 'assignment' | 'logs' | 'earnings' | 'directory' | 'privacy' | 'payout-config' | 'refunds' | 'disputes'>('tracking');
+  const [activeTab, setActiveTab] = useState<'hours' | 'slots' | 'riders' | 'pricing' | 'tracking' | 'assignment' | 'logs' | 'earnings' | 'directory' | 'privacy' | 'payout-config' | 'refunds' | 'disputes' | 'kyc'>('tracking');
   const [showAddRider, setShowAddRider] = useState(false);
   const [riderForm, setRiderForm] = useState({ name: "", email: "", phone: "", password: "" });
   
@@ -198,6 +207,12 @@ function LogisticsManagementPage() {
           icon={AlertTriangle} 
           label="Disputes" 
         />
+        <TabButton 
+          active={activeTab === 'kyc'} 
+          onClick={() => setActiveTab('kyc')} 
+          icon={ShieldCheck} 
+          label="Onboarding/KYC" 
+        />
 
       </div>
 
@@ -216,6 +231,7 @@ function LogisticsManagementPage() {
         {activeTab === 'payout-config' && <PaymentProviders />}
         {activeTab === 'refunds' && <RefundsManager />}
         {activeTab === 'disputes' && <DisputesManager />}
+        {activeTab === 'kyc' && <RiderKycManager />}
 
       </div>
 
