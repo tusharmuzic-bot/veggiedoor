@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Bell, X, CheckCheck, Settings2, RefreshCcw, AlertCircle, ChevronRight } from "lucide-react"
+import { Bell, X, CheckCheck, Settings2, RefreshCcw, AlertCircle, ChevronRight, Filter } from "lucide-react"
 import { Link } from "@tanstack/react-router"
 import {
   Popover,
@@ -29,11 +29,17 @@ interface AvatarNotificationsProps {
   unreadCount?: number
   heading?: string
   isLoading?: boolean
+  isLoadingMore?: boolean
+  hasMore?: boolean
+  onLoadMore?: () => void
   error?: Error | string | null
   onMarkAllRead?: () => void
   onTogglePreferences?: () => void
   onClearAll?: () => void
   onRetry?: () => void
+  onFilterChange?: (category: string) => void
+  activeFilter?: string
+  availableCategories?: { id: string, label: string }[]
   className?: string
 }
 
@@ -42,14 +48,42 @@ export default function AvatarNotifications({
   unreadCount = 0,
   heading = "Notifications",
   isLoading = false,
+  isLoadingMore = false,
+  hasMore = false,
+  onLoadMore,
   error,
   onMarkAllRead,
   onTogglePreferences,
   onClearAll,
   onRetry,
+  onFilterChange,
+  activeFilter = "all",
+  availableCategories = [],
   className
 }: AvatarNotificationsProps) {
   const hasNotifications = items.length > 0
+  const [showFilters, setShowFilters] = React.useState(false)
+
+  const observerTarget = React.useRef(null)
+
+  React.useEffect(() => {
+    if (!hasMore || isLoadingMore || !onLoadMore) return
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) {
+          onLoadMore()
+        }
+      },
+      { threshold: 1.0 }
+    )
+
+    if (observerTarget.current) {
+      observer.observe(observerTarget.current)
+    }
+
+    return () => observer.disconnect()
+  }, [hasMore, isLoadingMore, onLoadMore])
 
   return (
     <div className={cn("relative", className)}>
@@ -86,6 +120,20 @@ export default function AvatarNotifications({
               )}
             </div>
             <div className="flex items-center gap-1">
+              {onFilterChange && (
+                <Button 
+                  variant="ghost" 
+                  size="icon" 
+                  className={cn(
+                    "h-8 w-8 transition-colors",
+                    showFilters || activeFilter !== "all" ? "text-primary" : "text-muted-foreground hover:text-primary"
+                  )}
+                  onClick={() => setShowFilters(!showFilters)}
+                  title="Filter by category"
+                >
+                  <Filter className="h-4 w-4" />
+                </Button>
+              )}
               {onMarkAllRead && (
                 <Button 
                   variant="ghost" 
@@ -122,6 +170,30 @@ export default function AvatarNotifications({
               )}
             </div>
           </div>
+
+          {showFilters && onFilterChange && (
+            <div className="flex flex-wrap gap-1.5 p-3 bg-muted/20 border-b border-border/40 animate-in slide-in-from-top-2 duration-200">
+              <Button
+                variant={activeFilter === "all" ? "default" : "outline"}
+                size="sm"
+                className="h-7 px-2.5 text-[10px] font-bold uppercase"
+                onClick={() => onFilterChange("all")}
+              >
+                All
+              </Button>
+              {availableCategories.map(cat => (
+                <Button
+                  key={cat.id}
+                  variant={activeFilter === cat.id ? "default" : "outline"}
+                  size="sm"
+                  className="h-7 px-2.5 text-[10px] font-bold uppercase"
+                  onClick={() => onFilterChange(cat.id)}
+                >
+                  {cat.label}
+                </Button>
+              ))}
+            </div>
+          )}
 
           <div className="max-h-[min(400px,70vh)] overflow-y-auto overflow-x-hidden touch-pan-y overscroll-contain">
             {isLoading && items.length === 0 ? (
@@ -201,6 +273,25 @@ export default function AvatarNotifications({
                     </div>
                   </div>
                 ))}
+                {hasMore && (
+                  <div 
+                    ref={observerTarget}
+                    className="flex justify-center py-6 border-t border-border/10"
+                  >
+                    {isLoadingMore ? (
+                      <RefreshCcw className="h-5 w-5 text-primary animate-spin" />
+                    ) : (
+                      <Button 
+                        variant="ghost" 
+                        size="sm" 
+                        className="text-[10px] font-bold uppercase tracking-tight text-muted-foreground"
+                        onClick={onLoadMore}
+                      >
+                        Load More
+                      </Button>
+                    )}
+                  </div>
+                )}
               </div>
             )}
           </div>
