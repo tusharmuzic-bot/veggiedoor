@@ -95,14 +95,14 @@ function CareersPage() {
       const kycFile = formData.get("kyc_doc") as File;
 
       if (photoFile && photoFile.size > 0) {
-        const path = \`applications/photos/\${Date.now()}-\${photoFile.name}\`;
+        const path = `applications/photos/${Date.now()}-${photoFile.name}`;
         const { data, error } = await supabase.storage.from("rider-assets").upload(path, photoFile);
         if (error) throw error;
         photoUrl = supabase.storage.from("rider-assets").getPublicUrl(data.path).data.publicUrl;
       }
 
       if (kycFile && kycFile.size > 0) {
-        const path = \`applications/kyc/\${Date.now()}-\${kycFile.name}\`;
+        const path = `applications/kyc/${Date.now()}-${kycFile.name}`;
         const { data, error } = await supabase.storage.from("rider-assets").upload(path, kycFile);
         if (error) throw error;
         kycDocs["id_proof"] = supabase.storage.from("rider-assets").getPublicUrl(data.path).data.publicUrl;
