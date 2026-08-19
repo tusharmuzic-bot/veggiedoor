@@ -261,9 +261,14 @@ export function NotificationBell() {
     
     if (syncBc) {
       syncBc.onmessage = (ev) => {
-        if (ev.data?.type === "MARK_ALL_READ" && ev.data?.userId === user.id) {
-          const openedAt = ev.data.openedAt;
-          setItems((prev) => prev.map((i) => (i.opened_at || i.dismissed_at ? i : { ...i, opened_at: openedAt })));
+        if (ev.data?.userId === user.id) {
+          if (ev.data?.type === "MARK_ALL_READ") {
+            const openedAt = ev.data.openedAt;
+            setItems((prev) => prev.map((i) => (i.opened_at || i.dismissed_at ? i : { ...i, opened_at: openedAt })));
+          } else if (ev.data?.type === "MARK_READ") {
+            const { id, openedAt } = ev.data;
+            setItems((prev) => prev.map((i) => (i.id === id ? { ...i, opened_at: openedAt } : i)));
+          }
         }
       };
     }
@@ -379,24 +384,63 @@ export function NotificationBell() {
   }
 
   async function handleClick(n: Delivery) {
-    if (!user) return;
-    const result = await markReadFn({ data: { id: n.id } });
-    
-    if (result.success) {
-      const { data } = await supabase
-        .from("notification_deliveries" as never)
-        .select("*")
-        .eq("user_id", user.id)
-        .order("sent_at", { ascending: false })
-        .limit(50);
-      if (data) setItems(data as Delivery[]);
+    if (!user || n.opened_at) {
+      if (n.cta_link) {
+        if (/^https?:\/\//i.test(n.cta_link)) {
+          window.open(n.cta_link, "_blank", "noopener,noreferrer");
+        } else {
+          setOpen(false);
+          void nav({ to: n.cta_link as string });
+        }
+      }
+      return;
     }
-    if (!n.cta_link) return;
-    if (/^https?:\/\//i.test(n.cta_link)) {
-      window.open(n.cta_link, "_blank", "noopener,noreferrer");
-    } else {
-      setOpen(false);
-      void nav({ to: n.cta_link as string });
+
+    const now = new Date().toISOString();
+    const previousItems = [...items];
+
+    // 1. Optimistic Update
+    setItems((prev) => prev.map((i) => (i.id === n.id ? { ...i, opened_at: now } : i)));
+
+    // 2. Broadcast to other tabs
+    if (typeof window !== "undefined" && typeof BroadcastChannel !== "undefined") {
+      const bc = new BroadcastChannel("veggiedoor:notifications");
+      bc.postMessage({ type: "MARK_READ", userId: user.id, id: n.id, openedAt: now });
+      bc.close();
+    }
+
+    // 3. Persist with retry
+    let attempts = 0;
+    const maxAttempts = 3;
+    let success = false;
+
+    while (attempts < maxAttempts && !success) {
+      try {
+        const result = await markReadFn({ data: { id: n.id } });
+        if (result.success) {
+          success = true;
+        } else {
+          attempts++;
+          if (attempts < maxAttempts) await new Promise(r => setTimeout(r, 1000 * Math.pow(2, attempts)));
+        }
+      } catch (err) {
+        attempts++;
+        if (attempts < maxAttempts) await new Promise(r => setTimeout(r, 1000 * Math.pow(2, attempts)));
+      }
+    }
+
+    if (!success) {
+      setItems(previousItems);
+      toast.error("Failed to sync", { description: "Notification status might not persist." });
+    }
+
+    if (n.cta_link) {
+      if (/^https?:\/\//i.test(n.cta_link)) {
+        window.open(n.cta_link, "_blank", "noopener,noreferrer");
+      } else {
+        setOpen(false);
+        void nav({ to: n.cta_link as string });
+      }
     }
   }
   handleClickRef.current = handleClick;

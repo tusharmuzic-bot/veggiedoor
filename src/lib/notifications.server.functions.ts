@@ -32,8 +32,12 @@ export const markNotificationReadServer = createServerFn({ method: "POST" })
     const { error } = await supabaseAdmin
       .from("notification_deliveries")
       .update({ opened_at: now })
-      .eq("id", data.id);
+      .eq("id", data.id)
+      .is("opened_at", null);
 
-    if (error) throw new Error("Failed to mark notification as read");
-    return { success: true };
+    if (error) {
+      console.error("[markNotificationReadServer] Error:", error);
+      throw new Error("Failed to mark notification as read");
+    }
+    return { success: true, openedAt: now };
   });
