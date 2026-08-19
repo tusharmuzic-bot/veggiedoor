@@ -39,4 +39,3 @@ Implement optimistic updates for "Mark all as read" in the notification system. 
 - **Exponential Backoff:** Maintain the existing retry logic but move the UI update to the beginning of the function.
 - **Rollback Logic:** Wrap the Supabase call in a try-catch-finally block where the catch/failure branch triggers the state restoration.
 - **Conflict Resolution:** Use the `opened_at` timestamp as a version/id to ensure tabs don't overwrite each other with stale data.
-
