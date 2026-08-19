@@ -14,6 +14,7 @@ import { Route as VideosRouteImport } from './routes/videos'
 import { Route as TrackRouteImport } from './routes/track'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as SustainabilityRouteImport } from './routes/sustainability'
+import { Route as SupportRouteImport } from './routes/support'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as ShopRouteImport } from './routes/shop'
 import { Route as ShippingRouteImport } from './routes/shipping'
@@ -134,6 +135,11 @@ const TermsRoute = TermsRouteImport.update({
 const SustainabilityRoute = SustainabilityRouteImport.update({
   id: '/sustainability',
   path: '/sustainability',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SupportRoute = SupportRouteImport.update({
+  id: '/support',
+  path: '/support',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
@@ -659,6 +665,7 @@ export interface FileRoutesByFullPath {
   '/shipping': typeof ShippingRoute
   '/shop': typeof ShopRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/support': typeof SupportRoute
   '/sustainability': typeof SustainabilityRoute
   '/terms': typeof TermsRoute
   '/track': typeof TrackRouteWithChildren
@@ -760,6 +767,7 @@ export interface FileRoutesByTo {
   '/shipping': typeof ShippingRoute
   '/shop': typeof ShopRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/support': typeof SupportRoute
   '/sustainability': typeof SustainabilityRoute
   '/terms': typeof TermsRoute
   '/track': typeof TrackRouteWithChildren
@@ -864,6 +872,7 @@ export interface FileRoutesById {
   '/shipping': typeof ShippingRoute
   '/shop': typeof ShopRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/support': typeof SupportRoute
   '/sustainability': typeof SustainabilityRoute
   '/terms': typeof TermsRoute
   '/track': typeof TrackRouteWithChildren
@@ -968,6 +977,7 @@ export interface FileRouteTypes {
     | '/shipping'
     | '/shop'
     | '/sitemap.xml'
+    | '/support'
     | '/sustainability'
     | '/terms'
     | '/track'
@@ -1069,6 +1079,7 @@ export interface FileRouteTypes {
     | '/shipping'
     | '/shop'
     | '/sitemap.xml'
+    | '/support'
     | '/sustainability'
     | '/terms'
     | '/track'
@@ -1172,6 +1183,7 @@ export interface FileRouteTypes {
     | '/shipping'
     | '/shop'
     | '/sitemap.xml'
+    | '/support'
     | '/sustainability'
     | '/terms'
     | '/track'
@@ -1276,6 +1288,7 @@ export interface RootRouteChildren {
   ShippingRoute: typeof ShippingRoute
   ShopRoute: typeof ShopRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  SupportRoute: typeof SupportRoute
   SustainabilityRoute: typeof SustainabilityRoute
   TermsRoute: typeof TermsRoute
   TrackRoute: typeof TrackRouteWithChildren
@@ -1339,6 +1352,13 @@ declare module '@tanstack/react-router' {
       path: '/sustainability'
       fullPath: '/sustainability'
       preLoaderRoute: typeof SustainabilityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/support': {
+      id: '/support'
+      path: '/support'
+      fullPath: '/support'
+      preLoaderRoute: typeof SupportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sitemap.xml': {
@@ -2215,6 +2235,7 @@ const rootRouteChildren: RootRouteChildren = {
   ShippingRoute: ShippingRoute,
   ShopRoute: ShopRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  SupportRoute: SupportRoute,
   SustainabilityRoute: SustainabilityRoute,
   TermsRoute: TermsRoute,
   TrackRoute: TrackRouteWithChildren,
