@@ -230,109 +230,15 @@ function SecurityPage() {
 
   const { language = "en" } = useAuth().user?.user_metadata || {};
 
-  const securityDocsRaw = useSiteContent("security_docs_session", {
-    en: {
-      title: "Preview image (Open Graph)",
-      what_is_it: "Adds a preview image and description so the app link shows correctly when shared on WhatsApp, Twitter/X, LinkedIn, and other platforms.",
-      why_it_matters: "Visual previews significantly increase click-through rates and make your links look professional and trustworthy on social media.",
-      common_mistake: "Social platforms cache previews aggressively. Implement a cache-busting strategy (e.g., versioned og-image URLs) and use tools like opengraph.xyz or Facebook's Sharing Debugger to force a re-scrape after updates.",
-      best_practices: [
-        "Use the Metadata API for standard tags",
-        "Include compelling title and description",
-        "Set OG image to 1200x630px, PNG or JPG",
-        "Use versioned URLs (e.g., ?v=2) for cache-busting",
-        "Use absolute URLs for all image references",
-        "Add twitter:card as summary_large_image",
-        "Host images at a stable production domain",
-        "Verify that /public/og-image.png is reachable publicly"
-      ],
-      quick_example: "Implement a cache-busting strategy (e.g., versioned og-image URLs) and explain how to force re-scrapes after metadata changes. Verify that /public/og-image.png is reachable at an absolute production URL and add a quick debug page to test social scrapers."
-    }
-  }) as Record<string, {
-    title: string;
-    what_is_it: string;
-    why_it_matters: string;
-    common_mistake: string;
-    best_practices: string[];
-    quick_example: string;
-  }>;
-
-  const securityDocs = securityDocsRaw[language] || securityDocsRaw["en"];
-
   return (
     <AccountShell
       title="Security & privacy"
       description="Protect your account and control your data."
     >
       <div className="grid gap-6 lg:grid-cols-2">
-        <GlassPanel className="lg:col-span-2 overflow-hidden relative">
-          <div className="absolute top-0 right-0 p-8 opacity-5 pointer-events-none">
-            <ShieldCheck className="size-32" />
-          </div>
-          <div className="relative z-10">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="size-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
-                <ShieldCheck className="size-6" />
-              </div>
-              <div>
-                <h3 className="text-xl font-serif">{securityDocs.title}</h3>
-                <p className="text-xs text-muted-foreground uppercase tracking-widest font-bold">Educational Resource</p>
-              </div>
-            </div>
-
-            <div className="grid gap-8 md:grid-cols-2">
-              <div className="space-y-6 text-sm">
-                <section>
-                  <h4 className="font-bold text-primary mb-1 uppercase text-[10px] tracking-wider">What is it?</h4>
-                  <p className="text-muted-foreground leading-relaxed">{securityDocs.what_is_it}</p>
-                </section>
-
-                <section>
-                  <h4 className="font-bold text-primary mb-1 uppercase text-[10px] tracking-wider">Why it matters</h4>
-                  <p className="text-muted-foreground leading-relaxed">{securityDocs.why_it_matters}</p>
-                </section>
-
-                <div className="bg-destructive/5 border border-destructive/10 rounded-xl p-4 flex gap-3">
-                  <AlertCircle className="size-5 text-destructive shrink-0" />
-                  <div>
-                    <h4 className="font-bold text-destructive mb-1 uppercase text-[10px] tracking-wider">Common Mistake</h4>
-                    <p className="text-destructive/80 leading-relaxed">{securityDocs.common_mistake}</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-6 text-sm">
-                <section>
-                  <h4 className="font-bold text-primary mb-2 uppercase text-[10px] tracking-wider">Best Practices</h4>
-                  <ul className="space-y-2">
-                    {securityDocs.best_practices.map((p, i) => (
-                      <motion.li 
-                        key={i} 
-                        initial={{ opacity: 0, x: -5 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: i * 0.1 }}
-                        className="flex items-center gap-2 text-muted-foreground"
-                      >
-                        <div className="size-1.5 rounded-full bg-primary" />
-                        {p}
-                      </motion.li>
-                    ))}
-                  </ul>
-                </section>
-
-                <section className="bg-muted/50 rounded-xl p-4 border border-border/50">
-                  <h4 className="font-bold text-muted-foreground mb-2 uppercase text-[10px] tracking-wider">Quick Example</h4>
-                  <code className="text-xs font-mono break-all text-foreground bg-background p-2 block rounded border">
-                    {securityDocs.quick_example}
-                  </code>
-                </section>
-              </div>
-            </div>
-          </div>
-        </GlassPanel>
-
         <GlassPanel>
           <SectionHeading title="Change password" />
+
           <div className="space-y-2">
             <input
               type="password"
