@@ -9,6 +9,7 @@ import { AccountShell, GlassPanel } from "@/components/veggie/AccountShell";
 import { formatINR, getProduct } from "@/lib/veggie-data";
 import { downloadDbInvoice, type DbOrder, type DbOrderItem } from "@/lib/receipt-db";
 import { canCancelOrder, paymentLabel } from "@/lib/razorpay-settlement";
+import { OrderQuickView } from "@/components/veggie/OrderQuickView";
 
 export const Route = createFileRoute("/_authenticated/account/orders")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -59,6 +60,8 @@ function OrdersPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+  const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
 
   const page = searchPage || 1;
   const query = searchQ || "";
@@ -147,6 +150,11 @@ function OrdersPage() {
       title="Your orders"
       description="Every order you've placed, with tracking, invoices and reorder."
     >
+      <OrderQuickView 
+        orderId={selectedOrderId} 
+        isOpen={isQuickViewOpen} 
+        onClose={() => setIsQuickViewOpen(false)} 
+      />
       <div className="mb-4 flex flex-wrap items-center gap-2">
         {TABS.map((t) => (
           <button
@@ -217,15 +225,15 @@ function OrdersPage() {
                         year: "numeric",
                       })}
                     </p>
-                    <Link
-                      to="/account/orders/$id"
-                      params={{ id: o.id }}
-                      search={searchParams}
-                      target="_blank"
+                    <button
+                      onClick={() => {
+                        setSelectedOrderId(o.id);
+                        setIsQuickViewOpen(true);
+                      }}
                       className="mt-0.5 block font-serif text-lg text-foreground transition-all underline-offset-4 hover:underline hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 active:scale-[0.98]"
                     >
                       {o.order_number}
-                    </Link>
+                    </button>
                     <p className="text-xs text-muted-foreground">
                       {o.invoice_number ?? "Invoice pending"}
                     </p>
@@ -265,15 +273,15 @@ function OrdersPage() {
                         <XCircle className="size-3" /> Cancel
                       </button>
                     )}
-                    <Link
-                      to="/account/orders/$id"
-                      params={{ id: o.id }}
-                      search={searchParams}
-                      target="_blank"
+                    <button
+                      onClick={() => {
+                        setSelectedOrderId(o.id);
+                        setIsQuickViewOpen(true);
+                      }}
                       className="inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary px-3 py-1.5 text-xs font-semibold hover:bg-primary/15"
                     >
                       Details
-                    </Link>
+                    </button>
                   </div>
                 </div>
               </div>

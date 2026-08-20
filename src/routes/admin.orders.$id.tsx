@@ -664,7 +664,7 @@ function AdminOrderDetail() {
               }}
               className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-primary px-8 text-sm font-semibold text-white shadow-lg shadow-primary/20 transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:hover:scale-100"
             >
-              <History className="size-4" />
+              <RotateCw className="size-4" />
               Retry
             </button>
             
