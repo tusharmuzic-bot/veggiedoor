@@ -115,8 +115,8 @@ export async function generateDbInvoice(
   
   doc.setTextColor(40);
   doc.setFont("helvetica", "normal");
-  doc.text(order.invoice_number || order.order_number, pageW - margin - 10, y + 18, { align: "right" });
-  doc.text(fmtDate(order.created_at), pageW - margin - 10, y + 36, { align: "right" });
+  doc.text(order.invoice_number || order.order_number || "—", pageW - margin - 10, y + 18, { align: "right" });
+  doc.text(order.created_at ? fmtDate(order.created_at) : "—", pageW - margin - 10, y + 36, { align: "right" });
   doc.text(order.delivery_type === "scheduled" ? "Scheduled" : "Instant", pageW - margin - 10, y + 54, { align: "right" });
 
   y += 85;
@@ -151,7 +151,7 @@ export async function generateDbInvoice(
   doc.setFont("helvetica", "bold");
   doc.text("BILL TO", margin + colW, y);
   doc.setTextColor(20, 83, 45);
-  doc.text(addr.recipient_name || "Customer", margin + colW, y + 15);
+  doc.text(addr.recipient_name || addr.name || "Customer", margin + colW, y + 15);
   doc.setFontSize(8);
   doc.setTextColor(80);
   doc.setFont("helvetica", "normal");
@@ -169,7 +169,7 @@ export async function generateDbInvoice(
   doc.setFont("helvetica", "bold");
   doc.text("DELIVERY TO", margin + 2 * colW, y);
   doc.setTextColor(20, 83, 45);
-  doc.text(addr.recipient_name || "Customer", margin + 2 * colW, y + 15);
+  doc.text(addr.recipient_name || addr.name || "Customer", margin + 2 * colW, y + 15);
   doc.setFontSize(8);
   doc.setTextColor(80);
   doc.setFont("helvetica", "normal");
@@ -194,8 +194,8 @@ export async function generateDbInvoice(
   
   const stripCol = (pageW - 2 * margin) / 5;
   const stripItems = [
-    { label: "ORDER NUMBER", value: order.order_number },
-    { label: "ORDER DATE", value: `${fmtDate(order.created_at)}\n${fmtTime(order.created_at)}` },
+    { label: "ORDER NUMBER", value: order.order_number || "—" },
+    { label: "ORDER DATE", value: order.created_at ? `${fmtDate(order.created_at)}\n${fmtTime(order.created_at)}` : "—" },
     { label: "DELIVERY SLOT", value: order.scheduled_at ? `${fmtDate(order.scheduled_at)}\n${fmtTime(order.scheduled_at)}` : "Instant\nDelivery" },
     { label: "PAYMENT METHOD", value: order.payment_method === 'cod' ? "Cash on Delivery" : `${(order.payment_method || "Online").toUpperCase()}\n${(order.payment_status || "pending").toUpperCase()}` },
     { label: "ORDER STATUS", value: order.status.replace(/_/g, " ").toUpperCase(), isBadge: true }

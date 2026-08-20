@@ -165,17 +165,18 @@ function AdminOrderDetail() {
   const cancelOrderFn = useServerFn(cancelOrder);
   const updateStatusFn = useServerFn(updateOrderStatus);
   const processRefundFn = useServerFn(submitRefundRequest);
+  const audit = useServerFn(auditOrderAccess);
+  const [retryKey, setRetryKey] = useState(0);
 
   // Mark seen on load
   useEffect(() => {
     markOrderSeen(id);
   }, [id]);
 
-
   const isMalformedId = !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 
   const q = useQuery({
-    queryKey: ["admin-order-detail", id],
+    queryKey: ["admin-order-detail", id, retryKey],
     enabled: !isMalformedId,
     queryFn: async () => {
       console.log('Fetching order details for ID:', id);
@@ -195,8 +196,13 @@ function AdminOrderDetail() {
             .order("created_at", { ascending: true }),
         ]);
 
-      if (e1) throw e1;
-      if (!order) return { order: null, items: [], events: [], customer: null };
+      if (e1) {
+        console.error("Order fetch error:", e1);
+        throw new Error(`Database error: ${e1.message} (Code: ${e1.code})`);
+      }
+      if (!order) {
+        throw new Error("Order not found or permission denied. Check RLS policies or order ID.");
+      }
 
       // 2. Fetch Customer Details
       const customerData = await fetchCustomer({ data: { orderId: id } });
@@ -225,6 +231,9 @@ function AdminOrderDetail() {
           it.image_url ?? (it.product_id ? (imageMap[it.product_id] ?? null) : null),
         category: (it.product_id && (imageMap as any)[`${it.product_id}_cat`]) || null,
       }));
+
+      // Audit log on successful fetch
+      void audit({ data: { orderId: id, context: "admin_detail" } });
 
       return {
         order: order as OrderRow,
