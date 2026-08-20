@@ -30,6 +30,7 @@ import { paymentLabel } from "@/lib/razorpay-settlement";
 import { getSeenOrderIds } from "@/components/admin/AdminNotificationProvider";
 import { useUserPreferences } from "@/hooks/use-preferences";
 import { cn } from "@/lib/utils";
+import { OrderQuickView } from "@/components/veggie/OrderQuickView";
 
 export const Route = createFileRoute("/admin/orders")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -202,6 +203,8 @@ function AdminOrders() {
   const [deliveryType, setDeliveryType] = useState<string>("all");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [showFilters, setShowFilters] = useState(false);
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+  const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
 
   const updateSearch = (updates: Partial<typeof searchParams>) => {
     navigate({
@@ -386,6 +389,12 @@ function AdminOrders() {
 
   return (
     <section className="space-y-6">
+      <OrderQuickView 
+        orderId={selectedOrderId} 
+        isOpen={isQuickViewOpen} 
+        onClose={() => setIsQuickViewOpen(false)} 
+        isAdmin 
+      />
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <h2 className="font-serif text-3xl font-semibold text-foreground">
           {t.orders} <span className="text-muted-foreground">({q.data?.totalCount || 0})</span>
@@ -682,20 +691,8 @@ function AdminOrders() {
                         // Avoid double navigation if the user clicks the row vs the button
                         if ((e.target as HTMLElement).closest('button, a')) return;
                         
-                        navigate({ 
-                          to: "/admin/orders/$id", 
-                          params: { id: o.id },
-                          search: (prev: any) => ({
-                            ...prev,
-                            q: search,
-                            page,
-                            sortBy: sortField,
-                            sortOrder: sortDirection,
-                            from: dateRange.from,
-                            to: dateRange.to,
-                            payment_status: pStatus,
-                          })
-                        });
+                        setSelectedOrderId(o.id);
+                        setIsQuickViewOpen(true);
                       }}
 
                       className={`group cursor-pointer transition-colors hover:bg-muted/10 ${selectedIds.has(o.id) ? "bg-primary/5" : ""}`}
