@@ -267,21 +267,42 @@ function AdminOrders() {
       if (pStatus !== "all") query = query.eq("payment_status", pStatus);
       if (dateRange.from) query = query.gte("created_at", dateRange.from);
       if (dateRange.to) query = query.lte("created_at", dateRange.to);
+      if (pMethod !== "all") query = query.ilike("payment_method", `%${pMethod}%`);
+      if (deliveryType !== "all") query = query.eq("delivery_type", deliveryType);
+      
       query = query.order(sortField, { ascending: sortDirection === "asc" });
 
       const { data, error } = await query;
       if (error) throw error;
       
-      const headers = ["Order Number", "Total", "Status", "Payment", "Created At"];
-      const rows = (data as Order[]).map(o => [o.order_number, o.total, o.status, o.payment_status, o.created_at].join(","));
+      const headers = ["Order Number", "Total", "Status", "Payment Status", "Payment Method", "Delivery Type", "Created At", "Customer Name", "Customer Phone"];
+      const rows = (data as Order[]).map(o => {
+        const addr = o.address_snapshot || {};
+        const name = addr.name || addr.recipient_name || "";
+        const phone = addr.phone || "";
+        return [
+          o.order_number, 
+          o.total, 
+          o.status, 
+          o.payment_status, 
+          (o as any).payment_method || "",
+          o.delivery_type,
+          o.created_at,
+          `"${name.replace(/"/g, '""')}"`,
+          phone
+        ].join(",");
+      });
       const csv = [headers.join(","), ...rows].join("\n");
-      const blob = new Blob([csv], { type: "text/csv" });
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `orders_${new Date().toISOString()}.csv`;
+      a.download = `orders_export_${new Date().toISOString().split('T')[0]}.csv`;
       a.click();
-    } catch {
+      URL.revokeObjectURL(url);
+      toast.success("Orders exported successfully");
+    } catch (e) {
+      console.error("Export error:", e);
       toast.error(t.error_export);
     }
   };

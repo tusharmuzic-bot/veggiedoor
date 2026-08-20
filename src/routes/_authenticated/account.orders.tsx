@@ -160,8 +160,8 @@ function OrdersPage() {
           }}
         />
       ) : filtered.length === 0 ? (
-        <GlassPanel 
-          className="text-center"
+        <div 
+          className="rounded-2xl border border-border/60 bg-card/60 backdrop-blur-sm p-5 md:p-6 shadow-sm text-center"
           role="status"
           aria-live="polite"
         >
@@ -175,7 +175,7 @@ function OrdersPage() {
           >
             Browse shop <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
-        </GlassPanel>
+        </div>
       ) : (
         <ul className="space-y-3">
           {filtered.map((o) => (
