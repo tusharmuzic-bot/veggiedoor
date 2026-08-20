@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Header } from "./Header";
-import { Footer } from "./Footer";
+import Footer2Demo from "@/components/ui/footer-v2/demo";
 
 export function PageShell({
   eyebrow,
@@ -34,7 +34,7 @@ export function PageShell({
         </header>
         <div className="space-y-10">{children}</div>
       </main>
-      <Footer />
+      <Footer2Demo />
     </div>
   );
 }

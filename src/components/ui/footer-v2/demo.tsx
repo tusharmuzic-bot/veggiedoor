@@ -10,6 +10,7 @@ export default function Footer2Demo() {
   const settings = useSiteSettings();
   const shopLinks = useNavMenu("footer_shop");
   const companyLinks = useNavMenu("footer_company");
+  const supportLinks = useNavMenu("footer_support");
   const [isSubscribing, setIsSubscribing] = React.useState(false);
 
   const handleSubscribe = async (email: string) => {
@@ -86,6 +87,16 @@ export default function Footer2Demo() {
             { label: 'Partner Farms', href: '/farms' },
             { label: 'Careers', href: '/careers' },
             { label: 'Sustainability', href: '/sustainability' },
+          ],
+        },
+        {
+          title: 'Support',
+          links: supportLinks.length ? supportLinks : [
+            { label: settings.support_email || 'help@veggiedoor.com', href: `mailto:${settings.support_email || 'help@veggiedoor.com'}` },
+            { label: settings.support_phone || '+91 191 000 0000', href: `tel:${(settings.support_phone || '+91 191 000 0000').replace(/\s+/g, '')}` },
+            { label: 'Contact Us', href: '/contact' },
+            { label: 'Delivery Areas', href: '/delivery-areas' },
+            { label: 'Privacy Policy', href: '/privacy' },
           ],
         },
       ]}
