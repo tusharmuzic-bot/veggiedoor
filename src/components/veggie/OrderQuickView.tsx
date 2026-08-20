@@ -352,7 +352,7 @@ export function OrderQuickView({ orderId, isOpen, onClose, isAdmin = false }: Or
                     onClick={() => downloadInvoice("save")}
                     className="inline-flex items-center justify-center gap-2 rounded-full border border-border/60 bg-card px-4 py-2 text-xs font-semibold hover:bg-muted"
                   >
-                    <FileDown className="size-3.5" /> Download Invoice
+                    <FileDown className="size-3.5" /> Download Order PDF
                   </button>
                   <Link
                     to={isAdmin ? "/admin/orders/$id" : "/account/orders/$id"}
