@@ -309,7 +309,7 @@ export function OrderQuickView({ orderId, isOpen, onClose, isAdmin = false }: Or
               {isAdmin && (
                 <CustomerQuickView
                   customerId={data?.order?.user_id}
-                  isOpen={!!data?.order?.user_id && showCustomerQuickView}
+                  isOpen={showCustomerQuickView}
                   onClose={() => setShowCustomerQuickView(false)}
                 />
               )}

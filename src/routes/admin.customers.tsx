@@ -86,7 +86,11 @@ function AdminCustomers() {
 
   const setSelectedCustomerId = (id: string | null) => {
     navigate({
-      search: { ...searchParams, customerId: id || undefined } as any,
+      search: { 
+        ...searchParams, 
+        customerId: id || undefined,
+        // When opening a customer, we might want to ensure other params are stable
+      } as any,
     });
   };
 
@@ -199,6 +203,18 @@ function AdminCustomers() {
                 <tr
                   key={r.id}
                   onClick={() => setSelectedCustomerId(r.id)}
+                  onMouseEnter={() => {
+                    qc.prefetchQuery({
+                      queryKey: ["admin-customer-detail", r.id],
+                      staleTime: 1000 * 60 * 5,
+                    });
+                  }}
+                  onFocus={() => {
+                    qc.prefetchQuery({
+                      queryKey: ["admin-customer-detail", r.id],
+                      staleTime: 1000 * 60 * 5,
+                    });
+                  }}
                   className="cursor-pointer transition-colors hover:bg-muted/20"
                 >
                   <td className="px-4 py-3 font-semibold">{r.name ?? "—"}</td>

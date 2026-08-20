@@ -6,11 +6,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Loader2, Mail, Phone, MapPin, Calendar, User, History } from "lucide-react";
+import { Mail, Phone, Calendar, User } from "lucide-react";
 import { getAdminCustomerDetail } from "@/lib/admin-customers.functions";
 import { formatINR } from "@/lib/veggie-data";
 import { GlassPanel, SectionHeading } from "../veggie/AccountShell";
-import { Link } from "@tanstack/react-router";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface CustomerQuickViewProps {
   customerId: string | null;
@@ -35,8 +35,39 @@ export function CustomerQuickView({ customerId, isOpen, onClose }: CustomerQuick
         </DialogHeader>
 
         {isLoading || !c ? (
-          <div className="flex items-center justify-center py-12">
-            <Loader2 className="size-8 animate-spin text-primary" />
+          <div className="space-y-6">
+            <GlassPanel className="p-6">
+              <div className="flex items-start gap-4">
+                <Skeleton className="size-12 rounded-2xl" />
+                <div className="flex-1 space-y-2">
+                  <Skeleton className="h-8 w-48" />
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <Skeleton className="h-4 w-32" />
+                    <Skeleton className="h-4 w-32" />
+                  </div>
+                </div>
+              </div>
+            </GlassPanel>
+            <div className="grid gap-3 sm:grid-cols-4">
+              {[...Array(4)].map((_, i) => (
+                <GlassPanel key={i} className="p-4">
+                  <Skeleton className="h-3 w-12 mb-2" />
+                  <Skeleton className="h-6 w-16" />
+                </GlassPanel>
+              ))}
+            </div>
+            <GlassPanel className="p-6">
+              <Skeleton className="h-6 w-32 mb-4" />
+              <div className="space-y-3">
+                {[...Array(3)].map((_, i) => (
+                  <div key={i} className="flex justify-between py-2">
+                    <Skeleton className="h-4 w-24" />
+                    <Skeleton className="h-4 w-24" />
+                    <Skeleton className="h-4 w-16" />
+                  </div>
+                ))}
+              </div>
+            </GlassPanel>
           </div>
         ) : (
           <div className="space-y-6">
