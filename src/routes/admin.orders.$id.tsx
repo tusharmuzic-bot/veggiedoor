@@ -38,10 +38,13 @@ import {
   Calendar,
   Clock,
   Lock,
+  AlertCircle,
+  RotateCw,
 } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { formatINR } from "@/lib/veggie-data";
+import { auditOrderAccess } from "@/lib/order-audit.functions";
 import { PaymentTimeline } from "@/components/veggie/PaymentTimeline";
 import { PaymentDetailsCard } from "@/components/veggie/PaymentDetailsCard";
 import { PaymentSummaryHeader } from "@/components/veggie/PaymentSummaryHeader";
@@ -162,17 +165,18 @@ function AdminOrderDetail() {
   const cancelOrderFn = useServerFn(cancelOrder);
   const updateStatusFn = useServerFn(updateOrderStatus);
   const processRefundFn = useServerFn(submitRefundRequest);
+  const audit = useServerFn(auditOrderAccess);
+  const [retryKey, setRetryKey] = useState(0);
 
   // Mark seen on load
   useEffect(() => {
     markOrderSeen(id);
   }, [id]);
 
-
   const isMalformedId = !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 
   const q = useQuery({
-    queryKey: ["admin-order-detail", id],
+    queryKey: ["admin-order-detail", id, retryKey],
     enabled: !isMalformedId,
     queryFn: async () => {
       console.log('Fetching order details for ID:', id);
@@ -192,8 +196,13 @@ function AdminOrderDetail() {
             .order("created_at", { ascending: true }),
         ]);
 
-      if (e1) throw e1;
-      if (!order) return { order: null, items: [], events: [], customer: null };
+      if (e1) {
+        console.error("Order fetch error:", e1);
+        throw new Error(`Database error: ${e1.message} (Code: ${e1.code})`);
+      }
+      if (!order) {
+        throw new Error("Order not found or permission denied. Check RLS policies or order ID.");
+      }
 
       // 2. Fetch Customer Details
       const customerData = await fetchCustomer({ data: { orderId: id } });
@@ -222,6 +231,9 @@ function AdminOrderDetail() {
           it.image_url ?? (it.product_id ? (imageMap[it.product_id] ?? null) : null),
         category: (it.product_id && (imageMap as any)[`${it.product_id}_cat`]) || null,
       }));
+
+      // Audit log on successful fetch
+      void audit({ data: { orderId: id, context: "admin_detail" } });
 
       return {
         order: order as OrderRow,
@@ -623,42 +635,33 @@ function AdminOrderDetail() {
           
           <div className="max-w-md space-y-2">
             <h2 className="font-serif text-3xl font-medium tracking-tight text-foreground">
-              {isMalformedId ? "Invalid Order ID" : "Order not found"}
+              {isMalformedId ? "Invalid Order ID" : q.isError ? "Access Denied / Error" : "Order not found"}
             </h2>
             <div className="space-y-4">
               <p className="text-muted-foreground">
                 {isMalformedId 
                   ? "The order ID provided is not in the correct format. Please check the URL and try again."
                   : q.error 
-                    ? `We encountered an issue while retrieving this order: ${(q.error as Error).message}`
-                    : "The order you're looking for doesn't exist or has been removed from the system."}
+                    ? `We encountered an issue: ${(q.error as Error).message}`
+                    : "The order you're looking for doesn't exist or you don't have the required permissions."}
               </p>
-              
-              {!isMalformedId && !order && !q.isLoading && (
-                <div className="rounded-xl bg-amber-500/10 p-4 border border-amber-500/20">
-                  <p className="text-xs font-medium text-amber-700">
-                    If this order was recently placed, it might take a moment to sync. 
-                    Try clicking "Retry" below.
-                  </p>
-                </div>
-              )}
+
+              <div className="mx-auto w-full max-w-sm rounded-xl border border-destructive/20 bg-destructive/5 p-4 text-left">
+                <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-destructive/70">Diagnostics</p>
+                <code className="block break-all text-xs font-mono text-destructive">
+                  ID: {id}<br/>
+                  Status: {isMalformedId ? "Malformed" : q.isError ? "Query Error" : "Empty Record"}
+                </code>
+              </div>
             </div>
           </div>
 
           <div className="flex items-center gap-4">
             <button
-              onClick={async () => {
+              onClick={() => {
                 window.posthog?.capture("admin_order_retry_clicked", { order_id: id });
-                try {
-                  const res = await q.refetch();
-                  if (res.data?.order) {
-                    window.posthog?.capture("admin_order_retry_success", { order_id: id });
-                  }
-                } catch (err) {
-                  console.error("Retry failed:", err);
-                }
+                setRetryKey(k => k + 1);
               }}
-              disabled={isMalformedId}
               className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-primary px-8 text-sm font-semibold text-white shadow-lg shadow-primary/20 transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:hover:scale-100"
             >
               <History className="size-4" />
