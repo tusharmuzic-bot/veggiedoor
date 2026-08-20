@@ -635,25 +635,24 @@ function AdminOrderDetail() {
           
           <div className="max-w-md space-y-2">
             <h2 className="font-serif text-3xl font-medium tracking-tight text-foreground">
-              {isMalformedId ? "Invalid Order ID" : "Order not found"}
+              {isMalformedId ? "Invalid Order ID" : q.isError ? "Access Denied / Error" : "Order not found"}
             </h2>
             <div className="space-y-4">
               <p className="text-muted-foreground">
                 {isMalformedId 
                   ? "The order ID provided is not in the correct format. Please check the URL and try again."
                   : q.error 
-                    ? `We encountered an issue while retrieving this order: ${(q.error as Error).message}`
-                    : "The order you're looking for doesn't exist or has been removed from the system."}
+                    ? `We encountered an issue: ${(q.error as Error).message}`
+                    : "The order you're looking for doesn't exist or you don't have the required permissions."}
               </p>
-              
-              {!isMalformedId && !order && !q.isLoading && (
-                <div className="rounded-xl bg-amber-500/10 p-4 border border-amber-500/20">
-                  <p className="text-xs font-medium text-amber-700">
-                    If this order was recently placed, it might take a moment to sync. 
-                    Try clicking "Retry" below.
-                  </p>
-                </div>
-              )}
+
+              <div className="mx-auto w-full max-w-sm rounded-xl border border-destructive/20 bg-destructive/5 p-4 text-left">
+                <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-destructive/70">Diagnostics</p>
+                <code className="block break-all text-xs font-mono text-destructive">
+                  ID: {id}<br/>
+                  Status: {isMalformedId ? "Malformed" : q.isError ? "Query Error" : "Empty Record"}
+                </code>
+              </div>
             </div>
           </div>
 
