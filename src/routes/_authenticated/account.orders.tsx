@@ -1,6 +1,6 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
-import { Loader2, Package, ArrowRight, Search, FileDown, XCircle } from "lucide-react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { Loader2, Package, ArrowRight, Search, FileDown, XCircle, ChevronLeft, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
@@ -11,11 +11,18 @@ import { downloadDbInvoice, type DbOrder, type DbOrderItem } from "@/lib/receipt
 import { canCancelOrder, paymentLabel } from "@/lib/razorpay-settlement";
 
 export const Route = createFileRoute("/_authenticated/account/orders")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    page: Number(search.page) || 1,
+    q: (search.q as string) || "",
+    tab: (search.tab as string) || "active",
+  }),
   component: OrdersPage,
   head: () => ({
     meta: [{ title: "Your orders · VeggieDoor" }, { name: "robots", content: "noindex" }],
   }),
 });
+
+const PAGE_SIZE = 10;
 
 type OrderRow = {
   id: string;
@@ -43,13 +50,18 @@ const TABS: { key: string; label: string; match: (s: string) => boolean }[] = [
 
 function OrdersPage() {
   const { user } = useAuth();
+  const { page: searchPage, q: searchQ, tab: searchTab } = Route.useSearch();
+  const navigate = useNavigate();
   const [rows, setRows] = useState<OrderRow[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
-  const [tab, setTab] = useState("active");
-  const [query, setQuery] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
+
+  const page = searchPage || 1;
+  const query = searchQ || "";
+  const tab = searchTab || "active";
 
   useEffect(() => {
     if (!user) {
@@ -57,18 +69,42 @@ function OrdersPage() {
       return;
     }
     setLoadError(null);
+    setLoading(true);
     (async () => {
-      const { data, error } = await supabase
-        .from("orders")
-        .select("id, order_number, invoice_number, status, payment_status, total, created_at")
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: false })
-        .limit(200);
-      if (error) setLoadError(error.message);
-      setRows((data ?? []) as OrderRow[]);
-      setLoading(false);
+      try {
+        const t = TABS.find((x) => x.key === tab)!;
+        let dbQuery = supabase
+          .from("orders")
+          .select("id, order_number, invoice_number, status, payment_status, total, created_at", { count: "exact" })
+          .eq("user_id", user.id);
+
+        if (tab !== "all") {
+          // Note: RLS handles user isolation, we just filter by status group
+          const statuses = tab === "active" 
+            ? ["pending", "confirmed", "preparing", "packed", "out_for_delivery"]
+            : ["delivered", "cancelled", "refunded"];
+          dbQuery = dbQuery.in("status", statuses);
+        }
+
+        if (query.trim()) {
+          const q = `%${query.trim().toLowerCase()}%`;
+          dbQuery = dbQuery.or(`order_number.ilike.${q},invoice_number.ilike.${q}`);
+        }
+
+        const { data, error, count } = await dbQuery
+          .order("created_at", { ascending: false })
+          .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
+
+        if (error) throw error;
+        setRows((data ?? []) as OrderRow[]);
+        setTotalCount(count || 0);
+      } catch (e) {
+        setLoadError((e as Error).message);
+      } finally {
+        setLoading(false);
+      }
     })();
-  }, [user, reloadKey]);
+  }, [user, reloadKey, page, query, tab]);
 
   async function downloadInvoice(id: string) {
     setBusyId(id);
@@ -103,17 +139,7 @@ function OrdersPage() {
     setRows((r) => r.map((o) => (o.id === id ? { ...o, status: "cancelled" } : o)));
   }
 
-  const filtered = useMemo(() => {
-    const t = TABS.find((x) => x.key === tab)!;
-    const q = query.trim().toLowerCase();
-    return rows.filter(
-      (r) =>
-        t.match(r.status) &&
-        (!q ||
-          r.order_number.toLowerCase().includes(q) ||
-          (r.invoice_number ?? "").toLowerCase().includes(q)),
-    );
-  }, [rows, tab, query]);
+  const totalPages = Math.ceil(totalCount / PAGE_SIZE);
 
   return (
     <AccountShell
@@ -124,7 +150,7 @@ function OrdersPage() {
         {TABS.map((t) => (
           <button
             key={t.key}
-            onClick={() => setTab(t.key)}
+            onClick={() => navigate({ search: (prev) => ({ ...prev, tab: t.key, page: 1 }) })}
             className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
               tab === t.key
                 ? "bg-primary text-primary-foreground border-primary"
@@ -138,7 +164,7 @@ function OrdersPage() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
           <input
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => navigate({ search: (prev) => ({ ...prev, q: e.target.value, page: 1 }) })}
             placeholder="Search order/invoice #"
             className="w-56 rounded-full border border-border/60 bg-card pl-8 pr-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
           />
@@ -178,7 +204,7 @@ function OrdersPage() {
         </div>
       ) : (
         <ul className="space-y-3">
-          {filtered.map((o) => (
+          {rows.map((o) => (
             <li key={o.id}>
               <div className="rounded-2xl border border-border/60 bg-card/60 backdrop-blur-sm p-4 sm:p-5 hover:border-primary/40 transition-colors">
                 <div className="flex flex-wrap items-center gap-3">
@@ -250,6 +276,59 @@ function OrdersPage() {
             </li>
           ))}
         </ul>
+      )}
+
+      {totalPages > 1 && (
+        <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between px-2">
+          <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-muted-foreground">
+            Page {page} of {totalPages}
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => navigate({ search: (prev) => ({ ...prev, page: Math.max(1, page - 1) }) })}
+              disabled={page === 1}
+              className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card px-5 py-2.5 text-[11px] font-bold uppercase tracking-wider transition-all hover:bg-muted disabled:opacity-50"
+              aria-label="Previous page"
+            >
+              <ChevronLeft className="size-4" /> Prev
+            </button>
+            <div className="flex items-center gap-1">
+              {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                let pageNum = i + 1;
+                if (totalPages > 5 && page > 3) {
+                  pageNum = page - 3 + i;
+                  if (pageNum + (5 - i) > totalPages) pageNum = totalPages - 4 + i;
+                }
+                if (pageNum < 1) return null;
+                if (pageNum > totalPages) return null;
+
+                return (
+                  <button
+                    key={pageNum}
+                    onClick={() => navigate({ search: (prev) => ({ ...prev, page: pageNum }) })}
+                    className={`grid size-9 place-items-center rounded-full text-[11px] font-bold transition-all ${
+                      page === pageNum
+                        ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20"
+                        : "text-muted-foreground hover:bg-muted"
+                    }`}
+                    aria-label={`Page ${pageNum}`}
+                    aria-current={page === pageNum ? "page" : undefined}
+                  >
+                    {pageNum}
+                  </button>
+                );
+              })}
+            </div>
+            <button
+              onClick={() => navigate({ search: (prev) => ({ ...prev, page: Math.min(totalPages, page + 1) }) })}
+              disabled={page === totalPages}
+              className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card px-5 py-2.5 text-[11px] font-bold uppercase tracking-wider transition-all hover:bg-muted disabled:opacity-50"
+              aria-label="Next page"
+            >
+              Next <ChevronRight className="size-4" />
+            </button>
+          </div>
+        </div>
       )}
     </AccountShell>
   );

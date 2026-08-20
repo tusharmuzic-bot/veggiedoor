@@ -303,7 +303,13 @@ function AdminOrders() {
       toast.success("Orders exported successfully");
     } catch (e) {
       console.error("Export error:", e);
-      toast.error(t.error_export);
+      toast.error(t.error_export || "Failed to export orders", {
+        description: (e as Error).message,
+        action: {
+          label: "Retry",
+          onClick: () => exportCSV(),
+        },
+      });
     }
   };
 
