@@ -1115,11 +1115,12 @@ function Home() {
                   />
                 )}
               </div>
+              {/* Floating indicators: hidden on mobile as they add noise to the LCP area */}
               <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: 0.6 }}
-                className="absolute -bottom-6 -left-6 hidden max-w-[220px] rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-card)] sm:block"
+                className="absolute -bottom-6 -left-6 hidden max-w-[220px] rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-card)] lg:block"
               >
                 <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
                   <span className="size-2 animate-pulse rounded-full bg-primary" /> Live order
@@ -1133,7 +1134,7 @@ function Home() {
                 initial={{ opacity: 0, x: 10 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ duration: 0.5, delay: 0.8 }}
-                className="absolute -top-4 -right-4 hidden rounded-2xl border border-border bg-card p-3 shadow-[var(--shadow-card)] sm:block"
+                className="absolute -top-4 -right-4 hidden rounded-2xl border border-border bg-card p-3 shadow-[var(--shadow-card)] lg:block"
               >
                 <div className="flex items-center gap-2">
                   <span className="grid size-8 place-items-center rounded-xl bg-primary/10 text-primary">
