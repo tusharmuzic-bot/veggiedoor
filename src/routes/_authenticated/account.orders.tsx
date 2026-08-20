@@ -184,7 +184,13 @@ function OrdersPage() {
                         year: "numeric",
                       })}
                     </p>
-                    <p className="mt-0.5 font-serif text-lg text-foreground">{o.order_number}</p>
+                    <Link
+                      to="/account/orders/$id"
+                      params={{ id: o.id }}
+                      className="mt-0.5 block font-serif text-lg text-foreground hover:text-primary transition-colors"
+                    >
+                      {o.order_number}
+                    </Link>
                     <p className="text-xs text-muted-foreground">
                       {o.invoice_number ?? "Invoice pending"}
                     </p>
