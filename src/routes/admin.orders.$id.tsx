@@ -38,10 +38,13 @@ import {
   Calendar,
   Clock,
   Lock,
+  AlertCircle,
+  RotateCw,
 } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { formatINR } from "@/lib/veggie-data";
+import { auditOrderAccess } from "@/lib/order-audit.functions";
 import { PaymentTimeline } from "@/components/veggie/PaymentTimeline";
 import { PaymentDetailsCard } from "@/components/veggie/PaymentDetailsCard";
 import { PaymentSummaryHeader } from "@/components/veggie/PaymentSummaryHeader";
