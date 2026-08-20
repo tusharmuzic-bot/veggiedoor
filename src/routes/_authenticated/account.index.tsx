@@ -196,7 +196,7 @@ function AccountPage() {
           action={
             <Link
               to="/account/orders"
-              search={{ page: 1, q: "", tab: "active" } as any}
+              search={{ page: 1, q: "", tab: "active", orderId: undefined } as any}
               className="text-xs font-semibold text-primary hover:underline"
             >
               View all →

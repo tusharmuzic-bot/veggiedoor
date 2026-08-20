@@ -247,6 +247,7 @@ function OrdersPage() {
                         setSelectedOrderId(o.id);
                         setIsQuickViewOpen(true);
                       }}
+                      onClick={() => setSelectedOrderId(o.id)}
                       className="mt-0.5 block font-serif text-lg text-foreground transition-all underline-offset-4 hover:underline hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 active:scale-[0.98]"
                     >
                       {o.order_number}

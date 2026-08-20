@@ -728,7 +728,7 @@ function AdminOrders() {
                         />
                       </td>
                       <td className="px-6 py-4">
-                        <Link
+                        <button
                           to="/admin/orders/$id"
                           params={{ id: o.id }}
                           target="_blank"
@@ -742,10 +742,11 @@ function AdminOrders() {
                             to: dateRange.to,
                             payment_status: pStatus,
                           })}
+                          onClick={() => setSelectedOrderId(o.id)}
                           className="font-bold text-foreground transition-all underline-offset-4 hover:underline hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 active:scale-[0.98]"
                         >
                           {o.order_number}
-                        </Link>
+                        </button>
                         {isNewOrder(o) && (
                           <span className="ml-2 inline-flex items-center rounded-full bg-primary px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-primary-foreground">
                             New
