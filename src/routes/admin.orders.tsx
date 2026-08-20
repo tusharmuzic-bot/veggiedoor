@@ -547,7 +547,7 @@ function AdminOrders() {
           </div>
           <div className="flex items-end">
             <button
-              onClick={() => { setDateRange({ from: "", to: "" }); setPStatus("all"); setPMethod("all"); setDeliveryType("all"); setOrderIdSearch(""); setCustomerSearch(""); setShowFilters(false); setPage(1); }}
+              onClick={() => { setDateRange({ from: "", to: "" }); setPStatus("all"); setPMethod("all"); setDeliveryType("all"); setOrderIdSearch(""); setCustomerSearch(""); setShowFilters(false); setPage(1); navigate({ search: { page: 1, q: "", sortBy: "created_at", sortOrder: "desc", from: "", to: "", payment_status: "all" } as any }); }}
               className="w-full rounded-xl border border-border/40 bg-background py-2 text-xs font-bold text-muted-foreground hover:bg-muted"
             >
               {t.clear}
