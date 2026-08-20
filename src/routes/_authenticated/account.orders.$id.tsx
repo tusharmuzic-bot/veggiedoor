@@ -132,10 +132,19 @@ function OrderDetail() {
     return (
       <AccountShell title="Order not found">
         <GlassPanel>
-          We couldn't find that order.{" "}
-          <Link to="/account/orders" search={{ page: 1, q: "", tab: "all" } as any} className="text-primary underline">
-            Back to orders
-          </Link>
+          <div className="space-y-4">
+            <p>We couldn't find that order. This might happen if the order ID is incorrect or if you don't have permission to view it.</p>
+            <div className="rounded-lg bg-muted p-4 text-xs font-mono">
+              Order ID: {id}
+            </div>
+            <Link
+              to="/account/orders"
+              search={{ page: 1, q: "", tab: "all" } as any}
+              className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
+            >
+              <ArrowLeft className="size-4" /> Back to orders
+            </Link>
+          </div>
         </GlassPanel>
       </AccountShell>
     );
