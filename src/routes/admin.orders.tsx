@@ -188,7 +188,8 @@ const DICTIONARY = {
 
 
 function AdminOrders() {
-  const { q: initialSearch, page: searchPage, sortBy, sortOrder, from, to, payment_status } = useSearch({ from: "/admin/orders" });
+  const searchParams = useSearch({ from: "/admin/orders" });
+  const { q: search, page, sortBy: sortField, sortOrder: sortDirection, from, to, payment_status: pStatus } = searchParams;
   const { prefs } = useUserPreferences();
   const lang = (prefs.language === "hi" ? "hi" : "en") as keyof typeof DICTIONARY;
   const t = DICTIONARY[lang];
@@ -196,16 +197,21 @@ function AdminOrders() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [filter, setFilter] = useState<string>("all");
-  const search = initialSearch || "";
-  const page = searchPage || 1;
-  const sortField = sortBy;
-  const sortDirection = sortOrder;
   const [dateRange, setDateRange] = useState({ from: from || "", to: to || "" });
-  const [pStatus, setPStatus] = useState(payment_status || "all");
   const [pMethod, setPMethod] = useState<string>("all");
   const [deliveryType, setDeliveryType] = useState<string>("all");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [showFilters, setShowFilters] = useState(false);
+
+  const updateSearch = (updates: Partial<typeof searchParams>) => {
+    navigate({
+      search: (prev: any) => ({
+        ...prev,
+        ...updates,
+      }),
+    });
+  };
+
   
   // Advanced search states
   const [customerSearch, setCustomerSearch] = useState("");
