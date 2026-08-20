@@ -1,7 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { createHmac } from "crypto";
-import { getWebRequest } from "@tanstack/react-start/server";
 
 const UNSUBSCRIBE_SECRET = process.env['UNSUBSCRIBE_SECRET'] || "default_newsletter_secret";
 
@@ -15,12 +14,10 @@ function generateVerificationToken(email: string) {
 
 export const subscribeToNewsletter = createServerFn({ method: "POST" })
   .validator((data: unknown) => z.object({ email: z.string().email() }).parse(data))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, request }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const request = getWebRequest();
-    const ip = request?.headers.get("x-forwarded-for") || "unknown";
+    const ip = request.headers.get("x-forwarded-for") || "unknown";
     
-    // 1. Rate Limiting (Check IP attempts in last hour)
     const oneHourAgo = new Date(Date.now() - 3600000).toISOString();
     const { count } = await supabaseAdmin
       .from("newsletter_subscriptions")
@@ -32,7 +29,6 @@ export const subscribeToNewsletter = createServerFn({ method: "POST" })
       throw new Error("Too many subscription attempts. Please try again later.");
     }
 
-    // 2. Check if already active
     const { data: existing } = await supabaseAdmin
       .from("newsletter_subscriptions")
       .select("id, status, email")
@@ -71,7 +67,6 @@ export const subscribeToNewsletter = createServerFn({ method: "POST" })
       }
     }
 
-    // 4. Send verification email (simulated)
     try {
       const { data: settings } = await supabaseAdmin
         .from("site_settings")
