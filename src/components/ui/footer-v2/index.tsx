@@ -3,6 +3,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Link } from '@tanstack/react-router';
+import { z } from 'zod';
 
 export interface FooterLink {
   label: string;
@@ -98,6 +99,11 @@ export function Footer2({
                     target="_blank"
                     rel="noreferrer"
                     className="text-muted-foreground hover:text-primary transition-colors"
+                    onClick={() => {
+                      import("posthog-js").then(({ default: posthog }) => {
+                        posthog.capture("social_link_clicked", { platform: social.label, href: social.href });
+                      });
+                    }}
                   >
                     {social.icon}
                   </a>

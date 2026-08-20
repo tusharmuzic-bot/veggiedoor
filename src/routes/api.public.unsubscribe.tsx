@@ -9,15 +9,15 @@ const searchSchema = z.object({
 
 export const Route = createFileRoute('/api/public/unsubscribe')({
   validateSearch: (search) => searchSchema.parse(search),
-  loader: async ({ search }: { search: z.infer<typeof searchSchema> }) => {
-    try {
-      const { email, token } = search;
-      await unsubscribeFromNewsletter({ data: { email, token } });
-      return { success: true, error: null };
-    } catch (err) {
-      console.error("Unsubscribe error:", err);
-      return { success: false, error: err instanceof Error ? err.message : "Unknown error" };
-    }
+  loader: (ctx) => {
+    // Use the context which contains the validated search params
+    const { email, token } = ctx.search;
+    return unsubscribeFromNewsletter({ data: { email, token } })
+      .then(() => ({ success: true, error: null }))
+      .catch((err) => {
+        console.error("Unsubscribe error:", err);
+        return { success: false, error: err instanceof Error ? err.message : "Unknown error" };
+      });
   },
   component: UnsubscribePage,
 });
