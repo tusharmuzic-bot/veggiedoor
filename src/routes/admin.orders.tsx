@@ -669,6 +669,16 @@ function AdminOrders() {
                         <Link
                           to="/admin/orders/$id"
                           params={{ id: o.id }}
+                          search={(prev: any) => ({
+                            ...prev,
+                            q: search,
+                            page,
+                            sortBy: sortField,
+                            sortOrder: sortDirection,
+                            from: dateRange.from,
+                            to: dateRange.to,
+                            payment_status: pStatus,
+                          })}
                           className="font-bold text-foreground hover:text-primary transition-colors"
                         >
                           {o.order_number}
