@@ -9,11 +9,11 @@ const searchSchema = z.object({
 
 export const Route = createFileRoute('/api/public/unsubscribe')({
   validateSearch: (search) => searchSchema.parse(search),
-  loader: async ({ search }) => {
+  loader: async ({ search }: { search: z.infer<typeof searchSchema> }) => {
     try {
       const { email, token } = search;
       await unsubscribeFromNewsletter({ data: { email, token } });
-      return { success: true };
+      return { success: true, error: null };
     } catch (err) {
       console.error("Unsubscribe error:", err);
       return { success: false, error: err instanceof Error ? err.message : "Unknown error" };

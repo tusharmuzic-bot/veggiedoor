@@ -20,7 +20,9 @@ import {
   CheckCircle2,
   AlertTriangle,
   Download,
+  Layout,
 } from "lucide-react";
+import Footer2Demo from "@/components/ui/footer-v2/demo";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -784,7 +786,17 @@ function AdminSettings() {
               />
             </div>
           )}
+          <div className="mt-6 space-y-4 rounded-xl border border-primary/20 bg-primary/5 p-4">
+            <h4 className="text-sm font-semibold text-primary">Footer Live Preview</h4>
+            <div className="overflow-hidden rounded-lg border border-border bg-background">
+              <Footer2Demo />
+            </div>
+            <p className="text-[10px] text-muted-foreground italic text-center">
+              This preview reflects your current Brand, Social, and Footer settings.
+            </p>
+          </div>
         </fieldset>
+
 
         <fieldset className="space-y-3 rounded-2xl border border-border/60 bg-card p-5">
           <legend className="px-2 font-serif text-lg">Commerce</legend>
