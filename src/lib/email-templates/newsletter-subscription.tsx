@@ -16,12 +16,14 @@ interface NewsletterSubscriptionEmailProps {
   brandName: string;
   brandWebsite: string;
   logoUrl?: string;
+  unsubscribeUrl?: string;
 }
 
 export const NewsletterSubscriptionEmail = ({
   brandName = "VeggieDoor",
   brandWebsite = "veggiedoor.com",
   logoUrl,
+  unsubscribeUrl,
 }: NewsletterSubscriptionEmailProps) => (
   <Html lang="en" dir="ltr">
     <Head />
@@ -59,6 +61,12 @@ export const NewsletterSubscriptionEmail = ({
           </Text>
           <Text style={footerText}>
             <Link href={`https://${brandWebsite}`} style={footerLink}>{brandWebsite}</Link>
+            {unsubscribeUrl && (
+              <>
+                {" · "}
+                <Link href={unsubscribeUrl} style={footerLink}>Unsubscribe</Link>
+              </>
+            )}
           </Text>
         </Section>
       </Container>

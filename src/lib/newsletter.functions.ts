@@ -14,18 +14,18 @@ export const subscribeToNewsletter = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     
     // 1. Check if already subscribed
-    const { data: existing } = await supabaseAdmin
-      .from("newsletter_subscriptions" as any)
+    const { data: existing } = await (supabaseAdmin
+      .from("newsletter_subscriptions")
       .select("id, status")
       .eq("email", data.email)
-      .maybeSingle();
+      .maybeSingle() as any);
 
     if (existing) {
       if (existing.status === 'unsubscribed') {
         // Re-activate if they were unsubscribed
         await supabaseAdmin
-          .from("newsletter_subscriptions" as any)
-          .update({ status: 'active', unsubscribed_at: null })
+          .from("newsletter_subscriptions")
+          .update({ status: 'active', unsubscribed_at: null } as any)
           .eq("id", existing.id);
         return { success: true, message: "Welcome back! Successfully re-subscribed." };
       }
@@ -34,8 +34,8 @@ export const subscribeToNewsletter = createServerFn({ method: "POST" })
 
     // 2. Insert new subscription
     const { error: insertErr } = await supabaseAdmin
-      .from("newsletter_subscriptions" as any)
-      .insert({ email: data.email, status: 'active' });
+      .from("newsletter_subscriptions")
+      .insert({ email: data.email, status: 'active' } as any);
 
     if (insertErr) {
       console.error("[Newsletter] Subscription error:", insertErr);
@@ -53,12 +53,10 @@ export const subscribeToNewsletter = createServerFn({ method: "POST" })
       const config = (settings?.value || {}) as any;
       const brandName = config.brand_name || "VeggieDoor";
       const brandWebsite = config.brand_website || "veggiedoor.com";
-      const logoUrl = config.logo_url;
       const unsubscribeToken = generateUnsubscribeToken(data.email);
       const unsubscribeUrl = `https://${brandWebsite}/api/public/unsubscribe?email=${encodeURIComponent(data.email)}&token=${unsubscribeToken}`;
 
       console.log(`[Email] Sending newsletter welcome to ${data.email}. Unsubscribe URL: ${unsubscribeUrl}`);
-      // In production, this would use the React Email template + Resend/SendGrid
     } catch (e) {
       console.error("[Newsletter] Welcome email failed:", e);
     }
@@ -77,11 +75,11 @@ export const unsubscribeFromNewsletter = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     
     const { error } = await supabaseAdmin
-      .from("newsletter_subscriptions" as any)
+      .from("newsletter_subscriptions")
       .update({ 
         status: 'unsubscribed', 
         unsubscribed_at: new Date().toISOString() 
-      })
+      } as any)
       .eq("email", data.email);
 
     if (error) {
