@@ -14,8 +14,10 @@ function generateVerificationToken(email: string) {
 
 export const subscribeToNewsletter = createServerFn({ method: "POST" })
   .validator((data: unknown) => z.object({ email: z.string().email() }).parse(data))
-  .handler(async ({ data, request }) => {
+  .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { getRequest } = await import("@tanstack/react-start/server");
+    const request = getRequest();
     const ip = request.headers.get("x-forwarded-for") || "unknown";
     
     const oneHourAgo = new Date(Date.now() - 3600000).toISOString();
@@ -75,7 +77,7 @@ export const subscribeToNewsletter = createServerFn({ method: "POST" })
         .maybeSingle();
       
       const config = (settings?.value || {}) as any;
-      const brandWebsite = config.brand_website || "veggiedoor.com";
+      const brandWebsite = config.brand_website || "veggiedoor.app";
       const verificationUrl = `https://${brandWebsite}/newsletter/verify?token=${verificationToken}&email=${encodeURIComponent(data.email)}`;
 
       console.log(`[Email] Sending newsletter verification to ${data.email}. Verification URL: ${verificationUrl}`);
