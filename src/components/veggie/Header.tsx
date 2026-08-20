@@ -104,8 +104,7 @@ export function Header() {
   const [modalMounted, setModalMounted] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const menuRef = useRef<HTMLDivElement | null>(null);
-  const closeTimerRef = useRef<number | null>(null);
+  const scrollRef = useRef<number>(0);
   const [query, setQuery] = useState("");
   // `useDeferredValue` lets React keep the input responsive while the
   // ranked-search recomputes on a lower-priority render.
@@ -127,12 +126,66 @@ export function Header() {
   }, [cartCount, mounted]);
 
   useEffect(() => {
+    let ticking = false;
+    const updateScroll = () => {
+      const currentScroll = window.scrollY;
+      setScrolled(currentScroll > 20);
+      scrollRef.current = currentScroll;
+      ticking = false;
+    };
+
     const handleScroll = () => {
-      setScrolled(window.scrollY > 20);
+      if (!ticking) {
+        window.requestAnimationFrame(updateScroll);
+        ticking = true;
+      }
     };
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
+
+  const menuRef = useRef<HTMLDivElement | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
+  const { reduce } = useMotionPrefs();
+
+  // Focus trap for mobile menu
+  useEffect(() => {
+    if (!menuOpen || typeof document === "undefined") return;
+    const container = menuRef.current;
+    if (!container) return;
+
+    const focusableElements = container.querySelectorAll(
+      'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    );
+    const firstElement = focusableElements[0] as HTMLElement;
+    const lastElement = focusableElements[focusableElements.length - 1] as HTMLElement;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+      if (e.key !== "Tab") return;
+
+      if (e.shiftKey) {
+        if (document.activeElement === firstElement) {
+          e.preventDefault();
+          lastElement.focus();
+        }
+      } else {
+        if (document.activeElement === lastElement) {
+          e.preventDefault();
+          firstElement.focus();
+        }
+      }
+    };
+
+    const previousFocused = document.activeElement as HTMLElement;
+    firstElement?.focus();
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      previousFocused?.focus();
+    };
+  }, [menuOpen]);
 
   useEffect(() => {
     setRecent(loadRecent());
@@ -272,8 +325,11 @@ export function Header() {
 
   return (
     <header
+      ref={menuRef}
       data-storefront-chrome="header"
-      className={`sticky top-0 z-50 border-b transition-all duration-300 ${
+      className={`sticky top-0 z-50 border-b transition-all ${
+        reduce ? "duration-150" : "duration-300"
+      } ${
         scrolled
           ? "border-border/60 bg-background/80 backdrop-blur-xl shadow-sm py-0"
           : "border-transparent bg-transparent py-2"
@@ -346,7 +402,9 @@ export function Header() {
             to="/cart"
             data-cart-target
             aria-label={`Basket, ${mounted ? cartCount : 0} items`}
-            className="relative inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)] transition-all duration-300 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 active:scale-95 will-change-transform group"
+            className={`relative inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)] transition-all ${
+              reduce ? "duration-150" : "duration-300"
+            } hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 active:scale-95 will-change-transform group`}
           >
             <ShoppingBasket className="size-4 transition-transform group-hover:rotate-[-8deg] group-active:scale-90" />
             <span className="hidden sm:inline">Basket</span>
@@ -365,7 +423,9 @@ export function Header() {
 
       {/* Mobile Menu Slide-down (Optional: can be triggered by a hamburger button if added) */}
       <div
-        className={`md:hidden overflow-hidden transition-all duration-300 ease-in-out border-t border-border/10 bg-background/95 backdrop-blur-lg ${
+        className={`md:hidden overflow-hidden transition-all ${
+          reduce ? "duration-150" : "duration-300"
+        } ease-in-out border-t border-border/10 bg-background/95 backdrop-blur-lg ${
           menuOpen ? "max-h-64 py-4" : "max-h-0"
         }`}
       >
