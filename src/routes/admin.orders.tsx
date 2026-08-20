@@ -41,7 +41,7 @@ export const Route = createFileRoute("/admin/orders")({
     from: (search.from as string) || "",
     to: (search.to as string) || "",
     payment_status: (search.payment_status as string) || "all",
-    orderId: (search.orderId as string) || null,
+    orderId: (search.orderId as string) || undefined,
   }),
   component: AdminOrders,
   errorComponent: () => (
@@ -191,7 +191,7 @@ const DICTIONARY = {
 
 function AdminOrders() {
   const searchParams = useSearch({ from: "/admin/orders" });
-  const { q: search, page, sortBy: sortField, sortOrder: sortDirection, from, to, payment_status: pStatus } = searchParams;
+  const { q: search, page, sortBy: sortField, sortOrder: sortDirection, from, to, payment_status: pStatus, orderId: searchOrderId } = searchParams;
   const { prefs } = useUserPreferences();
   const lang = (prefs.language === "hi" ? "hi" : "en") as keyof typeof DICTIONARY;
   const t = DICTIONARY[lang];
@@ -204,8 +204,19 @@ function AdminOrders() {
   const [deliveryType, setDeliveryType] = useState<string>("all");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [showFilters, setShowFilters] = useState(false);
-  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
-  const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
+
+  const isQuickViewOpen = !!searchOrderId;
+  const selectedOrderId = searchOrderId || null;
+
+  const setIsQuickViewOpen = (open: boolean) => {
+    if (!open) {
+      navigate({ search: { ...searchParams, orderId: undefined } as any });
+    }
+  };
+
+  const setSelectedOrderId = (id: string | null) => {
+    navigate({ search: { ...searchParams, orderId: id || undefined } as any });
+  };
 
   const updateSearch = (updates: Partial<typeof searchParams>) => {
     navigate({

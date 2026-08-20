@@ -16,7 +16,7 @@ export const Route = createFileRoute("/_authenticated/account/orders")({
     page: Number(search.page) || 1,
     q: (search.q as string) || "",
     tab: (search.tab as string) || "active",
-    orderId: (search.orderId as string) || null,
+    orderId: (search.orderId as string) || undefined,
   }),
   component: OrdersPage,
   head: () => ({
