@@ -358,7 +358,7 @@ export const approveRefund = createServerFn({ method: "POST" })
     await supabaseAdmin.from("order_status_events").insert({
       order_id: request.order_id,
       status: "refunded",
-      note: \`Refund approved. Reason: \${request.reason || "N/A"}\`,
+      note: `Refund approved. Reason: ${request.reason || "N/A"}`,
       internal_note: data.internalNote,
       actor_id: context.userId,
     } as any);
