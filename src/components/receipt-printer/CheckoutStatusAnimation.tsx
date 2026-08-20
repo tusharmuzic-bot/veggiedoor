@@ -177,7 +177,7 @@ export function CheckoutStatusAnimation({
             <Link
               to="/account/orders/$id"
               params={{ id: order.id }}
-              search={{ page: 1, q: "", tab: "active" } as any}
+              search={{ page: 1, q: "", tab: "all" } as any}
               className="inline-flex items-center justify-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold hover:bg-muted transition-colors"
             >
               Order Details
