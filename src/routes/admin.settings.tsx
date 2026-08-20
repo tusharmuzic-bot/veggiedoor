@@ -442,60 +442,36 @@ function AdminSettings() {
         Everything on the storefront pulls from these values.
       </p>
 
-      <Tabs defaultValue="general" className="w-full">
-        <TabsList className="mb-6">
-          <TabsTrigger value="general">General</TabsTrigger>
-          <TabsTrigger value="notifications">Notification Templates</TabsTrigger>
-          <TabsTrigger value="appearance">Appearance</TabsTrigger>
-        </TabsList>
+      {confirmation ? (
+        <VisibilityConfirmation c={confirmation} onDismiss={() => setConfirmation(null)} />
+      ) : null}
+      {saveError ? <SaveErrorPanel err={saveError} onDismiss={() => setSaveError(null)} /> : null}
 
-        <TabsContent value="general">
-          {confirmation ? (
-            <VisibilityConfirmation c={confirmation} onDismiss={() => setConfirmation(null)} />
-          ) : null}
-          {saveError ? <SaveErrorPanel err={saveError} onDismiss={() => setSaveError(null)} /> : null}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/60 bg-card p-4">
+        <div className="min-w-0">
+          <h3 className="font-serif text-base">Force resync</h3>
+          <p className="text-xs text-muted-foreground">
+            Re-broadcasts cache invalidation to every open tab and verifies the storefront sees the
+            latest saved row.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => void forceResync()}
+          disabled={resyncing}
+          className="inline-flex shrink-0 items-center gap-2 rounded-full border border-border bg-background px-4 py-2 text-sm font-semibold hover:bg-muted disabled:opacity-60"
+        >
+          {resyncing ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
+          {resyncing ? "Verifying…" : "Force resync"}
+        </button>
+      </div>
 
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/60 bg-card p-4">
-            <div className="min-w-0">
-              <h3 className="font-serif text-base">Force resync</h3>
-              <p className="text-xs text-muted-foreground">
-                Re-broadcasts cache invalidation to every open tab and verifies the storefront sees the
-                latest saved row.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => void forceResync()}
-              disabled={resyncing}
-              className="inline-flex shrink-0 items-center gap-2 rounded-full border border-border bg-background px-4 py-2 text-sm font-semibold hover:bg-muted disabled:opacity-60"
-            >
-              {resyncing ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                <RefreshCw className="size-4" />
-              )}
-              {resyncing ? "Verifying…" : "Force resync"}
-            </button>
-          </div>
-
-          <div className="grid gap-6">
-            <div className="space-y-4 rounded-2xl border border-border/60 bg-card p-6">
-              <h3 className="flex items-center gap-2 font-serif text-lg">
-                <Layout className="size-4" /> Branding & SEO
-              </h3>
-              <div className="grid gap-4 md:grid-cols-2">
-                {F("Brand Name", "brand_name")}
-                {F("Brand Tagline", "brand_tagline")}
-              </div>
-              {F("Brand Description", "brand_description")}
-            </div>
-          </div>
-        </TabsContent>
-
-        <TabsContent value="notifications">
-          <NotificationTemplateEditor />
-        </TabsContent>
-      </Tabs>
+      <div className="mb-6 rounded-2xl border border-border/60 bg-card p-4">
+        <ul className="space-y-3">
+          {rows.map((r) => (
+            <li key={r.key} className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
                   <code className="rounded bg-muted px-1.5 py-0.5 text-xs">{r.key}</code>
                   {r.is_public ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
