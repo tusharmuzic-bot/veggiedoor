@@ -148,7 +148,7 @@ function CategoryPage() {
     <div className="min-h-screen bg-background">
       <Header />
       <main>
-        <section className="mx-auto max-w-7xl px-4 sm:px-6 py-12">
+        <section className="mx-auto max-w-7xl px-4 sm:px-6 py-4">
           <Link
             to="/"
             className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"

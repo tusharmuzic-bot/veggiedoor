@@ -80,7 +80,7 @@ function ShopPage() {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <main className="mx-auto max-w-7xl px-4 sm:px-6 pt-28 pb-16">
+      <main className="mx-auto max-w-7xl px-4 sm:px-6 pt-12 pb-16">
         <header className="mb-8">
           <div className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card/60 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.24em] text-muted-foreground">
             {scheduled ? (
