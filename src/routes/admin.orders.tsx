@@ -425,8 +425,7 @@ function AdminOrders() {
           <input
             value={search}
             onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(1);
+              updateSearch({ q: e.target.value, page: 1 });
             }}
             placeholder={t.search_placeholder}
             className="w-full rounded-2xl border border-border/60 bg-card py-3 pl-11 pr-4 text-sm font-medium focus:border-primary/40 focus:outline-none focus:ring-4 focus:ring-primary/5"
@@ -435,7 +434,7 @@ function AdminOrders() {
 
         <div className="flex flex-wrap gap-1 rounded-2xl border border-border/60 bg-card p-1">
           <button
-            onClick={() => { setFilter("all"); setPage(1); }}
+            onClick={() => { setFilter("all"); updateSearch({ page: 1 }); }}
             className={`whitespace-nowrap flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all ${filter === "all" ? "bg-primary text-primary-foreground shadow-md" : "text-muted-foreground hover:bg-muted"}`}
           >
             {t.all}
@@ -444,7 +443,7 @@ function AdminOrders() {
           {STATUSES.map((s) => (
             <button
               key={s}
-              onClick={() => { setFilter(s); setPage(1); }}
+              onClick={() => { setFilter(s); updateSearch({ page: 1 }); }}
               className={`whitespace-nowrap flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all ${filter === s ? "bg-primary text-primary-foreground shadow-md" : "text-muted-foreground hover:bg-muted"}`}
             >
               {translateStatus(s)}
@@ -457,6 +456,7 @@ function AdminOrders() {
             </button>
           ))}
         </div>
+
       </div>
 
       {showFilters && (
