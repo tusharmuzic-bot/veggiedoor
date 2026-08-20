@@ -47,7 +47,7 @@ import { PaymentDetailsCard } from "@/components/veggie/PaymentDetailsCard";
 import { PaymentSummaryHeader } from "@/components/veggie/PaymentSummaryHeader";
 import { PaymentRecoveryPanel } from "@/components/veggie/PaymentRecoveryPanel";
 import { paymentLabel } from "@/lib/razorpay-settlement";
-import { getAdminOrderCustomer, resendOrderInvoice, notifyCustomer, cancelOrder, updateOrderStatus, processRefund } from "@/lib/admin-order.functions";
+import { getAdminOrderCustomer, resendOrderInvoice, notifyCustomer, cancelOrder, updateOrderStatus, submitRefundRequest } from "@/lib/admin-order.functions";
 import { markOrderSeen } from "@/components/admin/AdminNotificationProvider";
 import { cn } from "@/lib/utils";
 
@@ -159,7 +159,7 @@ function AdminOrderDetail() {
   const notifyCustomerFn = useServerFn(notifyCustomer);
   const cancelOrderFn = useServerFn(cancelOrder);
   const updateStatusFn = useServerFn(updateOrderStatus);
-  const processRefundFn = useServerFn(processRefund);
+  const processRefundFn = useServerFn(submitRefundRequest);
 
   // Mark seen on load
   useEffect(() => {
@@ -492,12 +492,16 @@ function AdminOrderDetail() {
 
   const handleRefundOrder = useMutation({
     mutationFn: async () => {
-      await processRefundFn({ 
-        data: { 
-          orderId: id, 
-          amount: refundAmount ? parseFloat(refundAmount) : undefined, 
-          reason: actionReason 
-        } 
+      const amount = refundAmount ? parseFloat(refundAmount) : NaN;
+      if (!amount || Number.isNaN(amount) || amount <= 0) {
+        throw new Error("Enter a refund amount greater than 0");
+      }
+      await processRefundFn({
+        data: {
+          orderId: id,
+          amount,
+          reason: actionReason,
+        },
       });
     },
     onSuccess: () => {

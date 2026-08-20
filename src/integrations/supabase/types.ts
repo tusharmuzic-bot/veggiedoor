@@ -1656,25 +1656,31 @@ export type Database = {
       }
       order_status_events: {
         Row: {
+          actor_email: string | null
           actor_id: string | null
           created_at: string
           id: string
+          internal_note: string | null
           note: string | null
           order_id: string
           status: string
         }
         Insert: {
+          actor_email?: string | null
           actor_id?: string | null
           created_at?: string
           id?: string
+          internal_note?: string | null
           note?: string | null
           order_id: string
           status: string
         }
         Update: {
+          actor_email?: string | null
           actor_id?: string | null
           created_at?: string
           id?: string
+          internal_note?: string | null
           note?: string | null
           order_id?: string
           status?: string
@@ -2780,6 +2786,53 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      refund_requests: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          internal_note: string | null
+          order_id: string
+          processed_at: string | null
+          processed_by: string | null
+          reason: string | null
+          requested_by: string | null
+          status: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          internal_note?: string | null
+          order_id: string
+          processed_at?: string | null
+          processed_by?: string | null
+          reason?: string | null
+          requested_by?: string | null
+          status?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          internal_note?: string | null
+          order_id?: string
+          processed_at?: string | null
+          processed_by?: string | null
+          reason?: string | null
+          requested_by?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "refund_requests_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       reward_ledger: {
         Row: {
