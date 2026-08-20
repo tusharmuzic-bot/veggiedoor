@@ -27,7 +27,7 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/_authenticated/account/orders/$id")({
   component: OrderDetail,
   head: () => ({
-    meta: [{ title: "Order details · VeggieDoor" }, { name: "robots", content: "noindex" }],
+    meta: [{ title: "Order Details · VeggieDoor" }, { name: "robots", content: "noindex" }],
   }),
 });
 
