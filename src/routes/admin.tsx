@@ -156,6 +156,7 @@ const NAV: readonly NavItem[] = [
   { to: "/admin/videos", label: "Videos", icon: Video, section: "videos" },
   { to: "/admin/notifications", label: "Notifications", icon: Bell, section: "notifications" },
   { to: "/admin/messages", label: "Support", icon: Mail, section: "messages" },
+  { to: "/admin/newsletter", label: "Newsletter", icon: MailIcon, section: "settings" },
   { to: "/admin/media", label: "Media Library", icon: ImageIcon, section: "media" },
   { to: "/admin/homepage", label: "Homepage", icon: Rows3, section: "homepage" },
   { to: "/admin/import", label: "Bulk Import", icon: Upload, section: "import" },
