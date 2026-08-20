@@ -33,7 +33,16 @@ import { cn } from "@/lib/utils";
 import { OrderQuickView } from "@/components/veggie/OrderQuickView";
 
 export const Route = createFileRoute("/admin/orders")({
-  validateSearch: (search: Record<string, unknown>) => ({
+  validateSearch: (search: Record<string, unknown>): { 
+    q: string; 
+    page: number; 
+    sortBy: string; 
+    sortOrder: "asc" | "desc"; 
+    from: string; 
+    to: string; 
+    payment_status: string; 
+    orderId?: string; 
+  } => ({
     q: (search.q as string) || "",
     page: Number(search.page) || 1,
     sortBy: (search.sortBy as string) || "created_at",

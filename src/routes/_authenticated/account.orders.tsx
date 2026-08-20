@@ -12,7 +12,12 @@ import { canCancelOrder, paymentLabel } from "@/lib/razorpay-settlement";
 import { OrderQuickView } from "@/components/veggie/OrderQuickView";
 
 export const Route = createFileRoute("/_authenticated/account/orders")({
-  validateSearch: (search: Record<string, unknown>) => ({
+  validateSearch: (search: Record<string, unknown>): {
+    page: number;
+    q: string;
+    tab: string;
+    orderId?: string;
+  } => ({
     page: Number(search.page) || 1,
     q: (search.q as string) || "",
     tab: (search.tab as string) || "active",
