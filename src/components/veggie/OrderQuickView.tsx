@@ -342,7 +342,9 @@ export function OrderQuickView({ orderId, isOpen, onClose, isAdmin = false }: Or
               <GlassPanel className="p-4 sm:p-5">
                 <SectionHeading title="Status Timeline" />
                 <ol className="relative space-y-4 border-l border-border/60 pl-4 mt-2 ml-2">
-                  {events.map((e: any) => (
+                  {events
+                    .filter((e: any) => e.status !== "access_log")
+                    .map((e: any) => (
                     <li key={e.id} className="relative">
                       <span className="absolute -left-[21px] top-1.5 size-2.5 rounded-full bg-primary ring-4 ring-background" />
                       <p className="text-sm font-semibold capitalize text-foreground">
@@ -397,6 +399,30 @@ export function OrderQuickView({ orderId, isOpen, onClose, isAdmin = false }: Or
                     <dt className="text-muted-foreground">Delivery</dt>
                     <dd>{formatINR(order.delivery_fee)}</dd>
                   </div>
+                  {Number(order.platform_fee ?? 0) > 0 && (
+                    <div className="flex justify-between">
+                      <dt className="text-muted-foreground">Platform fee</dt>
+                      <dd>{formatINR(Number(order.platform_fee ?? 0))}</dd>
+                    </div>
+                  )}
+                  {Number(order.taxes ?? 0) > 0 && (
+                    <div className="flex justify-between">
+                      <dt className="text-muted-foreground">Taxes</dt>
+                      <dd>{formatINR(Number(order.taxes ?? 0))}</dd>
+                    </div>
+                  )}
+                  {Number(order.discount ?? 0) > 0 && (
+                    <div className="flex justify-between text-primary">
+                      <dt>Discount</dt>
+                      <dd>-{formatINR(Number(order.discount ?? 0))}</dd>
+                    </div>
+                  )}
+                  {order.coupon_code && (
+                    <div className="flex justify-between text-muted-foreground">
+                      <dt>Coupon ({order.coupon_code})</dt>
+                      <dd>Applied</dd>
+                    </div>
+                  )}
                   <div className="mt-2 border-t border-border/60 pt-2 flex justify-between font-bold text-base">
                     <dt>Total</dt>
                     <dd>{formatINR(order.total)}</dd>
