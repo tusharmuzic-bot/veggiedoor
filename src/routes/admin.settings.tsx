@@ -136,6 +136,11 @@ type Settings = {
   // CMS editable company info for invoice
   brand_gstin?: string;
   brand_website?: string;
+  // Newsletter Templates
+  email_newsletter_verify_title?: string;
+  email_newsletter_verify_body?: string;
+  email_newsletter_welcome_title?: string;
+  email_newsletter_welcome_body?: string;
 };
 
 function AdminSettings() {

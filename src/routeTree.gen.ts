@@ -65,6 +65,7 @@ import { Route as AdminProductsRouteImport } from './routes/admin.products'
 import { Route as AdminPaymentsConfigRouteImport } from './routes/admin.payments-config'
 import { Route as AdminOrdersRouteImport } from './routes/admin.orders'
 import { Route as AdminNotificationsRouteImport } from './routes/admin.notifications'
+import { Route as AdminNewsletterRouteImport } from './routes/admin.newsletter'
 import { Route as AdminMessagesRouteImport } from './routes/admin.messages'
 import { Route as AdminMediaRouteImport } from './routes/admin.media'
 import { Route as AdminLogisticsRouteImport } from './routes/admin.logistics'
@@ -393,6 +394,11 @@ const AdminNotificationsRoute = AdminNotificationsRouteImport.update({
   path: '/notifications',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminNewsletterRoute = AdminNewsletterRouteImport.update({
+  id: '/newsletter',
+  path: '/newsletter',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminMessagesRoute = AdminMessagesRouteImport.update({
   id: '/messages',
   path: '/messages',
@@ -699,6 +705,7 @@ export interface FileRoutesByFullPath {
   '/admin/logistics': typeof AdminLogisticsRoute
   '/admin/media': typeof AdminMediaRoute
   '/admin/messages': typeof AdminMessagesRoute
+  '/admin/newsletter': typeof AdminNewsletterRoute
   '/admin/notifications': typeof AdminNotificationsRoute
   '/admin/orders': typeof AdminOrdersRouteWithChildren
   '/admin/payments-config': typeof AdminPaymentsConfigRoute
@@ -803,6 +810,7 @@ export interface FileRoutesByTo {
   '/admin/logistics': typeof AdminLogisticsRoute
   '/admin/media': typeof AdminMediaRoute
   '/admin/messages': typeof AdminMessagesRoute
+  '/admin/newsletter': typeof AdminNewsletterRoute
   '/admin/notifications': typeof AdminNotificationsRoute
   '/admin/orders': typeof AdminOrdersRouteWithChildren
   '/admin/payments-config': typeof AdminPaymentsConfigRoute
@@ -910,6 +918,7 @@ export interface FileRoutesById {
   '/admin/logistics': typeof AdminLogisticsRoute
   '/admin/media': typeof AdminMediaRoute
   '/admin/messages': typeof AdminMessagesRoute
+  '/admin/newsletter': typeof AdminNewsletterRoute
   '/admin/notifications': typeof AdminNotificationsRoute
   '/admin/orders': typeof AdminOrdersRouteWithChildren
   '/admin/payments-config': typeof AdminPaymentsConfigRoute
@@ -1017,6 +1026,7 @@ export interface FileRouteTypes {
     | '/admin/logistics'
     | '/admin/media'
     | '/admin/messages'
+    | '/admin/newsletter'
     | '/admin/notifications'
     | '/admin/orders'
     | '/admin/payments-config'
@@ -1121,6 +1131,7 @@ export interface FileRouteTypes {
     | '/admin/logistics'
     | '/admin/media'
     | '/admin/messages'
+    | '/admin/newsletter'
     | '/admin/notifications'
     | '/admin/orders'
     | '/admin/payments-config'
@@ -1227,6 +1238,7 @@ export interface FileRouteTypes {
     | '/admin/logistics'
     | '/admin/media'
     | '/admin/messages'
+    | '/admin/newsletter'
     | '/admin/notifications'
     | '/admin/orders'
     | '/admin/payments-config'
@@ -1737,6 +1749,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminNotificationsRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/newsletter': {
+      id: '/admin/newsletter'
+      path: '/newsletter'
+      fullPath: '/admin/newsletter'
+      preLoaderRoute: typeof AdminNewsletterRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/messages': {
       id: '/admin/messages'
       path: '/messages'
@@ -2181,6 +2200,7 @@ interface AdminRouteChildren {
   AdminLogisticsRoute: typeof AdminLogisticsRoute
   AdminMediaRoute: typeof AdminMediaRoute
   AdminMessagesRoute: typeof AdminMessagesRoute
+  AdminNewsletterRoute: typeof AdminNewsletterRoute
   AdminNotificationsRoute: typeof AdminNotificationsRoute
   AdminOrdersRoute: typeof AdminOrdersRouteWithChildren
   AdminPaymentsConfigRoute: typeof AdminPaymentsConfigRoute
@@ -2214,6 +2234,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminLogisticsRoute: AdminLogisticsRoute,
   AdminMediaRoute: AdminMediaRoute,
   AdminMessagesRoute: AdminMessagesRoute,
+  AdminNewsletterRoute: AdminNewsletterRoute,
   AdminNotificationsRoute: AdminNotificationsRoute,
   AdminOrdersRoute: AdminOrdersRouteWithChildren,
   AdminPaymentsConfigRoute: AdminPaymentsConfigRoute,
