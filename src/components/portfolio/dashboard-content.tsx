@@ -130,7 +130,7 @@ export function DashboardContent() {
           <div className="flex items-center justify-between">
             <h3 className="text-xl font-serif font-normal">Recent Performance</h3>
             <Button variant="ghost" size="sm" asChild className="text-primary font-bold rounded-full">
-              <Link to="/admin/orders" search={{ q: "", page: 1, sortBy: "created_at", sortOrder: "desc", from: "", to: "", payment_status: "all" }}>
+              <Link to="/admin/orders" search={{ q: "", page: 1, sortBy: "created_at", sortOrder: "desc", from: "", to: "", payment_status: "all", orderId: undefined }}>
                 View all orders <ArrowRight className="size-3.5 ml-1" />
               </Link>
             </Button>

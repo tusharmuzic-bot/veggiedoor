@@ -243,7 +243,7 @@ function AdminDashboard() {
             </div>
             <Link 
               to="/admin/orders"
-              search={{ q: "", page: 1, sortBy: "created_at", sortOrder: "desc", from: "", to: "", payment_status: "all" }}
+              search={{ q: "", page: 1, sortBy: "created_at", sortOrder: "desc", from: "", to: "", payment_status: "all", orderId: undefined }}
               className="rounded-full bg-primary/10 px-4 py-2 text-xs font-semibold text-primary hover:bg-primary/20 transition-colors"
             >
               Order Management
@@ -534,7 +534,7 @@ function AdminDashboard() {
         <section className="rounded-3xl border border-border/60 bg-card p-5 shadow-sm">
           <div className="mb-4 flex items-center justify-between border-b border-border/60 pb-2">
             <h2 className="font-serif text-xl">Recent Orders</h2>
-            <Link to="/admin/orders" search={{ q: "", page: 1, sortBy: "created_at", sortOrder: "desc", from: "", to: "", payment_status: "all" }} className="text-xs font-semibold text-primary hover:underline">
+            <Link to="/admin/orders" search={{ q: "", page: 1, sortBy: "created_at", sortOrder: "desc", from: "", to: "", payment_status: "all", orderId: undefined }} className="text-xs font-semibold text-primary hover:underline">
               View All
             </Link>
           </div>
