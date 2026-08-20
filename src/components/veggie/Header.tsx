@@ -103,6 +103,7 @@ export function Header() {
   const [modalOpen, setModalOpen] = useState(false);
   const [modalMounted, setModalMounted] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
   const closeTimerRef = useRef<number | null>(null);
   const [query, setQuery] = useState("");
@@ -112,6 +113,26 @@ export function Header() {
   const [recent, setRecent] = useState<RecentQuery[]>([]);
   const [mounted, setMounted] = useState(false);
   const cartCount = useCart((s) => s.items.reduce((n, i) => n + i.qty, 0));
+  const [prevCount, setPrevCount] = useState(cartCount);
+  const [isAnimatingCount, setIsAnimatingCount] = useState(false);
+
+  useEffect(() => {
+    if (mounted && cartCount > prevCount) {
+      setIsAnimatingCount(true);
+      const timer = setTimeout(() => setIsAnimatingCount(false), 600);
+      setPrevCount(cartCount);
+      return () => clearTimeout(timer);
+    }
+    setPrevCount(cartCount);
+  }, [cartCount, mounted]);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 20);
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
   useEffect(() => {
     setRecent(loadRecent());
@@ -252,9 +273,13 @@ export function Header() {
   return (
     <header
       data-storefront-chrome="header"
-      className="sticky top-0 z-50 border-b border-border/60 bg-background/70 backdrop-blur-xl supports-[backdrop-filter]:bg-background/60"
+      className={`sticky top-0 z-50 border-b transition-all duration-300 ${
+        scrolled
+          ? "border-border/60 bg-background/80 backdrop-blur-xl shadow-sm py-0"
+          : "border-transparent bg-transparent py-2"
+      }`}
     >
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 transition-[height] duration-300">
         <div className="flex items-center gap-8 min-w-0">
           <Logo />
           <HeaderPrimaryNav />
@@ -302,11 +327,39 @@ export function Header() {
           >
             <ShoppingBasket className="size-4 transition-transform group-hover:rotate-[-8deg] group-active:scale-90" />
             <span className="hidden sm:inline">Basket</span>
-            <span className="grid min-w-6 place-items-center rounded-full bg-primary-foreground/20 px-1.5 py-0.5 text-[11px] font-bold tabular-nums transition-all group-hover:bg-primary-foreground/30 group-active:scale-110">
+            <span
+              className={`grid min-w-6 place-items-center rounded-full px-1.5 py-0.5 text-[11px] font-bold tabular-nums transition-all duration-300 group-hover:bg-primary-foreground/30 ${
+                isAnimatingCount
+                  ? "bg-amber-400 text-amber-950 scale-125 shadow-[0_0_12px_rgba(251,191,36,0.5)]"
+                  : "bg-primary-foreground/20 text-primary-foreground"
+              }`}
+            >
               {mounted ? cartCount : 0}
             </span>
           </Link>
         </div>
+      </div>
+
+      {/* Mobile Menu Slide-down (Optional: can be triggered by a hamburger button if added) */}
+      <div
+        className={`md:hidden overflow-hidden transition-all duration-300 ease-in-out border-t border-border/10 bg-background/95 backdrop-blur-lg ${
+          menuOpen ? "max-h-64 py-4" : "max-h-0"
+        }`}
+      >
+        <nav className="flex flex-col gap-4 px-6 text-sm font-medium">
+          <Link to="/shop" className="hover:text-primary transition-colors py-2">
+            Shop All
+          </Link>
+          <Link to="/wishlist" className="hover:text-primary transition-colors py-2">
+            Wishlist
+          </Link>
+          <Link
+            to={user ? "/account" : "/auth"}
+            className="hover:text-primary transition-colors py-2"
+          >
+            {user ? "My Account" : "Sign In"}
+          </Link>
+        </nav>
       </div>
       <FlyToCart />
       {modalMounted && (
