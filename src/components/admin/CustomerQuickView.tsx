@@ -1,12 +1,13 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Mail, Phone, Calendar, User } from "lucide-react";
+import { Mail, Phone, Calendar, User, ExternalLink } from "lucide-react";
 import { getAdminCustomerDetail } from "@/lib/admin-customers.functions";
 import { formatINR } from "@/lib/veggie-data";
 import { GlassPanel, SectionHeading } from "../veggie/AccountShell";
@@ -19,6 +20,9 @@ interface CustomerQuickViewProps {
 }
 
 export function CustomerQuickView({ customerId, isOpen, onClose }: CustomerQuickViewProps) {
+  const navigate = useNavigate();
+  const search = useSearch({ strict: false });
+  const qc = useQueryClient();
   const fetchDetail = useServerFn(getAdminCustomerDetail);
   
   const { data: c, isLoading } = useQuery({
@@ -108,17 +112,21 @@ export function CustomerQuickView({ customerId, isOpen, onClose }: CustomerQuick
                         key={o.id}
                         className="cursor-pointer hover:bg-muted/30 transition-colors"
                         onClick={() => {
-                          // This would normally trigger OrderQuickView if we had a way to signal the parent
-                          // For now, let's just use a window event or similar if needed, 
-                          // but the requirement says "without opening any other screen".
-                          // Actually, we can just update the URL orderId.
-                          const url = new URL(window.location.href);
-                          url.searchParams.set("orderId", o.id);
-                          window.history.pushState({}, "", url);
-                          // We need to trigger a re-render or navigation in TanStack
+                          navigate({
+                            search: { ...search, orderId: o.id } as any,
+                          });
+                        }}
+                        onMouseEnter={() => {
+                          qc.prefetchQuery({
+                            queryKey: ["admin-order-detail", o.id],
+                            staleTime: 1000 * 60 * 5,
+                          });
                         }}
                       >
-                        <td className="py-3 font-semibold">{o.order_number}</td>
+                        <td className="py-3 font-semibold flex items-center gap-2">
+                          {o.order_number}
+                          <ExternalLink className="size-3 opacity-0 group-hover:opacity-100 transition-opacity" />
+                        </td>
                         <td className="py-3">{new Date(o.created_at).toLocaleDateString()}</td>
                         <td className="py-3">{formatINR(Number(o.total ?? 0))}</td>
                         <td className="py-3 uppercase text-[10px] font-bold">{o.status}</td>
