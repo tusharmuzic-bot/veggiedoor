@@ -347,14 +347,22 @@ export function Header() {
         }`}
       >
         <nav className="flex flex-col gap-4 px-6 text-sm font-medium">
-          <Link to="/shop" className="hover:text-primary transition-colors py-2">
+          <Link
+            to="/shop"
+            search={{}}
+            className="hover:text-primary transition-colors py-2"
+          >
             Shop All
           </Link>
-          <Link to="/wishlist" className="hover:text-primary transition-colors py-2">
+          <Link
+            to="/wishlist"
+            className="hover:text-primary transition-colors py-2"
+          >
             Wishlist
           </Link>
           <Link
             to={user ? "/account" : "/auth"}
+            search={user ? undefined : { redirect: "/" }}
             className="hover:text-primary transition-colors py-2"
           >
             {user ? "My Account" : "Sign In"}
