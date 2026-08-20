@@ -14,7 +14,7 @@ export function PageShell({
   children: ReactNode;
 }) {
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background relative">
       <Header />
       <main className="mx-auto max-w-5xl px-6 pt-12 pb-16">
         <header className="mb-12 text-center">
