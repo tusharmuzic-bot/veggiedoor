@@ -47,6 +47,7 @@ import { Route as RiderDashboardRouteImport } from './routes/rider.dashboard'
 import { Route as QaSessionRouteImport } from './routes/qa.session'
 import { Route as QaReportRouteImport } from './routes/qa.report'
 import { Route as ProductSlugRouteImport } from './routes/product.$slug'
+import { Route as NewsletterVerifyRouteImport } from './routes/newsletter.verify'
 import { Route as DeliveryAreasAreaRouteImport } from './routes/delivery-areas.$area'
 import { Route as DebugSocialRouteImport } from './routes/debug.social'
 import { Route as CategorySlugRouteImport } from './routes/category.$slug'
@@ -65,6 +66,7 @@ import { Route as AdminProductsRouteImport } from './routes/admin.products'
 import { Route as AdminPaymentsConfigRouteImport } from './routes/admin.payments-config'
 import { Route as AdminOrdersRouteImport } from './routes/admin.orders'
 import { Route as AdminNotificationsRouteImport } from './routes/admin.notifications'
+import { Route as AdminNewsletterRouteImport } from './routes/admin.newsletter'
 import { Route as AdminMessagesRouteImport } from './routes/admin.messages'
 import { Route as AdminMediaRouteImport } from './routes/admin.media'
 import { Route as AdminLogisticsRouteImport } from './routes/admin.logistics'
@@ -303,6 +305,11 @@ const ProductSlugRoute = ProductSlugRouteImport.update({
   path: '/product/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NewsletterVerifyRoute = NewsletterVerifyRouteImport.update({
+  id: '/newsletter/verify',
+  path: '/newsletter/verify',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DeliveryAreasAreaRoute = DeliveryAreasAreaRouteImport.update({
   id: '/delivery-areas/$area',
   path: '/delivery-areas/$area',
@@ -391,6 +398,11 @@ const AdminOrdersRoute = AdminOrdersRouteImport.update({
 const AdminNotificationsRoute = AdminNotificationsRouteImport.update({
   id: '/notifications',
   path: '/notifications',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminNewsletterRoute = AdminNewsletterRouteImport.update({
+  id: '/newsletter',
+  path: '/newsletter',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminMessagesRoute = AdminMessagesRouteImport.update({
@@ -699,6 +711,7 @@ export interface FileRoutesByFullPath {
   '/admin/logistics': typeof AdminLogisticsRoute
   '/admin/media': typeof AdminMediaRoute
   '/admin/messages': typeof AdminMessagesRoute
+  '/admin/newsletter': typeof AdminNewsletterRoute
   '/admin/notifications': typeof AdminNotificationsRoute
   '/admin/orders': typeof AdminOrdersRouteWithChildren
   '/admin/payments-config': typeof AdminPaymentsConfigRoute
@@ -717,6 +730,7 @@ export interface FileRoutesByFullPath {
   '/category/$slug': typeof CategorySlugRoute
   '/debug/social': typeof DebugSocialRoute
   '/delivery-areas/$area': typeof DeliveryAreasAreaRoute
+  '/newsletter/verify': typeof NewsletterVerifyRoute
   '/product/$slug': typeof ProductSlugRoute
   '/qa/report': typeof QaReportRoute
   '/qa/session': typeof QaSessionRoute
@@ -803,6 +817,7 @@ export interface FileRoutesByTo {
   '/admin/logistics': typeof AdminLogisticsRoute
   '/admin/media': typeof AdminMediaRoute
   '/admin/messages': typeof AdminMessagesRoute
+  '/admin/newsletter': typeof AdminNewsletterRoute
   '/admin/notifications': typeof AdminNotificationsRoute
   '/admin/orders': typeof AdminOrdersRouteWithChildren
   '/admin/payments-config': typeof AdminPaymentsConfigRoute
@@ -821,6 +836,7 @@ export interface FileRoutesByTo {
   '/category/$slug': typeof CategorySlugRoute
   '/debug/social': typeof DebugSocialRoute
   '/delivery-areas/$area': typeof DeliveryAreasAreaRoute
+  '/newsletter/verify': typeof NewsletterVerifyRoute
   '/product/$slug': typeof ProductSlugRoute
   '/qa/report': typeof QaReportRoute
   '/qa/session': typeof QaSessionRoute
@@ -910,6 +926,7 @@ export interface FileRoutesById {
   '/admin/logistics': typeof AdminLogisticsRoute
   '/admin/media': typeof AdminMediaRoute
   '/admin/messages': typeof AdminMessagesRoute
+  '/admin/newsletter': typeof AdminNewsletterRoute
   '/admin/notifications': typeof AdminNotificationsRoute
   '/admin/orders': typeof AdminOrdersRouteWithChildren
   '/admin/payments-config': typeof AdminPaymentsConfigRoute
@@ -928,6 +945,7 @@ export interface FileRoutesById {
   '/category/$slug': typeof CategorySlugRoute
   '/debug/social': typeof DebugSocialRoute
   '/delivery-areas/$area': typeof DeliveryAreasAreaRoute
+  '/newsletter/verify': typeof NewsletterVerifyRoute
   '/product/$slug': typeof ProductSlugRoute
   '/qa/report': typeof QaReportRoute
   '/qa/session': typeof QaSessionRoute
@@ -1017,6 +1035,7 @@ export interface FileRouteTypes {
     | '/admin/logistics'
     | '/admin/media'
     | '/admin/messages'
+    | '/admin/newsletter'
     | '/admin/notifications'
     | '/admin/orders'
     | '/admin/payments-config'
@@ -1035,6 +1054,7 @@ export interface FileRouteTypes {
     | '/category/$slug'
     | '/debug/social'
     | '/delivery-areas/$area'
+    | '/newsletter/verify'
     | '/product/$slug'
     | '/qa/report'
     | '/qa/session'
@@ -1121,6 +1141,7 @@ export interface FileRouteTypes {
     | '/admin/logistics'
     | '/admin/media'
     | '/admin/messages'
+    | '/admin/newsletter'
     | '/admin/notifications'
     | '/admin/orders'
     | '/admin/payments-config'
@@ -1139,6 +1160,7 @@ export interface FileRouteTypes {
     | '/category/$slug'
     | '/debug/social'
     | '/delivery-areas/$area'
+    | '/newsletter/verify'
     | '/product/$slug'
     | '/qa/report'
     | '/qa/session'
@@ -1227,6 +1249,7 @@ export interface FileRouteTypes {
     | '/admin/logistics'
     | '/admin/media'
     | '/admin/messages'
+    | '/admin/newsletter'
     | '/admin/notifications'
     | '/admin/orders'
     | '/admin/payments-config'
@@ -1245,6 +1268,7 @@ export interface FileRouteTypes {
     | '/category/$slug'
     | '/debug/social'
     | '/delivery-areas/$area'
+    | '/newsletter/verify'
     | '/product/$slug'
     | '/qa/report'
     | '/qa/session'
@@ -1322,6 +1346,7 @@ export interface RootRouteChildren {
   CategorySlugRoute: typeof CategorySlugRoute
   DebugSocialRoute: typeof DebugSocialRoute
   DeliveryAreasAreaRoute: typeof DeliveryAreasAreaRoute
+  NewsletterVerifyRoute: typeof NewsletterVerifyRoute
   ProductSlugRoute: typeof ProductSlugRoute
   QaReportRoute: typeof QaReportRoute
   QaSessionRoute: typeof QaSessionRoute
@@ -1611,6 +1636,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProductSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/newsletter/verify': {
+      id: '/newsletter/verify'
+      path: '/newsletter/verify'
+      fullPath: '/newsletter/verify'
+      preLoaderRoute: typeof NewsletterVerifyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/delivery-areas/$area': {
       id: '/delivery-areas/$area'
       path: '/delivery-areas/$area'
@@ -1735,6 +1767,13 @@ declare module '@tanstack/react-router' {
       path: '/notifications'
       fullPath: '/admin/notifications'
       preLoaderRoute: typeof AdminNotificationsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/newsletter': {
+      id: '/admin/newsletter'
+      path: '/newsletter'
+      fullPath: '/admin/newsletter'
+      preLoaderRoute: typeof AdminNewsletterRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/messages': {
@@ -2181,6 +2220,7 @@ interface AdminRouteChildren {
   AdminLogisticsRoute: typeof AdminLogisticsRoute
   AdminMediaRoute: typeof AdminMediaRoute
   AdminMessagesRoute: typeof AdminMessagesRoute
+  AdminNewsletterRoute: typeof AdminNewsletterRoute
   AdminNotificationsRoute: typeof AdminNotificationsRoute
   AdminOrdersRoute: typeof AdminOrdersRouteWithChildren
   AdminPaymentsConfigRoute: typeof AdminPaymentsConfigRoute
@@ -2214,6 +2254,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminLogisticsRoute: AdminLogisticsRoute,
   AdminMediaRoute: AdminMediaRoute,
   AdminMessagesRoute: AdminMessagesRoute,
+  AdminNewsletterRoute: AdminNewsletterRoute,
   AdminNotificationsRoute: AdminNotificationsRoute,
   AdminOrdersRoute: AdminOrdersRouteWithChildren,
   AdminPaymentsConfigRoute: AdminPaymentsConfigRoute,
@@ -2285,6 +2326,7 @@ const rootRouteChildren: RootRouteChildren = {
   CategorySlugRoute: CategorySlugRoute,
   DebugSocialRoute: DebugSocialRoute,
   DeliveryAreasAreaRoute: DeliveryAreasAreaRoute,
+  NewsletterVerifyRoute: NewsletterVerifyRoute,
   ProductSlugRoute: ProductSlugRoute,
   QaReportRoute: QaReportRoute,
   QaSessionRoute: QaSessionRoute,

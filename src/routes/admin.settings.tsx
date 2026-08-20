@@ -136,6 +136,11 @@ type Settings = {
   // CMS editable company info for invoice
   brand_gstin?: string;
   brand_website?: string;
+  // Newsletter Templates
+  email_newsletter_verify_title?: string;
+  email_newsletter_verify_body?: string;
+  email_newsletter_welcome_title?: string;
+  email_newsletter_welcome_body?: string;
 };
 
 function AdminSettings() {
@@ -797,6 +802,42 @@ function AdminSettings() {
           </div>
         </fieldset>
 
+        <fieldset className="space-y-3 rounded-2xl border border-border/60 bg-card p-5">
+          <legend className="px-2 font-serif text-lg">Newsletter branding</legend>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <p className="mb-2 text-xs font-bold uppercase text-muted-foreground">Verification Email (Opt-in)</p>
+              {F("Verify Title", "email_newsletter_verify_title")}
+              <label className="mt-2 block">
+                <span className="text-xs font-semibold uppercase text-muted-foreground">Verify Body</span>
+                <textarea
+                  value={form.email_newsletter_verify_body ?? ""}
+                  onChange={(e) => setForm({ ...form, email_newsletter_verify_body: e.target.value })}
+                  rows={3}
+                  placeholder="Welcome! Please verify your email to start receiving our harvest updates..."
+                  className="mt-1 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm"
+                />
+              </label>
+            </div>
+            <div>
+              <p className="mb-2 text-xs font-bold uppercase text-muted-foreground">Welcome Email (Active)</p>
+              {F("Welcome Title", "email_newsletter_welcome_title")}
+              <label className="mt-2 block">
+                <span className="text-xs font-semibold uppercase text-muted-foreground">Welcome Body</span>
+                <textarea
+                  value={form.email_newsletter_welcome_body ?? ""}
+                  onChange={(e) => setForm({ ...form, email_newsletter_welcome_body: e.target.value })}
+                  rows={3}
+                  placeholder="You're now subscribed! Enjoy 10% off your next order..."
+                  className="mt-1 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm"
+                />
+              </label>
+            </div>
+          </div>
+          <p className="text-[10px] text-muted-foreground">
+            Variables: {"{verification_url}"}, {"{unsubscribe_url}"}, {"{email}"}
+          </p>
+        </fieldset>
 
         <fieldset className="space-y-3 rounded-2xl border border-border/60 bg-card p-5">
           <legend className="px-2 font-serif text-lg">Commerce</legend>
@@ -807,6 +848,43 @@ function AdminSettings() {
             {F("Minimum order value (₹)", "min_order_value", "number")}
             {F("Delivery radius (km)", "delivery_radius_km", "number")}
           </div>
+        </fieldset>
+
+        <fieldset className="space-y-3 rounded-2xl border border-border/60 bg-card p-5">
+          <legend className="px-2 font-serif text-lg">Newsletter branding</legend>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <p className="mb-2 text-xs font-bold uppercase text-muted-foreground">Verification Email (Opt-in)</p>
+              {F("Verify Title", "email_newsletter_verify_title")}
+              <label className="mt-2 block">
+                <span className="text-xs font-semibold uppercase text-muted-foreground">Verify Body</span>
+                <textarea
+                  value={form.email_newsletter_verify_body ?? ""}
+                  onChange={(e) => setForm({ ...form, email_newsletter_verify_body: e.target.value })}
+                  rows={3}
+                  placeholder="Welcome! Please verify your email to start receiving our harvest updates..."
+                  className="mt-1 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm"
+                />
+              </label>
+            </div>
+            <div>
+              <p className="mb-2 text-xs font-bold uppercase text-muted-foreground">Welcome Email (Active)</p>
+              {F("Welcome Title", "email_newsletter_welcome_title")}
+              <label className="mt-2 block">
+                <span className="text-xs font-semibold uppercase text-muted-foreground">Welcome Body</span>
+                <textarea
+                  value={form.email_newsletter_welcome_body ?? ""}
+                  onChange={(e) => setForm({ ...form, email_newsletter_welcome_body: e.target.value })}
+                  rows={3}
+                  placeholder="You're now subscribed! Enjoy 10% off your next order..."
+                  className="mt-1 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm"
+                />
+              </label>
+            </div>
+          </div>
+          <p className="text-[10px] text-muted-foreground">
+            Variables: {"{verification_url}"}, {"{unsubscribe_url}"}, {"{email}"}
+          </p>
         </fieldset>
 
         <fieldset className="space-y-3 rounded-2xl border border-border/60 bg-card p-5">
