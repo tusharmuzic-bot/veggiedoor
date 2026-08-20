@@ -128,6 +128,7 @@ export function OrderQuickView({ orderId, isOpen, onClose, isAdmin = false }: Or
 
   const [copied, setCopied] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
+  const [showCustomerQuickView, setShowCustomerQuickView] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
   const copyShareLink = () => {
