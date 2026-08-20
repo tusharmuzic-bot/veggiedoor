@@ -47,6 +47,7 @@ import { Route as RiderDashboardRouteImport } from './routes/rider.dashboard'
 import { Route as QaSessionRouteImport } from './routes/qa.session'
 import { Route as QaReportRouteImport } from './routes/qa.report'
 import { Route as ProductSlugRouteImport } from './routes/product.$slug'
+import { Route as NewsletterVerifyRouteImport } from './routes/newsletter.verify'
 import { Route as DeliveryAreasAreaRouteImport } from './routes/delivery-areas.$area'
 import { Route as DebugSocialRouteImport } from './routes/debug.social'
 import { Route as CategorySlugRouteImport } from './routes/category.$slug'
@@ -302,6 +303,11 @@ const QaReportRoute = QaReportRouteImport.update({
 const ProductSlugRoute = ProductSlugRouteImport.update({
   id: '/product/$slug',
   path: '/product/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NewsletterVerifyRoute = NewsletterVerifyRouteImport.update({
+  id: '/newsletter/verify',
+  path: '/newsletter/verify',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DeliveryAreasAreaRoute = DeliveryAreasAreaRouteImport.update({
@@ -724,6 +730,7 @@ export interface FileRoutesByFullPath {
   '/category/$slug': typeof CategorySlugRoute
   '/debug/social': typeof DebugSocialRoute
   '/delivery-areas/$area': typeof DeliveryAreasAreaRoute
+  '/newsletter/verify': typeof NewsletterVerifyRoute
   '/product/$slug': typeof ProductSlugRoute
   '/qa/report': typeof QaReportRoute
   '/qa/session': typeof QaSessionRoute
@@ -829,6 +836,7 @@ export interface FileRoutesByTo {
   '/category/$slug': typeof CategorySlugRoute
   '/debug/social': typeof DebugSocialRoute
   '/delivery-areas/$area': typeof DeliveryAreasAreaRoute
+  '/newsletter/verify': typeof NewsletterVerifyRoute
   '/product/$slug': typeof ProductSlugRoute
   '/qa/report': typeof QaReportRoute
   '/qa/session': typeof QaSessionRoute
@@ -937,6 +945,7 @@ export interface FileRoutesById {
   '/category/$slug': typeof CategorySlugRoute
   '/debug/social': typeof DebugSocialRoute
   '/delivery-areas/$area': typeof DeliveryAreasAreaRoute
+  '/newsletter/verify': typeof NewsletterVerifyRoute
   '/product/$slug': typeof ProductSlugRoute
   '/qa/report': typeof QaReportRoute
   '/qa/session': typeof QaSessionRoute
@@ -1045,6 +1054,7 @@ export interface FileRouteTypes {
     | '/category/$slug'
     | '/debug/social'
     | '/delivery-areas/$area'
+    | '/newsletter/verify'
     | '/product/$slug'
     | '/qa/report'
     | '/qa/session'
@@ -1150,6 +1160,7 @@ export interface FileRouteTypes {
     | '/category/$slug'
     | '/debug/social'
     | '/delivery-areas/$area'
+    | '/newsletter/verify'
     | '/product/$slug'
     | '/qa/report'
     | '/qa/session'
@@ -1257,6 +1268,7 @@ export interface FileRouteTypes {
     | '/category/$slug'
     | '/debug/social'
     | '/delivery-areas/$area'
+    | '/newsletter/verify'
     | '/product/$slug'
     | '/qa/report'
     | '/qa/session'
@@ -1334,6 +1346,7 @@ export interface RootRouteChildren {
   CategorySlugRoute: typeof CategorySlugRoute
   DebugSocialRoute: typeof DebugSocialRoute
   DeliveryAreasAreaRoute: typeof DeliveryAreasAreaRoute
+  NewsletterVerifyRoute: typeof NewsletterVerifyRoute
   ProductSlugRoute: typeof ProductSlugRoute
   QaReportRoute: typeof QaReportRoute
   QaSessionRoute: typeof QaSessionRoute
@@ -1621,6 +1634,13 @@ declare module '@tanstack/react-router' {
       path: '/product/$slug'
       fullPath: '/product/$slug'
       preLoaderRoute: typeof ProductSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/newsletter/verify': {
+      id: '/newsletter/verify'
+      path: '/newsletter/verify'
+      fullPath: '/newsletter/verify'
+      preLoaderRoute: typeof NewsletterVerifyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/delivery-areas/$area': {
@@ -2306,6 +2326,7 @@ const rootRouteChildren: RootRouteChildren = {
   CategorySlugRoute: CategorySlugRoute,
   DebugSocialRoute: DebugSocialRoute,
   DeliveryAreasAreaRoute: DeliveryAreasAreaRoute,
+  NewsletterVerifyRoute: NewsletterVerifyRoute,
   ProductSlugRoute: ProductSlugRoute,
   QaReportRoute: QaReportRoute,
   QaSessionRoute: QaSessionRoute,
