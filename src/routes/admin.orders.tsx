@@ -729,19 +729,6 @@ function AdminOrders() {
                       </td>
                       <td className="px-6 py-4">
                         <button
-                          to="/admin/orders/$id"
-                          params={{ id: o.id }}
-                          target="_blank"
-                          search={(prev: any) => ({
-                            ...prev,
-                            q: search,
-                            page,
-                            sortBy: sortField,
-                            sortOrder: sortDirection,
-                            from: dateRange.from,
-                            to: dateRange.to,
-                            payment_status: pStatus,
-                          })}
                           onClick={() => setSelectedOrderId(o.id)}
                           className="font-bold text-foreground transition-all underline-offset-4 hover:underline hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 active:scale-[0.98]"
                         >

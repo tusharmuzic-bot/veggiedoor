@@ -212,9 +212,8 @@ function AccountPage() {
             {orders.slice(0, 5).map((o) => (
               <li key={o.id}>
                 <Link
-                  to="/account/orders/$id"
-                  params={{ id: o.id }}
-                  search={{ page: 1, q: "", tab: "active" } as any}
+                  to="/account/orders"
+                  search={{ page: 1, q: "", tab: "active", orderId: o.id } as any}
                   className="flex items-center gap-3 p-4 hover:bg-muted/40"
                 >
                   <div className="min-w-0 flex-1">
