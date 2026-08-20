@@ -280,7 +280,30 @@ export function Header() {
       }`}
     >
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 transition-[height] duration-300">
-        <div className="flex items-center gap-8 min-w-0">
+        <div className="flex items-center gap-4 md:gap-8 min-w-0">
+          <button
+            onClick={() => setMenuOpen(!menuOpen)}
+            className="md:hidden grid size-10 place-items-center rounded-full hover:bg-muted transition-colors"
+            aria-label="Toggle menu"
+          >
+            <div className="relative size-5">
+              <span
+                className={`absolute left-0 top-1/2 block h-0.5 w-full bg-foreground transition-all duration-300 ${
+                  menuOpen ? "rotate-45" : "-translate-y-1.5"
+                }`}
+              />
+              <span
+                className={`absolute left-0 top-1/2 block h-0.5 w-full bg-foreground transition-opacity duration-300 ${
+                  menuOpen ? "opacity-0" : "opacity-100"
+                }`}
+              />
+              <span
+                className={`absolute left-0 top-1/2 block h-0.5 w-full bg-foreground transition-all duration-300 ${
+                  menuOpen ? "-rotate-45" : "translate-y-1.5"
+                }`}
+              />
+            </div>
+          </button>
           <Logo />
           <HeaderPrimaryNav />
         </div>
@@ -349,7 +372,7 @@ export function Header() {
         <nav className="flex flex-col gap-4 px-6 text-sm font-medium">
           <Link
             to="/shop"
-            search={{}}
+            search={{ q: undefined, category: undefined, sort: undefined }}
             className="hover:text-primary transition-colors py-2"
           >
             Shop All
