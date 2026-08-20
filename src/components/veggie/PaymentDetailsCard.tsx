@@ -2,9 +2,10 @@
 // page and the customer's order page, so both sides read the same
 // server-recorded payment facts (payment id, reference, captured-at, status).
 import { useEffect, useState } from "react";
-import { CreditCard, ExternalLink, Loader2 } from "lucide-react";
+import { CreditCard, ExternalLink } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatINR } from "@/lib/veggie-data";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export type PaymentFacts = {
   paymentId: string | null;
@@ -95,9 +96,11 @@ export function PaymentDetailsCard({
         <CreditCard className="size-3.5" /> {isCod ? "Payment details" : "Razorpay payment details"}
       </p>
       {loading ? (
-        <span className="flex items-center gap-2 text-xs text-muted-foreground">
-          <Loader2 className="size-3.5 animate-spin" /> Loading payment details…
-        </span>
+        <div className="space-y-2">
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-3/4" />
+          <Skeleton className="h-4 w-1/2" />
+        </div>
       ) : (
         <dl className="space-y-1.5">
           <Line label="Method" value={isCod ? "Cash on delivery" : (paymentMethod ?? "—").toUpperCase()} />

@@ -737,7 +737,10 @@ function AdminOrders() {
                       </td>
                       <td className="px-6 py-4">
                         <button
-                          onClick={() => setSelectedOrderId(o.id)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedOrderId(o.id);
+                          }}
                           onMouseEnter={() => prefetchOrder(o.id)}
                           onFocus={() => prefetchOrder(o.id)}
                           className="font-bold text-foreground transition-all underline-offset-4 hover:underline hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 active:scale-[0.98]"

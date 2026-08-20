@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { CreditCard, Loader2 } from "lucide-react";
+import { CreditCard } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatINR } from "@/lib/veggie-data";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export type PaymentEventRow = {
   id: string;
@@ -82,8 +83,16 @@ export function PaymentTimeline({
 
   if (loading) {
     return (
-      <div className="flex items-center gap-2 py-4 text-xs text-muted-foreground">
-        <Loader2 className="size-3.5 animate-spin" /> Loading payment history…
+      <div className="space-y-4 py-2">
+        {[...Array(3)].map((_, i) => (
+          <div key={i} className="flex gap-4">
+            <Skeleton className="size-2.5 rounded-full mt-1.5" />
+            <div className="flex-1 space-y-2">
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="h-3 w-32" />
+            </div>
+          </div>
+        ))}
       </div>
     );
   }
