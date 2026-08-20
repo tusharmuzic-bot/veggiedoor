@@ -37,6 +37,7 @@ export const Route = createFileRoute("/_authenticated/account/orders/$id")({
 function OrderDetail() {
   const { id } = useParams({ from: "/_authenticated/account/orders/$id" });
   const { user } = useAuth();
+  const navigate = useNavigate();
   const addItem = useCart((s) => s.add);
   const [order, setOrder] = useState<Record<string, unknown> | null>(null);
   const [items, setItems] = useState<Array<Record<string, unknown>>>([]);
@@ -45,52 +46,73 @@ function OrderDetail() {
   const [cancelling, setCancelling] = useState(false);
   const [rechecking, setRechecking] = useState(false);
   const [auditKey, setAuditKey] = useState(0);
+  const [errorInfo, setErrorInfo] = useState<string | null>(null);
   const recheck = useServerFn(recheckOrderPayment);
+  const audit = useServerFn(auditOrderAccess);
   const [syncKey, setSyncKey] = useState(0);
 
   useEffect(() => {
     if (!user || !id) return;
     (async () => {
-      const { data: o } = await supabase
-        .from("orders")
-        .select("*")
-        .eq("id", id)
-        .eq("user_id", user.id)
-        .maybeSingle();
-      const { data: it } = await supabase
-        .from("order_items")
-        .select("*")
-        .eq("order_id", id);
-      const { data: ev } = await supabase
-        .from("order_status_events")
-        .select("*")
-        .eq("order_id", id)
-        .order("created_at", { ascending: true });
+      setLoading(true);
+      setErrorInfo(null);
+      
+      try {
+        const { data: o, error: orderErr } = await supabase
+          .from("orders")
+          .select("*")
+          .eq("id", id)
+          .eq("user_id", user.id)
+          .maybeSingle();
+        
+        if (orderErr) {
+          setErrorInfo(`Database error: ${orderErr.message} (Code: ${orderErr.code})`);
+        } else if (!o) {
+          setErrorInfo("Order not found or permission denied for this ID.");
+        }
 
-      // Product images are resolved separately so a missing/blocked products
-      // row can never blank out the order.
-      const rawItems: any[] = it ?? [];
-      const productIds = Array.from(
-        new Set(rawItems.map((r) => r.product_id).filter(Boolean)),
-      ) as string[];
-      let imageMap: Record<string, string | null> = {};
-      if (productIds.length) {
-        const { data: prods } = await supabase
-          .from("products")
-          .select("id, image_url")
-          .in("id", productIds);
-        imageMap = Object.fromEntries((prods ?? []).map((p: any) => [p.id, p.image_url]));
+        const { data: it } = await supabase
+          .from("order_items")
+          .select("*")
+          .eq("order_id", id);
+        const { data: ev } = await supabase
+          .from("order_status_events")
+          .select("*")
+          .eq("order_id", id)
+          .order("created_at", { ascending: true });
+
+        // Product images are resolved separately
+        const rawItems: any[] = it ?? [];
+        const productIds = Array.from(
+          new Set(rawItems.map((r) => r.product_id).filter(Boolean)),
+        ) as string[];
+        let imageMap: Record<string, string | null> = {};
+        if (productIds.length) {
+          const { data: prods } = await supabase
+            .from("products")
+            .select("id, image_url")
+            .in("id", productIds);
+          imageMap = Object.fromEntries((prods ?? []).map((p: any) => [p.id, p.image_url]));
+        }
+        const mappedItems = rawItems.map((item: any) => ({
+          ...item,
+          product_image:
+            item.image_url ?? (item.product_id ? (imageMap[item.product_id] ?? null) : null),
+        }));
+
+        setOrder(o as Record<string, unknown> | null);
+        setItems(mappedItems as Array<Record<string, unknown>>);
+        setEvents((ev ?? []) as Array<Record<string, unknown>>);
+        
+        // Audit log
+        if (o) {
+          void audit({ data: { orderId: id, context: "customer_detail" } });
+        }
+      } catch (err: any) {
+        setErrorInfo(`Unexpected error: ${err.message}`);
+      } finally {
+        setLoading(false);
       }
-      const mappedItems = rawItems.map((item: any) => ({
-        ...item,
-        product_image:
-          item.image_url ?? (item.product_id ? (imageMap[item.product_id] ?? null) : null),
-      }));
-
-      setOrder(o as Record<string, unknown> | null);
-      setItems(mappedItems as Array<Record<string, unknown>>);
-      setEvents((ev ?? []) as Array<Record<string, unknown>>);
-      setLoading(false);
     })();
   }, [id, user, syncKey]);
 
