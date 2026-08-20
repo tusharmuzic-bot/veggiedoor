@@ -1416,6 +1416,89 @@ function AdminOrderDetail() {
           </section>
         </aside>
       </div>
+
+      <Dialog open={cancelModalOpen} onOpenChange={setCancelModalOpen}>
+        <DialogContent className="rounded-3xl border-border/40 sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-serif text-2xl font-medium">Cancel Order</DialogTitle>
+            <DialogDescription className="text-sm text-muted-foreground">
+              This will mark the order as cancelled and notify the customer.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Cancellation Reason</label>
+              <textarea
+                value={actionReason}
+                onChange={(e) => setActionReason(e.target.value)}
+                placeholder="e.g. Out of stock, customer requested..."
+                className="w-full rounded-2xl border border-border bg-background px-4 py-3 text-sm focus:ring-4 focus:ring-primary/5 min-h-[100px]"
+              />
+            </div>
+          </div>
+          <DialogFooter className="flex-col gap-2 sm:flex-row">
+            <button
+              onClick={() => setCancelModalOpen(false)}
+              className="rounded-full border border-border px-6 py-2 text-xs font-semibold hover:bg-muted/50"
+            >
+              Close
+            </button>
+            <button
+              onClick={() => handleCancelOrder.mutate()}
+              disabled={handleCancelOrder.isPending}
+              className="rounded-full bg-destructive px-6 py-2 text-xs font-semibold text-destructive-foreground hover:bg-destructive/90 disabled:opacity-60"
+            >
+              {handleCancelOrder.isPending ? "Cancelling..." : "Confirm Cancellation"}
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={refundModalOpen} onOpenChange={setRefundModalOpen}>
+        <DialogContent className="rounded-3xl border-border/40 sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-serif text-2xl font-medium">Issue Refund</DialogTitle>
+            <DialogDescription className="text-sm text-muted-foreground">
+              Process a full or partial refund for this order.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Refund Amount (₹)</label>
+              <input
+                type="number"
+                value={refundAmount}
+                onChange={(e) => setRefundAmount(e.target.value)}
+                className="w-full rounded-xl border border-border bg-background px-4 py-2 text-sm focus:ring-4 focus:ring-primary/5"
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Refund Reason</label>
+              <textarea
+                value={actionReason}
+                onChange={(e) => setActionReason(e.target.value)}
+                placeholder="e.g. Damaged items, delayed delivery..."
+                className="w-full rounded-2xl border border-border bg-background px-4 py-3 text-sm focus:ring-4 focus:ring-primary/5 min-h-[80px]"
+              />
+            </div>
+          </div>
+          <DialogFooter className="flex-col gap-2 sm:flex-row">
+            <button
+              onClick={() => setRefundModalOpen(false)}
+              className="rounded-full border border-border px-6 py-2 text-xs font-semibold hover:bg-muted/50"
+            >
+              Close
+            </button>
+            <button
+              onClick={() => handleRefundOrder.mutate()}
+              disabled={handleRefundOrder.isPending}
+              className="rounded-full bg-amber-600 px-6 py-2 text-xs font-semibold text-white hover:bg-amber-700 disabled:opacity-60"
+            >
+              {handleRefundOrder.isPending ? "Processing..." : "Issue Refund"}
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }
