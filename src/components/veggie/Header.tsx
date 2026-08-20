@@ -25,9 +25,9 @@ import {
   BESTSELLERS,
   formatINR,
   basePriceINR,
+  CATEGORIES,
+  PRODUCTS,
 } from "@/lib/veggie-data";
-import { CATEGORIES, PRODUCTS } from "@/lib/veggie-data";
-import { type SearchResult, type RecentQuery } from "./SearchModal";
 import { ThemeToggle } from "./ThemeToggle";
 import { Logo } from "./Logo";
 import { ProfileMenu } from "./ProfileMenu";
@@ -40,6 +40,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { useMotionPrefs } from "@/lib/motion-prefs";
 
 function HeaderPrimaryNav() {
   const items = useNavMenu("header");
@@ -76,9 +77,6 @@ function HeaderPrimaryNav() {
   );
 }
 
-// Code-split heavy overlays: they only render after user interaction
-// (opening the search palette), so keep them out of the initial header
-// bundle to shrink first-load JS.
 const SearchModal = lazy(() => import("./SearchModal").then((m) => ({ default: m.SearchModal })));
 
 const RECENT_KEY = "veggiedoor:recent-searches";
@@ -96,6 +94,11 @@ function loadRecent(): RecentQuery[] {
   }
 }
 
+export interface RecentQuery {
+  query: string;
+  at?: number;
+}
+
 export function Header() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -104,11 +107,8 @@ export function Header() {
   const [modalMounted, setModalMounted] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const menuRef = useRef<HTMLDivElement | null>(null);
-  const closeTimerRef = useRef<number | null>(null);
+  const scrollRef = useRef<number>(0);
   const [query, setQuery] = useState("");
-  // `useDeferredValue` lets React keep the input responsive while the
-  // ranked-search recomputes on a lower-priority render.
   const deferredQuery = useDeferredValue(query);
   const [recent, setRecent] = useState<RecentQuery[]>([]);
   const [mounted, setMounted] = useState(false);
@@ -127,12 +127,67 @@ export function Header() {
   }, [cartCount, mounted]);
 
   useEffect(() => {
+    let ticking = false;
+    const updateScroll = () => {
+      const currentScroll = window.scrollY;
+      setScrolled(currentScroll > 20);
+      scrollRef.current = currentScroll;
+      ticking = false;
+    };
+
     const handleScroll = () => {
-      setScrolled(window.scrollY > 20);
+      if (!ticking) {
+        window.requestAnimationFrame(updateScroll);
+        ticking = true;
+      }
     };
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
+
+  const menuRef = useRef<HTMLDivElement | null>(null);
+  const mobileMenuRef = useRef<HTMLDivElement | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
+  const { reduce } = useMotionPrefs();
+
+  // Focus trap for mobile menu
+  useEffect(() => {
+    if (!menuOpen || typeof document === "undefined") return;
+    const container = mobileMenuRef.current;
+    if (!container) return;
+
+    const focusableElements = container.querySelectorAll(
+      'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    );
+    const firstElement = focusableElements[0] as HTMLElement;
+    const lastElement = focusableElements[focusableElements.length - 1] as HTMLElement;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+      if (e.key !== "Tab") return;
+
+      if (e.shiftKey) {
+        if (document.activeElement === firstElement) {
+          e.preventDefault();
+          lastElement.focus();
+        }
+      } else {
+        if (document.activeElement === lastElement) {
+          e.preventDefault();
+          firstElement.focus();
+        }
+      }
+    };
+
+    const previousFocused = document.activeElement as HTMLElement;
+    firstElement?.focus();
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      previousFocused?.focus();
+    };
+  }, [menuOpen]);
 
   useEffect(() => {
     setRecent(loadRecent());
@@ -178,32 +233,6 @@ export function Header() {
     return () => window.removeEventListener("keydown", onGlobalSearchShortcut, { capture: true });
   }, [handleSearchOpenChange]);
 
-  // Close account menu on outside click / Escape.
-  useEffect(() => {
-    if (!menuOpen) return;
-    function onClick(e: MouseEvent) {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
-    }
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setMenuOpen(false);
-    }
-    window.addEventListener("mousedown", onClick);
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("mousedown", onClick);
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [menuOpen]);
-
-  async function handleSignOut() {
-    setMenuOpen(false);
-    await queryClient.cancelQueries();
-    queryClient.clear();
-    await supabase.auth.signOut();
-    toast.success("Signed out");
-    navigate({ to: "/", replace: true });
-  }
-
   const persistRecent = useCallback((next: RecentQuery[]) => {
     setRecent(next);
     try {
@@ -228,7 +257,7 @@ export function Header() {
 
   const clearRecent = useCallback(() => persistRecent([]), [persistRecent]);
 
-  const results = useMemo<SearchResult[]>(() => {
+  const results = useMemo(() => {
     const list = deferredQuery.trim()
       ? searchProductsRanked(deferredQuery).map((h) => h.product)
       : PRODUCTS.slice(0, 6);
@@ -241,9 +270,7 @@ export function Header() {
     }));
   }, [deferredQuery]);
 
-  // "Closest matches" in the empty state — best-selling picks the user is
-  // likely to click when their exact query yields nothing.
-  const fallbackResults = useMemo<SearchResult[]>(
+  const fallbackResults = useMemo(
     () =>
       BESTSELLERS.slice(0, 4).map((p) => ({
         name: p.name,
@@ -272,8 +299,11 @@ export function Header() {
 
   return (
     <header
+      ref={menuRef}
       data-storefront-chrome="header"
-      className={`sticky top-0 z-50 border-b transition-all duration-300 ${
+      className={`sticky top-0 z-50 border-b transition-all ${
+        reduce ? "duration-150" : "duration-300"
+      } ${
         scrolled
           ? "border-border/60 bg-background/80 backdrop-blur-xl shadow-sm py-0"
           : "border-transparent bg-transparent py-2"
@@ -285,6 +315,7 @@ export function Header() {
             onClick={() => setMenuOpen(!menuOpen)}
             className="md:hidden grid size-10 place-items-center rounded-full hover:bg-muted transition-colors"
             aria-label="Toggle menu"
+            aria-expanded={menuOpen}
           >
             <div className="relative size-5">
               <span
@@ -346,7 +377,9 @@ export function Header() {
             to="/cart"
             data-cart-target
             aria-label={`Basket, ${mounted ? cartCount : 0} items`}
-            className="relative inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)] transition-all duration-300 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 active:scale-95 will-change-transform group"
+            className={`relative inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)] transition-all ${
+              reduce ? "duration-150" : "duration-300"
+            } hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 active:scale-95 will-change-transform group`}
           >
             <ShoppingBasket className="size-4 transition-transform group-hover:rotate-[-8deg] group-active:scale-90" />
             <span className="hidden sm:inline">Basket</span>
@@ -363,9 +396,11 @@ export function Header() {
         </div>
       </div>
 
-      {/* Mobile Menu Slide-down (Optional: can be triggered by a hamburger button if added) */}
       <div
-        className={`md:hidden overflow-hidden transition-all duration-300 ease-in-out border-t border-border/10 bg-background/95 backdrop-blur-lg ${
+        ref={mobileMenuRef}
+        className={`md:hidden overflow-hidden transition-all ${
+          reduce ? "duration-150" : "duration-300"
+        } ease-in-out border-t border-border/10 bg-background/95 backdrop-blur-lg ${
           menuOpen ? "max-h-64 py-4" : "max-h-0"
         }`}
       >
@@ -420,7 +455,7 @@ export function Header() {
                 handleSearchOpenChange(false);
               }
             }}
-            onSelectResult={(r) => {
+            onSelectResult={(r: any) => {
               const slug = r.href?.replace(/^\/product\//, "");
               const product = slug ? getProduct(slug) : undefined;
               if (product) {
@@ -433,20 +468,12 @@ export function Header() {
             quickActions={CATEGORIES.slice(0, 3).map((c) => ({
               label: `Browse ${c.name}`,
               icon: <Plus className="h-[15px] w-[15px]" />,
-              shortcut: c.slug[0]?.toUpperCase(),
               onClick: () => {
                 handleSearchOpenChange(false);
-                navigate({ to: "/category/$slug", params: { slug: c.slug } });
-              },
+                navigate({ to: "/shop", search: { q: undefined, category: c.slug, mode: "instant" } });
+              }
             }))}
-            files={[
-              {
-                name: "Seasonal harvest guide",
-                ext: ".pdf",
-                icon: <FileArrowDown className="h-[15px] w-[15px]" />,
-                verified: true,
-              },
-            ]}
+            files={[]}
           />
         </Suspense>
       )}

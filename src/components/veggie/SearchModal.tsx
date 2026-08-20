@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useMotionPrefs } from "@/lib/motion-prefs";
 import { createPortal } from "react-dom";
 import {
   Buildings,
@@ -201,6 +202,7 @@ export function SearchModal({
   overlayClassName,
   isLoading = false,
 }: SearchModalProps) {
+  const { reduce } = useMotionPrefs();
   const [query, setQuery] = useState(defaultQuery);
   const [activeTags, setActiveTags] = useState<SearchTag[]>(tags);
   const [activeCategories, setActiveCategories] = useState<Set<string>>(new Set());
@@ -452,7 +454,8 @@ export function SearchModal({
       aria-modal={modal ? true : undefined}
       aria-label={modal ? "Search" : undefined}
       className={cn(
-        "mx-auto w-full max-w-xl overflow-hidden rounded-2xl border",
+        "mx-auto w-full max-w-xl overflow-hidden rounded-2xl border transition-all",
+        reduce ? "duration-150" : "duration-300",
         "border-black/[0.07] bg-white text-neutral-900 shadow-[0_20px_60px_-12px_rgba(0,0,0,0.35)]",
         "dark:border-white/[0.08] dark:bg-neutral-900 dark:text-white dark:shadow-[0_24px_70px_-16px_rgba(0,0,0,0.8)]",
         className,
