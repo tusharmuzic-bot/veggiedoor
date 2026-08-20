@@ -697,23 +697,9 @@ function AdminOrderDetail() {
     }
   }
 
-  const [cancelling, setCancelling] = useState(false);
   const [notifying, setNotifying] = useState(false);
   const [notificationMsg, setNotificationMsg] = useState("");
 
-  async function handleCancelOrder() {
-    if (!confirm("Are you sure you want to cancel this order? This action will notify the customer.")) return;
-    setCancelling(true);
-    try {
-      await cancelOrderFn({ data: { orderId: id } });
-      qc.invalidateQueries({ queryKey: ["admin-order-detail", id] });
-      toast.success("Order cancelled");
-    } catch (e) {
-      toast.error((e as Error).message);
-    } finally {
-      setCancelling(false);
-    }
-  }
 
   async function handleNotifyCustomer() {
     const msg = prompt("Enter message for customer:", notificationMsg);
@@ -783,11 +769,10 @@ function AdminOrderDetail() {
           </button>
           {order.status !== "cancelled" && (
             <button
-              onClick={handleCancelOrder}
-              disabled={cancelling}
+              onClick={() => setCancelModalOpen(true)}
               className="inline-flex items-center gap-2 rounded-full border border-destructive/20 bg-destructive/5 px-4 py-2 text-xs font-semibold text-destructive hover:bg-destructive/10 disabled:opacity-60"
             >
-              {cancelling ? <Loader2 className="size-3.5 animate-spin" /> : <X className="size-3.5" />}
+              <X className="size-3.5" />
               Cancel Order
             </button>
           )}
@@ -819,7 +804,7 @@ function AdminOrderDetail() {
             </h1>
             {order.invoice_number && (
               <button 
-                onClick={() => downloadOrderReceipt(order as any, mappedItems as any, "print")}
+                onClick={() => toast.info("Invoice generation coming soon for this order format.")}
                 className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline"
               >
                 <Printer className="size-3" /> View PDF Invoice
