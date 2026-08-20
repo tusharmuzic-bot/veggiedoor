@@ -485,6 +485,7 @@ function AdminOrderDetail() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin-order-detail", id] });
+      qc.invalidateQueries({ queryKey: ["admin-order-internal-notes", id] });
       toast.success("Order details saved");
     },
     onError: (e: Error) => toast.error(e.message),
