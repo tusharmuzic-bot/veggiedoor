@@ -50,7 +50,7 @@ const TABS: { key: string; label: string; match: (s: string) => boolean }[] = [
 
 function OrdersPage() {
   const { user } = useAuth();
-  const { page: searchPage, q: searchQ, tab: searchTab } = Route.useSearch();
+  const { page: searchPage, q: searchQ, tab: searchTab } = Route.useSearch() as any;
   const navigate = useNavigate();
   const [rows, setRows] = useState<OrderRow[]>([]);
   const [totalCount, setTotalCount] = useState(0);
@@ -150,7 +150,7 @@ function OrdersPage() {
         {TABS.map((t) => (
           <button
             key={t.key}
-            onClick={() => navigate({ search: (prev) => ({ ...prev, tab: t.key, page: 1 }) })}
+            onClick={() => navigate({ search: (prev: any) => ({ ...prev, tab: t.key, page: 1 }) })}
             className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
               tab === t.key
                 ? "bg-primary text-primary-foreground border-primary"
@@ -164,7 +164,7 @@ function OrdersPage() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
           <input
             value={query}
-            onChange={(e) => navigate({ search: (prev) => ({ ...prev, q: e.target.value, page: 1 }) })}
+            onChange={(e) => navigate({ search: (prev: any) => ({ ...prev, q: e.target.value, page: 1 }) })}
             placeholder="Search order/invoice #"
             className="w-56 rounded-full border border-border/60 bg-card pl-8 pr-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
           />
@@ -185,7 +185,7 @@ function OrdersPage() {
             setReloadKey((n) => n + 1);
           }}
         />
-      ) : filtered.length === 0 ? (
+      ) : rows.length === 0 ? (
         <div 
           className="rounded-2xl border border-border/60 bg-card/60 backdrop-blur-sm p-5 md:p-6 shadow-sm text-center"
           role="status"
@@ -196,7 +196,7 @@ function OrdersPage() {
           <p className="text-sm text-muted-foreground">Fresh picks are one click away.</p>
           <Link
             to="/shop"
-            search={{ q: undefined, category: undefined, mode: "instant" }}
+            search={{ q: "", category: "", mode: "instant" } as any}
             className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
           >
             Browse shop <ArrowRight className="size-4" aria-hidden="true" />
@@ -219,6 +219,7 @@ function OrdersPage() {
                     <Link
                       to="/account/orders/$id"
                       params={{ id: o.id }}
+                      search={{ page: 1, q: "", tab: "active" } as any}
                       target="_blank"
                       className="mt-0.5 block font-serif text-lg text-foreground transition-all underline-offset-4 hover:underline hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 active:scale-[0.98]"
                     >
@@ -237,6 +238,7 @@ function OrdersPage() {
                     <Link
                       to="/track/$id"
                       params={{ id: o.id }}
+                      search={{ page: 1, q: "", tab: "active" } as any}
                       className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-card px-3 py-1.5 text-xs font-semibold hover:bg-muted"
                     >
                       Track
@@ -265,6 +267,7 @@ function OrdersPage() {
                     <Link
                       to="/account/orders/$id"
                       params={{ id: o.id }}
+                      search={{ page: 1, q: "", tab: "active" } as any}
                       target="_blank"
                       className="inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary px-3 py-1.5 text-xs font-semibold hover:bg-primary/15"
                     >
@@ -285,7 +288,7 @@ function OrdersPage() {
           </p>
           <div className="flex items-center gap-2">
             <button
-              onClick={() => navigate({ search: (prev) => ({ ...prev, page: Math.max(1, page - 1) }) })}
+              onClick={() => navigate({ search: (prev: any) => ({ ...prev, page: Math.max(1, page - 1) }) })}
               disabled={page === 1}
               className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card px-5 py-2.5 text-[11px] font-bold uppercase tracking-wider transition-all hover:bg-muted disabled:opacity-50"
               aria-label="Previous page"
@@ -305,7 +308,7 @@ function OrdersPage() {
                 return (
                   <button
                     key={pageNum}
-                    onClick={() => navigate({ search: (prev) => ({ ...prev, page: pageNum }) })}
+                    onClick={() => navigate({ search: (prev: any) => ({ ...prev, page: pageNum }) })}
                     className={`grid size-9 place-items-center rounded-full text-[11px] font-bold transition-all ${
                       page === pageNum
                         ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20"
@@ -320,7 +323,7 @@ function OrdersPage() {
               })}
             </div>
             <button
-              onClick={() => navigate({ search: (prev) => ({ ...prev, page: Math.min(totalPages, page + 1) }) })}
+              onClick={() => navigate({ search: (prev: any) => ({ ...prev, page: Math.min(totalPages, page + 1) }) })}
               disabled={page === totalPages}
               className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card px-5 py-2.5 text-[11px] font-bold uppercase tracking-wider transition-all hover:bg-muted disabled:opacity-50"
               aria-label="Next page"
