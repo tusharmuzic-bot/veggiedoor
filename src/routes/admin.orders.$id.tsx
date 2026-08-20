@@ -6,6 +6,14 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { 
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { toast } from "sonner";
 import {
   ArrowLeft,
@@ -39,7 +47,7 @@ import { PaymentDetailsCard } from "@/components/veggie/PaymentDetailsCard";
 import { PaymentSummaryHeader } from "@/components/veggie/PaymentSummaryHeader";
 import { PaymentRecoveryPanel } from "@/components/veggie/PaymentRecoveryPanel";
 import { paymentLabel } from "@/lib/razorpay-settlement";
-import { getAdminOrderCustomer, resendOrderInvoice, notifyCustomer, cancelOrder, updateOrderStatus } from "@/lib/admin-order.functions";
+import { getAdminOrderCustomer, resendOrderInvoice, notifyCustomer, cancelOrder, updateOrderStatus, processRefund } from "@/lib/admin-order.functions";
 import { markOrderSeen } from "@/components/admin/AdminNotificationProvider";
 import { cn } from "@/lib/utils";
 
@@ -151,6 +159,7 @@ function AdminOrderDetail() {
   const notifyCustomerFn = useServerFn(notifyCustomer);
   const cancelOrderFn = useServerFn(cancelOrder);
   const updateStatusFn = useServerFn(updateOrderStatus);
+  const processRefundFn = useServerFn(processRefund);
 
   // Mark seen on load
   useEffect(() => {
@@ -228,6 +237,10 @@ function AdminOrderDetail() {
   const [otpInput, setOtpInput] = useState("");
   const [uploadingProof, setUploadingProof] = useState(false);
   const [resending, setResending] = useState(false);
+  const [cancelModalOpen, setCancelModalOpen] = useState(false);
+  const [refundModalOpen, setRefundModalOpen] = useState(false);
+  const [actionReason, setActionReason] = useState("");
+  const [refundAmount, setRefundAmount] = useState<string>("");
 
   // Live sync: any change to this order (status, payment, items, timeline)
   // lands on screen without a refresh.
@@ -464,6 +477,39 @@ function AdminOrderDetail() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const handleCancelOrder = useMutation({
+    mutationFn: async () => {
+      await cancelOrderFn({ data: { orderId: id, reason: actionReason } });
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-order-detail", id] });
+      setCancelModalOpen(false);
+      setActionReason("");
+      toast.success("Order cancelled");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const handleRefundOrder = useMutation({
+    mutationFn: async () => {
+      await processRefundFn({ 
+        data: { 
+          orderId: id, 
+          amount: refundAmount ? parseFloat(refundAmount) : undefined, 
+          reason: actionReason 
+        } 
+      });
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-order-detail", id] });
+      setRefundModalOpen(false);
+      setActionReason("");
+      setRefundAmount("");
+      toast.success("Refund processed");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   const Breadcrumbs = () => (
     <nav className="flex items-center gap-2 text-xs font-medium text-muted-foreground/60">
       <Link to="/admin" className="flex items-center gap-1 hover:text-foreground">
@@ -651,23 +697,9 @@ function AdminOrderDetail() {
     }
   }
 
-  const [cancelling, setCancelling] = useState(false);
   const [notifying, setNotifying] = useState(false);
   const [notificationMsg, setNotificationMsg] = useState("");
 
-  async function handleCancelOrder() {
-    if (!confirm("Are you sure you want to cancel this order? This action will notify the customer.")) return;
-    setCancelling(true);
-    try {
-      await cancelOrderFn({ data: { orderId: id } });
-      qc.invalidateQueries({ queryKey: ["admin-order-detail", id] });
-      toast.success("Order cancelled");
-    } catch (e) {
-      toast.error((e as Error).message);
-    } finally {
-      setCancelling(false);
-    }
-  }
 
   async function handleNotifyCustomer() {
     const msg = prompt("Enter message for customer:", notificationMsg);
@@ -737,11 +769,10 @@ function AdminOrderDetail() {
           </button>
           {order.status !== "cancelled" && (
             <button
-              onClick={handleCancelOrder}
-              disabled={cancelling}
+              onClick={() => setCancelModalOpen(true)}
               className="inline-flex items-center gap-2 rounded-full border border-destructive/20 bg-destructive/5 px-4 py-2 text-xs font-semibold text-destructive hover:bg-destructive/10 disabled:opacity-60"
             >
-              {cancelling ? <Loader2 className="size-3.5 animate-spin" /> : <X className="size-3.5" />}
+              <X className="size-3.5" />
               Cancel Order
             </button>
           )}
@@ -767,16 +798,35 @@ function AdminOrderDetail() {
 
         <div className="flex flex-col gap-1">
           <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">Reference {order.order_number}</p>
-          <div className="flex items-baseline gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <h1 className="font-serif text-3xl font-medium tracking-tight">
               Order #{order.invoice_number?.split('/').pop() || order.order_number}
             </h1>
             {order.invoice_number && (
               <button 
-                onClick={() => buildInvoice("print")}
+                onClick={() => toast.info("Invoice generation coming soon for this order format.")}
                 className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline"
               >
                 <Printer className="size-3" /> View PDF Invoice
+              </button>
+            )}
+            {order.status !== 'cancelled' && order.status !== 'refunded' && (
+              <button 
+                onClick={() => setCancelModalOpen(true)}
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-destructive hover:underline"
+              >
+                <X className="size-3" /> Cancel Order
+              </button>
+            )}
+            {order.payment_status === 'paid' && order.status !== 'refunded' && (
+              <button 
+                onClick={() => {
+                  setRefundAmount(order.total.toString());
+                  setRefundModalOpen(true);
+                }}
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-600 hover:underline"
+              >
+                <History className="size-3" /> Issue Refund
               </button>
             )}
           </div>
@@ -1366,6 +1416,89 @@ function AdminOrderDetail() {
           </section>
         </aside>
       </div>
+
+      <Dialog open={cancelModalOpen} onOpenChange={setCancelModalOpen}>
+        <DialogContent className="rounded-3xl border-border/40 sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-serif text-2xl font-medium">Cancel Order</DialogTitle>
+            <DialogDescription className="text-sm text-muted-foreground">
+              This will mark the order as cancelled and notify the customer.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Cancellation Reason</label>
+              <textarea
+                value={actionReason}
+                onChange={(e) => setActionReason(e.target.value)}
+                placeholder="e.g. Out of stock, customer requested..."
+                className="w-full rounded-2xl border border-border bg-background px-4 py-3 text-sm focus:ring-4 focus:ring-primary/5 min-h-[100px]"
+              />
+            </div>
+          </div>
+          <DialogFooter className="flex-col gap-2 sm:flex-row">
+            <button
+              onClick={() => setCancelModalOpen(false)}
+              className="rounded-full border border-border px-6 py-2 text-xs font-semibold hover:bg-muted/50"
+            >
+              Close
+            </button>
+            <button
+              onClick={() => handleCancelOrder.mutate()}
+              disabled={handleCancelOrder.isPending}
+              className="rounded-full bg-destructive px-6 py-2 text-xs font-semibold text-destructive-foreground hover:bg-destructive/90 disabled:opacity-60"
+            >
+              {handleCancelOrder.isPending ? "Cancelling..." : "Confirm Cancellation"}
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={refundModalOpen} onOpenChange={setRefundModalOpen}>
+        <DialogContent className="rounded-3xl border-border/40 sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-serif text-2xl font-medium">Issue Refund</DialogTitle>
+            <DialogDescription className="text-sm text-muted-foreground">
+              Process a full or partial refund for this order.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Refund Amount (₹)</label>
+              <input
+                type="number"
+                value={refundAmount}
+                onChange={(e) => setRefundAmount(e.target.value)}
+                className="w-full rounded-xl border border-border bg-background px-4 py-2 text-sm focus:ring-4 focus:ring-primary/5"
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Refund Reason</label>
+              <textarea
+                value={actionReason}
+                onChange={(e) => setActionReason(e.target.value)}
+                placeholder="e.g. Damaged items, delayed delivery..."
+                className="w-full rounded-2xl border border-border bg-background px-4 py-3 text-sm focus:ring-4 focus:ring-primary/5 min-h-[80px]"
+              />
+            </div>
+          </div>
+          <DialogFooter className="flex-col gap-2 sm:flex-row">
+            <button
+              onClick={() => setRefundModalOpen(false)}
+              className="rounded-full border border-border px-6 py-2 text-xs font-semibold hover:bg-muted/50"
+            >
+              Close
+            </button>
+            <button
+              onClick={() => handleRefundOrder.mutate()}
+              disabled={handleRefundOrder.isPending}
+              className="rounded-full bg-amber-600 px-6 py-2 text-xs font-semibold text-white hover:bg-amber-700 disabled:opacity-60"
+            >
+              {handleRefundOrder.isPending ? "Processing..." : "Issue Refund"}
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }
