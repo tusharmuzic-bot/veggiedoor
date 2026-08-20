@@ -205,12 +205,13 @@ function AdminOrders() {
 
   const updateSearch = (updates: Partial<typeof searchParams>) => {
     navigate({
-      search: (prev: any) => ({
-        ...prev,
+      search: {
+        ...searchParams,
         ...updates,
-      }),
+      } as any,
     });
   };
+
 
   
   // Advanced search states
