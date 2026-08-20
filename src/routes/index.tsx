@@ -284,7 +284,7 @@ function Home() {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <main>
+      <main className="relative">
         {/* Hero */}
         <section className="relative overflow-hidden">
           {/* The CMS hero media now renders inside the hero card (right column)
