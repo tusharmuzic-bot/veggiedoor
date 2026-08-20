@@ -146,8 +146,10 @@ function OrdersPage() {
       </div>
 
       {loading ? (
-        <div className="grid place-items-center py-20">
-          <Loader2 className="size-6 animate-spin text-primary" />
+        <div className="space-y-4" aria-busy="true" aria-label="Loading your orders">
+          {[...Array(3)].map((_, i) => (
+            <div key={i} className="h-32 w-full animate-pulse rounded-2xl bg-muted/20" />
+          ))}
         </div>
       ) : loadError ? (
         <ErrorState
@@ -158,16 +160,20 @@ function OrdersPage() {
           }}
         />
       ) : filtered.length === 0 ? (
-        <GlassPanel className="text-center">
-          <Package className="mx-auto size-10 text-muted-foreground/60" />
+        <GlassPanel 
+          className="text-center"
+          role="status"
+          aria-live="polite"
+        >
+          <Package className="mx-auto size-10 text-muted-foreground/60" aria-hidden="true" />
           <p className="mt-3 font-serif text-lg">No orders here yet</p>
           <p className="text-sm text-muted-foreground">Fresh picks are one click away.</p>
           <Link
             to="/shop"
             search={{ q: undefined, category: undefined, mode: "instant" }}
-            className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
+            className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
           >
-            Browse shop <ArrowRight className="size-4" />
+            Browse shop <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
         </GlassPanel>
       ) : (
@@ -188,7 +194,7 @@ function OrdersPage() {
                       to="/account/orders/$id"
                       params={{ id: o.id }}
                       target="_blank"
-                      className="mt-0.5 block font-serif text-lg text-foreground hover:text-primary transition-colors underline-offset-4 hover:underline"
+                      className="mt-0.5 block font-serif text-lg text-foreground transition-all underline-offset-4 hover:underline hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 active:scale-[0.98]"
                     >
                       {o.order_number}
                     </Link>
