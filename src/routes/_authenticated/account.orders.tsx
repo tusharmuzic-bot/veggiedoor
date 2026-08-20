@@ -187,6 +187,7 @@ function OrdersPage() {
                     <Link
                       to="/account/orders/$id"
                       params={{ id: o.id }}
+                      target="_blank"
                       className="mt-0.5 block font-serif text-lg text-foreground hover:text-primary transition-colors"
                     >
                       {o.order_number}
@@ -232,6 +233,7 @@ function OrdersPage() {
                     <Link
                       to="/account/orders/$id"
                       params={{ id: o.id }}
+                      target="_blank"
                       className="inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary px-3 py-1.5 text-xs font-semibold hover:bg-primary/15"
                     >
                       Details
