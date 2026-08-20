@@ -33,7 +33,16 @@ import { cn } from "@/lib/utils";
 import { OrderQuickView } from "@/components/veggie/OrderQuickView";
 
 export const Route = createFileRoute("/admin/orders")({
-  validateSearch: (search: Record<string, unknown>) => ({
+  validateSearch: (search: Record<string, unknown>): { 
+    q: string; 
+    page: number; 
+    sortBy: string; 
+    sortOrder: "asc" | "desc"; 
+    from: string; 
+    to: string; 
+    payment_status: string; 
+    orderId?: string; 
+  } => ({
     q: (search.q as string) || "",
     page: Number(search.page) || 1,
     sortBy: (search.sortBy as string) || "created_at",
@@ -41,6 +50,7 @@ export const Route = createFileRoute("/admin/orders")({
     from: (search.from as string) || "",
     to: (search.to as string) || "",
     payment_status: (search.payment_status as string) || "all",
+    orderId: (search.orderId as string) || undefined,
   }),
   component: AdminOrders,
   errorComponent: () => (
@@ -190,7 +200,7 @@ const DICTIONARY = {
 
 function AdminOrders() {
   const searchParams = useSearch({ from: "/admin/orders" });
-  const { q: search, page, sortBy: sortField, sortOrder: sortDirection, from, to, payment_status: pStatus } = searchParams;
+  const { q: search, page, sortBy: sortField, sortOrder: sortDirection, from, to, payment_status: pStatus, orderId: searchOrderId } = searchParams;
   const { prefs } = useUserPreferences();
   const lang = (prefs.language === "hi" ? "hi" : "en") as keyof typeof DICTIONARY;
   const t = DICTIONARY[lang];
@@ -203,8 +213,19 @@ function AdminOrders() {
   const [deliveryType, setDeliveryType] = useState<string>("all");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [showFilters, setShowFilters] = useState(false);
-  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
-  const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
+
+  const isQuickViewOpen = !!searchOrderId;
+  const selectedOrderId = searchOrderId || null;
+
+  const setIsQuickViewOpen = (open: boolean) => {
+    if (!open) {
+      navigate({ search: { ...searchParams, orderId: undefined } as any });
+    }
+  };
+
+  const setSelectedOrderId = (id: string | null) => {
+    navigate({ search: { ...searchParams, orderId: id || undefined } as any });
+  };
 
   const updateSearch = (updates: Partial<typeof searchParams>) => {
     navigate({
@@ -707,24 +728,12 @@ function AdminOrders() {
                         />
                       </td>
                       <td className="px-6 py-4">
-                        <Link
-                          to="/admin/orders/$id"
-                          params={{ id: o.id }}
-                          target="_blank"
-                          search={(prev: any) => ({
-                            ...prev,
-                            q: search,
-                            page,
-                            sortBy: sortField,
-                            sortOrder: sortDirection,
-                            from: dateRange.from,
-                            to: dateRange.to,
-                            payment_status: pStatus,
-                          })}
+                        <button
+                          onClick={() => setSelectedOrderId(o.id)}
                           className="font-bold text-foreground transition-all underline-offset-4 hover:underline hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 active:scale-[0.98]"
                         >
                           {o.order_number}
-                        </Link>
+                        </button>
                         {isNewOrder(o) && (
                           <span className="ml-2 inline-flex items-center rounded-full bg-primary px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-primary-foreground">
                             New

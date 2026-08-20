@@ -12,10 +12,16 @@ import { canCancelOrder, paymentLabel } from "@/lib/razorpay-settlement";
 import { OrderQuickView } from "@/components/veggie/OrderQuickView";
 
 export const Route = createFileRoute("/_authenticated/account/orders")({
-  validateSearch: (search: Record<string, unknown>) => ({
+  validateSearch: (search: Record<string, unknown>): {
+    page: number;
+    q: string;
+    tab: string;
+    orderId?: string;
+  } => ({
     page: Number(search.page) || 1,
     q: (search.q as string) || "",
     tab: (search.tab as string) || "active",
+    orderId: (search.orderId as string) || undefined,
   }),
   component: OrdersPage,
   head: () => ({
@@ -52,7 +58,7 @@ const TABS: { key: string; label: string; match: (s: string) => boolean }[] = [
 function OrdersPage() {
   const { user } = useAuth();
   const searchParams = Route.useSearch() as any;
-  const { page: searchPage, q: searchQ, tab: searchTab } = searchParams;
+  const { page: searchPage, q: searchQ, tab: searchTab, orderId: searchOrderId } = searchParams;
   const navigate = useNavigate();
   const [rows, setRows] = useState<OrderRow[]>([]);
   const [totalCount, setTotalCount] = useState(0);
@@ -60,8 +66,19 @@ function OrdersPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
-  const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
+
+  const isQuickViewOpen = !!searchOrderId;
+  const selectedOrderId = searchOrderId || null;
+
+  const setIsQuickViewOpen = (open: boolean) => {
+    if (!open) {
+      navigate({ search: { ...searchParams, orderId: undefined } as any });
+    }
+  };
+
+  const setSelectedOrderId = (id: string | null) => {
+    navigate({ search: { ...searchParams, orderId: id || undefined } as any });
+  };
 
   const page = searchPage || 1;
   const query = searchQ || "";
@@ -226,10 +243,7 @@ function OrdersPage() {
                       })}
                     </p>
                     <button
-                      onClick={() => {
-                        setSelectedOrderId(o.id);
-                        setIsQuickViewOpen(true);
-                      }}
+                      onClick={() => setSelectedOrderId(o.id)}
                       className="mt-0.5 block font-serif text-lg text-foreground transition-all underline-offset-4 hover:underline hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 active:scale-[0.98]"
                     >
                       {o.order_number}

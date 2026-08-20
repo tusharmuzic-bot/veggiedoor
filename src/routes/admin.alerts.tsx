@@ -268,7 +268,7 @@ function AdminAlerts() {
                     <Link
                       to="/admin/orders/$id"
                       params={{ id: a.entity_id! }}
-                      search={{ q: "", page: 1, sortBy: "created_at", sortOrder: "desc", from: "", to: "", payment_status: "all" }}
+                      search={{ q: "", page: 1, sortBy: "created_at", sortOrder: "desc", from: "", to: "", payment_status: "all", orderId: undefined }}
                       onClick={() => unread && markRead.mutate([a.id])}
                       className="rounded-full bg-primary px-3 py-1 text-[11px] font-semibold text-primary-foreground"
                     >
