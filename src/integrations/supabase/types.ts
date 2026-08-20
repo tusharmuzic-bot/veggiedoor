@@ -1135,6 +1135,45 @@ export type Database = {
         }
         Relationships: []
       }
+      newsletter_subscriptions: {
+        Row: {
+          created_at: string | null
+          email: string
+          id: string
+          ip_address: string | null
+          last_attempt_at: string | null
+          metadata: Json | null
+          status: Database["public"]["Enums"]["newsletter_status"]
+          unsubscribed_at: string | null
+          verification_token: string | null
+          verified_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          email: string
+          id?: string
+          ip_address?: string | null
+          last_attempt_at?: string | null
+          metadata?: Json | null
+          status?: Database["public"]["Enums"]["newsletter_status"]
+          unsubscribed_at?: string | null
+          verification_token?: string | null
+          verified_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          email?: string
+          id?: string
+          ip_address?: string | null
+          last_attempt_at?: string | null
+          metadata?: Json | null
+          status?: Database["public"]["Enums"]["newsletter_status"]
+          unsubscribed_at?: string | null
+          verification_token?: string | null
+          verified_at?: string | null
+        }
+        Relationships: []
+      }
       notification_campaigns: {
         Row: {
           animation: string | null
@@ -3784,6 +3823,7 @@ export type Database = {
         | "sent"
         | "paused"
         | "archived"
+      newsletter_status: "pending" | "active" | "unsubscribed"
       notif_category:
         | "flash_sale"
         | "discount"
@@ -3952,6 +3992,7 @@ export const Constants = {
         "paused",
         "archived",
       ],
+      newsletter_status: ["pending", "active", "unsubscribed"],
       notif_category: [
         "flash_sale",
         "discount",
