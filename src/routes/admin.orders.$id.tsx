@@ -659,18 +659,10 @@ function AdminOrderDetail() {
 
           <div className="flex items-center gap-4">
             <button
-              onClick={async () => {
+              onClick={() => {
                 window.posthog?.capture("admin_order_retry_clicked", { order_id: id });
-                try {
-                  const res = await q.refetch();
-                  if (res.data?.order) {
-                    window.posthog?.capture("admin_order_retry_success", { order_id: id });
-                  }
-                } catch (err) {
-                  console.error("Retry failed:", err);
-                }
+                setRetryKey(k => k + 1);
               }}
-              disabled={isMalformedId}
               className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-primary px-8 text-sm font-semibold text-white shadow-lg shadow-primary/20 transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:hover:scale-100"
             >
               <History className="size-4" />
