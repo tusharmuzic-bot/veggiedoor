@@ -436,66 +436,66 @@ function AdminSettings() {
   const rows = q.data?.rows ?? [];
 
   return (
-    <section className="max-w-3xl">
+    <section className="max-w-4xl">
       <h2 className="mb-1 font-serif text-2xl">Website Settings</h2>
       <p className="mb-6 text-sm text-muted-foreground">
         Everything on the storefront pulls from these values.
       </p>
 
-      {confirmation ? (
-        <VisibilityConfirmation c={confirmation} onDismiss={() => setConfirmation(null)} />
-      ) : null}
-      {saveError ? <SaveErrorPanel err={saveError} onDismiss={() => setSaveError(null)} /> : null}
+      <Tabs defaultValue="general" className="w-full">
+        <TabsList className="mb-6">
+          <TabsTrigger value="general">General</TabsTrigger>
+          <TabsTrigger value="notifications">Notification Templates</TabsTrigger>
+          <TabsTrigger value="appearance">Appearance</TabsTrigger>
+        </TabsList>
 
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/60 bg-card p-4">
-        <div className="min-w-0">
-          <h3 className="font-serif text-base">Force resync</h3>
-          <p className="text-xs text-muted-foreground">
-            Re-broadcasts cache invalidation to every open tab and verifies the storefront sees the
-            latest saved row.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => void forceResync()}
-          disabled={resyncing}
-          className="inline-flex shrink-0 items-center gap-2 rounded-full border border-border bg-background px-4 py-2 text-sm font-semibold hover:bg-muted disabled:opacity-60"
-        >
-          {resyncing ? (
-            <Loader2 className="size-4 animate-spin" />
-          ) : (
-            <RefreshCw className="size-4" />
-          )}
-          {resyncing ? "Verifying…" : "Force resync"}
-        </button>
-      </div>
+        <TabsContent value="general">
+          {confirmation ? (
+            <VisibilityConfirmation c={confirmation} onDismiss={() => setConfirmation(null)} />
+          ) : null}
+          {saveError ? <SaveErrorPanel err={saveError} onDismiss={() => setSaveError(null)} /> : null}
 
-      <div className="mb-6 rounded-2xl border border-border/60 bg-card p-4">
-        <div className="mb-3 flex items-center justify-between">
-          <div>
-            <h3 className="font-serif text-base">Storefront visibility</h3>
-            <p className="text-xs text-muted-foreground">
-              Only rows marked <span className="font-semibold text-primary">Public</span> reach
-              anonymous visitors. Private rows stay hidden by RLS.
-            </p>
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/60 bg-card p-4">
+            <div className="min-w-0">
+              <h3 className="font-serif text-base">Force resync</h3>
+              <p className="text-xs text-muted-foreground">
+                Re-broadcasts cache invalidation to every open tab and verifies the storefront sees the
+                latest saved row.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void forceResync()}
+              disabled={resyncing}
+              className="inline-flex shrink-0 items-center gap-2 rounded-full border border-border bg-background px-4 py-2 text-sm font-semibold hover:bg-muted disabled:opacity-60"
+            >
+              {resyncing ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <RefreshCw className="size-4" />
+              )}
+              {resyncing ? "Verifying…" : "Force resync"}
+            </button>
           </div>
-          <Link
-            to="/admin/sync-health"
-            className="inline-flex items-center gap-1 rounded-full border border-border px-3 py-1 text-xs font-semibold hover:bg-muted"
-          >
-            Sync health <ExternalLink className="size-3" />
-          </Link>
-        </div>
-        <ul className="divide-y divide-border/40 rounded-xl border border-border/60">
-          {rows.length === 0 && (
-            <li className="p-3 text-xs text-muted-foreground">
-              No settings rows yet — save once to create the <code>general</code> row.
-            </li>
-          )}
-          {rows.map((r) => (
-            <li key={r.key} className="flex items-center justify-between gap-3 p-3">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
+
+          <div className="grid gap-6">
+            <div className="space-y-4 rounded-2xl border border-border/60 bg-card p-6">
+              <h3 className="flex items-center gap-2 font-serif text-lg">
+                <Layout className="size-4" /> Branding & SEO
+              </h3>
+              <div className="grid gap-4 md:grid-cols-2">
+                {F("Brand Name", "brand_name")}
+                {F("Brand Tagline", "brand_tagline")}
+              </div>
+              {F("Brand Description", "brand_description")}
+            </div>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="notifications">
+          <NotificationTemplateEditor />
+        </TabsContent>
+      </Tabs>
                   <code className="rounded bg-muted px-1.5 py-0.5 text-xs">{r.key}</code>
                   {r.is_public ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
