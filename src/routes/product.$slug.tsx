@@ -309,7 +309,7 @@ function ProductPage() {
                 <button
                   ref={addBtnRef}
                   onClick={handleAdd}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-full bg-primary px-6 py-4 font-semibold text-primary-foreground shadow-[var(--shadow-soft)] transition-all hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]"
+                  className="flex flex-1 items-center justify-center gap-2 rounded-full bg-primary px-6 py-4 font-semibold text-primary-foreground shadow-[var(--shadow-soft)] transition-all hover:-translate-y-0.5 hover:scale-[1.02] active:translate-y-0 active:scale-90"
                 >
                   <ShoppingBasket className="size-5" />
                   <span className="truncate">Add to basket · {formatINR(unitPrice * qty)}</span>
