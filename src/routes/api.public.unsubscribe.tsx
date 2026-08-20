@@ -2,14 +2,17 @@ import { createFileRoute } from '@tanstack/react-router';
 import { z } from 'zod';
 import { unsubscribeFromNewsletter } from '@/lib/newsletter.functions';
 
+const searchSchema = z.object({
+  email: z.string(),
+  token: z.string(),
+});
+
 export const Route = createFileRoute('/api/public/unsubscribe')({
-  validateSearch: (search) => z.object({
-    email: z.string(),
-    token: z.string(),
-  }).parse(search),
+  validateSearch: (search) => searchSchema.parse(search),
   loader: async ({ search }) => {
     try {
-      await unsubscribeFromNewsletter({ data: { email: search.email, token: search.token } });
+      const { email, token } = search;
+      await unsubscribeFromNewsletter({ data: { email, token } });
       return { success: true };
     } catch (err) {
       console.error("Unsubscribe error:", err);
@@ -23,12 +26,12 @@ function UnsubscribePage() {
   const { success, error } = Route.useLoaderData();
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+    <div className="flex min-h-screen items-center justify-center bg-background px-4 text-foreground">
       <div className="max-w-md w-full space-y-6 text-center">
         <div className="space-y-2">
           {success ? (
             <>
-              <h1 className="text-3xl font-bold text-foreground">Unsubscribed Successfully</h1>
+              <h1 className="text-3xl font-bold">Unsubscribed Successfully</h1>
               <p className="text-muted-foreground">
                 You have been removed from our newsletter. We're sorry to see you go!
               </p>

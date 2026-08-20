@@ -15,7 +15,7 @@ export const subscribeToNewsletter = createServerFn({ method: "POST" })
     
     // 1. Check if already subscribed
     const { data: existing } = await (supabaseAdmin
-      .from("newsletter_subscriptions")
+      .from("newsletter_subscriptions" as any)
       .select("id, status")
       .eq("email", data.email)
       .maybeSingle() as any);
@@ -23,19 +23,19 @@ export const subscribeToNewsletter = createServerFn({ method: "POST" })
     if (existing) {
       if (existing.status === 'unsubscribed') {
         // Re-activate if they were unsubscribed
-        await supabaseAdmin
-          .from("newsletter_subscriptions")
+        await (supabaseAdmin
+          .from("newsletter_subscriptions" as any)
           .update({ status: 'active', unsubscribed_at: null } as any)
-          .eq("id", existing.id);
+          .eq("id", existing.id) as any);
         return { success: true, message: "Welcome back! Successfully re-subscribed." };
       }
       return { success: true, message: "Already subscribed!" };
     }
 
     // 2. Insert new subscription
-    const { error: insertErr } = await supabaseAdmin
-      .from("newsletter_subscriptions")
-      .insert({ email: data.email, status: 'active' } as any);
+    const { error: insertErr } = await (supabaseAdmin
+      .from("newsletter_subscriptions" as any)
+      .insert({ email: data.email, status: 'active' } as any) as any);
 
     if (insertErr) {
       console.error("[Newsletter] Subscription error:", insertErr);
@@ -74,13 +74,13 @@ export const unsubscribeFromNewsletter = createServerFn({ method: "POST" })
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     
-    const { error } = await supabaseAdmin
-      .from("newsletter_subscriptions")
+    const { error } = await (supabaseAdmin
+      .from("newsletter_subscriptions" as any)
       .update({ 
         status: 'unsubscribed', 
         unsubscribed_at: new Date().toISOString() 
       } as any)
-      .eq("email", data.email);
+      .eq("email", data.email) as any);
 
     if (error) {
       console.error("[Newsletter] Unsubscribe error:", error);

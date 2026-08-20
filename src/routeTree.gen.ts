@@ -82,6 +82,7 @@ import { Route as AdminAlertsRouteImport } from './routes/admin.alerts'
 import { Route as AdminActivityRouteImport } from './routes/admin.activity'
 import { Route as AuthenticatedCheckoutRouteImport } from './routes/_authenticated/checkout'
 import { Route as AuthenticatedAccountIndexRouteImport } from './routes/_authenticated/account.index'
+import { Route as ApiPublicUnsubscribeRouteImport } from './routes/api.public.unsubscribe'
 import { Route as ApiPublicSitemapPingRouteImport } from './routes/api/public/sitemap-ping'
 import { Route as ApiPublicRiderPayoutWebhookRouteImport } from './routes/api/public/rider-payout-webhook'
 import { Route as ApiPublicRazorpayWebhookRouteImport } from './routes/api/public/razorpay-webhook'
@@ -478,6 +479,11 @@ const AuthenticatedAccountIndexRoute =
     path: '/account/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiPublicUnsubscribeRoute = ApiPublicUnsubscribeRouteImport.update({
+  id: '/api/public/unsubscribe',
+  path: '/api/public/unsubscribe',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicSitemapPingRoute = ApiPublicSitemapPingRouteImport.update({
   id: '/api/public/sitemap-ping',
   path: '/api/public/sitemap-ping',
@@ -749,6 +755,7 @@ export interface FileRoutesByFullPath {
   '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
   '/api/public/rider-payout-webhook': typeof ApiPublicRiderPayoutWebhookRoute
   '/api/public/sitemap-ping': typeof ApiPublicSitemapPingRoute
+  '/api/public/unsubscribe': typeof ApiPublicUnsubscribeRoute
   '/account/': typeof AuthenticatedAccountIndexRoute
   '/account/orders/$id': typeof AuthenticatedAccountOrdersIdRoute
   '/api/public/hooks/dispatch-webhooks': typeof ApiPublicHooksDispatchWebhooksRoute
@@ -852,6 +859,7 @@ export interface FileRoutesByTo {
   '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
   '/api/public/rider-payout-webhook': typeof ApiPublicRiderPayoutWebhookRoute
   '/api/public/sitemap-ping': typeof ApiPublicSitemapPingRoute
+  '/api/public/unsubscribe': typeof ApiPublicUnsubscribeRoute
   '/account': typeof AuthenticatedAccountIndexRoute
   '/account/orders/$id': typeof AuthenticatedAccountOrdersIdRoute
   '/api/public/hooks/dispatch-webhooks': typeof ApiPublicHooksDispatchWebhooksRoute
@@ -958,6 +966,7 @@ export interface FileRoutesById {
   '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
   '/api/public/rider-payout-webhook': typeof ApiPublicRiderPayoutWebhookRoute
   '/api/public/sitemap-ping': typeof ApiPublicSitemapPingRoute
+  '/api/public/unsubscribe': typeof ApiPublicUnsubscribeRoute
   '/_authenticated/account/': typeof AuthenticatedAccountIndexRoute
   '/_authenticated/account/orders/$id': typeof AuthenticatedAccountOrdersIdRoute
   '/api/public/hooks/dispatch-webhooks': typeof ApiPublicHooksDispatchWebhooksRoute
@@ -1064,6 +1073,7 @@ export interface FileRouteTypes {
     | '/api/public/razorpay-webhook'
     | '/api/public/rider-payout-webhook'
     | '/api/public/sitemap-ping'
+    | '/api/public/unsubscribe'
     | '/account/'
     | '/account/orders/$id'
     | '/api/public/hooks/dispatch-webhooks'
@@ -1167,6 +1177,7 @@ export interface FileRouteTypes {
     | '/api/public/razorpay-webhook'
     | '/api/public/rider-payout-webhook'
     | '/api/public/sitemap-ping'
+    | '/api/public/unsubscribe'
     | '/account'
     | '/account/orders/$id'
     | '/api/public/hooks/dispatch-webhooks'
@@ -1272,6 +1283,7 @@ export interface FileRouteTypes {
     | '/api/public/razorpay-webhook'
     | '/api/public/rider-payout-webhook'
     | '/api/public/sitemap-ping'
+    | '/api/public/unsubscribe'
     | '/_authenticated/account/'
     | '/_authenticated/account/orders/$id'
     | '/api/public/hooks/dispatch-webhooks'
@@ -1325,6 +1337,7 @@ export interface RootRouteChildren {
   ApiPublicRazorpayWebhookRoute: typeof ApiPublicRazorpayWebhookRoute
   ApiPublicRiderPayoutWebhookRoute: typeof ApiPublicRiderPayoutWebhookRoute
   ApiPublicSitemapPingRoute: typeof ApiPublicSitemapPingRoute
+  ApiPublicUnsubscribeRoute: typeof ApiPublicUnsubscribeRoute
   ApiPublicHooksDispatchWebhooksRoute: typeof ApiPublicHooksDispatchWebhooksRoute
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
   LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
@@ -1843,6 +1856,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAccountIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/unsubscribe': {
+      id: '/api/public/unsubscribe'
+      path: '/api/public/unsubscribe'
+      fullPath: '/api/public/unsubscribe'
+      preLoaderRoute: typeof ApiPublicUnsubscribeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/sitemap-ping': {
       id: '/api/public/sitemap-ping'
       path: '/api/public/sitemap-ping'
@@ -2280,6 +2300,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicRazorpayWebhookRoute: ApiPublicRazorpayWebhookRoute,
   ApiPublicRiderPayoutWebhookRoute: ApiPublicRiderPayoutWebhookRoute,
   ApiPublicSitemapPingRoute: ApiPublicSitemapPingRoute,
+  ApiPublicUnsubscribeRoute: ApiPublicUnsubscribeRoute,
   ApiPublicHooksDispatchWebhooksRoute: ApiPublicHooksDispatchWebhooksRoute,
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
   LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,
