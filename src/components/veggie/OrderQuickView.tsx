@@ -264,6 +264,25 @@ export function OrderQuickView({ orderId, isOpen, onClose, isAdmin = false }: Or
                   ))}
                 </div>
               </GlassPanel>
+              {/* Added Payment Skeleton here */}
+              <GlassPanel className="p-4 sm:p-5">
+                <Skeleton className="h-6 w-32 mb-4" />
+                <div className="space-y-4">
+                  <Skeleton className="h-24 w-full rounded-xl" />
+                  <div className="space-y-2 pt-2">
+                    <Skeleton className="h-3 w-20 mb-3" />
+                    {[...Array(2)].map((_, i) => (
+                      <div key={i} className="flex gap-4">
+                        <Skeleton className="size-2.5 rounded-full mt-1.5" />
+                        <div className="flex-1 space-y-2">
+                          <Skeleton className="h-4 w-24" />
+                          <Skeleton className="h-3 w-32" />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </GlassPanel>
             </div>
             <aside className="space-y-4">
               <GlassPanel className="p-4 sm:p-5">
