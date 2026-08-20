@@ -196,10 +196,10 @@ function AdminOrders() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [filter, setFilter] = useState<string>("all");
-  const [search, setSearch] = useState(initialSearch || "");
-  const [page, setPage] = useState(searchPage || 1);
-  const [sortField, setSortField] = useState(sortBy);
-  const [sortDirection, setSortDirection] = useState(sortOrder);
+  const search = initialSearch || "";
+  const page = searchPage || 1;
+  const sortField = sortBy;
+  const sortDirection = sortOrder;
   const [dateRange, setDateRange] = useState({ from: from || "", to: to || "" });
   const [pStatus, setPStatus] = useState(payment_status || "all");
   const [pMethod, setPMethod] = useState<string>("all");
