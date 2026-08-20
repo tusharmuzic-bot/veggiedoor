@@ -170,6 +170,7 @@ function AccountPage() {
                 <Link
                   to="/account/orders/$id"
                   params={{ id: o.id }}
+                  search={{ page: 1, q: "", tab: "active" } as any}
                   className="flex items-center gap-3 rounded-2xl border border-border/60 bg-card/60 p-4 hover:bg-muted/40 transition"
                 >
                   <div className="min-w-0 flex-1">
@@ -195,6 +196,7 @@ function AccountPage() {
           action={
             <Link
               to="/account/orders"
+              search={{ page: 1, q: "", tab: "active" } as any}
               className="text-xs font-semibold text-primary hover:underline"
             >
               View all →
@@ -212,6 +214,7 @@ function AccountPage() {
                 <Link
                   to="/account/orders/$id"
                   params={{ id: o.id }}
+                  search={{ page: 1, q: "", tab: "active" } as any}
                   className="flex items-center gap-3 p-4 hover:bg-muted/40"
                 >
                   <div className="min-w-0 flex-1">

@@ -133,7 +133,7 @@ function OrderDetail() {
       <AccountShell title="Order not found">
         <GlassPanel>
           We couldn't find that order.{" "}
-          <Link to="/account/orders" className="text-primary underline">
+          <Link to="/account/orders" search={{ page: 1, q: "", tab: "active" } as any} className="text-primary underline">
             Back to orders
           </Link>
         </GlassPanel>
@@ -231,6 +231,7 @@ function OrderDetail() {
       <div className="mb-4">
         <Link
           to="/account/orders"
+          search={{ page: 1, q: "", tab: "active" } as any}
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="size-3.5" /> All orders
