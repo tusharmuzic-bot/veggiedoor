@@ -298,11 +298,11 @@ export function Header() {
             to="/cart"
             data-cart-target
             aria-label={`Basket, ${mounted ? cartCount : 0} items`}
-            className="relative inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)] transition-transform hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 will-change-transform"
+            className="relative inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)] transition-all duration-300 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 active:scale-95 will-change-transform group"
           >
-            <ShoppingBasket className="size-4" />
+            <ShoppingBasket className="size-4 transition-transform group-hover:rotate-[-8deg] group-active:scale-90" />
             <span className="hidden sm:inline">Basket</span>
-            <span className="grid min-w-6 place-items-center rounded-full bg-primary-foreground/20 px-1.5 py-0.5 text-[11px] font-bold tabular-nums">
+            <span className="grid min-w-6 place-items-center rounded-full bg-primary-foreground/20 px-1.5 py-0.5 text-[11px] font-bold tabular-nums transition-all group-hover:bg-primary-foreground/30 group-active:scale-110">
               {mounted ? cartCount : 0}
             </span>
           </Link>
