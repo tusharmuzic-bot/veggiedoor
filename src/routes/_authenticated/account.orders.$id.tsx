@@ -383,7 +383,7 @@ function OrderDetail() {
                 <dt>Total</dt>
                 <dd>{formatINR(total)}</dd>
               </div>
-              {order.refund_status && order.refund_status !== 'none' && (
+              {order.refund_status && String(order.refund_status) !== 'none' && (
                 <div className="mt-2 border-t border-border/60 pt-2 space-y-1">
                   <div className="flex justify-between text-amber-600 font-medium">
                     <dt>Refunded ({String(order.refund_status)})</dt>
@@ -396,7 +396,7 @@ function OrderDetail() {
                 </div>
               )}
             </dl>
-            {order.cancellation_reason && (
+            {!!order.cancellation_reason && (
               <div className="mt-4 rounded-xl bg-destructive/5 border border-destructive/10 p-3 text-xs">
                 <p className="font-bold text-destructive uppercase tracking-wider mb-1">Cancellation Reason</p>
                 <p className="text-muted-foreground italic">{String(order.cancellation_reason)}</p>
