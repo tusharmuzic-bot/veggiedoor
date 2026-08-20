@@ -1693,6 +1693,7 @@ export type Database = {
         Row: {
           address_snapshot: Json
           admin_notes: string | null
+          cancellation_reason: string | null
           cancelled_at: string | null
           coupon_code: string | null
           created_at: string
@@ -1720,6 +1721,8 @@ export type Database = {
           platform_fee: number
           proof_photo_url: string | null
           proof_signature_url: string | null
+          refund_amount: number | null
+          refund_status: string | null
           rider_commission: number | null
           rider_payment_status: string | null
           scheduled_at: string | null
@@ -1735,6 +1738,7 @@ export type Database = {
         Insert: {
           address_snapshot: Json
           admin_notes?: string | null
+          cancellation_reason?: string | null
           cancelled_at?: string | null
           coupon_code?: string | null
           created_at?: string
@@ -1762,6 +1766,8 @@ export type Database = {
           platform_fee?: number
           proof_photo_url?: string | null
           proof_signature_url?: string | null
+          refund_amount?: number | null
+          refund_status?: string | null
           rider_commission?: number | null
           rider_payment_status?: string | null
           scheduled_at?: string | null
@@ -1777,6 +1783,7 @@ export type Database = {
         Update: {
           address_snapshot?: Json
           admin_notes?: string | null
+          cancellation_reason?: string | null
           cancelled_at?: string | null
           coupon_code?: string | null
           created_at?: string
@@ -1804,6 +1811,8 @@ export type Database = {
           platform_fee?: number
           proof_photo_url?: string | null
           proof_signature_url?: string | null
+          refund_amount?: number | null
+          refund_status?: string | null
           rider_commission?: number | null
           rider_payment_status?: string | null
           scheduled_at?: string | null
