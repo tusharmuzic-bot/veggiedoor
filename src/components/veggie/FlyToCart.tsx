@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { FLY_EVENT, type FlyToCartDetail } from "@/lib/fly-to-cart";
+import { useMotionPrefs } from "@/lib/motion-prefs";
 
 type Flight = FlyToCartDetail & { id: number; to: { x: number; y: number } };
 
