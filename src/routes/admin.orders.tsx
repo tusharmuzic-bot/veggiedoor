@@ -666,9 +666,25 @@ function AdminOrders() {
                         />
                       </td>
                       <td className="px-6 py-4">
-                        <p className="font-bold text-foreground">{o.order_number}</p>
+                        <Link
+                          to="/admin/orders/$id"
+                          params={{ id: o.id }}
+                          search={(prev: any) => ({
+                            ...prev,
+                            q: search,
+                            page,
+                            sortBy: sortField,
+                            sortOrder: sortDirection,
+                            from: dateRange.from,
+                            to: dateRange.to,
+                            payment_status: pStatus,
+                          })}
+                          className="font-bold text-foreground hover:text-primary transition-colors"
+                        >
+                          {o.order_number}
+                        </Link>
                         {isNewOrder(o) && (
-                          <span className="mt-1 inline-flex items-center rounded-full bg-primary px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-primary-foreground">
+                          <span className="ml-2 inline-flex items-center rounded-full bg-primary px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-primary-foreground">
                             New
                           </span>
                         )}
