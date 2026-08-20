@@ -101,7 +101,7 @@ export function OrderQuickView({ orderId, isOpen, onClose, isAdmin = false }: Or
 
       // 4. Admin specific data
       let customer = null;
-      let internalNotes = [];
+      let internalNotes: any[] = [];
       if (isAdmin) {
         customer = await fetchCustomer({ data: { orderId } });
         internalNotes = await fetchInternalNotes({ data: { orderId } });
@@ -312,6 +312,7 @@ export function OrderQuickView({ orderId, isOpen, onClose, isAdmin = false }: Or
                   <Link
                     to={isAdmin ? "/admin/orders/$id" : "/account/orders/$id"}
                     params={{ id: orderId! }}
+                    search={isAdmin ? { q: "" } as any : { page: 1, q: "", tab: "all" } as any}
                     target="_blank"
                     className="inline-flex items-center justify-center gap-2 rounded-full border border-border/60 bg-muted px-4 py-2 text-xs font-semibold hover:bg-muted/70"
                   >
