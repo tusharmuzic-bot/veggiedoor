@@ -152,7 +152,7 @@ function OrderDetail() {
 
   const handleBack = () => {
     startTransition(() => {
-      void navigate({ to: "/account/orders" });
+      void navigate({ to: "/account/orders", search: { page: 1, q: "", tab: "all" } as any });
     });
   };
 
