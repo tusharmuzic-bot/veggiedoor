@@ -7,17 +7,20 @@ const searchSchema = z.object({
   token: z.string(),
 });
 
+type SearchParams = z.infer<typeof searchSchema>;
+
 export const Route = createFileRoute('/api/public/unsubscribe')({
   validateSearch: (search) => searchSchema.parse(search),
-  loader: (ctx) => {
-    // Use the context which contains the validated search params
-    const { email, token } = ctx.search;
-    return unsubscribeFromNewsletter({ data: { email, token } })
-      .then(() => ({ success: true, error: null }))
-      .catch((err) => {
-        console.error("Unsubscribe error:", err);
-        return { success: false, error: err instanceof Error ? err.message : "Unknown error" };
-      });
+  loader: async (ctx: any) => {
+    // TanStack Start v1 loader context handling
+    const search = ctx.search as SearchParams;
+    try {
+      await unsubscribeFromNewsletter({ data: { email: search.email, token: search.token } });
+      return { success: true, error: null };
+    } catch (err) {
+      console.error("Unsubscribe error:", err);
+      return { success: false, error: err instanceof Error ? err.message : "Unknown error" };
+    }
   },
   component: UnsubscribePage,
 });
