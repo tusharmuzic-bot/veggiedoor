@@ -1,5 +1,5 @@
-import { createFileRoute, Link, useParams, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { createFileRoute, Link, useParams, useNavigate, useRouter } from "@tanstack/react-router";
+import { useEffect, useState, useTransition } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import {
   Loader2,
@@ -39,6 +39,8 @@ function OrderDetail() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const addItem = useCart((s) => s.add);
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
   const [order, setOrder] = useState<Record<string, unknown> | null>(null);
   const [items, setItems] = useState<Array<Record<string, unknown>>>([]);
   const [events, setEvents] = useState<Array<Record<string, unknown>>>([]);
@@ -111,6 +113,9 @@ function OrderDetail() {
       } catch (err: any) {
         setErrorInfo(`Unexpected error: ${err.message}`);
       } finally {
+        if (id) {
+          void audit({ data: { orderId: id, context: "customer_detail" } });
+        }
         setLoading(false);
       }
     })();
