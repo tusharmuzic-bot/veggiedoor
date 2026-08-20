@@ -3,6 +3,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Link } from '@tanstack/react-router';
+import { z } from 'zod';
 
 export interface FooterLink {
   label: string;
@@ -57,12 +58,22 @@ export function Footer2({
   className,
 }: Footer2Props) {
   const [email, setEmail] = React.useState("");
+  const [error, setError] = React.useState<string | null>(null);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (onNewsletterSubscribe && email) {
-      onNewsletterSubscribe(email);
-      setEmail("");
+    setError(null);
+    
+    try {
+      z.string().email("Please enter a valid email address").parse(email);
+      if (onNewsletterSubscribe) {
+        onNewsletterSubscribe(email);
+        setEmail("");
+      }
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        setError(err.errors[0].message);
+      }
     }
   };
   return (
@@ -88,6 +99,11 @@ export function Footer2({
                     target="_blank"
                     rel="noreferrer"
                     className="text-muted-foreground hover:text-primary transition-colors"
+                    onClick={() => {
+                      import("posthog-js").then(({ default: posthog }) => {
+                        posthog.capture("social_link_clicked", { platform: social.label, href: social.href });
+                      });
+                    }}
                   >
                     {social.icon}
                   </a>
@@ -143,10 +159,16 @@ export function Footer2({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
-                    className="bg-muted border-none h-9 text-sm"
+                    className={cn("bg-muted border-none h-9 text-sm", error && "ring-1 ring-destructive")}
                   />
-                  <Button type="submit" size="sm" className="w-full" disabled={newsletterLoading}>
-                    {newsletterLoading ? "..." : newsletterButtonText}
+                  {error && <p className="text-[10px] text-destructive px-1">{error}</p>}
+                  <Button type="submit" size="sm" className="w-full relative overflow-hidden" disabled={newsletterLoading}>
+                    {newsletterLoading ? (
+                      <span className="flex items-center gap-2">
+                        <span className="size-3 border-2 border-primary-foreground/30 border-t-primary-foreground animate-spin rounded-full" />
+                        Processing...
+                      </span>
+                    ) : newsletterButtonText}
                   </Button>
                 </form>
               </div>
