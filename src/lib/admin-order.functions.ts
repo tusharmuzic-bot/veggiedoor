@@ -218,30 +218,54 @@ export const notifyCustomer = createServerFn({ method: "POST" })
 
 export const cancelOrder = createServerFn({ method: "POST" })
   .middleware([requireAdmin])
-  .inputValidator(validateOrderId)
+  .inputValidator((data: unknown) => {
+    const d = data as { orderId: string; reason?: string };
+    if (!d.orderId) throw new Error("Order ID required");
+    return d;
+  })
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    
+    const { sendTemplatedNotification } = await import("@/lib/notification-engine.server");
+
     const { data: order } = await supabaseAdmin
       .from("orders")
-      .select("status, payment_status, order_number")
+      .select("status, payment_status, order_number, user_id")
       .eq("id", data.orderId)
       .maybeSingle();
-      
+
     if (!order) throw new Error("Order not found");
     if (order.status === "cancelled") throw new Error("Already cancelled");
-    if (order.payment_status === "paid") throw new Error("Cannot cancel a paid order via this action");
 
     await supabaseAdmin
       .from("orders")
-      .update({ status: "cancelled" })
+      .update({
+        status: "cancelled",
+        cancellation_reason: data.reason || "Cancelled by administrator"
+      })
       .eq("id", data.orderId);
 
     await supabaseAdmin.from("order_status_events").insert({
       order_id: data.orderId,
       status: "cancelled",
-      note: "Cancelled by administrator",
+      note: data.reason || "Cancelled by administrator",
     } as never);
+
+    if (order.user_id) {
+      try {
+        await sendTemplatedNotification(
+          order.user_id as string,
+          "order_update",
+          "cancelled",
+          {
+            order_number: order.order_number,
+            reason: data.reason || "Cancelled by administrator",
+            order_id: data.orderId
+          }
+        );
+      } catch (e) {
+        console.error("[AdminOrder] Failed to send cancellation email", e);
+      }
+    }
 
     await supabaseAdmin.from("admin_activity_log").insert({
       actor_id: context.userId,
@@ -251,6 +275,77 @@ export const cancelOrder = createServerFn({ method: "POST" })
       metadata: {
         order_number: order.order_number,
         previous_status: order.status,
+        reason: data.reason,
+      },
+    } as never);
+
+    return { ok: true };
+  });
+
+export const processRefund = createServerFn({ method: "POST" })
+  .middleware([requireAdmin])
+  .inputValidator((data: unknown) => {
+    const d = data as { orderId: string; amount?: number; reason?: string };
+    if (!d.orderId) throw new Error("Order ID required");
+    return d;
+  })
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { sendTemplatedNotification } = await import("@/lib/notification-engine.server");
+
+    const { data: order } = await supabaseAdmin
+      .from("orders")
+      .select("status, payment_status, order_number, user_id, total, refund_status")
+      .eq("id", data.orderId)
+      .maybeSingle();
+
+    if (!order) throw new Error("Order not found");
+    if (order.payment_status !== "paid") throw new Error("Can only refund paid orders");
+
+    const refundAmount = data.amount ?? Number(order.total);
+
+    await supabaseAdmin
+      .from("orders")
+      .update({
+        refund_status: "completed",
+        refund_amount: refundAmount,
+        status: "refunded"
+      })
+      .eq("id", data.orderId);
+
+    await supabaseAdmin.from("order_status_events").insert({
+      order_id: data.orderId,
+      status: "refunded",
+      note: `Refund of ${refundAmount} processed. Reason: ${data.reason || "Administrator action"}`,
+    } as never);
+
+    if (order.user_id) {
+      try {
+        await sendTemplatedNotification(
+          order.user_id as string,
+          "order_update",
+          "refunded",
+          {
+            order_number: order.order_number,
+            refund_amount: refundAmount,
+            reason: data.reason || "Administrator action",
+            order_id: data.orderId
+          }
+        );
+      } catch (e) {
+        console.error("[AdminOrder] Failed to send refund email", e);
+      }
+    }
+
+    await supabaseAdmin.from("admin_activity_log").insert({
+      actor_id: context.userId,
+      action: "order.refunded",
+      entity: "orders",
+      entity_id: data.orderId,
+      metadata: {
+        order_number: order.order_number,
+        amount: refundAmount,
+        reason: data.reason,
       },
     } as never);
 
