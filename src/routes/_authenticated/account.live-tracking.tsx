@@ -141,7 +141,7 @@ function LiveTrackingPage() {
           <div className="mt-5 flex justify-center gap-2">
             <Link
               to="/shop"
-              search={{ q: undefined, category: undefined, mode: "instant" }}
+              search={{ q: "", category: "", mode: "instant" } as any}
               className="inline-flex items-center gap-1.5 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground"
             >
               Start shopping
