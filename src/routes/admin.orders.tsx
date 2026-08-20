@@ -202,6 +202,8 @@ function AdminOrders() {
   const [sortDirection, setSortDirection] = useState(sortOrder);
   const [dateRange, setDateRange] = useState({ from: from || "", to: to || "" });
   const [pStatus, setPStatus] = useState(payment_status || "all");
+  const [pMethod, setPMethod] = useState<string>("all");
+  const [deliveryType, setDeliveryType] = useState<string>("all");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [showFilters, setShowFilters] = useState(false);
   
@@ -210,7 +212,7 @@ function AdminOrders() {
   const [orderIdSearch, setOrderIdSearch] = useState("");
 
   const q = useQuery({
-    queryKey: ["admin-orders", filter, page, sortField, sortDirection, search, dateRange, pStatus, customerSearch, orderIdSearch],
+    queryKey: ["admin-orders", filter, page, sortField, sortDirection, search, dateRange, pStatus, customerSearch, orderIdSearch, pMethod, deliveryType],
     queryFn: async () => {
       let query = supabase
         .from("orders")
@@ -220,6 +222,8 @@ function AdminOrders() {
       if (pStatus !== "all") query = query.eq("payment_status", pStatus);
       if (dateRange.from) query = query.gte("created_at", dateRange.from);
       if (dateRange.to) query = query.lte("created_at", dateRange.to);
+      if (pMethod !== "all") query = query.ilike("payment_method", `%${pMethod}%`);
+      if (deliveryType !== "all") query = query.eq("delivery_type", deliveryType);
       if (orderIdSearch.trim()) query = query.ilike("order_number", `%${orderIdSearch.trim()}%`);
 
       if (search.trim()) {
@@ -426,7 +430,7 @@ function AdminOrders() {
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="grid grid-cols-1 gap-4 rounded-3xl border border-border/60 bg-card/50 p-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6"
+          className="grid grid-cols-1 gap-4 rounded-3xl border border-border/60 bg-card/50 p-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-8"
         >
           <div className="space-y-2">
             <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Order ID</label>
@@ -490,9 +494,33 @@ function AdminOrders() {
               <option value="unpaid">{t.unpaid}</option>
             </select>
           </div>
+          <div className="space-y-2">
+            <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Payment Method</label>
+            <select
+              value={pMethod}
+              onChange={(e) => { setPMethod(e.target.value); setPage(1); }}
+              className="w-full rounded-xl border border-border/40 bg-background py-2 px-3 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-primary/20"
+            >
+              <option value="all">All</option>
+              <option value="razorpay">Online</option>
+              <option value="cod">COD</option>
+            </select>
+          </div>
+          <div className="space-y-2">
+            <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Delivery Type</label>
+            <select
+              value={deliveryType}
+              onChange={(e) => { setDeliveryType(e.target.value); setPage(1); }}
+              className="w-full rounded-xl border border-border/40 bg-background py-2 px-3 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-primary/20"
+            >
+              <option value="all">All</option>
+              <option value="instant">Instant</option>
+              <option value="scheduled">Scheduled</option>
+            </select>
+          </div>
           <div className="flex items-end">
             <button
-              onClick={() => { setDateRange({ from: "", to: "" }); setPStatus("all"); setShowFilters(false); setPage(1); }}
+              onClick={() => { setDateRange({ from: "", to: "" }); setPStatus("all"); setPMethod("all"); setDeliveryType("all"); setOrderIdSearch(""); setCustomerSearch(""); setShowFilters(false); setPage(1); }}
               className="w-full rounded-xl border border-border/40 bg-background py-2 text-xs font-bold text-muted-foreground hover:bg-muted"
             >
               {t.clear}
