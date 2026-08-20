@@ -473,7 +473,7 @@ function AdminOrders() {
                 type="text"
                 placeholder="VD-..."
                 value={orderIdSearch}
-                onChange={(e) => { setOrderIdSearch(e.target.value); setPage(1); }}
+                onChange={(e) => { setOrderIdSearch(e.target.value); updateSearch({ page: 1 }); }}
                 className="w-full rounded-xl border border-border/40 bg-background py-2 pl-9 pr-3 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-primary/20"
               />
             </div>
@@ -486,7 +486,7 @@ function AdminOrders() {
                 type="text"
                 placeholder="Name or Phone"
                 value={customerSearch}
-                onChange={(e) => { setCustomerSearch(e.target.value); setPage(1); }}
+                onChange={(e) => { setCustomerSearch(e.target.value); updateSearch({ page: 1 }); }}
                 className="w-full rounded-xl border border-border/40 bg-background py-2 pl-9 pr-3 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-primary/20"
               />
             </div>
@@ -498,7 +498,7 @@ function AdminOrders() {
               <input
                 type="date"
                 value={dateRange.from}
-                onChange={(e) => { setDateRange(prev => ({ ...prev, from: e.target.value })); setPage(1); }}
+                onChange={(e) => { setDateRange(prev => ({ ...prev, from: e.target.value })); updateSearch({ page: 1, from: e.target.value }); }}
                 className="w-full rounded-xl border border-border/40 bg-background py-2 pl-9 pr-3 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-primary/20"
               />
             </div>
@@ -510,7 +510,7 @@ function AdminOrders() {
               <input
                 type="date"
                 value={dateRange.to}
-                onChange={(e) => { setDateRange(prev => ({ ...prev, to: e.target.value })); setPage(1); }}
+                onChange={(e) => { setDateRange(prev => ({ ...prev, to: e.target.value })); updateSearch({ page: 1, to: e.target.value }); }}
                 className="w-full rounded-xl border border-border/40 bg-background py-2 pl-9 pr-3 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-primary/20"
               />
             </div>
@@ -519,7 +519,7 @@ function AdminOrders() {
             <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{t.payment_status}</label>
             <select
               value={pStatus}
-              onChange={(e) => { setPStatus(e.target.value); setPage(1); }}
+              onChange={(e) => { updateSearch({ payment_status: e.target.value, page: 1 }); }}
               className="w-full rounded-xl border border-border/40 bg-background py-2 px-3 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-primary/20"
             >
               <option value="all">{t.all}</option>
@@ -531,7 +531,7 @@ function AdminOrders() {
             <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Payment Method</label>
             <select
               value={pMethod}
-              onChange={(e) => { setPMethod(e.target.value); setPage(1); }}
+              onChange={(e) => { setPMethod(e.target.value); updateSearch({ page: 1 }); }}
               className="w-full rounded-xl border border-border/40 bg-background py-2 px-3 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-primary/20"
             >
               <option value="all">All</option>
@@ -543,7 +543,7 @@ function AdminOrders() {
             <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Delivery Type</label>
             <select
               value={deliveryType}
-              onChange={(e) => { setDeliveryType(e.target.value); setPage(1); }}
+              onChange={(e) => { setDeliveryType(e.target.value); updateSearch({ page: 1 }); }}
               className="w-full rounded-xl border border-border/40 bg-background py-2 px-3 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-primary/20"
             >
               <option value="all">All</option>
@@ -553,7 +553,7 @@ function AdminOrders() {
           </div>
           <div className="flex items-end">
             <button
-              onClick={() => { setDateRange({ from: "", to: "" }); setPStatus("all"); setPMethod("all"); setDeliveryType("all"); setOrderIdSearch(""); setCustomerSearch(""); setShowFilters(false); setPage(1); navigate({ search: { page: 1, q: "", sortBy: "created_at", sortOrder: "desc", from: "", to: "", payment_status: "all" } as any }); }}
+              onClick={() => { setDateRange({ from: "", to: "" }); setPMethod("all"); setDeliveryType("all"); setOrderIdSearch(""); setCustomerSearch(""); setShowFilters(false); navigate({ search: { page: 1, q: "", sortBy: "created_at", sortOrder: "desc", from: "", to: "", payment_status: "all" } as any }); }}
               className="w-full rounded-xl border border-border/40 bg-background py-2 text-xs font-bold text-muted-foreground hover:bg-muted"
             >
               {t.clear}
@@ -821,7 +821,7 @@ function AdminOrders() {
               </p>
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => setPage((p: number) => Math.max(1, p - 1))}
+                  onClick={() => updateSearch({ page: Math.max(1, page - 1) })}
                   disabled={page === 1}
                   className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card px-5 py-2.5 text-[11px] font-bold uppercase tracking-wider transition-all hover:bg-muted disabled:opacity-50"
                 >
@@ -840,7 +840,7 @@ function AdminOrders() {
                     return (
                       <button
                         key={pageNum}
-                        onClick={() => setPage(pageNum)}
+                        onClick={() => updateSearch({ page: pageNum })}
                         className={`grid size-9 place-items-center rounded-full text-xs font-bold transition-all ${page === pageNum ? "bg-primary text-primary-foreground shadow-lg" : "hover:bg-muted text-muted-foreground"}`}
                       >
                         {pageNum}
@@ -849,7 +849,7 @@ function AdminOrders() {
                   })}
                 </div>
                 <button
-                  onClick={() => setPage((p: number) => Math.min(totalPages, p + 1))}
+                  onClick={() => updateSearch({ page: Math.min(totalPages, page + 1) })}
                   disabled={page === totalPages}
                   className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card px-5 py-2.5 text-[11px] font-bold uppercase tracking-wider transition-all hover:bg-muted disabled:opacity-50"
                 >
