@@ -669,6 +669,7 @@ function AdminOrders() {
                         <Link
                           to="/admin/orders/$id"
                           params={{ id: o.id }}
+                          target="_blank"
                           search={(prev: any) => ({
                             ...prev,
                             q: search,
@@ -679,7 +680,7 @@ function AdminOrders() {
                             to: dateRange.to,
                             payment_status: pStatus,
                           })}
-                          className="font-bold text-foreground hover:text-primary transition-colors"
+                          className="font-bold text-foreground hover:text-primary transition-colors underline-offset-4 hover:underline"
                         >
                           {o.order_number}
                         </Link>
@@ -743,6 +744,7 @@ function AdminOrders() {
                         <Link
                           to="/admin/orders/$id"
                           params={{ id: o.id }}
+                          target="_blank"
                           search={(prev: any) => ({
                             ...prev,
                             q: search,
