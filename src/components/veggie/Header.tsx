@@ -468,7 +468,7 @@ export function Header() {
               icon: <Plus className="h-[15px] w-[15px]" />,
               onClick: () => {
                 handleSearchOpenChange(false);
-                navigate({ to: "/shop", search: { category: c.slug } });
+                navigate({ to: "/shop", search: { q: undefined, category: c.slug, mode: "instant" } });
               }
             }))}
             files={[]}
