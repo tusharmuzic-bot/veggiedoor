@@ -372,7 +372,7 @@ export function Header() {
         <nav className="flex flex-col gap-4 px-6 text-sm font-medium">
           <Link
             to="/shop"
-            search={{ q: undefined, category: undefined, sort: undefined }}
+            search={{ q: undefined, category: undefined, mode: "instant" }}
             className="hover:text-primary transition-colors py-2"
           >
             Shop All
