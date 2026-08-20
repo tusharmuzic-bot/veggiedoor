@@ -263,7 +263,7 @@ export function Header() {
           <button
             onClick={() => handleSearchOpenChange(true)}
             aria-label="Open command search"
-            className="inline-flex size-10 items-center justify-center rounded-full border border-border/60 bg-muted/50 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors md:w-auto md:h-auto md:px-3 md:py-2 md:gap-2 md:rounded-full md:text-xs"
+            className="hidden md:inline-flex size-10 items-center justify-center rounded-full border border-border/60 bg-muted/50 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors md:w-auto md:h-auto md:px-3 md:py-2 md:gap-2 md:rounded-full md:text-xs"
           >
             <Search className="size-4 md:size-3.5" />
             <span className="hidden md:inline">Quick search</span>
