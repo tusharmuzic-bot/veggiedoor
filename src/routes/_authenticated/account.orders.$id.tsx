@@ -150,73 +150,58 @@ function OrderDetail() {
     };
   }, [id]);
 
-  if (loading)
+  const handleBack = () => {
+    startTransition(() => {
+      void navigate({ to: "/account/orders" });
+    });
+  };
+
+  if (loading) {
     return (
-      <AccountShell title="Order">
-        <div className="grid place-items-center py-20">
-          <Loader2 className="size-6 animate-spin text-primary" />
+      <AccountShell title="Loading Order..." description="Please wait while we fetch your order details.">
+        <div className="flex h-64 flex-col items-center justify-center gap-4">
+          <Loader2 className="size-8 animate-spin text-primary" />
+          <p className="text-sm text-muted-foreground animate-pulse">Retrieving information...</p>
         </div>
       </AccountShell>
     );
-  if (!order)
+  }
+
+  if (errorInfo || !order) {
     return (
-      <AccountShell title="Order not found">
-        <GlassPanel>
-          <div className="flex flex-col items-center justify-center space-y-6 py-8 text-center">
-            <div className="rounded-full bg-destructive/10 p-4">
-              <AlertCircle className="size-10 text-destructive" />
-            </div>
-            
-            <div className="space-y-2">
-              <h2 className="text-xl font-bold">Order Not Found</h2>
-              <p className="max-w-md text-muted-foreground">
-                We couldn't retrieve the details for this order. This might be due to an incorrect ID, 
-                insufficient permissions, or a temporary connection issue.
-              </p>
-            </div>
-
-            {errorInfo && (
-              <div className="w-full max-w-lg rounded-lg border border-destructive/20 bg-destructive/5 p-4 text-left">
-                <p className="mb-2 text-xs font-bold uppercase tracking-wider text-destructive/70">Diagnostics</p>
-                <code className="block break-all text-xs font-mono text-destructive">
-                  {errorInfo}
-                </code>
-                <p className="mt-2 text-[10px] text-muted-foreground">
-                  Order ID: {id}
-                </p>
-              </div>
-            )}
-
-            {!errorInfo && (
-              <div className="rounded-lg bg-muted p-3 font-mono text-xs">
-                Order ID: {id}
-              </div>
-            )}
-
-            <div className="flex flex-wrap items-center justify-center gap-3">
-              <button
-                onClick={() => setSyncKey(s => s + 1)}
-                className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground transition-transform hover:scale-105 active:scale-95"
-              >
-                <RotateCw className="size-4" /> Retry
-              </button>
-              
-              <Link
-                to="/account/orders"
-                search={{ page: 1, q: "", tab: "all" } as any}
-                className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-6 py-2.5 text-sm font-semibold hover:bg-muted"
-              >
-                <ArrowLeft className="size-4" /> Back to orders
-              </Link>
-            </div>
-
-            <div className="pt-4 text-xs text-muted-foreground">
-              Still having trouble? <Link to="/contact" className="underline hover:text-foreground">Contact support</Link>
+      <AccountShell title="Order Not Found" description="We couldn't retrieve the details for this order.">
+        <div className="flex flex-col items-center justify-center space-y-6 py-12 text-center">
+          <div className="relative">
+            <div className="absolute inset-0 animate-ping rounded-full bg-destructive/10" />
+            <div className="relative rounded-full bg-destructive/5 p-6">
+              <AlertCircle className="size-12 text-destructive" />
             </div>
           </div>
-        </GlassPanel>
+          <div className="max-w-md space-y-2">
+            <h3 className="font-serif text-2xl">Something went wrong</h3>
+            <p className="text-sm text-muted-foreground">
+              {errorInfo || "We encountered an unexpected issue while loading your order details. This might be a temporary connection problem."}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <button
+              onClick={() => setSyncKey((k) => k + 1)}
+              className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-6 py-2.5 text-sm font-bold transition-all hover:bg-muted active:scale-95"
+            >
+              <RotateCw className="size-4" /> Try Again
+            </button>
+            <button
+              onClick={handleBack}
+              disabled={isPending}
+              className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-2.5 text-sm font-bold text-white shadow-lg shadow-primary/20 transition-all hover:opacity-90 active:scale-95 disabled:opacity-50"
+            >
+              {isPending ? <Loader2 className="size-4 animate-spin" /> : <ArrowLeft className="size-4" />} Back to Orders
+            </button>
+          </div>
+        </div>
       </AccountShell>
     );
+  }
 
   const total = Number(order.total ?? 0);
   const subtotal = Number(order.subtotal ?? 0);
