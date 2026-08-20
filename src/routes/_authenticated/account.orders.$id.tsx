@@ -28,7 +28,12 @@ import { auditOrderAccess } from "@/lib/order-audit.functions";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/account/orders/$id")({
-  validateSearch: (search: Record<string, unknown>) => ({
+  validateSearch: (search: Record<string, unknown>): {
+    page: number;
+    q: string;
+    tab: string;
+    orderId?: string;
+  } => ({
     page: Number(search.page) || 1,
     q: (search.q as string) || "",
     tab: (search.tab as string) || "active",

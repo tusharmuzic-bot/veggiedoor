@@ -64,7 +64,16 @@ declare global {
 
 
 export const Route = createFileRoute("/admin/orders/$id")({
-  validateSearch: (search: Record<string, unknown>) => ({
+  validateSearch: (search: Record<string, unknown>): {
+    q: string;
+    page: number;
+    sortBy: string;
+    sortOrder: "asc" | "desc";
+    from: string;
+    to: string;
+    payment_status: string;
+    orderId?: string;
+  } => ({
     // Preserve list filters so "Back to Orders" works exactly as expected.
     q: (search.q as string) || "",
     page: Number(search.page) || 1,
