@@ -72,6 +72,9 @@ export const Route = createFileRoute("/admin/orders/$id")({
     payment_status: (search.payment_status as string) || "all",
   }),
   component: AdminOrderDetail,
+  head: () => ({
+    meta: [{ title: "Order Details · Admin · VeggieDoor" }, { name: "robots", content: "noindex, nofollow" }],
+  }),
 });
 
 const STATUSES = [

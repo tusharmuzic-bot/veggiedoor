@@ -188,7 +188,7 @@ function OrdersPage() {
                       to="/account/orders/$id"
                       params={{ id: o.id }}
                       target="_blank"
-                      className="mt-0.5 block font-serif text-lg text-foreground hover:text-primary transition-colors"
+                      className="mt-0.5 block font-serif text-lg text-foreground hover:text-primary transition-colors underline-offset-4 hover:underline"
                     >
                       {o.order_number}
                     </Link>
