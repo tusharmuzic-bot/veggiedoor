@@ -4,6 +4,7 @@ import { Loader2, Package, ArrowRight, Search, FileDown, XCircle, ChevronLeft, C
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { useQueryClient } from "@tanstack/react-query";
 import { ErrorState } from "@/components/veggie/AsyncState";
 import { AccountShell, GlassPanel } from "@/components/veggie/AccountShell";
 import { formatINR, getProduct } from "@/lib/veggie-data";
@@ -60,6 +61,7 @@ function OrdersPage() {
   const searchParams = Route.useSearch() as any;
   const { page: searchPage, q: searchQ, tab: searchTab, orderId: searchOrderId } = searchParams;
   const navigate = useNavigate();
+  const qc = useQueryClient();
   const [rows, setRows] = useState<OrderRow[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -78,6 +80,14 @@ function OrdersPage() {
 
   const setSelectedOrderId = (id: string | null) => {
     navigate({ search: { ...searchParams, orderId: id || undefined } as any });
+  };
+
+  const prefetchOrder = async (orderId: string) => {
+    // Shared prefetch logic could be in a util, but here is fine for now
+    await qc.prefetchQuery({
+      queryKey: ["order-detail", orderId],
+      staleTime: 1000 * 60 * 5,
+    });
   };
 
   const page = searchPage || 1;
@@ -244,6 +254,8 @@ function OrdersPage() {
                     </p>
                     <button
                       onClick={() => setSelectedOrderId(o.id)}
+                      onMouseEnter={() => prefetchOrder(o.id)}
+                      onFocus={() => prefetchOrder(o.id)}
                       className="mt-0.5 block font-serif text-lg text-foreground transition-all underline-offset-4 hover:underline hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 active:scale-[0.98]"
                     >
                       {o.order_number}
@@ -292,6 +304,8 @@ function OrdersPage() {
                         setSelectedOrderId(o.id);
                         setIsQuickViewOpen(true);
                       }}
+                      onMouseEnter={() => prefetchOrder(o.id)}
+                      onFocus={() => prefetchOrder(o.id)}
                       className="inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary px-3 py-1.5 text-xs font-semibold hover:bg-primary/15"
                     >
                       Details

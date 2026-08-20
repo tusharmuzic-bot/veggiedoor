@@ -26,6 +26,9 @@ import {
   History,
   Clock,
   Calendar,
+  Copy,
+  Check,
+  Eye,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatINR, getProduct } from "@/lib/veggie-data";
@@ -121,6 +124,39 @@ export function OrderQuickView({ orderId, isOpen, onClose, isAdmin = false }: Or
     }
   });
 
+  const [copied, setCopied] = useState(false);
+  const [showPreview, setShowPreview] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+
+  const copyShareLink = () => {
+    const url = new URL(window.location.href);
+    url.searchParams.set("orderId", orderId || "");
+    navigator.clipboard.writeText(url.toString());
+    setCopied(true);
+    toast.success("Link copied to clipboard");
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handlePreview = async () => {
+    if (!data?.order) return;
+    try {
+      setShowPreview(true);
+      const { generateDbInvoice } = await import("@/lib/receipt-db");
+      const base64 = await generateDbInvoice(
+        data.order as DbOrder,
+        data.items as DbOrderItem[],
+        (slug) => getProduct(slug)?.name ?? slug,
+        "base64"
+      );
+      if (base64) {
+        setPreviewUrl(`data:application/pdf;base64,${base64}`);
+      }
+    } catch (e) {
+      toast.error("Could not generate preview");
+      setShowPreview(false);
+    }
+  };
+
   const downloadInvoice = async (mode: "save" | "print" = "save") => {
     if (!data?.order) return;
     try {
@@ -155,19 +191,40 @@ export function OrderQuickView({ orderId, isOpen, onClose, isAdmin = false }: Or
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2rem] border-border/40 p-0 sm:p-6 scrollbar-thin">
+      <DialogContent 
+        className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2rem] border-border/40 p-0 sm:p-6 scrollbar-thin"
+        aria-describedby="order-quick-view-description"
+      >
+        <div id="order-quick-view-description" className="sr-only">
+          Detailed view of order {order?.order_number || 'information'}. Includes items, status timeline, and payment summary.
+        </div>
         <DialogHeader className="p-6 pb-2 sm:p-0 sm:pb-4">
-          <div className="flex flex-col gap-1">
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">
-              {isAdmin ? "Admin View" : "Order Details"}
-            </p>
-            <DialogTitle className="font-serif text-2xl sm:text-3xl">
-              {isLoading ? "Loading order..." : order ? `Order #${order.order_number}` : "Order not found"}
-            </DialogTitle>
+          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+            <div className="flex flex-col gap-1">
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">
+                {isAdmin ? "Admin View" : "Order Details"}
+              </p>
+              <DialogTitle className="font-serif text-2xl sm:text-3xl">
+                {isLoading ? "Loading order..." : order ? `Order #${order.order_number}` : "Order not found"}
+              </DialogTitle>
+              {order && (
+                <DialogDescription className="text-xs">
+                  Placed {new Date(order.created_at).toLocaleString("en-IN")}
+                </DialogDescription>
+              )}
+            </div>
+
             {order && (
-              <DialogDescription className="text-xs">
-                Placed {new Date(order.created_at).toLocaleString("en-IN")}
-              </DialogDescription>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={copyShareLink}
+                  title="Copy share link"
+                  className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card px-3 py-1.5 text-xs font-semibold hover:bg-muted transition-colors"
+                >
+                  {copied ? <Check className="size-3.5 text-primary" /> : <Copy className="size-3.5" />}
+                  {copied ? "Copied!" : "Copy Link"}
+                </button>
+              </div>
             )}
           </div>
         </DialogHeader>
@@ -221,19 +278,27 @@ export function OrderQuickView({ orderId, isOpen, onClose, isAdmin = false }: Or
               </GlassPanel>
             </aside>
           </div>
-        ) : error ? (
+        ) : (error || (isOpen && !isLoading && !order)) ? (
           <div className="flex flex-col items-center justify-center py-12 text-center px-6">
-            <AlertCircle className="size-12 text-destructive mb-4" />
-            <h3 className="text-lg font-bold">Failed to load order</h3>
+            <XCircle className="size-12 text-destructive mb-4" />
+            <h3 className="text-lg font-bold">{error ? "Failed to load order" : "Order not found"}</h3>
             <p className="text-sm text-muted-foreground max-w-xs mx-auto mb-6">
-              {(error as Error).message}
+              {error ? (error as Error).message : "This order might be invalid or you don't have permission to view it."}
             </p>
-            <button
-              onClick={() => refetch()}
-              className="rounded-full bg-primary px-6 py-2 text-sm font-bold text-white shadow-lg shadow-primary/20"
-            >
-              Retry
-            </button>
+            <div className="flex flex-wrap justify-center gap-3">
+              <button
+                onClick={() => refetch()}
+                className="rounded-full bg-primary px-6 py-2 text-sm font-bold text-white shadow-lg shadow-primary/20"
+              >
+                Retry
+              </button>
+              <button
+                onClick={onClose}
+                className="rounded-full border border-border/60 bg-card px-6 py-2 text-sm font-bold hover:bg-muted"
+              >
+                Go back to list
+              </button>
+            </div>
           </div>
         ) : order ? (
           <div className="grid gap-6 px-6 pb-8 sm:px-0 sm:pb-0 lg:grid-cols-[1fr_300px]">
@@ -349,6 +414,12 @@ export function OrderQuickView({ orderId, isOpen, onClose, isAdmin = false }: Or
                     </Link>
                   )}
                   <button
+                    onClick={handlePreview}
+                    className="inline-flex items-center justify-center gap-2 rounded-full border border-border/60 bg-card px-4 py-2 text-xs font-semibold hover:bg-muted"
+                  >
+                    <Eye className="size-3.5" /> Preview Invoice
+                  </button>
+                  <button
                     onClick={() => downloadInvoice("save")}
                     className="inline-flex items-center justify-center gap-2 rounded-full border border-border/60 bg-card px-4 py-2 text-xs font-semibold hover:bg-muted"
                   >
@@ -385,6 +456,44 @@ export function OrderQuickView({ orderId, isOpen, onClose, isAdmin = false }: Or
             </aside>
           </div>
         ) : null}
+        {showPreview && (
+          <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 sm:p-8">
+            <div className="relative flex flex-col w-full max-w-5xl h-full bg-card rounded-[2rem] overflow-hidden border border-border/40 shadow-2xl">
+              <div className="flex items-center justify-between p-4 border-b border-border/40">
+                <h3 className="font-serif text-xl px-2">Invoice Preview</h3>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => downloadInvoice("print")}
+                    className="p-2 rounded-full hover:bg-muted transition-colors text-primary"
+                    title="Print"
+                  >
+                    <Printer className="size-5" />
+                  </button>
+                  <button
+                    onClick={() => setShowPreview(false)}
+                    className="p-2 rounded-full hover:bg-muted transition-colors"
+                  >
+                    <XCircle className="size-5" />
+                  </button>
+                </div>
+              </div>
+              <div className="flex-1 bg-muted/30 overflow-hidden relative">
+                {previewUrl ? (
+                  <iframe 
+                    src={previewUrl} 
+                    className="w-full h-full border-none"
+                    title="Invoice PDF Preview"
+                  />
+                ) : (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center">
+                    <Loader2 className="size-8 animate-spin text-primary mb-2" />
+                    <p className="text-sm text-muted-foreground font-medium">Generating preview...</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   );

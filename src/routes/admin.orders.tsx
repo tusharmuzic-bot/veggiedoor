@@ -227,6 +227,13 @@ function AdminOrders() {
     navigate({ search: { ...searchParams, orderId: id || undefined } as any });
   };
 
+  const prefetchOrder = async (orderId: string) => {
+    await qc.prefetchQuery({
+      queryKey: ["admin-order-detail", orderId],
+      staleTime: 1000 * 60 * 5,
+    });
+  };
+
   const updateSearch = (updates: Partial<typeof searchParams>) => {
     navigate({
       search: {
