@@ -28,12 +28,12 @@ export function FlyToCart() {
       window.setTimeout(() => {
         target.animate(
           [
-            { transform: "scale(1)" },
-            { transform: "scale(1.22) rotate(-3deg)" },
-            { transform: "scale(0.95) rotate(2deg)" },
-            { transform: "scale(1)" },
+            { transform: "scale(1)", filter: "brightness(1)" },
+            { transform: "scale(1.25) rotate(-5deg)", filter: "brightness(1.2)" },
+            { transform: "scale(0.9) rotate(3deg)", filter: "brightness(0.9)" },
+            { transform: "scale(1)", filter: "brightness(1)" },
           ],
-          { duration: 450, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)" },
+          { duration: 500, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)" },
         );
       }, 640);
       window.setTimeout(() => {
