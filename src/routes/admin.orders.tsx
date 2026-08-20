@@ -782,27 +782,16 @@ function AdminOrders() {
                         </select>
                       </td>
                       <td className="px-6 py-4 text-right">
-                        <Link
-                          to="/admin/orders/$id"
-                          params={{ id: o.id }}
-                          target="_blank"
-                          search={(prev: any) => ({
-                            ...prev,
-                            q: search,
-                            page,
-                            sortBy: sortField,
-                            sortOrder: sortDirection,
-                            from: dateRange.from,
-                            to: dateRange.to,
-                            payment_status: pStatus,
-                          })}
+                        <button
                           onClick={(e) => {
                             e.stopPropagation();
+                            setSelectedOrderId(o.id);
+                            setIsQuickViewOpen(true);
                           }}
                           className="inline-flex items-center gap-2 rounded-xl border border-primary/20 bg-primary px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-primary-foreground transition-all hover:scale-105 active:scale-95 shadow-sm shadow-primary/20"
                         >
-                          {(t as any).details} <ExternalLink className="size-3.5" />
-                        </Link>
+                          {(t as any).details}
+                        </button>
                       </td>
                     </tr>
                   ))}
