@@ -717,12 +717,13 @@ function AdminOrders() {
                       key={o.id}
                       onClick={(e) => {
                         // Avoid double navigation if the user clicks the row vs the button
-                        if ((e.target as HTMLElement).closest('button, a')) return;
+                        if ((e.target as HTMLElement).closest('button, a, select, input')) return;
                         
                         setSelectedOrderId(o.id);
                         setIsQuickViewOpen(true);
                       }}
-
+                      onMouseEnter={() => prefetchOrder(o.id)}
+                      onFocus={() => prefetchOrder(o.id)}
                       className={`group cursor-pointer transition-colors hover:bg-muted/10 ${selectedIds.has(o.id) ? "bg-primary/5" : ""}`}
                     >
                       <td className="px-6 py-4">
