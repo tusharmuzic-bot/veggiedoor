@@ -303,7 +303,13 @@ function AdminOrders() {
       toast.success("Orders exported successfully");
     } catch (e) {
       console.error("Export error:", e);
-      toast.error(t.error_export);
+      toast.error(t.error_export || "Failed to export orders", {
+        description: (e as Error).message,
+        action: {
+          label: "Retry",
+          onClick: () => exportCSV(),
+        },
+      });
     }
   };
 
@@ -541,7 +547,7 @@ function AdminOrders() {
           </div>
           <div className="flex items-end">
             <button
-              onClick={() => { setDateRange({ from: "", to: "" }); setPStatus("all"); setPMethod("all"); setDeliveryType("all"); setOrderIdSearch(""); setCustomerSearch(""); setShowFilters(false); setPage(1); }}
+              onClick={() => { setDateRange({ from: "", to: "" }); setPStatus("all"); setPMethod("all"); setDeliveryType("all"); setOrderIdSearch(""); setCustomerSearch(""); setShowFilters(false); setPage(1); navigate({ search: { page: 1, q: "", sortBy: "created_at", sortOrder: "desc", from: "", to: "", payment_status: "all" } as any }); }}
               className="w-full rounded-xl border border-border/40 bg-background py-2 text-xs font-bold text-muted-foreground hover:bg-muted"
             >
               {t.clear}

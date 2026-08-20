@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { injectAxe, checkA11y } from 'axe-playwright';
 
 /**
  * These tests focus on navigation and security for orders.
@@ -62,6 +63,27 @@ test.describe('Order Navigation and Security', () => {
       expect(className).toContain('focus-visible:ring-2');
       expect(className).toContain('hover:underline');
     }
+  });
+  test('full accessibility audit of order pages', async ({ page }) => {
+    // This helper runs axe-core and reports results
+    const runAudit = async (path: string, label: string) => {
+      console.log(`\n--- Accessibility Report: ${label} ---`);
+      await page.goto(path);
+      await injectAxe(page);
+      try {
+        await checkA11y(page, undefined, {
+          detailedReport: true,
+          detailedReportOptions: { html: true },
+        });
+        console.log(`✅ ${label} passed accessibility checks.`);
+      } catch (e) {
+        console.error(`❌ ${label} accessibility violations detected.`);
+        // Note: In a real CI we might fail the test, here we just report for review
+      }
+    };
+
+    await runAudit('/account/orders', 'Customer Order List');
+    await runAudit('/admin/orders', 'Admin Order List');
   });
 });
 

@@ -86,7 +86,7 @@ function AccountPage() {
     queryClient.clear();
     await supabase.auth.signOut();
     toast.success("Signed out");
-    navigate({ to: "/auth", search: { redirect: undefined }, replace: true });
+    navigate({ to: "/auth", search: { redirect: undefined } as any, replace: true });
   }
 
   const active = orders.filter((o) => ACTIVE.has(o.status));
@@ -157,7 +157,7 @@ function AccountPage() {
             No orders in progress.{" "}
             <Link
               to="/shop"
-              search={{ q: undefined, category: undefined, mode: "instant" }}
+              search={{ q: "", category: "", mode: "instant" } as any}
               className="font-semibold text-primary hover:underline"
             >
               Start shopping →
@@ -170,6 +170,7 @@ function AccountPage() {
                 <Link
                   to="/account/orders/$id"
                   params={{ id: o.id }}
+                  search={{ page: 1, q: "", tab: "active" } as any}
                   className="flex items-center gap-3 rounded-2xl border border-border/60 bg-card/60 p-4 hover:bg-muted/40 transition"
                 >
                   <div className="min-w-0 flex-1">
@@ -195,6 +196,7 @@ function AccountPage() {
           action={
             <Link
               to="/account/orders"
+              search={{ page: 1, q: "", tab: "active" } as any}
               className="text-xs font-semibold text-primary hover:underline"
             >
               View all →
@@ -212,6 +214,7 @@ function AccountPage() {
                 <Link
                   to="/account/orders/$id"
                   params={{ id: o.id }}
+                  search={{ page: 1, q: "", tab: "active" } as any}
                   className="flex items-center gap-3 p-4 hover:bg-muted/40"
                 >
                   <div className="min-w-0 flex-1">
@@ -272,6 +275,7 @@ function StatCard({
   return (
     <Link
       to={to}
+      search={{ page: 1, q: "", tab: "active" } as any}
       className="group rounded-2xl border border-border/60 bg-card/60 p-4 backdrop-blur hover:bg-muted/40 transition"
     >
       <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-muted-foreground">

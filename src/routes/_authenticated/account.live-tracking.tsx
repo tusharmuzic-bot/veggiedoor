@@ -141,13 +141,14 @@ function LiveTrackingPage() {
           <div className="mt-5 flex justify-center gap-2">
             <Link
               to="/shop"
-              search={{ q: undefined, category: undefined, mode: "instant" }}
+              search={{ q: "", category: "", mode: "instant" } as any}
               className="inline-flex items-center gap-1.5 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground"
             >
               Start shopping
             </Link>
             <Link
               to="/account/orders"
+              search={{ page: 1, q: "", tab: "active" } as any}
               className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-card px-5 py-2.5 text-sm font-semibold hover:bg-muted"
             >
               All orders
@@ -262,6 +263,7 @@ function LiveTrackingPage() {
               <Link
                 to="/account/orders/$id"
                 params={{ id: order.id }}
+                search={{ page: 1, q: "", tab: "active" } as any}
                 className="inline-flex items-center justify-center gap-2 rounded-full border border-border/60 bg-card px-4 py-2 text-xs font-semibold hover:bg-muted"
               >
                 Order details
