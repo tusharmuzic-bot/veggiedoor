@@ -157,18 +157,57 @@ function OrderDetail() {
     return (
       <AccountShell title="Order not found">
         <GlassPanel>
-          <div className="space-y-4">
-            <p>We couldn't find that order. This might happen if the order ID is incorrect or if you don't have permission to view it.</p>
-            <div className="rounded-lg bg-muted p-4 text-xs font-mono">
-              Order ID: {id}
+          <div className="flex flex-col items-center justify-center space-y-6 py-8 text-center">
+            <div className="rounded-full bg-destructive/10 p-4">
+              <AlertCircle className="size-10 text-destructive" />
             </div>
-            <Link
-              to="/account/orders"
-              search={{ page: 1, q: "", tab: "all" } as any}
-              className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
-            >
-              <ArrowLeft className="size-4" /> Back to orders
-            </Link>
+            
+            <div className="space-y-2">
+              <h2 className="text-xl font-bold">Order Not Found</h2>
+              <p className="max-w-md text-muted-foreground">
+                We couldn't retrieve the details for this order. This might be due to an incorrect ID, 
+                insufficient permissions, or a temporary connection issue.
+              </p>
+            </div>
+
+            {errorInfo && (
+              <div className="w-full max-w-lg rounded-lg border border-destructive/20 bg-destructive/5 p-4 text-left">
+                <p className="mb-2 text-xs font-bold uppercase tracking-wider text-destructive/70">Diagnostics</p>
+                <code className="block break-all text-xs font-mono text-destructive">
+                  {errorInfo}
+                </code>
+                <p className="mt-2 text-[10px] text-muted-foreground">
+                  Order ID: {id}
+                </p>
+              </div>
+            )}
+
+            {!errorInfo && (
+              <div className="rounded-lg bg-muted p-3 font-mono text-xs">
+                Order ID: {id}
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <button
+                onClick={() => setSyncKey(s => s + 1)}
+                className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground transition-transform hover:scale-105 active:scale-95"
+              >
+                <RotateCw className="size-4" /> Retry
+              </button>
+              
+              <Link
+                to="/account/orders"
+                search={{ page: 1, q: "", tab: "all" } as any}
+                className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-6 py-2.5 text-sm font-semibold hover:bg-muted"
+              >
+                <ArrowLeft className="size-4" /> Back to orders
+              </Link>
+            </div>
+
+            <div className="pt-4 text-xs text-muted-foreground">
+              Still having trouble? <Link to="/contact" className="underline hover:text-foreground">Contact support</Link>
+            </div>
           </div>
         </GlassPanel>
       </AccountShell>
