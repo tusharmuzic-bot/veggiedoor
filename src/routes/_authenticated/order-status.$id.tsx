@@ -115,7 +115,7 @@ function OrderStatusPage() {
       <AccountShell title="Order status">
         <GlassPanel>
           We couldn't find that order.{" "}
-          <Link to="/account/orders" className="text-primary underline">
+          <Link to="/account/orders" search={{ page: 1, q: "", tab: "active" } as any} className="text-primary underline">
             Back to your orders
           </Link>
         </GlassPanel>
@@ -225,6 +225,7 @@ function OrderStatusPage() {
           <Link
             to="/account/orders/$id"
             params={{ id: order.id }}
+            search={{ page: 1, q: "", tab: "active" } as any}
             className="inline-flex items-center gap-2 rounded-full border border-border px-5 py-2.5 text-sm font-semibold hover:bg-muted"
           >
             Order details
