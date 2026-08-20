@@ -39,7 +39,7 @@ const menuItems = [
     label: "Core Workspace",
     items: [
       { icon: LayoutDashboard, label: "Overview", href: "/admin" },
-      { icon: ShoppingBag, label: "Orders", href: "/admin/orders" },
+      { icon: ShoppingBag, label: "Orders", href: "/admin/orders", search: { q: "", page: 1, sortBy: "created_at", sortOrder: "desc", from: "", to: "", payment_status: "all", orderId: undefined } },
       { icon: Package, label: "Inventory", href: "/admin/products" },
       { icon: Users, label: "Customers", href: "/admin/customers" },
     ],

@@ -34,7 +34,7 @@ type Item = {
 export const ACCOUNT_NAV: Item[] = [
   { label: "Overview", to: "/account", icon: LayoutDashboard, group: "Account" },
   { label: "My profile", to: "/account/profile", icon: User, group: "Account" },
-  { label: "Orders", to: "/account/orders", icon: Package, group: "Shopping" },
+  { label: "Orders", to: "/account/orders", search: { page: 1, q: "", tab: "all", orderId: undefined }, icon: Package, group: "Shopping" },
   { label: "Live tracking", to: "/account/live-tracking", icon: Radar, group: "Shopping" },
   { label: "Wishlist", to: "/account/wishlist", icon: Heart, group: "Shopping" },
   { label: "Addresses", to: "/account/addresses", icon: MapPin, group: "Shopping" },

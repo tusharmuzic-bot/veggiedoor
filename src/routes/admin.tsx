@@ -146,7 +146,7 @@ const NAV: readonly NavItem[] = [
   { to: "/admin/products", label: "Products", icon: Package, section: "products" },
   { to: "/admin/bulk", label: "Bulk Edit", icon: Layers, section: "products" },
   { to: "/admin/categories", label: "Categories", icon: LayoutGrid, section: "categories" },
-  { to: "/admin/orders", label: "Orders", icon: ClipboardList, section: "orders" },
+  { to: "/admin/orders", search: { q: "", page: 1, sortBy: "created_at", sortOrder: "desc", from: "", to: "", payment_status: "all", orderId: undefined }, label: "Orders", icon: ClipboardList, section: "orders" },
   { to: "/admin/alerts", label: "Alerts Inbox", icon: Bell, section: "orders" },
   { to: "/admin/customers", label: "Customers", icon: Users, section: "customers" },
   { to: "/admin/wishlist", label: "Wishlist", icon: Heart, section: "wishlist" },
