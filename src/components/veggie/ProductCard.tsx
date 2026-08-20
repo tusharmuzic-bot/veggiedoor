@@ -114,7 +114,7 @@ function ProductCardImpl({ product, index = 0 }: { product: Product; index?: num
               type="button"
               ref={btnRef}
               onClick={handleAdd}
-              className={`inline-flex min-h-8 sm:min-h-9 items-center gap-1 rounded-full px-2.5 sm:px-3 py-1.5 text-[10px] sm:text-xs font-semibold transition-all active:scale-95 ${added ? "bg-primary text-primary-foreground" : "bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground"}`}
+              className={`inline-flex min-h-8 sm:min-h-9 items-center gap-1 rounded-full px-2.5 sm:px-3 py-1.5 text-[10px] sm:text-xs font-semibold transition-all active:scale-75 ${added ? "bg-primary text-primary-foreground scale-110" : "bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground hover:scale-105"}`}
             >
 
               {added ? (
