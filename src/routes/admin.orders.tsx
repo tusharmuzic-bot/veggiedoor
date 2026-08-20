@@ -367,13 +367,12 @@ function AdminOrders() {
 
   const toggleSort = (field: string) => {
     if (sortField === field) {
-      setSortDirection(sortDirection === "asc" ? "desc" : "asc");
+      updateSearch({ sortOrder: sortDirection === "asc" ? "desc" : "asc", page: 1 });
     } else {
-      setSortField(field);
-      setSortDirection("desc");
+      updateSearch({ sortBy: field, sortOrder: "desc", page: 1 });
     }
-    setPage(1); // Reset to first page on sort change
   };
+
 
   const getSortIcon = (field: string) => {
     if (sortField !== field) return <ArrowUpDown className="ml-1 size-3 opacity-30" />;
