@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { createHmac } from "crypto";
+import { getWebRequest } from "@tanstack/react-start/server";
 
 const UNSUBSCRIBE_SECRET = process.env['UNSUBSCRIBE_SECRET'] || "default_newsletter_secret";
 
@@ -9,15 +10,15 @@ function generateUnsubscribeToken(email: string) {
 }
 
 function generateVerificationToken(email: string) {
-  // Use a second HMAC or salt to distinguish from unsubscribe token
   return createHmac("sha256", UNSUBSCRIBE_SECRET + "_verify").update(email + Date.now()).digest("hex");
 }
 
 export const subscribeToNewsletter = createServerFn({ method: "POST" })
   .validator((data: unknown) => z.object({ email: z.string().email() }).parse(data))
-  .handler(async ({ data, request }) => {
+  .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const ip = request.headers.get("x-forwarded-for") || "unknown";
+    const request = getWebRequest();
+    const ip = request?.headers.get("x-forwarded-for") || "unknown";
     
     // 1. Rate Limiting (Check IP attempts in last hour)
     const oneHourAgo = new Date(Date.now() - 3600000).toISOString();
@@ -45,7 +46,6 @@ export const subscribeToNewsletter = createServerFn({ method: "POST" })
     const verificationToken = generateVerificationToken(data.email);
 
     if (existing) {
-      // Update existing (e.g. if they were unsubscribed or pending)
       await supabaseAdmin
         .from("newsletter_subscriptions")
         .update({ 
@@ -56,7 +56,6 @@ export const subscribeToNewsletter = createServerFn({ method: "POST" })
         })
         .eq("id", existing.id);
     } else {
-      // 3. Insert new pending subscription
       const { error: insertErr } = await supabaseAdmin
         .from("newsletter_subscriptions")
         .insert({ 
@@ -85,7 +84,6 @@ export const subscribeToNewsletter = createServerFn({ method: "POST" })
       const verificationUrl = `https://${brandWebsite}/newsletter/verify?token=${verificationToken}&email=${encodeURIComponent(data.email)}`;
 
       console.log(`[Email] Sending newsletter verification to ${data.email}. Verification URL: ${verificationUrl}`);
-      // In production, use your email provider here
     } catch (e) {
       console.error("[Newsletter] Verification email failed:", e);
     }
