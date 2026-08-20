@@ -6,6 +6,14 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { 
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { toast } from "sonner";
 import {
   ArrowLeft,
@@ -39,7 +47,7 @@ import { PaymentDetailsCard } from "@/components/veggie/PaymentDetailsCard";
 import { PaymentSummaryHeader } from "@/components/veggie/PaymentSummaryHeader";
 import { PaymentRecoveryPanel } from "@/components/veggie/PaymentRecoveryPanel";
 import { paymentLabel } from "@/lib/razorpay-settlement";
-import { getAdminOrderCustomer, resendOrderInvoice, notifyCustomer, cancelOrder, updateOrderStatus } from "@/lib/admin-order.functions";
+import { getAdminOrderCustomer, resendOrderInvoice, notifyCustomer, cancelOrder, updateOrderStatus, processRefund } from "@/lib/admin-order.functions";
 import { markOrderSeen } from "@/components/admin/AdminNotificationProvider";
 import { cn } from "@/lib/utils";
 
@@ -151,6 +159,7 @@ function AdminOrderDetail() {
   const notifyCustomerFn = useServerFn(notifyCustomer);
   const cancelOrderFn = useServerFn(cancelOrder);
   const updateStatusFn = useServerFn(updateOrderStatus);
+  const processRefundFn = useServerFn(processRefund);
 
   // Mark seen on load
   useEffect(() => {
@@ -228,6 +237,10 @@ function AdminOrderDetail() {
   const [otpInput, setOtpInput] = useState("");
   const [uploadingProof, setUploadingProof] = useState(false);
   const [resending, setResending] = useState(false);
+  const [cancelModalOpen, setCancelModalOpen] = useState(false);
+  const [refundModalOpen, setRefundModalOpen] = useState(false);
+  const [actionReason, setActionReason] = useState("");
+  const [refundAmount, setRefundAmount] = useState<string>("");
 
   // Live sync: any change to this order (status, payment, items, timeline)
   // lands on screen without a refresh.
@@ -460,6 +473,39 @@ function AdminOrderDetail() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin-order-detail", id] });
       toast.success("Order details saved");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const handleCancelOrder = useMutation({
+    mutationFn: async () => {
+      await cancelOrderFn({ data: { orderId: id, reason: actionReason } });
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-order-detail", id] });
+      setCancelModalOpen(false);
+      setActionReason("");
+      toast.success("Order cancelled");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const handleRefundOrder = useMutation({
+    mutationFn: async () => {
+      await processRefundFn({ 
+        data: { 
+          orderId: id, 
+          amount: refundAmount ? parseFloat(refundAmount) : undefined, 
+          reason: actionReason 
+        } 
+      });
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-order-detail", id] });
+      setRefundModalOpen(false);
+      setActionReason("");
+      setRefundAmount("");
+      toast.success("Refund processed");
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -767,16 +813,35 @@ function AdminOrderDetail() {
 
         <div className="flex flex-col gap-1">
           <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">Reference {order.order_number}</p>
-          <div className="flex items-baseline gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <h1 className="font-serif text-3xl font-medium tracking-tight">
               Order #{order.invoice_number?.split('/').pop() || order.order_number}
             </h1>
             {order.invoice_number && (
               <button 
-                onClick={() => buildInvoice("print")}
+                onClick={() => downloadOrderReceipt(order as any, mappedItems as any, "print")}
                 className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline"
               >
                 <Printer className="size-3" /> View PDF Invoice
+              </button>
+            )}
+            {order.status !== 'cancelled' && order.status !== 'refunded' && (
+              <button 
+                onClick={() => setCancelModalOpen(true)}
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-destructive hover:underline"
+              >
+                <X className="size-3" /> Cancel Order
+              </button>
+            )}
+            {order.payment_status === 'paid' && order.status !== 'refunded' && (
+              <button 
+                onClick={() => {
+                  setRefundAmount(order.total.toString());
+                  setRefundModalOpen(true);
+                }}
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-600 hover:underline"
+              >
+                <History className="size-3" /> Issue Refund
               </button>
             )}
           </div>
