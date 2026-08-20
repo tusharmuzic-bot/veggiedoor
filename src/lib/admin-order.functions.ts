@@ -282,74 +282,161 @@ export const cancelOrder = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const processRefund = createServerFn({ method: "POST" })
+export const submitRefundRequest = createServerFn({ method: "POST" })
   .middleware([requireAdmin])
   .inputValidator((data: unknown) => {
-    const d = data as { orderId: string; amount?: number; reason?: string };
-    if (!d.orderId) throw new Error("Order ID required");
+    const d = data as { orderId: string; amount: number; reason?: string; internalNote?: string };
+    if (!d.orderId || !d.amount) throw new Error("Order ID and amount required");
+    return d;
+  })
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin
+      .from("refund_requests")
+      .insert({
+        order_id: data.orderId,
+        amount: data.amount,
+        reason: data.reason,
+        internal_note: data.internalNote,
+        status: "pending",
+        requested_by: context.userId,
+      } as any);
+    if (error) throw error;
+
+    await supabaseAdmin.from("admin_activity_log").insert({
+      actor_id: context.userId,
+      action: "order.refund_requested",
+      entity: "orders",
+      entity_id: data.orderId,
+      metadata: { amount: data.amount, reason: data.reason },
+    } as any);
+
+    return { ok: true };
+  });
+
+export const approveRefund = createServerFn({ method: "POST" })
+  .middleware([requireAdmin])
+  .inputValidator((data: unknown) => {
+    const d = data as { requestId: string; internalNote?: string };
+    if (!d.requestId) throw new Error("Request ID required");
     return d;
   })
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { sendTemplatedNotification } = await import("@/lib/notification-engine.server");
 
-    const { data: order } = await supabaseAdmin
-      .from("orders")
-      .select("status, payment_status, order_number, user_id, total, refund_status")
-      .eq("id", data.orderId)
-      .maybeSingle();
+    // 1. Get request details
+    const { data: request } = await supabaseAdmin
+      .from("refund_requests")
+      .select("*, orders(order_number, user_id, total)")
+      .eq("id", data.requestId)
+      .single();
+    if (!request) throw new Error("Refund request not found");
 
-    if (!order) throw new Error("Order not found");
-    if (order.payment_status !== "paid") throw new Error("Can only refund paid orders");
+    // 2. Update request status
+    await supabaseAdmin
+      .from("refund_requests")
+      .update({
+        status: "approved",
+        processed_by: context.userId,
+        processed_at: new Date().toISOString(),
+        internal_note: data.internalNote || request.internal_note
+      } as any)
+      .eq("id", data.requestId);
 
-    const refundAmount = data.amount ?? Number(order.total);
-
+    // 3. Update Order
     await supabaseAdmin
       .from("orders")
       .update({
         refund_status: "completed",
-        refund_amount: refundAmount,
+        refund_amount: request.amount,
         status: "refunded"
       })
-      .eq("id", data.orderId);
+      .eq("id", request.order_id);
 
+    // 4. Audit event
     await supabaseAdmin.from("order_status_events").insert({
-      order_id: data.orderId,
+      order_id: request.order_id,
       status: "refunded",
-      note: `Refund of ${refundAmount} processed. Reason: ${data.reason || "Administrator action"}`,
-    } as never);
+      note: \`Refund approved. Reason: \${request.reason || "N/A"}\`,
+      internal_note: data.internalNote,
+      actor_id: context.userId,
+    } as any);
 
-    if (order.user_id) {
-      try {
-        await sendTemplatedNotification(
-          order.user_id as string,
-          "order_update",
-          "refunded",
-          {
-            order_number: order.order_number,
-            refund_amount: refundAmount,
-            reason: data.reason || "Administrator action",
-            order_id: data.orderId
-          }
-        );
-      } catch (e) {
-        console.error("[AdminOrder] Failed to send refund email", e);
-      }
+    // 5. Notify
+    const order = (request as any).orders;
+    if (order?.user_id) {
+      await sendTemplatedNotification(
+        order.user_id,
+        "order_update",
+        "refunded",
+        {
+          order_number: order.order_number,
+          refund_amount: request.amount,
+          order_id: request.order_id
+        }
+      );
     }
 
-    await supabaseAdmin.from("admin_activity_log").insert({
-      actor_id: context.userId,
-      action: "order.refunded",
-      entity: "orders",
-      entity_id: data.orderId,
-      metadata: {
-        order_number: order.order_number,
-        amount: refundAmount,
-        reason: data.reason,
-      },
-    } as never);
+    return { ok: true };
+  });
+
+export const rejectRefund = createServerFn({ method: "POST" })
+  .middleware([requireAdmin])
+  .inputValidator((data: unknown) => {
+    const d = data as { requestId: string; internalNote: string };
+    if (!d.requestId || !d.internalNote) throw new Error("Request ID and internal note required");
+    return d;
+  })
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const { data: request } = await supabaseAdmin
+      .from("refund_requests")
+      .select("order_id")
+      .eq("id", data.requestId)
+      .single();
+
+    await supabaseAdmin
+      .from("refund_requests")
+      .update({
+        status: "rejected",
+        processed_by: context.userId,
+        processed_at: new Date().toISOString(),
+        internal_note: data.internalNote
+      } as any)
+      .eq("id", data.requestId);
+
+    if (request) {
+      await supabaseAdmin.from("order_status_events").insert({
+        order_id: request.order_id,
+        status: "refund_rejected",
+        note: "Refund request rejected by administrator",
+        internal_note: data.internalNote,
+        actor_id: context.userId,
+      } as any);
+    }
 
     return { ok: true };
+  });
+
+export const getOrderAuditLog = createServerFn({ method: "POST" })
+  .middleware([requireAdmin])
+  .inputValidator((data: unknown) => {
+    const d = data as { orderId: string };
+    if (!d.orderId) throw new Error("Order ID required");
+    return d;
+  })
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    
+    const { data: events } = await supabaseAdmin
+      .from("order_status_events")
+      .select("*")
+      .eq("order_id", data.orderId)
+      .order("created_at", { ascending: false });
+
+    return events || [];
   });
 
 export const updateOrderStatus = createServerFn({ method: "POST" })
