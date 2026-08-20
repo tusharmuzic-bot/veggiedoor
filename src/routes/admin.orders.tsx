@@ -227,6 +227,13 @@ function AdminOrders() {
     navigate({ search: { ...searchParams, orderId: id || undefined } as any });
   };
 
+  const prefetchOrder = async (orderId: string) => {
+    await qc.prefetchQuery({
+      queryKey: ["admin-order-detail", orderId],
+      staleTime: 1000 * 60 * 5,
+    });
+  };
+
   const updateSearch = (updates: Partial<typeof searchParams>) => {
     navigate({
       search: {
@@ -710,12 +717,13 @@ function AdminOrders() {
                       key={o.id}
                       onClick={(e) => {
                         // Avoid double navigation if the user clicks the row vs the button
-                        if ((e.target as HTMLElement).closest('button, a')) return;
+                        if ((e.target as HTMLElement).closest('button, a, select, input')) return;
                         
                         setSelectedOrderId(o.id);
                         setIsQuickViewOpen(true);
                       }}
-
+                      onMouseEnter={() => prefetchOrder(o.id)}
+                      onFocus={() => prefetchOrder(o.id)}
                       className={`group cursor-pointer transition-colors hover:bg-muted/10 ${selectedIds.has(o.id) ? "bg-primary/5" : ""}`}
                     >
                       <td className="px-6 py-4">
@@ -730,6 +738,8 @@ function AdminOrders() {
                       <td className="px-6 py-4">
                         <button
                           onClick={() => setSelectedOrderId(o.id)}
+                          onMouseEnter={() => prefetchOrder(o.id)}
+                          onFocus={() => prefetchOrder(o.id)}
                           className="font-bold text-foreground transition-all underline-offset-4 hover:underline hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 active:scale-[0.98]"
                         >
                           {o.order_number}
@@ -797,6 +807,8 @@ function AdminOrders() {
                             setSelectedOrderId(o.id);
                             setIsQuickViewOpen(true);
                           }}
+                          onMouseEnter={() => prefetchOrder(o.id)}
+                          onFocus={() => prefetchOrder(o.id)}
                           className="inline-flex items-center gap-2 rounded-xl border border-primary/20 bg-primary px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-primary-foreground transition-all hover:scale-105 active:scale-95 shadow-sm shadow-primary/20"
                         >
                           {(t as any).details}
