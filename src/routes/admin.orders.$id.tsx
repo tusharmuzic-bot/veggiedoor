@@ -767,9 +767,19 @@ function AdminOrderDetail() {
 
         <div className="flex flex-col gap-1">
           <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">Reference {order.order_number}</p>
-          <h1 className="font-serif text-3xl font-medium tracking-tight">
-            Order #{order.invoice_number?.split('/').pop() || order.order_number}
-          </h1>
+          <div className="flex items-baseline gap-3">
+            <h1 className="font-serif text-3xl font-medium tracking-tight">
+              Order #{order.invoice_number?.split('/').pop() || order.order_number}
+            </h1>
+            {order.invoice_number && (
+              <button 
+                onClick={() => buildInvoice("print")}
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline"
+              >
+                <Printer className="size-3" /> View PDF Invoice
+              </button>
+            )}
+          </div>
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
             <span className="flex items-center gap-1.5">
               <Calendar className="size-3.5" />
