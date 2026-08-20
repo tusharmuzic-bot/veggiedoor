@@ -150,7 +150,7 @@ function OrdersPage() {
         {TABS.map((t) => (
           <button
             key={t.key}
-            onClick={() => navigate({ search: (prev: any) => ({ ...prev, tab: t.key, page: 1 }) })}
+            onClick={() => navigate({ search: (prev: any) => ({ ...prev, tab: t.key, page: 1 }) } as any)}
             className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
               tab === t.key
                 ? "bg-primary text-primary-foreground border-primary"
@@ -164,7 +164,7 @@ function OrdersPage() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
           <input
             value={query}
-            onChange={(e) => navigate({ search: (prev: any) => ({ ...prev, q: e.target.value, page: 1 }) })}
+            onChange={(e) => navigate({ search: (prev: any) => ({ ...prev, q: e.target.value, page: 1 }) } as any)}
             placeholder="Search order/invoice #"
             className="w-56 rounded-full border border-border/60 bg-card pl-8 pr-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
           />
@@ -288,7 +288,7 @@ function OrdersPage() {
           </p>
           <div className="flex items-center gap-2">
             <button
-              onClick={() => navigate({ search: (prev: any) => ({ ...prev, page: Math.max(1, page - 1) }) })}
+              onClick={() => navigate({ search: (prev: any) => ({ ...prev, page: Math.max(1, page - 1) }) } as any)}
               disabled={page === 1}
               className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card px-5 py-2.5 text-[11px] font-bold uppercase tracking-wider transition-all hover:bg-muted disabled:opacity-50"
               aria-label="Previous page"
@@ -308,7 +308,7 @@ function OrdersPage() {
                 return (
                   <button
                     key={pageNum}
-                    onClick={() => navigate({ search: (prev: any) => ({ ...prev, page: pageNum }) })}
+                    onClick={() => navigate({ search: (prev: any) => ({ ...prev, page: pageNum }) } as any)}
                     className={`grid size-9 place-items-center rounded-full text-[11px] font-bold transition-all ${
                       page === pageNum
                         ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20"
@@ -323,7 +323,7 @@ function OrdersPage() {
               })}
             </div>
             <button
-              onClick={() => navigate({ search: (prev: any) => ({ ...prev, page: Math.min(totalPages, page + 1) }) })}
+              onClick={() => navigate({ search: (prev: any) => ({ ...prev, page: Math.min(totalPages, page + 1) }) } as any)}
               disabled={page === totalPages}
               className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card px-5 py-2.5 text-[11px] font-bold uppercase tracking-wider transition-all hover:bg-muted disabled:opacity-50"
               aria-label="Next page"

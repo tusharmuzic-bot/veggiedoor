@@ -86,7 +86,7 @@ function AccountPage() {
     queryClient.clear();
     await supabase.auth.signOut();
     toast.success("Signed out");
-    navigate({ to: "/auth", search: { redirect: undefined }, replace: true });
+    navigate({ to: "/auth", search: { redirect: undefined } as any, replace: true });
   }
 
   const active = orders.filter((o) => ACTIVE.has(o.status));
@@ -157,7 +157,7 @@ function AccountPage() {
             No orders in progress.{" "}
             <Link
               to="/shop"
-              search={{ q: undefined, category: undefined, mode: "instant" }}
+              search={{ q: "", category: "", mode: "instant" } as any}
               className="font-semibold text-primary hover:underline"
             >
               Start shopping →
@@ -275,6 +275,7 @@ function StatCard({
   return (
     <Link
       to={to}
+      search={{ page: 1, q: "", tab: "active" } as any}
       className="group rounded-2xl border border-border/60 bg-card/60 p-4 backdrop-blur hover:bg-muted/40 transition"
     >
       <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-muted-foreground">
