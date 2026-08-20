@@ -41,6 +41,7 @@ export const Route = createFileRoute("/admin/orders")({
     from: (search.from as string) || "",
     to: (search.to as string) || "",
     payment_status: (search.payment_status as string) || "all",
+    orderId: (search.orderId as string) || null,
   }),
   component: AdminOrders,
   errorComponent: () => (

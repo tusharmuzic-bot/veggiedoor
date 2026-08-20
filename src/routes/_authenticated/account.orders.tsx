@@ -16,6 +16,7 @@ export const Route = createFileRoute("/_authenticated/account/orders")({
     page: Number(search.page) || 1,
     q: (search.q as string) || "",
     tab: (search.tab as string) || "active",
+    orderId: (search.orderId as string) || null,
   }),
   component: OrdersPage,
   head: () => ({
@@ -52,7 +53,7 @@ const TABS: { key: string; label: string; match: (s: string) => boolean }[] = [
 function OrdersPage() {
   const { user } = useAuth();
   const searchParams = Route.useSearch() as any;
-  const { page: searchPage, q: searchQ, tab: searchTab } = searchParams;
+  const { page: searchPage, q: searchQ, tab: searchTab, orderId: searchOrderId } = searchParams;
   const navigate = useNavigate();
   const [rows, setRows] = useState<OrderRow[]>([]);
   const [totalCount, setTotalCount] = useState(0);
@@ -60,8 +61,19 @@ function OrdersPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
-  const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
+
+  const isQuickViewOpen = !!searchOrderId;
+  const selectedOrderId = searchOrderId || null;
+
+  const setIsQuickViewOpen = (open: boolean) => {
+    if (!open) {
+      navigate({ search: { ...searchParams, orderId: undefined } as any });
+    }
+  };
+
+  const setSelectedOrderId = (id: string | null) => {
+    navigate({ search: { ...searchParams, orderId: id || undefined } as any });
+  };
 
   const page = searchPage || 1;
   const query = searchQ || "";

@@ -41,7 +41,8 @@ import { GlassPanel, SectionHeading } from "./AccountShell";
 import { useAuth } from "@/hooks/use-auth";
 import { useCart } from "@/lib/store";
 import { cn } from "@/lib/utils";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface OrderQuickViewProps {
   orderId: string | null;
@@ -57,7 +58,7 @@ export function OrderQuickView({ orderId, isOpen, onClose, isAdmin = false }: Or
   const fetchCustomer = useServerFn(getAdminOrderCustomer);
   const fetchInternalNotes = useServerFn(getOrderInternalNotes);
 
-  const isMalformedId = !orderId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(orderId);
+  const isMalformedId = !!orderId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(orderId);
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: [isAdmin ? "admin-order-detail" : "order-detail", orderId],
@@ -172,9 +173,53 @@ export function OrderQuickView({ orderId, isOpen, onClose, isAdmin = false }: Or
         </DialogHeader>
 
         {isLoading ? (
-          <div className="flex flex-col items-center justify-center py-20 gap-4">
-            <Loader2 className="size-8 animate-spin text-primary" />
-            <p className="text-sm text-muted-foreground animate-pulse">Fetching details...</p>
+          <div className="grid gap-6 px-6 pb-8 sm:px-0 sm:pb-0 lg:grid-cols-[1fr_300px]">
+            <div className="space-y-6">
+              <GlassPanel className="p-4 sm:p-5">
+                <Skeleton className="h-6 w-24 mb-4" />
+                <div className="space-y-4">
+                  {[...Array(3)].map((_, i) => (
+                    <div key={i} className="flex items-center gap-3">
+                      <Skeleton className="size-12 rounded-xl" />
+                      <div className="flex-1 space-y-2">
+                        <Skeleton className="h-4 w-3/4" />
+                        <Skeleton className="h-3 w-1/2" />
+                      </div>
+                      <Skeleton className="h-4 w-16" />
+                    </div>
+                  ))}
+                </div>
+              </GlassPanel>
+              <GlassPanel className="p-4 sm:p-5">
+                <Skeleton className="h-6 w-32 mb-4" />
+                <div className="space-y-4">
+                  {[...Array(3)].map((_, i) => (
+                    <div key={i} className="flex gap-4">
+                      <Skeleton className="size-2.5 rounded-full mt-1.5" />
+                      <div className="flex-1 space-y-2">
+                        <Skeleton className="h-4 w-24" />
+                        <Skeleton className="h-3 w-32" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </GlassPanel>
+            </div>
+            <aside className="space-y-4">
+              <GlassPanel className="p-4 sm:p-5">
+                <Skeleton className="h-6 w-20 mb-4" />
+                <div className="space-y-3">
+                  <div className="flex justify-between"><Skeleton className="h-4 w-16" /><Skeleton className="h-4 w-12" /></div>
+                  <div className="flex justify-between"><Skeleton className="h-4 w-16" /><Skeleton className="h-4 w-12" /></div>
+                  <Skeleton className="h-px w-full my-2" />
+                  <div className="flex justify-between"><Skeleton className="h-5 w-16" /><Skeleton className="h-5 w-16" /></div>
+                </div>
+                <div className="mt-6 space-y-2">
+                  <Skeleton className="h-9 w-full rounded-full" />
+                  <Skeleton className="h-9 w-full rounded-full" />
+                </div>
+              </GlassPanel>
+            </aside>
           </div>
         ) : error ? (
           <div className="flex flex-col items-center justify-center py-12 text-center px-6">
