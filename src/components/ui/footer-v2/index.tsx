@@ -2,10 +2,12 @@ import React from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { Link } from '@tanstack/react-router';
 
 export interface FooterLink {
   label: string;
   href: string;
+  open_in_new_tab?: boolean;
 }
 
 export interface FooterLinkGroup {
@@ -30,6 +32,8 @@ export interface Footer2Props {
   newsletterSubtitle: string;
   newsletterPlaceholder?: string;
   newsletterButtonText?: string;
+  newsletterLoading?: boolean;
+  onNewsletterSubscribe?: (email: string) => void;
   copyright: string;
   floatingIcon?: React.ReactNode;
   className?: string;
@@ -46,10 +50,21 @@ export function Footer2({
   newsletterSubtitle,
   newsletterPlaceholder = 'Enter email address',
   newsletterButtonText = 'Subscribe',
+  newsletterLoading = false,
+  onNewsletterSubscribe,
   copyright,
   floatingIcon,
   className,
 }: Footer2Props) {
+  const [email, setEmail] = React.useState("");
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (onNewsletterSubscribe && email) {
+      onNewsletterSubscribe(email);
+      setEmail("");
+    }
+  };
   return (
     <footer className={cn("bg-background border-t border-border", className)}>
       <div className="mx-auto max-w-7xl px-6 py-12 md:py-16">
@@ -70,6 +85,8 @@ export function Footer2({
                     key={idx}
                     href={social.href}
                     aria-label={social.label}
+                    target="_blank"
+                    rel="noreferrer"
                     className="text-muted-foreground hover:text-primary transition-colors"
                   >
                     {social.icon}
@@ -88,12 +105,23 @@ export function Footer2({
                   <ul className="flex flex-col space-y-2">
                     {group.links.map((link, lIdx) => (
                       <li key={lIdx}>
-                        <a
-                          href={link.href}
-                          className="text-sm text-muted-foreground hover:text-primary transition-colors"
-                        >
-                          {link.label}
-                        </a>
+                        {link.href.startsWith("http") ? (
+                          <a
+                            href={link.href}
+                            target={link.open_in_new_tab ? "_blank" : undefined}
+                            rel={link.open_in_new_tab ? "noreferrer" : undefined}
+                            className="text-sm text-muted-foreground hover:text-primary transition-colors"
+                          >
+                            {link.label}
+                          </a>
+                        ) : (
+                          <Link
+                            to={link.href}
+                            className="text-sm text-muted-foreground hover:text-primary transition-colors"
+                          >
+                            {link.label}
+                          </Link>
+                        )}
                       </li>
                     ))}
                   </ul>
@@ -108,14 +136,17 @@ export function Footer2({
                   </span>
                   <h3 className="text-sm font-bold uppercase tracking-wider">{newsletterTitle}</h3>
                 </div>
-                <form className="flex flex-col space-y-2" onSubmit={(e) => e.preventDefault()}>
+                <form className="flex flex-col space-y-2" onSubmit={handleSubmit}>
                   <Input
                     type="email"
                     placeholder={newsletterPlaceholder}
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
                     className="bg-muted border-none h-9 text-sm"
                   />
-                  <Button type="submit" size="sm" className="w-full">
-                    {newsletterButtonText}
+                  <Button type="submit" size="sm" className="w-full" disabled={newsletterLoading}>
+                    {newsletterLoading ? "..." : newsletterButtonText}
                   </Button>
                 </form>
               </div>
