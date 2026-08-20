@@ -47,7 +47,7 @@ import { PaymentDetailsCard } from "@/components/veggie/PaymentDetailsCard";
 import { PaymentSummaryHeader } from "@/components/veggie/PaymentSummaryHeader";
 import { PaymentRecoveryPanel } from "@/components/veggie/PaymentRecoveryPanel";
 import { paymentLabel } from "@/lib/razorpay-settlement";
-import { getAdminOrderCustomer, resendOrderInvoice, notifyCustomer, cancelOrder, updateOrderStatus, processRefund } from "@/lib/admin-order.functions";
+import { getAdminOrderCustomer, resendOrderInvoice, notifyCustomer, cancelOrder, updateOrderStatus, submitRefundRequest } from "@/lib/admin-order.functions";
 import { markOrderSeen } from "@/components/admin/AdminNotificationProvider";
 import { cn } from "@/lib/utils";
 
