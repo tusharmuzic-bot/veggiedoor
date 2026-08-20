@@ -161,8 +161,9 @@
 
   html {
     width: 100%;
-    /* Use dynamic viewport height for mobile browsers */
     height: -webkit-fill-available;
+    /* Prevent layout shift when scrollbar appears/disappears */
+    scrollbar-gutter: stable;
   }
 
   body {
@@ -176,6 +177,8 @@
     min-width: 320px;
     min-height: 100vh;
     min-height: -webkit-fill-available;
+    /* Ensure no horizontal scroll from animations */
+    overflow-x: hidden;
   }
 
   h1,

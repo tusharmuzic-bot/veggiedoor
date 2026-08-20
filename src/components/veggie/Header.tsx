@@ -146,13 +146,14 @@ export function Header() {
   }, []);
 
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const mobileMenuRef = useRef<HTMLDivElement | null>(null);
   const closeTimerRef = useRef<number | null>(null);
   const { reduce } = useMotionPrefs();
 
   // Focus trap for mobile menu
   useEffect(() => {
     if (!menuOpen || typeof document === "undefined") return;
-    const container = menuRef.current;
+    const container = mobileMenuRef.current;
     if (!container) return;
 
     const focusableElements = container.querySelectorAll(
@@ -396,6 +397,7 @@ export function Header() {
       </div>
 
       <div
+        ref={mobileMenuRef}
         className={`md:hidden overflow-hidden transition-all ${
           reduce ? "duration-150" : "duration-300"
         } ease-in-out border-t border-border/10 bg-background/95 backdrop-blur-lg ${
