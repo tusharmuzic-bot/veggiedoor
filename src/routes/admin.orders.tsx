@@ -267,21 +267,42 @@ function AdminOrders() {
       if (pStatus !== "all") query = query.eq("payment_status", pStatus);
       if (dateRange.from) query = query.gte("created_at", dateRange.from);
       if (dateRange.to) query = query.lte("created_at", dateRange.to);
+      if (pMethod !== "all") query = query.ilike("payment_method", `%${pMethod}%`);
+      if (deliveryType !== "all") query = query.eq("delivery_type", deliveryType);
+      
       query = query.order(sortField, { ascending: sortDirection === "asc" });
 
       const { data, error } = await query;
       if (error) throw error;
       
-      const headers = ["Order Number", "Total", "Status", "Payment", "Created At"];
-      const rows = (data as Order[]).map(o => [o.order_number, o.total, o.status, o.payment_status, o.created_at].join(","));
+      const headers = ["Order Number", "Total", "Status", "Payment Status", "Payment Method", "Delivery Type", "Created At", "Customer Name", "Customer Phone"];
+      const rows = (data as Order[]).map(o => {
+        const addr = o.address_snapshot || {};
+        const name = addr.name || addr.recipient_name || "";
+        const phone = addr.phone || "";
+        return [
+          o.order_number, 
+          o.total, 
+          o.status, 
+          o.payment_status, 
+          (o as any).payment_method || "",
+          o.delivery_type,
+          o.created_at,
+          `"${name.replace(/"/g, '""')}"`,
+          phone
+        ].join(",");
+      });
       const csv = [headers.join(","), ...rows].join("\n");
-      const blob = new Blob([csv], { type: "text/csv" });
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `orders_${new Date().toISOString()}.csv`;
+      a.download = `orders_export_${new Date().toISOString().split('T')[0]}.csv`;
       a.click();
-    } catch {
+      URL.revokeObjectURL(url);
+      toast.success("Orders exported successfully");
+    } catch (e) {
+      console.error("Export error:", e);
       toast.error(t.error_export);
     }
   };
@@ -590,13 +611,24 @@ function AdminOrders() {
       )}
 
       {q.isLoading ? (
-        <div className="grid place-items-center rounded-[2rem] border border-border/60 bg-card p-32">
-          <Loader2 className="size-10 animate-spin text-primary/40" />
+        <div className="space-y-4" aria-busy="true" aria-label="Loading orders">
+          <div className="flex flex-wrap gap-4">
+            {[...Array(3)].map((_, i) => (
+              <div key={i} className="h-10 w-32 animate-pulse rounded-xl bg-muted/40" />
+            ))}
+          </div>
+          <div className="overflow-hidden rounded-[2rem] border border-border/40 bg-card shadow-sm">
+            <div className="h-[400px] w-full animate-pulse bg-muted/20" />
+          </div>
         </div>
       ) : q.data?.data.length === 0 ? (
-        <div className="rounded-[2rem] border border-dashed border-border bg-card p-24 text-center">
+        <div 
+          className="rounded-[2rem] border border-dashed border-border bg-card p-24 text-center"
+          role="status"
+          aria-live="polite"
+        >
           <div className="mx-auto mb-6 flex size-16 items-center justify-center rounded-3xl bg-primary/5">
-            <ClipboardList className="size-8 text-primary/30" />
+            <ClipboardList className="size-8 text-primary/30" aria-hidden="true" />
           </div>
           <h3 className="text-lg font-bold text-foreground">{t.no_orders}</h3>
           <p className="mt-2 text-sm text-muted-foreground">Try adjusting your search or filters to find what you're looking for.</p>
@@ -680,7 +712,7 @@ function AdminOrders() {
                             to: dateRange.to,
                             payment_status: pStatus,
                           })}
-                          className="font-bold text-foreground hover:text-primary transition-colors underline-offset-4 hover:underline"
+                          className="font-bold text-foreground transition-all underline-offset-4 hover:underline hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 active:scale-[0.98]"
                         >
                           {o.order_number}
                         </Link>
