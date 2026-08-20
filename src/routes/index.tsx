@@ -1081,24 +1081,6 @@ function Home() {
                 </Link>
               </div>
 
-              <div className="mt-10 grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-2xl">
-                {(
-                  heroConfig.stats ?? [
-                    { k: "12", v: "Local farms" },
-                    { k: "4h", v: "Avg delivery" },
-                    { k: "4.9★", v: "Customer rating" },
-                  ]
-                ).map((s) => (
-                  <div key={s.v} className="rounded-2xl bg-muted/30 p-4 text-center border border-border/40 transition-colors hover:border-primary/20">
-                    <dt className="font-serif text-3xl font-normal text-primary tracking-tight leading-none">
-                      {s.k}
-                    </dt>
-                    <dd className="mt-2 text-[9px] text-muted-foreground uppercase tracking-[0.18em] font-semibold">
-                      {s.v}
-                    </dd>
-                  </div>
-                ))}
-              </div>
             </motion.div>
 
             {/* LCP image wrapper: no opacity/scale entrance so the preloaded hero

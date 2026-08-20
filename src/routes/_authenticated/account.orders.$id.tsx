@@ -266,7 +266,9 @@ function OrderDetail() {
                 return (
                   <li key={it.id as string} className="flex items-center gap-3 py-3">
                     {image && (
-                      <img src={image} alt="" className="size-14 rounded-xl object-cover" />
+                      <Link to="/product/$slug" params={{ slug: slug || '' }} target="_blank">
+                        <img src={image} alt="" className="size-14 rounded-xl object-cover hover:opacity-80 transition-opacity" />
+                      </Link>
                     )}
                     <div className="min-w-0 flex-1">
                       <p className="font-medium text-foreground truncate">{name}</p>
