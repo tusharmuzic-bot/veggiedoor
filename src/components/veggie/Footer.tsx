@@ -1,3 +1,4 @@
+import * as React from "react";
 import { Link } from "@tanstack/react-router";
 import {
   Mail,
@@ -219,27 +220,6 @@ export function Footer() {
               </button>
             </form>
           </div>
-        </div>
-                        href={l.href}
-                        target={l.open_in_new_tab ? "_blank" : undefined}
-                        rel={l.open_in_new_tab ? "noreferrer" : undefined}
-                        className="hover:text-primary transition-colors focus-visible:text-primary"
-                      >
-                        {l.label}
-                      </a>
-                    ) : (
-                      <Link
-                        to={l.href}
-                        className="hover:text-primary transition-colors focus-visible:text-primary"
-                      >
-                        {l.label}
-                      </Link>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
         </div>
 
         <div className="mt-12 pt-8 border-t border-border/60 flex flex-col sm:flex-row items-center justify-between gap-4">
