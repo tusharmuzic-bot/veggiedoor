@@ -101,6 +101,7 @@ type Settings = {
   threads?: string;
   linkedin?: string;
   youtube?: string;
+  x_twitter?: string;
   pinterest?: string;
   telegram?: string;
   snapchat?: string;
@@ -570,10 +571,10 @@ function AdminSettings() {
           <div className="grid gap-3 sm:grid-cols-3">
             {F("Instagram URL", "instagram")}
             {F("Facebook URL", "facebook")}
-            {F("Twitter / X URL", "twitter")}
-            {F("Threads URL", "threads")}
-            {F("LinkedIn URL", "linkedin")}
+            {F("X / Twitter URL", "x_twitter")}
             {F("YouTube URL", "youtube")}
+            {F("LinkedIn URL", "linkedin")}
+            {F("Threads URL", "threads")}
             {F("Pinterest URL", "pinterest")}
             {F("Telegram URL", "telegram")}
             {F("Snapchat URL", "snapchat")}

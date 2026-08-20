@@ -7,6 +7,7 @@ import {
   Twitter,
   Facebook,
   Youtube,
+  Linkedin,
   type LucideIcon,
 } from "lucide-react";
 import { Logo } from "./Logo";
@@ -20,6 +21,8 @@ const SOCIAL_ICONS: Record<string, LucideIcon> = {
   Facebook,
   Youtube,
   YouTube: Youtube,
+  Linkedin,
+  LinkedIn: Linkedin,
 };
 
 type FooterContent = {
@@ -34,13 +37,30 @@ type FooterContent = {
 };
 
 export function Footer() {
+  const [emailValue, setEmailValue] = React.useState("");
+  const [isSubscribing, setIsSubscribing] = React.useState(false);
   const shopLinks = useNavMenu("footer_shop");
   const companyLinks = useNavMenu("footer_company");
   const supportLinks = useNavMenu("footer_support");
   const footer = useSiteContent<FooterContent>("footer", {}) ?? {};
   const settings = useSiteSettings();
-  // Prefer values from Website Settings when present, then fall back to
-  // the legacy site_content.footer block so existing setups keep working.
+
+  const handleSubscribe = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!emailValue || isSubscribing) return;
+    setIsSubscribing(true);
+    try {
+      const { subscribeToNewsletter } = await import("@/lib/newsletter.functions");
+      const res = await subscribeToNewsletter({ data: { email: emailValue } });
+      import("sonner").then(({ toast }) => toast.success(res.message));
+      setEmailValue("");
+    } catch (err) {
+      import("sonner").then(({ toast }) => toast.error("Could not subscribe. Please try again."));
+    } finally {
+      setIsSubscribing(false);
+    }
+  };
+
   const brandName = settings.brand_name || "VeggieDoor";
   const copyright =
     settings.copyright || `© ${new Date().getFullYear()} ${brandName}. All rights reserved.`;
@@ -66,7 +86,7 @@ export function Footer() {
       label: "Twitter",
       platform: "twitter" as SocialPlatform,
       icon: "Twitter",
-      raw: settings.twitter,
+      raw: settings.x_twitter || settings.twitter,
     },
     {
       label: "YouTube",
@@ -74,10 +94,15 @@ export function Footer() {
       icon: "Youtube",
       raw: settings.youtube,
     },
+    {
+      label: "LinkedIn",
+      platform: "linkedin" as SocialPlatform,
+      icon: "Linkedin",
+      raw: settings.linkedin,
+    },
   ]
     .map((s) => ({ label: s.label, icon: s.icon, href: socialUrl(s.platform, s.raw) }))
     .filter((s): s is { label: string; icon: string; href: string } => !!s.href);
-  // Fall back to the legacy site_content.footer socials, also normalized.
   const socialList = socials.length
     ? socials
     : (footer.socials ?? [])
@@ -148,6 +173,53 @@ export function Footer() {
                   <li key={l.id}>
                     {l.href.startsWith("http") ? (
                       <a
+                        href={l.href}
+                        target={l.open_in_new_tab ? "_blank" : undefined}
+                        rel={l.open_in_new_tab ? "noreferrer" : undefined}
+                        className="hover:text-primary transition-colors focus-visible:text-primary"
+                      >
+                        {l.label}
+                      </a>
+                    ) : (
+                      <Link
+                        to={l.href}
+                        className="hover:text-primary transition-colors focus-visible:text-primary"
+                      >
+                        {l.label}
+                      </Link>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+
+          <div className="md:col-span-2">
+            <h4 className="text-xs font-bold uppercase tracking-[0.2em] text-foreground mb-4">
+              Newsletter
+            </h4>
+            <p className="mb-4 text-xs text-muted-foreground">
+              Follow the harvest. Get seasonal updates and nutrition insights.
+            </p>
+            <form onSubmit={handleSubscribe} className="relative">
+              <input
+                type="email"
+                placeholder="Email address"
+                value={emailValue}
+                onChange={(e) => setEmailValue(e.target.value)}
+                required
+                className="w-full rounded-full border border-border/60 bg-background px-4 py-2 text-xs focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              />
+              <button
+                type="submit"
+                disabled={isSubscribing}
+                className="absolute right-1 top-1 rounded-full bg-primary px-3 py-1 text-[10px] font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50"
+              >
+                {isSubscribing ? "..." : "Join"}
+              </button>
+            </form>
+          </div>
+        </div>
                         href={l.href}
                         target={l.open_in_new_tab ? "_blank" : undefined}
                         rel={l.open_in_new_tab ? "noreferrer" : undefined}

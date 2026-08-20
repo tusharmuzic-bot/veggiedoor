@@ -39,6 +39,7 @@ export type SiteSettings = {
   instagram?: string;
   facebook?: string;
   twitter?: string;
+  x_twitter?: string;
   threads?: string;
   linkedin?: string;
   youtube?: string;
