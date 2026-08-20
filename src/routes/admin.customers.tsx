@@ -11,14 +11,22 @@ import {
   createStoreAdminAccount,
   type AdminCustomerRow,
 } from "@/lib/admin-customers.functions";
+import { CustomerQuickView } from "@/components/admin/CustomerQuickView";
 
 export const Route = createFileRoute("/admin/customers")({
+  validateSearch: (search: Record<string, unknown>): {
+    customerId?: string;
+  } => ({
+    customerId: (search.customerId as string) || undefined,
+  }),
   component: AdminCustomers,
 });
 
 type Row = AdminCustomerRow;
 
 function AdminCustomers() {
+  const searchParams = Route.useSearch();
+  const { customerId: searchCustomerId } = searchParams;
   const [search, setSearch] = useState("");
   const [showAddModal, setShowAddModal] = useState(false);
   const [addForm, setAddForm] = useState({ name: "", email: "", password: "" });
@@ -67,8 +75,28 @@ function AdminCustomers() {
     );
   });
 
+  const isQuickViewOpen = !!searchCustomerId;
+  const selectedCustomerId = searchCustomerId || null;
+
+  const setIsQuickViewOpen = (open: boolean) => {
+    navigate({
+      search: { ...searchParams, customerId: open ? selectedCustomerId : undefined } as any,
+    });
+  };
+
+  const setSelectedCustomerId = (id: string | null) => {
+    navigate({
+      search: { ...searchParams, customerId: id || undefined } as any,
+    });
+  };
+
   return (
     <section>
+      <CustomerQuickView
+        customerId={selectedCustomerId}
+        isOpen={isQuickViewOpen}
+        onClose={() => setSelectedCustomerId(null)}
+      />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-serif text-2xl">Customers ({q.data?.length ?? 0})</h2>
         <div className="flex gap-2">
@@ -170,7 +198,7 @@ function AdminCustomers() {
               {rows.map((r) => (
                 <tr
                   key={r.id}
-                  onClick={() => navigate({ to: "/admin/customers/$id", params: { id: r.id } })}
+                  onClick={() => setSelectedCustomerId(r.id)}
                   className="cursor-pointer transition-colors hover:bg-muted/20"
                 >
                   <td className="px-4 py-3 font-semibold">{r.name ?? "—"}</td>

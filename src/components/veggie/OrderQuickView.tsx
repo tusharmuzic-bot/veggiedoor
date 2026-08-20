@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
   Dialog,
@@ -32,6 +32,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatINR, getProduct } from "@/lib/veggie-data";
+import { CustomerQuickView } from "../admin/CustomerQuickView";
 import { downloadDbInvoice, type DbOrder, type DbOrderItem } from "@/lib/receipt-db";
 import { PaymentTimeline } from "@/components/veggie/PaymentTimeline";
 import { PaymentDetailsCard } from "@/components/veggie/PaymentDetailsCard";
@@ -56,6 +57,7 @@ interface OrderQuickViewProps {
 
 export function OrderQuickView({ orderId, isOpen, onClose, isAdmin = false }: OrderQuickViewProps) {
   const { user } = useAuth();
+  const qc = useQueryClient();
   const addItem = useCart((s) => s.add);
   const audit = useServerFn(auditOrderAccess);
   const fetchCustomer = useServerFn(getAdminOrderCustomer);
@@ -303,6 +305,13 @@ export function OrderQuickView({ orderId, isOpen, onClose, isAdmin = false }: Or
         ) : order ? (
           <div className="grid gap-6 px-6 pb-8 sm:px-0 sm:pb-0 lg:grid-cols-[1fr_300px]">
             <div className="space-y-6">
+              {isAdmin && (
+                <CustomerQuickView
+                  customerId={data?.order?.user_id}
+                  isOpen={!!data?.order?.user_id && showCustomerQuickView}
+                  onClose={() => setShowCustomerQuickView(false)}
+                />
+              )}
               {/* Items */}
               <GlassPanel className="p-4 sm:p-5">
                 <SectionHeading
@@ -357,6 +366,27 @@ export function OrderQuickView({ orderId, isOpen, onClose, isAdmin = false }: Or
                     </li>
                   ))}
                 </ol>
+              </GlassPanel>
+
+              {/* Payment Info */}
+              <GlassPanel className="p-4 sm:p-5">
+                <SectionHeading title="Payment Details" />
+                <div className="space-y-6">
+                  <PaymentDetailsCard
+                    orderId={orderId!}
+                    paymentMethod={order.payment_method}
+                    paymentStatus={order.payment_status}
+                    transactionId={order.transaction_id}
+                    total={order.total}
+                    showDashboardLink={isAdmin}
+                  />
+                  <div className="pt-2">
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-3">
+                      Payment Timeline
+                    </p>
+                    <PaymentTimeline orderId={orderId!} />
+                  </div>
+                </div>
               </GlassPanel>
 
               {/* Admin Specific: Internal Notes */}
@@ -468,7 +498,13 @@ export function OrderQuickView({ orderId, isOpen, onClose, isAdmin = false }: Or
                 <GlassPanel className="p-4 sm:p-5">
                   <SectionHeading title="Customer" />
                   <div className="space-y-3 text-xs">
-                    <p className="flex items-center gap-2"><User className="size-3.5 text-muted-foreground" /> {data.customer.name || order.address_snapshot?.recipient_name}</p>
+                    <button 
+                      onClick={() => setShowCustomerQuickView(true)}
+                      className="flex items-center gap-2 hover:text-primary transition-colors text-left"
+                    >
+                      <User className="size-3.5 text-muted-foreground" /> 
+                      {data.customer.name || order.address_snapshot?.recipient_name}
+                    </button>
                     <p className="flex items-center gap-2"><Phone className="size-3.5 text-muted-foreground" /> {data.customer.phone || order.address_snapshot?.phone}</p>
                     <div className="pt-2 border-t border-border/40">
                       <p className="font-bold uppercase text-[9px] text-muted-foreground mb-1">Delivery Address</p>
