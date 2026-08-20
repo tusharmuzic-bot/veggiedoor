@@ -47,7 +47,7 @@ import { PaymentDetailsCard } from "@/components/veggie/PaymentDetailsCard";
 import { PaymentSummaryHeader } from "@/components/veggie/PaymentSummaryHeader";
 import { PaymentRecoveryPanel } from "@/components/veggie/PaymentRecoveryPanel";
 import { paymentLabel } from "@/lib/razorpay-settlement";
-import { getAdminOrderCustomer, resendOrderInvoice, notifyCustomer, cancelOrder, updateOrderStatus, submitRefundRequest } from "@/lib/admin-order.functions";
+import { getAdminOrderCustomer, resendOrderInvoice, notifyCustomer, cancelOrder, updateOrderStatus, submitRefundRequest, getOrderInternalNotes, saveOrderAdminNote } from "@/lib/admin-order.functions";
 import { markOrderSeen } from "@/components/admin/AdminNotificationProvider";
 import { cn } from "@/lib/utils";
 
@@ -114,7 +114,6 @@ type OrderRow = {
   proof_photo_url: string | null;
   delivered_by: string | null;
   delivered_at: string | null;
-  admin_notes: string | null;
   notes: string | null;
   special_instructions: string | null;
   address_snapshot: Record<string, string | number | undefined> & {
@@ -319,14 +318,26 @@ function AdminOrderDetail() {
 
   const customer = q.data?.customer;
 
+  const fetchInternalNotes = useServerFn(getOrderInternalNotes);
+  const saveAdminNoteFn = useServerFn(saveOrderAdminNote);
+  const internalNotesQuery = useQuery({
+    queryKey: ["admin-order-internal-notes", id],
+    enabled: !isMalformedId,
+    queryFn: () => fetchInternalNotes({ data: { orderId: id } }),
+  });
+  const adminNote =
+    internalNotesQuery.data?.find((n) => n.kind === "admin_note")?.note ?? "";
 
   useEffect(() => {
     if (order) {
-      setNotes(order.admin_notes ?? "");
       setDriverName(order.driver_name ?? "");
       setDriverPhone(order.driver_phone ?? "");
     }
-  }, [order?.id, order?.admin_notes, order?.driver_name, order?.driver_phone]);
+  }, [order?.id, order?.driver_name, order?.driver_phone]);
+
+  useEffect(() => {
+    setNotes(adminNote);
+  }, [adminNote]);
 
   const verifyOtp = useMutation({
     mutationFn: async () => {
@@ -456,12 +467,14 @@ function AdminOrderDetail() {
       const { error } = await supabase
         .from("orders")
         .update({
-          admin_notes: notes || null,
           driver_name: driverName || null,
           driver_phone: driverPhone || null,
         })
         .eq("id", id);
       if (error) throw error;
+
+      // Internal note is stored in the admin-only table, never on the order row.
+      await saveAdminNoteFn({ data: { orderId: id, note: notes } });
       
       // If we just assigned a driver, ensure they are online and on_delivery
       if (order?.driver_id) {
@@ -472,6 +485,7 @@ function AdminOrderDetail() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin-order-detail", id] });
+      qc.invalidateQueries({ queryKey: ["admin-order-internal-notes", id] });
       toast.success("Order details saved");
     },
     onError: (e: Error) => toast.error(e.message),

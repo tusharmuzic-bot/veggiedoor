@@ -1597,6 +1597,47 @@ export type Database = {
         }
         Relationships: []
       }
+      order_internal_notes: {
+        Row: {
+          actor_email: string | null
+          actor_id: string | null
+          created_at: string
+          id: string
+          kind: string
+          note: string | null
+          order_id: string
+          ref_id: string | null
+        }
+        Insert: {
+          actor_email?: string | null
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          note?: string | null
+          order_id: string
+          ref_id?: string | null
+        }
+        Update: {
+          actor_email?: string | null
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          note?: string | null
+          order_id?: string
+          ref_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_internal_notes_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_items: {
         Row: {
           created_at: string
@@ -1656,31 +1697,25 @@ export type Database = {
       }
       order_status_events: {
         Row: {
-          actor_email: string | null
           actor_id: string | null
           created_at: string
           id: string
-          internal_note: string | null
           note: string | null
           order_id: string
           status: string
         }
         Insert: {
-          actor_email?: string | null
           actor_id?: string | null
           created_at?: string
           id?: string
-          internal_note?: string | null
           note?: string | null
           order_id: string
           status: string
         }
         Update: {
-          actor_email?: string | null
           actor_id?: string | null
           created_at?: string
           id?: string
-          internal_note?: string | null
           note?: string | null
           order_id?: string
           status?: string
@@ -1698,7 +1733,6 @@ export type Database = {
       orders: {
         Row: {
           address_snapshot: Json
-          admin_notes: string | null
           cancellation_reason: string | null
           cancelled_at: string | null
           coupon_code: string | null
@@ -1743,7 +1777,6 @@ export type Database = {
         }
         Insert: {
           address_snapshot: Json
-          admin_notes?: string | null
           cancellation_reason?: string | null
           cancelled_at?: string | null
           coupon_code?: string | null
@@ -1788,7 +1821,6 @@ export type Database = {
         }
         Update: {
           address_snapshot?: Json
-          admin_notes?: string | null
           cancellation_reason?: string | null
           cancelled_at?: string | null
           coupon_code?: string | null
@@ -2792,7 +2824,6 @@ export type Database = {
           amount: number
           created_at: string
           id: string
-          internal_note: string | null
           order_id: string
           processed_at: string | null
           processed_by: string | null
@@ -2804,7 +2835,6 @@ export type Database = {
           amount: number
           created_at?: string
           id?: string
-          internal_note?: string | null
           order_id: string
           processed_at?: string | null
           processed_by?: string | null
@@ -2816,7 +2846,6 @@ export type Database = {
           amount?: number
           created_at?: string
           id?: string
-          internal_note?: string | null
           order_id?: string
           processed_at?: string | null
           processed_by?: string | null

@@ -297,11 +297,19 @@ export const submitRefundRequest = createServerFn({ method: "POST" })
         order_id: data.orderId,
         amount: data.amount,
         reason: data.reason,
-        internal_note: data.internalNote,
         status: "pending",
         requested_by: context.userId,
       } as any);
     if (error) throw error;
+
+    if (data.internalNote) {
+      await supabaseAdmin.from("order_internal_notes").insert({
+        order_id: data.orderId,
+        kind: "refund",
+        note: data.internalNote,
+        actor_id: context.userId,
+      } as any);
+    }
 
     await supabaseAdmin.from("admin_activity_log").insert({
       actor_id: context.userId,
@@ -340,9 +348,18 @@ export const approveRefund = createServerFn({ method: "POST" })
         status: "approved",
         processed_by: context.userId,
         processed_at: new Date().toISOString(),
-        internal_note: data.internalNote || request.internal_note
       } as any)
       .eq("id", data.requestId);
+
+    if (data.internalNote) {
+      await supabaseAdmin.from("order_internal_notes").insert({
+        order_id: request.order_id,
+        kind: "refund",
+        ref_id: data.requestId,
+        note: data.internalNote,
+        actor_id: context.userId,
+      } as any);
+    }
 
     // 3. Update Order
     await supabaseAdmin
@@ -359,7 +376,6 @@ export const approveRefund = createServerFn({ method: "POST" })
       order_id: request.order_id,
       status: "refunded",
       note: `Refund approved. Reason: ${request.reason || "N/A"}`,
-      internal_note: data.internalNote,
       actor_id: context.userId,
     } as any);
 
@@ -403,7 +419,6 @@ export const rejectRefund = createServerFn({ method: "POST" })
         status: "rejected",
         processed_by: context.userId,
         processed_at: new Date().toISOString(),
-        internal_note: data.internalNote
       } as any)
       .eq("id", data.requestId);
 
@@ -412,11 +427,64 @@ export const rejectRefund = createServerFn({ method: "POST" })
         order_id: request.order_id,
         status: "refund_rejected",
         note: "Refund request rejected by administrator",
-        internal_note: data.internalNote,
+        actor_id: context.userId,
+      } as any);
+
+      await supabaseAdmin.from("order_internal_notes").insert({
+        order_id: request.order_id,
+        kind: "refund",
+        ref_id: data.requestId,
+        note: data.internalNote,
         actor_id: context.userId,
       } as any);
     }
 
+    return { ok: true };
+  });
+
+// Internal staff notes live in an admin-only table so customers can never read
+// them through their own order rows.
+export const getOrderInternalNotes = createServerFn({ method: "POST" })
+  .middleware([requireAdmin])
+  .inputValidator(validateOrderId)
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: rows } = await supabaseAdmin
+      .from("order_internal_notes")
+      .select("*")
+      .eq("order_id", data.orderId)
+      .order("created_at", { ascending: false });
+    return (rows ?? []) as Array<{
+      id: string;
+      kind: string;
+      note: string | null;
+      created_at: string;
+    }>;
+  });
+
+export const saveOrderAdminNote = createServerFn({ method: "POST" })
+  .middleware([requireAdmin])
+  .inputValidator((data: unknown) => {
+    const d = data as { orderId: string; note: string };
+    if (!d.orderId) throw new Error("Order ID required");
+    return { orderId: d.orderId, note: (d.note ?? "").slice(0, 5000) };
+  })
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await supabaseAdmin
+      .from("order_internal_notes")
+      .delete()
+      .eq("order_id", data.orderId)
+      .eq("kind", "admin_note");
+    if (data.note.trim()) {
+      const { error } = await supabaseAdmin.from("order_internal_notes").insert({
+        order_id: data.orderId,
+        kind: "admin_note",
+        note: data.note.trim(),
+        actor_id: context.userId,
+      } as any);
+      if (error) throw error;
+    }
     return { ok: true };
   });
 
