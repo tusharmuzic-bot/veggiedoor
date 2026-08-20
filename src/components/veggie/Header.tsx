@@ -25,9 +25,9 @@ import {
   BESTSELLERS,
   formatINR,
   basePriceINR,
+  CATEGORIES,
+  PRODUCTS,
 } from "@/lib/veggie-data";
-import { CATEGORIES, PRODUCTS } from "@/lib/veggie-data";
-import { type SearchResult, type RecentQuery } from "./SearchModal";
 import { ThemeToggle } from "./ThemeToggle";
 import { Logo } from "./Logo";
 import { ProfileMenu } from "./ProfileMenu";
@@ -40,6 +40,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { useMotionPrefs } from "@/lib/motion-prefs";
 
 function HeaderPrimaryNav() {
   const items = useNavMenu("header");
@@ -76,9 +77,6 @@ function HeaderPrimaryNav() {
   );
 }
 
-// Code-split heavy overlays: they only render after user interaction
-// (opening the search palette), so keep them out of the initial header
-// bundle to shrink first-load JS.
 const SearchModal = lazy(() => import("./SearchModal").then((m) => ({ default: m.SearchModal })));
 
 const RECENT_KEY = "veggiedoor:recent-searches";
@@ -96,6 +94,11 @@ function loadRecent(): RecentQuery[] {
   }
 }
 
+export interface RecentQuery {
+  query: string;
+  at?: number;
+}
+
 export function Header() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -106,8 +109,6 @@ export function Header() {
   const [scrolled, setScrolled] = useState(false);
   const scrollRef = useRef<number>(0);
   const [query, setQuery] = useState("");
-  // `useDeferredValue` lets React keep the input responsive while the
-  // ranked-search recomputes on a lower-priority render.
   const deferredQuery = useDeferredValue(query);
   const [recent, setRecent] = useState<RecentQuery[]>([]);
   const [mounted, setMounted] = useState(false);
@@ -231,32 +232,6 @@ export function Header() {
     return () => window.removeEventListener("keydown", onGlobalSearchShortcut, { capture: true });
   }, [handleSearchOpenChange]);
 
-  // Close account menu on outside click / Escape.
-  useEffect(() => {
-    if (!menuOpen) return;
-    function onClick(e: MouseEvent) {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
-    }
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setMenuOpen(false);
-    }
-    window.addEventListener("mousedown", onClick);
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("mousedown", onClick);
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [menuOpen]);
-
-  async function handleSignOut() {
-    setMenuOpen(false);
-    await queryClient.cancelQueries();
-    queryClient.clear();
-    await supabase.auth.signOut();
-    toast.success("Signed out");
-    navigate({ to: "/", replace: true });
-  }
-
   const persistRecent = useCallback((next: RecentQuery[]) => {
     setRecent(next);
     try {
@@ -281,7 +256,7 @@ export function Header() {
 
   const clearRecent = useCallback(() => persistRecent([]), [persistRecent]);
 
-  const results = useMemo<SearchResult[]>(() => {
+  const results = useMemo(() => {
     const list = deferredQuery.trim()
       ? searchProductsRanked(deferredQuery).map((h) => h.product)
       : PRODUCTS.slice(0, 6);
@@ -294,9 +269,7 @@ export function Header() {
     }));
   }, [deferredQuery]);
 
-  // "Closest matches" in the empty state — best-selling picks the user is
-  // likely to click when their exact query yields nothing.
-  const fallbackResults = useMemo<SearchResult[]>(
+  const fallbackResults = useMemo(
     () =>
       BESTSELLERS.slice(0, 4).map((p) => ({
         name: p.name,
@@ -341,6 +314,7 @@ export function Header() {
             onClick={() => setMenuOpen(!menuOpen)}
             className="md:hidden grid size-10 place-items-center rounded-full hover:bg-muted transition-colors"
             aria-label="Toggle menu"
+            aria-expanded={menuOpen}
           >
             <div className="relative size-5">
               <span
@@ -421,7 +395,6 @@ export function Header() {
         </div>
       </div>
 
-      {/* Mobile Menu Slide-down (Optional: can be triggered by a hamburger button if added) */}
       <div
         className={`md:hidden overflow-hidden transition-all ${
           reduce ? "duration-150" : "duration-300"
@@ -480,7 +453,7 @@ export function Header() {
                 handleSearchOpenChange(false);
               }
             }}
-            onSelectResult={(r) => {
+            onSelectResult={(r: any) => {
               const slug = r.href?.replace(/^\/product\//, "");
               const product = slug ? getProduct(slug) : undefined;
               if (product) {
@@ -493,20 +466,12 @@ export function Header() {
             quickActions={CATEGORIES.slice(0, 3).map((c) => ({
               label: `Browse ${c.name}`,
               icon: <Plus className="h-[15px] w-[15px]" />,
-              shortcut: c.slug[0]?.toUpperCase(),
               onClick: () => {
                 handleSearchOpenChange(false);
-                navigate({ to: "/category/$slug", params: { slug: c.slug } });
-              },
+                navigate({ to: "/shop", search: { category: c.slug } });
+              }
             }))}
-            files={[
-              {
-                name: "Seasonal harvest guide",
-                ext: ".pdf",
-                icon: <FileArrowDown className="h-[15px] w-[15px]" />,
-                verified: true,
-              },
-            ]}
+            files={[]}
           />
         </Suspense>
       )}
