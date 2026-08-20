@@ -155,13 +155,13 @@ export async function generateDbInvoice(
   doc.setFontSize(8);
   doc.setTextColor(80);
   doc.setFont("helvetica", "normal");
-  const billAddress = `${addr.line1}, ${addr.line2 ? addr.line2 + ', ' : ''}${addr.city}, ${addr.state} - ${addr.pincode}`;
-  const billLines = doc.splitTextToSize(billAddress, colW - 20);
+  const billAddress = [addr.line1, addr.line2, addr.city, addr.state, addr.pincode].filter(Boolean).join(", ");
+  const billLines = doc.splitTextToSize(billAddress || "Address not provided", colW - 20);
   doc.text(billLines, margin + colW, y + 28, { lineHeightFactor: 1.15 });
   
   const billY = y + 28 + (billLines.length * 10);
   doc.text(`+91 ${addr.phone || "—"}`, margin + colW, billY + 5);
-  if (addr.email) doc.text(addr.email, margin + colW, billY + 15);
+  if (addr.email) doc.text(String(addr.email), margin + colW, billY + 15);
 
   // DELIVERY TO
   doc.setFontSize(9);
