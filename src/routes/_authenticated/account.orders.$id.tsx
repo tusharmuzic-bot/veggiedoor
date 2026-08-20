@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useParams } from "@tanstack/react-router";
+import { createFileRoute, Link, useParams, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import {
@@ -11,6 +11,8 @@ import {
   XCircle,
   ShieldCheck,
   Printer,
+  AlertCircle,
+  RotateCw,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
@@ -22,6 +24,7 @@ import { PaymentTimeline } from "@/components/veggie/PaymentTimeline";
 import { PaymentDetailsCard } from "@/components/veggie/PaymentDetailsCard";
 import { canCancelOrder, paymentLabel } from "@/lib/razorpay-settlement";
 import { recheckOrderPayment } from "@/lib/order-confirm.functions";
+import { auditOrderAccess } from "@/lib/order-audit.functions";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/account/orders/$id")({
