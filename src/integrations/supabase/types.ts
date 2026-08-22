@@ -3848,6 +3848,18 @@ export type Database = {
     Functions: {
       cleanup_expired_roles: { Args: never; Returns: undefined }
       generate_invoice_number: { Args: never; Returns: string }
+      get_order_rider_tracking: {
+        Args: { _order_id: string }
+        Returns: {
+          is_online: boolean
+          last_location: Json
+          name: string
+          phone: string
+          rider_id: string
+          status: string
+          updated_at: string
+        }[]
+      }
       get_public_page_seo: {
         Args: never
         Returns: {
