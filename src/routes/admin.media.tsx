@@ -77,7 +77,7 @@ function MediaLibrary() {
   const [tag, setTag] = useState<string>("all");
   const [selected, setSelected] = useState<MediaRow | null>(null);
   const [uploading, setUploading] = useState(false);
-  const [uploadFolder, setUploadFolder] = useState("general");
+  const [uploadFolder, setUploadFolder] = useState("public");
   const fileRef = useRef<HTMLInputElement>(null);
   const replaceRef = useRef<HTMLInputElement>(null);
   const [replaceFile, setReplaceFile] = useState<File | null>(null);
