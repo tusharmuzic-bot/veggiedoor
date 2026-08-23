@@ -14,7 +14,7 @@ type Media = {
   mime_type: string | null;
 };
 
-const FOLDERS = ["all", "general", "hero", "banner", "blog", "recipe", "product"] as const;
+const FOLDERS = ["all", "public", "hero", "banner", "blog", "recipe", "product"] as const;
 
 export function MediaPicker({
   open,
