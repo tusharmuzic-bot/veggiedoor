@@ -20,7 +20,7 @@ export function MediaPicker({
   open,
   onClose,
   onSelect,
-  defaultFolder = "general",
+  defaultFolder = "public",
 }: {
   open: boolean;
   onClose: () => void;
