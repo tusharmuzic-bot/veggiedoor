@@ -243,7 +243,7 @@ function MediaLibrary() {
         <div className="flex items-center gap-2">
           <input
             value={uploadFolder}
-            onChange={(e) => setUploadFolder(e.target.value.trim() || "general")}
+            onChange={(e) => setUploadFolder(e.target.value.trim() || "public")}
             placeholder="Folder (e.g. products)"
             className="w-40 rounded-full border border-border bg-background px-3 py-2 text-xs"
           />
