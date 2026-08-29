@@ -102,12 +102,29 @@ export function installClientErrorReporting(): () => void {
     void captureClientError(event.reason, { mechanism: "unhandledrejection" });
   };
 
+  // Resource errors (broken <img>) do not bubble, so they need the capture
+  // phase. Every failed image is reported with the record it belongs to.
+  const onResourceError = (event: Event) => {
+    const target = event.target as HTMLElement | null;
+    if (!target || target.tagName !== "IMG") return;
+    const img = target as HTMLImageElement;
+    // `data-image-silent` marks intentional fallback chains (SmartImage
+    // re-signing) that report themselves once every attempt is exhausted.
+    if (img.dataset.imageSilent === "true") return;
+    void (async () => {
+      const { reportImageFailure, contextFromElement } = await import("./image-health");
+      reportImageFailure(img.currentSrc || img.src, contextFromElement(img));
+    })();
+  };
+
   window.addEventListener("error", onError);
   window.addEventListener("unhandledrejection", onRejection);
+  window.addEventListener("error", onResourceError, true);
 
   return () => {
     window.removeEventListener("error", onError);
     window.removeEventListener("unhandledrejection", onRejection);
+    window.removeEventListener("error", onResourceError, true);
     installed = false;
   };
 }
