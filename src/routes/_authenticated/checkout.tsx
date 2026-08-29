@@ -21,6 +21,7 @@ import {
   Loader2,
   Download,
   ReceiptText,
+  Tag,
 } from "lucide-react";
 import { toast } from "sonner";
 import { playSfx } from "@/lib/sfx";
@@ -53,6 +54,7 @@ import {
 } from "@/lib/veggie-data";
 import { SLOTS, nextDays, isSlotAvailable, seatsAvailable, slotCutoff } from "@/lib/scheduling";
 import { CheckoutStatusAnimation } from "@/components/receipt-printer/CheckoutStatusAnimation";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/checkout")({
   component: CheckoutPage,
@@ -208,6 +210,7 @@ function CheckoutPage() {
   const [dateISO, setDateISO] = useState<string>(nextDays(1)[0].iso);
   const [slotId, setSlotId] = useState<string | null>(null);
   const [payment, setPayment] = useState<"razorpay" | "cod">("razorpay");
+  const [couponInput, setCouponInput] = useState("");
   const [savedMethodId, setSavedMethodId] = useState<string | null>(null);
   const [placing, setPlacing] = useState(false);
   // On-screen progress for the place-order flow so it is always visible
@@ -377,6 +380,7 @@ function CheckoutPage() {
     [items],
   );
   const couponCode = useCoupon((s) => s.code);
+  const applyCoupon = useCoupon((s) => s.apply);
   const clearCoupon = useCoupon((s) => s.clear);
   const totals = useMemo(() => computeTotals(subtotal, couponCode), [subtotal, couponCode]);
   const { delivery, platformFee, taxes, discount, total } = totals;
@@ -452,6 +456,21 @@ function CheckoutPage() {
     }
     if (step === 2) return !!payment;
     return true;
+  };
+
+  const advanceCheckout = () => {
+    if (step < 3 && canNext()) setStep((current) => Math.min(3, current + 1) as Step);
+  };
+
+  const applyCheckoutCoupon = () => {
+    const code = couponInput.trim().toUpperCase();
+    if (!code) return;
+    if (applyCoupon(code)) {
+      setCouponInput("");
+      toast.success(`Applied ${code}`);
+      return;
+    }
+    toast.error("That code isn't valid right now.");
   };
 
   async function submitOrder() {
@@ -768,7 +787,7 @@ function CheckoutPage() {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <main className="mx-auto max-w-6xl px-4 sm:px-6 py-8 md:py-12">
+      <main className="mx-auto max-w-6xl px-4 sm:px-6 pt-24 pb-44 md:py-12">
         <Link
           to="/cart"
           className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
@@ -919,15 +938,15 @@ function CheckoutPage() {
                   <button
                     onClick={() => setStep((s) => Math.max(0, s - 1) as Step)}
                     disabled={step === 0}
-                    className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-5 py-3 text-sm font-semibold text-muted-foreground hover:text-foreground disabled:opacity-40"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-card px-5 py-3 text-sm font-semibold text-muted-foreground hover:text-foreground disabled:opacity-40"
                   >
                     <ArrowLeft className="size-4" /> Back
                   </button>
                   {step < 3 ? (
                     <button
-                      onClick={() => canNext() && setStep((s) => Math.min(3, s + 1) as Step)}
+                      onClick={advanceCheckout}
                       disabled={!canNext()}
-                      className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)] disabled:opacity-40"
+                      className="hidden min-h-11 items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)] disabled:opacity-40 lg:inline-flex"
                     >
                       Continue <ArrowRight className="size-4" />
                     </button>
@@ -935,7 +954,7 @@ function CheckoutPage() {
                     <button
                       onClick={submitOrder}
                       disabled={placing || !!adjustment}
-                      className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)] disabled:opacity-60"
+                      className="hidden min-h-11 items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)] disabled:opacity-60 lg:inline-flex"
                     >
                       {placing ? (
                         <>
@@ -966,6 +985,9 @@ function CheckoutPage() {
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">
               Order summary
             </p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {items.reduce((count, item) => count + item.qty, 0)} items in your order
+            </p>
             <ul className="mt-4 max-h-72 overflow-auto divide-y divide-border/60">
               {items.map((i) => {
                 const p = getProduct(i.slug);
@@ -986,6 +1008,34 @@ function CheckoutPage() {
                 );
               })}
             </ul>
+            <div className="mt-4 border-t border-border/60 pt-4">
+              {couponCode ? (
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-primary/30 bg-primary/5 p-3">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <Tag className="size-4 shrink-0 text-primary" />
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-foreground">{couponCode}</p>
+                      <p className="truncate text-xs text-muted-foreground">{COUPONS[couponCode]?.label}</p>
+                    </div>
+                  </div>
+                  <Button variant="ghost" size="sm" onClick={clearCoupon} className="shrink-0 text-xs">Remove</Button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+                  <label className="min-w-0">
+                    <span className="sr-only">Coupon code</span>
+                    <input
+                      value={couponInput}
+                      onChange={(event) => setCouponInput(event.target.value)}
+                      onKeyDown={(event) => event.key === "Enter" && applyCheckoutCoupon()}
+                      placeholder="Coupon code"
+                      className="h-11 w-full min-w-0 rounded-xl border border-border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                    />
+                  </label>
+                  <Button variant="secondary" onClick={applyCheckoutCoupon} className="h-11 shrink-0">Apply</Button>
+                </div>
+              )}
+            </div>
             <div className="mt-4 space-y-2 text-sm">
               <div className="flex justify-between text-muted-foreground">
                 <span>Subtotal</span>
@@ -1019,8 +1069,14 @@ function CheckoutPage() {
                   <span>− {formatINR(discount)}</span>
                 </div>
               )}
+              {discount > 0 && (
+                <div className="flex justify-between rounded-lg bg-primary/10 px-3 py-2 font-medium text-primary">
+                  <span>Total savings</span>
+                  <span>{formatINR(discount)}</span>
+                </div>
+              )}
               <div className="flex justify-between border-t border-border/60 pt-3 text-base font-semibold text-foreground">
-                <span>Total</span>
+                <span>Payable total</span>
                 <span className="font-serif text-2xl text-primary">{formatINR(total)}</span>
               </div>
             </div>
@@ -1031,6 +1087,26 @@ function CheckoutPage() {
           </aside>
         </div>
       </main>
+      {step < 4 && (
+        <div className="fixed inset-x-3 bottom-[6.75rem] z-30 md:bottom-4 lg:hidden" role="region" aria-label="Checkout action">
+          <div className="mx-auto grid max-w-xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-border/70 bg-card/95 p-3 shadow-[var(--shadow-card)] backdrop-blur-xl">
+            <div className="min-w-0 pl-1">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Payable total</p>
+              <p className="truncate font-serif text-2xl text-primary tabular-nums">{formatINR(total)}</p>
+            </div>
+            {step < 3 ? (
+              <Button size="lg" onClick={advanceCheckout} disabled={!canNext()} className="h-12 shrink-0 rounded-full px-5">
+                Continue <ArrowRight className="size-4" />
+              </Button>
+            ) : (
+              <Button size="lg" onClick={submitOrder} disabled={placing || !!adjustment} className="h-12 shrink-0 rounded-full px-5" aria-describedby={flow.error ? "checkout-action-error" : undefined}>
+                {placing ? <><Loader2 className="size-4 animate-spin" /> Confirming</> : adjustment ? "Review total" : flow.stage === "failed" ? "Retry payment" : payment === "razorpay" ? "Pay now" : "Place order"}
+              </Button>
+            )}
+          </div>
+          {flow.error && <p id="checkout-action-error" className="mx-auto mt-2 max-w-xl rounded-xl bg-destructive px-3 py-2 text-xs text-destructive-foreground" role="alert">{flow.error}</p>}
+        </div>
+      )}
       <Footer />
     </div>
   );
