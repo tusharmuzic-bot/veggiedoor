@@ -51,4 +51,12 @@ export function resolveAssetUrl(url: string | null | undefined): string {
   return url;
 }
 
+/** True when a `/src/assets/...` reference resolves to a real built asset. */
+export function isBundledAsset(url: string): boolean {
+  return url.startsWith("/src/assets/") && Boolean(BUNDLED[url]);
+}
+
+/** Every bundled asset path the build knows about (audit/diagnostics use). */
+export const BUNDLED_ASSET_PATHS: string[] = Object.keys(BUNDLED);
+
 export const ASSET_PLACEHOLDER = PLACEHOLDER;
