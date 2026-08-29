@@ -4,6 +4,8 @@ import { Loader2, Upload, X, Search, ImageIcon, Check } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { SmartImage } from "@/components/veggie/SmartImage";
+import { verifyUploadedImage } from "@/lib/catalog-audit.functions";
+import { verifyImageLoads } from "@/lib/image-health";
 
 type Media = {
   id: string;
