@@ -4,7 +4,6 @@ import {
   captureRazorpayPayment,
   fetchRazorpayOrder,
   fetchRazorpayPayment,
-  razorpayAmountPaise,
   validateConfirmOrder,
   validateCreateRazorpay,
   verifyRazorpaySignature,
@@ -41,20 +40,28 @@ export const createRazorpayOrder = createServerFn({ method: "POST" })
         `GATEWAY_UNAVAILABLE: ${getProviderSpec(activeGateway)?.name ?? activeGateway} is the active payment gateway, but online card/UPI payment is only wired for Razorpay. Switch the active gateway back in Admin → Payment config.`,
       );
     }
+    // Server-authoritative prepayment validation: recompute subtotal,
+    // discount, delivery, fees and taxes from the catalog, repair drifted
+    // stored totals and surface clear errors before any gateway call.
+    const { validateOrderBeforePayment, PrepaymentValidationError } = await import(
+      "@/lib/prepayment-validation.server"
+    );
+    const { logRazorpayAmountComputation } = await import("@/lib/order-reprice.server");
     let amountPaise: number;
     try {
-      amountPaise = razorpayAmountPaise(order.total);
+      const validation = await validateOrderBeforePayment(order.id as string);
+      amountPaise = validation.amountPaise;
     } catch (e) {
-      const { logRazorpayAmountComputation } = await import("@/lib/order-reprice.server");
       await logRazorpayAmountComputation(order.id as string, 0);
+      if (e instanceof PrepaymentValidationError) throw new Error(e.message);
       throw e;
     }
     // Structured server log + admin audit entry describing exactly how the
     // charged amount was derived (pricing mode per line, currency, rounding).
-    const { logRazorpayAmountComputation } = await import("@/lib/order-reprice.server");
     await logRazorpayAmountComputation(order.id as string, amountPaise);
-    // Idempotent: retries for the same order+amount reuse the gateway order.
+    // Idempotent: retries for the same order+validated amount reuse the gateway order.
     return getOrCreateRazorpayOrder(order.id, amountPaise);
+
   });
 
 export const confirmOrderPayment = createServerFn({ method: "POST" })
