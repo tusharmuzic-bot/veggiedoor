@@ -3875,6 +3875,23 @@ export type Database = {
           twitter_card: string
         }[]
       }
+      get_rider_orders: {
+        Args: { _delivered?: boolean }
+        Returns: {
+          address_snapshot: Json
+          created_at: string
+          driver_id: string
+          id: string
+          order_number: string
+          otp_verified_at: string
+          payment_status: string
+          rider_commission: number
+          rider_payment_status: string
+          status: string
+          total: number
+          updated_at: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

@@ -41,12 +41,10 @@ export const setRiderOnlineStatus = createServerFn({ method: "POST" })
 export const getAssignedOrders = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { data, error } = await context.supabase
-      .from("orders")
-      .select("*")
-      .eq("driver_id", context.userId)
-      .in("status", ["confirmed", "preparing", "packed", "out_for_delivery"])
-      .order("created_at", { ascending: false });
+    // Riders never read raw order rows (they contain the delivery OTP).
+    const { data, error } = await context.supabase.rpc("get_rider_orders", {
+      _delivered: false,
+    });
     
     if (error) throw error;
     return data;
@@ -231,12 +229,9 @@ export const adminRequestWithdrawal = createServerFn({ method: "POST" })
 export const getRiderOrderHistory = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { data, error } = await context.supabase
-      .from("orders")
-      .select("*")
-      .eq("driver_id", context.userId)
-      .eq("status", "delivered")
-      .order("created_at", { ascending: false });
+    const { data, error } = await context.supabase.rpc("get_rider_orders", {
+      _delivered: true,
+    });
     
     if (error) throw error;
     return data;
