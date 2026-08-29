@@ -54,7 +54,7 @@ export type Product = {
   benefits: string[];
   cookingTips: string[];
   /** Alternate names / keywords used by search (e.g. "baingan", "eggplant"). */
-  tags: string[];
+  tags?: string[];
 };
 
 export type Category = {
