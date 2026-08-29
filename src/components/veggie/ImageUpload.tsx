@@ -2,6 +2,8 @@ import { useCallback, useRef, useState } from "react";
 import { Upload, X, Loader2, ImageIcon, GripVertical } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { verifyUploadedImage } from "@/lib/catalog-audit.functions";
+import { verifyImageLoads } from "@/lib/image-health";
 
 type Props = {
   value: string | null | undefined;
@@ -48,21 +50,49 @@ export function ImageUpload({
           .upload(path, file, { cacheControl: "31536000", upsert: false, contentType: file.type });
         if (error) throw error;
         const { data } = supabase.storage.from(bucket).getPublicUrl(path);
-        onChange(data.publicUrl);
+
+        // Consistency gate: the stored object, the URL we are about to save
+        // and what a browser can actually fetch must all agree. Anything else
+        // is rejected instead of writing a broken reference to the database.
+        const check = await verifyUploadedImage({
+          data: { bucket, path, url: data.publicUrl },
+        });
+        let finalUrl = data.publicUrl;
+        if (!check.ok) {
+          if (check.signedUrl) {
+            finalUrl = check.signedUrl;
+            toast.warning("Public URL is blocked — saved a signed URL instead");
+          } else {
+            await supabase.storage
+              .from(bucket)
+              .remove([path])
+              .catch(() => {});
+            throw new Error(check.reason ?? "Uploaded image could not be verified");
+          }
+        }
+        if (!(await verifyImageLoads(finalUrl))) {
+          await supabase.storage
+            .from(bucket)
+            .remove([path])
+            .catch(() => {});
+          throw new Error("Uploaded file did not decode as an image in the browser");
+        }
+
+        onChange(finalUrl);
         // Best-effort media library entry (ignore failures)
         supabase
           .from("media_files" as never)
           .insert({
             bucket,
             path,
-            url: data.publicUrl,
+            url: finalUrl,
             file_name: file.name,
             mime_type: file.type,
             size_bytes: file.size,
             folder,
           } as never)
           .then(() => {});
-        toast.success("Uploaded");
+        toast.success("Uploaded and verified");
       } catch (e) {
         toast.error(e instanceof Error ? e.message : "Upload failed");
       } finally {
