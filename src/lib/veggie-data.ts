@@ -53,6 +53,8 @@ export type Product = {
   nutrition: Nutrient[];
   benefits: string[];
   cookingTips: string[];
+  /** Alternate names / keywords used by search (e.g. "baingan", "eggplant"). */
+  tags: string[];
 };
 
 export type Category = {
@@ -176,7 +178,7 @@ function rebuildSearchIndex() {
       nameLc,
       categoryLc,
       categoryNameLc,
-      haystack: `${nameLc} ${p.tagline.toLowerCase()} ${p.description.toLowerCase()} ${categoryLc} ${categoryNameLc}`,
+      haystack: `${nameLc} ${p.tagline.toLowerCase()} ${p.description.toLowerCase()} ${categoryLc} ${categoryNameLc} ${(p.tags ?? []).join(" ").toLowerCase()}`,
     };
   });
 }
@@ -291,6 +293,7 @@ function mapDbProduct(p: DbProduct, cats: DbCategory[]): Product {
     nutrition: safeArray<Nutrient>(p.nutrition),
     benefits: safeArray<string>(p.benefits),
     cookingTips: safeArray<string>(p.cooking_tips_list),
+    tags: safeArray<string>(p.tags),
   };
 }
 
