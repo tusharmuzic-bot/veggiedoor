@@ -47,6 +47,9 @@ function ProductCardImpl({ product, index = 0 }: { product: Product; index?: num
         ref={tiltRef}
         to="/product/$slug"
         params={{ slug: product.slug }}
+        data-image-entity="product"
+        data-image-slug={product.slug}
+        data-image-surface="product-card"
         className="group relative flex flex-col overflow-hidden rounded-3xl bg-card ring-1 ring-border/70 h-full will-change-transform [transform-style:preserve-3d] transition-[box-shadow,ring-color,transform] duration-300 hover:ring-primary/40"
         style={{ boxShadow: "var(--shadow-card)" }}
       >
