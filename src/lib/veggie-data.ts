@@ -7,6 +7,7 @@
 import type { DbProduct, DbCategory, PublicCatalog } from "@/lib/catalog.functions";
 import { resolveAssetUrl } from "@/lib/asset-url";
 import { computePriceForGrams } from "@/lib/price-for-grams";
+import { formatINR as formatMoneyINR } from "@/lib/utils";
 
 export type Nutrient = { label: string; value: number; unit: string };
 
@@ -142,7 +143,7 @@ export function basePriceINR(product: Product): number {
 }
 
 export function formatINR(rupees: number): string {
-  return `₹${Math.round(rupees).toLocaleString("en-IN")}`;
+  return formatMoneyINR(rupees);
 }
 
 export const FREE_DELIVERY_THRESHOLD = 499;
