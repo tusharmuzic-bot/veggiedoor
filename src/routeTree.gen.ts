@@ -78,6 +78,7 @@ import { Route as AdminDiagnosticsRouteImport } from './routes/admin.diagnostics
 import { Route as AdminCustomersRouteImport } from './routes/admin.customers'
 import { Route as AdminCouponsRouteImport } from './routes/admin.coupons'
 import { Route as AdminCategoriesRouteImport } from './routes/admin.categories'
+import { Route as AdminCatalogAuditRouteImport } from './routes/admin.catalog-audit'
 import { Route as AdminBulkRouteImport } from './routes/admin.bulk'
 import { Route as AdminBlogRouteImport } from './routes/admin.blog'
 import { Route as AdminAlertsRouteImport } from './routes/admin.alerts'
@@ -460,6 +461,11 @@ const AdminCategoriesRoute = AdminCategoriesRouteImport.update({
   path: '/categories',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminCatalogAuditRoute = AdminCatalogAuditRouteImport.update({
+  id: '/catalog-audit',
+  path: '/catalog-audit',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminBulkRoute = AdminBulkRouteImport.update({
   id: '/bulk',
   path: '/bulk',
@@ -700,6 +706,7 @@ export interface FileRoutesByFullPath {
   '/admin/alerts': typeof AdminAlertsRoute
   '/admin/blog': typeof AdminBlogRoute
   '/admin/bulk': typeof AdminBulkRoute
+  '/admin/catalog-audit': typeof AdminCatalogAuditRoute
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/coupons': typeof AdminCouponsRoute
   '/admin/customers': typeof AdminCustomersRouteWithChildren
@@ -806,6 +813,7 @@ export interface FileRoutesByTo {
   '/admin/alerts': typeof AdminAlertsRoute
   '/admin/blog': typeof AdminBlogRoute
   '/admin/bulk': typeof AdminBulkRoute
+  '/admin/catalog-audit': typeof AdminCatalogAuditRoute
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/coupons': typeof AdminCouponsRoute
   '/admin/customers': typeof AdminCustomersRouteWithChildren
@@ -915,6 +923,7 @@ export interface FileRoutesById {
   '/admin/alerts': typeof AdminAlertsRoute
   '/admin/blog': typeof AdminBlogRoute
   '/admin/bulk': typeof AdminBulkRoute
+  '/admin/catalog-audit': typeof AdminCatalogAuditRoute
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/coupons': typeof AdminCouponsRoute
   '/admin/customers': typeof AdminCustomersRouteWithChildren
@@ -1024,6 +1033,7 @@ export interface FileRouteTypes {
     | '/admin/alerts'
     | '/admin/blog'
     | '/admin/bulk'
+    | '/admin/catalog-audit'
     | '/admin/categories'
     | '/admin/coupons'
     | '/admin/customers'
@@ -1130,6 +1140,7 @@ export interface FileRouteTypes {
     | '/admin/alerts'
     | '/admin/blog'
     | '/admin/bulk'
+    | '/admin/catalog-audit'
     | '/admin/categories'
     | '/admin/coupons'
     | '/admin/customers'
@@ -1238,6 +1249,7 @@ export interface FileRouteTypes {
     | '/admin/alerts'
     | '/admin/blog'
     | '/admin/bulk'
+    | '/admin/catalog-audit'
     | '/admin/categories'
     | '/admin/coupons'
     | '/admin/customers'
@@ -1853,6 +1865,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminCategoriesRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/catalog-audit': {
+      id: '/admin/catalog-audit'
+      path: '/catalog-audit'
+      fullPath: '/admin/catalog-audit'
+      preLoaderRoute: typeof AdminCatalogAuditRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/bulk': {
       id: '/admin/bulk'
       path: '/bulk'
@@ -2209,6 +2228,7 @@ interface AdminRouteChildren {
   AdminAlertsRoute: typeof AdminAlertsRoute
   AdminBlogRoute: typeof AdminBlogRoute
   AdminBulkRoute: typeof AdminBulkRoute
+  AdminCatalogAuditRoute: typeof AdminCatalogAuditRoute
   AdminCategoriesRoute: typeof AdminCategoriesRoute
   AdminCouponsRoute: typeof AdminCouponsRoute
   AdminCustomersRoute: typeof AdminCustomersRouteWithChildren
@@ -2243,6 +2263,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminAlertsRoute: AdminAlertsRoute,
   AdminBlogRoute: AdminBlogRoute,
   AdminBulkRoute: AdminBulkRoute,
+  AdminCatalogAuditRoute: AdminCatalogAuditRoute,
   AdminCategoriesRoute: AdminCategoriesRoute,
   AdminCouponsRoute: AdminCouponsRoute,
   AdminCustomersRoute: AdminCustomersRouteWithChildren,
