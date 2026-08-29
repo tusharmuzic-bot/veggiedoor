@@ -24,6 +24,7 @@ import { toast } from "sonner";
 import { Header } from "@/components/veggie/Header";
 import { Footer } from "@/components/veggie/Footer";
 import { ProductCard } from "@/components/veggie/ProductCard";
+import { Button } from "@/components/ui/button";
 import { useCart, useWishlist, useSaved } from "@/lib/store";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useCoupon, COUPONS, computeTotals } from "@/lib/cart-extras";
@@ -166,7 +167,7 @@ function CartPage() {
   return (
     <div className="min-h-screen bg-[radial-gradient(1200px_600px_at_10%_-10%,color-mix(in_oklab,var(--primary)_10%,transparent),transparent),radial-gradient(1000px_500px_at_90%_10%,color-mix(in_oklab,var(--accent-warm)_10%,transparent),transparent)]">
       <Header />
-      <main className="mx-auto max-w-7xl px-4 sm:px-6 pt-24 pb-16 md:py-16">
+      <main className="mx-auto max-w-7xl px-4 sm:px-6 pt-24 pb-44 md:py-16">
 
         {/* Page header */}
         <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
@@ -296,94 +297,6 @@ function CartPage() {
                 </button>
               </div>
 
-              {/* Saved for later */}
-              {savedItems.length > 0 && (
-                <section className="mt-4 rounded-[26px] border border-border/50 bg-card/70 p-6 backdrop-blur">
-                  <div className="flex items-center justify-between">
-                    <h2 className="font-serif text-2xl text-foreground tracking-tight">
-                      Saved for later
-                    </h2>
-                    <span className="text-xs text-muted-foreground">
-                      {savedItems.length} item{savedItems.length === 1 ? "" : "s"}
-                    </span>
-                  </div>
-                  <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-                    {savedItems.map((s) => {
-                      const p = getProduct(s.slug);
-                      if (!p) return null;
-                      return (
-                        <li
-                          key={`${s.slug}-${s.weightGrams}`}
-                          className="flex gap-3 rounded-2xl border border-border/50 bg-background/70 p-3"
-                        >
-                          <img src={p.image} alt="" className="size-16 rounded-xl object-cover" />
-                          <div className="flex-1 min-w-0">
-                            <p className="text-sm font-semibold text-foreground truncate">
-                              {p.name}
-                            </p>
-                            <p className="text-xs text-muted-foreground">
-                              {formatWeight(s.weightGrams)}
-                            </p>
-                            <div className="mt-2 flex gap-2">
-                              <button
-                                onClick={() => handleRestore(s.slug, s.weightGrams)}
-                                className="text-xs font-semibold text-primary hover:underline"
-                              >
-                                Move to basket
-                              </button>
-                              <span className="text-xs text-muted-foreground/50">·</span>
-                              <button
-                                onClick={() => removeSaved(s.slug, s.weightGrams)}
-                                className="text-xs text-muted-foreground hover:text-destructive"
-                              >
-                                Remove
-                              </button>
-                            </div>
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </section>
-              )}
-
-              {/* AI Meal / Frequently bought together */}
-              {recommended.length > 0 && (
-                <section className="mt-4 rounded-[26px] border border-border/50 bg-card/70 p-6 backdrop-blur">
-                  <div className="flex items-start justify-between gap-3 flex-wrap">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <Sparkles className="size-4 text-primary" />
-                        <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">
-                          Frequently bought together
-                        </p>
-                      </div>
-                      <h2 className="mt-1 font-serif text-2xl text-foreground tracking-tight">
-                        Complete your kitchen
-                      </h2>
-                    </div>
-                    {cartCategories.length > 0 && (
-                      <div className="flex flex-wrap gap-2">
-                        {cartCategories.slice(0, 3).map((c) => (
-                          <Link
-                            key={c.slug}
-                            to="/category/$slug"
-                            params={{ slug: c.slug }}
-                            className="rounded-full border border-border/60 bg-background/60 px-3 py-1 text-xs text-muted-foreground hover:text-foreground"
-                          >
-                            More {c.name}
-                          </Link>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                  <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    {recommended.map((p, i) => (
-                      <ProductCard key={p.slug} product={p} index={i} />
-                    ))}
-                  </div>
-                </section>
-              )}
             </div>
 
             {/* Right: sticky summary */}
@@ -454,7 +367,10 @@ function CartPage() {
 
                 {/* Totals */}
                 <dl className="mt-5 space-y-2.5 text-sm">
-                  <Row label="Subtotal" value={formatINR(subtotal)} />
+                  <Row
+                    label={`Subtotal · ${items.reduce((count, item) => count + item.qty, 0)} items`}
+                    value={formatINR(subtotal)}
+                  />
                   <Row
                     label={
                       <span className="inline-flex items-center gap-1">
@@ -503,7 +419,7 @@ function CartPage() {
 
                 <Link
                   to="/checkout"
-                  className="mt-5 flex items-center justify-center gap-2 w-full rounded-full bg-primary py-3.5 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)] hover:-translate-y-0.5 transition-transform"
+                  className="mt-5 hidden lg:flex items-center justify-center gap-2 w-full rounded-full bg-primary py-3.5 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)] hover:-translate-y-0.5 transition-transform"
                 >
                   Continue to checkout <ArrowRight className="size-4" />
                 </Link>
@@ -538,9 +454,69 @@ function CartPage() {
                 </div>
               </div>
             </aside>
+
+            {savedItems.length > 0 && (
+              <section className="rounded-[26px] border border-border/50 bg-card/70 p-4 backdrop-blur sm:p-6 lg:col-span-2">
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="font-serif text-2xl text-foreground tracking-tight">Saved for later</h2>
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    {savedItems.length} item{savedItems.length === 1 ? "" : "s"}
+                  </span>
+                </div>
+                <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {savedItems.map((s) => {
+                    const p = getProduct(s.slug);
+                    if (!p) return null;
+                    return (
+                      <li key={`${s.slug}-${s.weightGrams}`} className="flex min-w-0 gap-3 rounded-2xl border border-border/50 bg-background/70 p-3">
+                        <img src={p.image} alt="" className="size-16 shrink-0 rounded-xl object-cover" />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold text-foreground">{p.name}</p>
+                          <p className="text-xs text-muted-foreground">{formatWeight(s.weightGrams)}</p>
+                          <div className="mt-2 flex flex-wrap gap-x-3 gap-y-2">
+                            <Button variant="link" size="sm" onClick={() => handleRestore(s.slug, s.weightGrams)} className="h-8 p-0 text-xs">Move to basket</Button>
+                            <Button variant="link" size="sm" onClick={() => removeSaved(s.slug, s.weightGrams)} className="h-8 p-0 text-xs text-muted-foreground hover:text-destructive">Remove</Button>
+                          </div>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            )}
+
+            {recommended.length > 0 && (
+              <section className="rounded-[26px] border border-border/50 bg-card/70 p-4 backdrop-blur sm:p-6 lg:col-span-2" aria-labelledby="cart-recommendations-title">
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+                  <div className="min-w-0">
+                    <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-primary"><Sparkles className="size-4 shrink-0" /> Frequently bought together</p>
+                    <h2 id="cart-recommendations-title" className="mt-1 font-serif text-2xl text-foreground tracking-tight">Complete your kitchen</h2>
+                  </div>
+                  {cartCategories[0] && (
+                    <Link to="/category/$slug" params={{ slug: cartCategories[0].slug }} className="shrink-0 rounded-full border border-border/60 bg-background/60 px-3 py-2 text-xs text-muted-foreground hover:text-foreground">More {cartCategories[0].name}</Link>
+                  )}
+                </div>
+                <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+                  {recommended.map((p, i) => <ProductCard key={p.slug} product={p} index={i} />)}
+                </div>
+              </section>
+            )}
           </div>
         )}
       </main>
+      {!isEmpty && hydrated && (
+        <div className="fixed inset-x-3 bottom-[6.75rem] z-30 md:bottom-4 lg:hidden" role="region" aria-label="Checkout action">
+          <div className="mx-auto grid max-w-xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-border/70 bg-card/95 p-3 shadow-[var(--shadow-card)] backdrop-blur-xl">
+            <div className="min-w-0 pl-1">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Payable total</p>
+              <p className="truncate font-serif text-2xl text-primary tabular-nums">{formatINR(total)}</p>
+            </div>
+            <Button asChild size="lg" className="h-12 shrink-0 rounded-full px-5">
+              <Link to="/checkout">Checkout <ArrowRight className="size-4" /></Link>
+            </Button>
+          </div>
+        </div>
+      )}
       <Footer />
     </div>
   );
