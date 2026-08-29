@@ -192,6 +192,7 @@ export function GalleryUpload({
     setUploading(true);
     try {
       const urls: string[] = [];
+      const rejected: string[] = [];
       for (const file of Array.from(files)) {
         if (!file.type.startsWith("image/")) continue;
         const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
@@ -200,7 +201,21 @@ export function GalleryUpload({
           .from(bucket)
           .upload(path, file, { cacheControl: "31536000", contentType: file.type });
         if (error) throw error;
-        urls.push(supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl);
+        const publicUrl = supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
+        const check = await verifyUploadedImage({ data: { bucket, path, url: publicUrl } });
+        const candidate = check.ok ? publicUrl : (check.signedUrl ?? "");
+        if (!candidate || !(await verifyImageLoads(candidate))) {
+          rejected.push(file.name);
+          await supabase.storage
+            .from(bucket)
+            .remove([path])
+            .catch(() => {});
+          continue;
+        }
+        urls.push(candidate);
+      }
+      if (rejected.length) {
+        toast.error(`Rejected ${rejected.length} unverifiable image(s): ${rejected.join(", ")}`);
       }
       onChange([...value, ...urls]);
       toast.success(`Uploaded ${urls.length} image${urls.length === 1 ? "" : "s"}`);

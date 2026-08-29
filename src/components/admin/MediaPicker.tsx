@@ -60,6 +60,7 @@ export function MediaPicker({
     setUploading(true);
     try {
       const target = folder === "all" ? defaultFolder : folder;
+      const rejected: string[] = [];
       for (const file of Array.from(files)) {
         if (!file.type.startsWith("image/")) continue;
         const ext = file.name.split(".").pop()?.toLowerCase() || "bin";
@@ -68,7 +69,21 @@ export function MediaPicker({
           .from("cms-media")
           .upload(path, file, { cacheControl: "31536000", contentType: file.type });
         if (upErr) throw upErr;
-        const url = supabase.storage.from("cms-media").getPublicUrl(path).data.publicUrl;
+        const publicUrl = supabase.storage.from("cms-media").getPublicUrl(path).data.publicUrl;
+        // Storage object, saved URL and browser-fetchable URL must agree
+        // before the media row is written.
+        const check = await verifyUploadedImage({
+          data: { bucket: "cms-media", path, url: publicUrl },
+        });
+        const url = check.ok ? publicUrl : (check.signedUrl ?? "");
+        if (!url || !(await verifyImageLoads(url))) {
+          rejected.push(`${file.name} — ${check.reason ?? "did not load"}`);
+          await supabase.storage
+            .from("cms-media")
+            .remove([path])
+            .catch(() => {});
+          continue;
+        }
         await supabase.from("media_files" as never).insert({
           bucket: "cms-media",
           path,
@@ -80,7 +95,8 @@ export function MediaPicker({
         } as never);
       }
       q.refetch();
-      toast.success("Uploaded");
+      if (rejected.length) toast.error(`Rejected: ${rejected.join("; ")}`);
+      else toast.success("Uploaded and verified");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Upload failed");
     } finally {
