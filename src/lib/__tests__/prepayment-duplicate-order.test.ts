@@ -38,6 +38,7 @@ vi.mock("@/lib/order-confirm.server", () => ({
 // Minimal in-memory `payment_intents` table with the unique-key behaviour
 // the real schema enforces on `idempotency_key`.
 const rows: Array<Record<string, unknown>> = [];
+let raceOnNextInsert = false;
 vi.mock("@/integrations/supabase/client.server", () => ({
   supabaseAdmin: {
     from: () => {
