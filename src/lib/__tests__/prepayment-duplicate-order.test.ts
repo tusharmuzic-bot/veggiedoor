@@ -53,6 +53,12 @@ vi.mock("@/integrations/supabase/client.server", () => ({
           error: null,
         }),
         insert: async (row: Record<string, unknown>) => {
+          if (raceOnNextInsert) {
+            // A competing in-flight request won between our SELECT and INSERT.
+            raceOnNextInsert = false;
+            rows.push({ ...row, razorpay_order_id: "order_gateway_racer" });
+            return { error: { message: "duplicate key value violates unique constraint" } };
+          }
           if (rows.some((r) => r.idempotency_key === row.idempotency_key)) {
             return { error: { message: "duplicate key value violates unique constraint" } };
           }
@@ -71,17 +77,23 @@ describe("prepayment validation prevents duplicate Razorpay orders", () => {
   beforeEach(() => {
     rows.length = 0;
     gatewayCalls = 0;
+    raceOnNextInsert = false;
   });
 
-  it("double-submit creates exactly one gateway order", async () => {
-    const [a, b] = await Promise.all([
-      getOrCreateRazorpayOrder("VG-1001", 52400),
-      getOrCreateRazorpayOrder("VG-1001", 52400),
-    ]);
-    expect(a.orderId).toBe(b.orderId);
+  it("double-submit adopts the winning gateway order instead of creating a second", async () => {
+    raceOnNextInsert = true;
+    const result = await getOrCreateRazorpayOrder("VG-1001", 52400);
+    expect(result.orderId).toBe("order_gateway_racer");
+    expect(result.reused).toBe(true);
     expect(rows).toHaveLength(1);
-    expect(a.reused || b.reused).toBe(true);
+
+    // The losing request must never leave a second intent behind.
+    const again = await getOrCreateRazorpayOrder("VG-1001", 52400);
+    expect(again.orderId).toBe("order_gateway_racer");
+    expect(again.reused).toBe(true);
+    expect(rows).toHaveLength(1);
   });
+
 
   it("refresh reuses the stored gateway order", async () => {
     const first = await getOrCreateRazorpayOrder("VG-1002", 33300);
