@@ -13,6 +13,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { formatINR } from "@/lib/veggie-data";
 import { resolveAssetUrl } from "@/lib/asset-url";
 import { SmartImage } from "@/components/veggie/SmartImage";
+import { auditProductForPublish } from "@/lib/catalog-audit.functions";
+import type { CatalogIssue } from "@/lib/catalog-audit.server";
 
 export const Route = createFileRoute("/admin/products")({
   component: AdminProducts,
