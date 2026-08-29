@@ -205,7 +205,7 @@ function AdminProducts() {
         if (blocking.length > 0) {
           throw new Error(
             `Cannot publish — ${blocking.length} issue(s): ${blocking
-              .map((b) => `${b.field}: ${b.message}`)
+              .map((b: CatalogIssue) => `${b.field}: ${b.message}`)
               .join("; ")}`,
           );
         }
