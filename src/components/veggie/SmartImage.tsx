@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ImgHTMLAttributes } from "react";
 import { parseStorageUrl, resolveSignedUrl } from "@/lib/storage-url";
+import { reportImageFailure, type ImageFailureContext } from "@/lib/image-health";
 
 /**
  * Drop-in <img> that transparently falls back to a signed URL when the
@@ -8,12 +9,18 @@ import { parseStorageUrl, resolveSignedUrl } from "@/lib/storage-url";
  * On the first onError we detect whether `src` is a Supabase Storage URL;
  * if so we re-sign it and swap. Non-storage URLs use `fallbackSrc` (if
  * provided) or leave the broken image in place.
+ *
+ * When every attempt is exhausted the failure is reported to the error sink
+ * so the offending record shows up in the catalogue audit — the image is
+ * never quietly hidden.
  */
 type Props = Omit<ImgHTMLAttributes<HTMLImageElement>, "onError"> & {
   fallbackSrc?: string;
+  /** Audit metadata so a failure names the exact record. */
+  audit?: ImageFailureContext;
 };
 
-export function SmartImage({ src, fallbackSrc, ...rest }: Props) {
+export function SmartImage({ src, fallbackSrc, audit, ...rest }: Props) {
   const [current, setCurrent] = useState<string | undefined>(
     typeof src === "string" ? src : undefined,
   );
@@ -43,8 +50,12 @@ export function SmartImage({ src, fallbackSrc, ...rest }: Props) {
     if (!triedFallback.current && fallbackSrc) {
       triedFallback.current = true;
       setCurrent(fallbackSrc);
+      return;
     }
+    // Every recovery path is exhausted — surface it.
+    reportImageFailure(typeof src === "string" ? src : (current ?? ""), audit ?? {});
   };
 
-  return <img {...rest} src={current} onError={onErr} />;
+  return <img {...rest} data-image-silent="true" src={current} onError={onErr} />;
 }
+

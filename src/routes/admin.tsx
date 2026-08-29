@@ -145,6 +145,12 @@ const NAV: readonly NavItem[] = [
   { to: "/admin", exact: true, label: "Dashboard", icon: LayoutDashboard, section: "dashboard" },
   { to: "/admin/products", label: "Products", icon: Package, section: "products" },
   { to: "/admin/bulk", label: "Bulk Edit", icon: Layers, section: "products" },
+  {
+    to: "/admin/catalog-audit",
+    label: "Catalogue Audit",
+    icon: Stethoscope,
+    section: "products",
+  },
   { to: "/admin/categories", label: "Categories", icon: LayoutGrid, section: "categories" },
   { to: "/admin/orders", label: "Orders", icon: ClipboardList, section: "orders" },
   { to: "/admin/alerts", label: "Alerts Inbox", icon: Bell, section: "orders" },
