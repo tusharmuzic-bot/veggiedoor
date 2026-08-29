@@ -196,6 +196,18 @@ function AdminProducts() {
   const toggleActive = useMutation({
     mutationFn: async (p: Product) => {
       const next = !p.is_active;
+      // Publish gate: a product may only go live when its images resolve and
+      // it is reachable through search. Unpublishing is never blocked.
+      if (next) {
+        const { blocking } = await auditProductForPublish({ data: { productId: p.id } });
+        if (blocking.length > 0) {
+          throw new Error(
+            `Cannot publish — ${blocking.length} issue(s): ${blocking
+              .map((b) => `${b.field}: ${b.message}`)
+              .join("; ")}`,
+          );
+        }
+      }
       const { data: before } = await supabase
         .from("products")
         .select("*")
