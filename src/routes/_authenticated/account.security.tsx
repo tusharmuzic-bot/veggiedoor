@@ -31,6 +31,7 @@ function SecurityPage() {
   const [pw2, setPw2] = useState("");
   const [newEmail, setNewEmail] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [events, setEvents] = useState<SecEvent[]>([]);
   const [kindFilter, setKindFilter] = useState<string>("all");
   const [fromDate, setFromDate] = useState<string>("");
@@ -58,23 +59,40 @@ function SecurityPage() {
   }
 
   async function changePassword() {
-    if (pw.length < 8) return;
-    if (pw !== pw2) return;
+    if (pw.length < 8) {
+      setActionError("Password must contain at least 8 characters.");
+      return;
+    }
+    if (pw !== pw2) {
+      setActionError("The passwords do not match.");
+      return;
+    }
+    setActionError(null);
     setBusy("pw");
     const { error } = await supabase.auth.updateUser({ password: pw });
     setBusy(null);
-    if (error) return;
+    if (error) {
+      setActionError(error.message);
+      return;
+    }
     setPw("");
     setPw2("");
     await logSec("password_changed");
   }
 
   async function changeEmail() {
-    if (!newEmail || !/@/.test(newEmail)) return;
+    if (!newEmail || !/@/.test(newEmail)) {
+      setActionError("Enter a valid email address.");
+      return;
+    }
+    setActionError(null);
     setBusy("email");
     const { error } = await supabase.auth.updateUser({ email: newEmail });
     setBusy(null);
-    if (error) return;
+    if (error) {
+      setActionError(error.message);
+      return;
+    }
     await logSec("email_change_requested", { new_email: newEmail });
     setNewEmail("");
   }
@@ -97,13 +115,17 @@ function SecurityPage() {
       "This will schedule account deletion in 30 days. You can cancel by contacting support.\n\nReason (optional):",
     );
     if (reason === null) return;
+    setActionError(null);
     setBusy("delete");
     // status must match account_deletion_requests_status_check: pending|cancelled|completed
     const { error } = await supabase
       .from("account_deletion_requests")
       .insert({ user_id: user.id, reason, status: "pending" } as never);
     setBusy(null);
-    if (error) return;
+    if (error) {
+      setActionError(error.message);
+      return;
+    }
     await logSec("deletion_requested");
   }
 
@@ -186,6 +208,11 @@ function SecurityPage() {
       title="Security & privacy"
       description="Protect your account and control your data."
     >
+      {actionError ? (
+        <p className="mb-4 text-sm font-medium text-destructive" role="alert">
+          {actionError}
+        </p>
+      ) : null}
       <div className="grid gap-6 lg:grid-cols-2">
         <GlassPanel>
           <SectionHeading title="Change password" />

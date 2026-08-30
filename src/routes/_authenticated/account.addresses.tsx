@@ -258,6 +258,13 @@ function AddressesPage() {
           </button>
         </div>
 
+        {save.error || del.error || makeDefault.error ? (
+          <p className="mb-4 text-sm font-medium text-destructive" role="alert">
+            {(save.error ?? del.error ?? makeDefault.error)?.message ??
+              "The address change could not be completed."}
+          </p>
+        ) : null}
+
         {isLoading ? (
           <div className="grid place-items-center rounded-3xl border border-border/60 bg-card p-16 text-muted-foreground">
             <Loader2 className="size-5 animate-spin" />

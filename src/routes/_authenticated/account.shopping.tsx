@@ -253,6 +253,11 @@ function ShoppingSettingsPage() {
           Save preferences
         </button>
       </div>
+      {saveError ? (
+        <p className="mt-3 text-sm font-medium text-destructive" role="alert">
+          {saveError}
+        </p>
+      ) : null}
     </AccountShell>
   );
 }

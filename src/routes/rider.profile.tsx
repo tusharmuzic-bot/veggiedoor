@@ -81,7 +81,6 @@ function RiderProfilePage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["rider-profile"] });
     },
-    onError: () => undefined,
   });
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -373,6 +372,11 @@ function RiderKycSection() {
       </div>
 
       <div className="space-y-4">
+        {mutation.error ? (
+          <p className="text-xs font-medium text-destructive" role="alert">
+            {mutation.error instanceof Error ? mutation.error.message : "Submission failed."}
+          </p>
+        ) : null}
         {docTypes.map(docType => {
           const doc = documents?.find(d => d.doc_type === docType.type);
           return (
