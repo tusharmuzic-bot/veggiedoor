@@ -50,6 +50,7 @@ export function ProfileIdentityForm({ compact = false }: { compact?: boolean }) 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -92,6 +93,7 @@ export function ProfileIdentityForm({ compact = false }: { compact?: boolean }) 
     const file = e.target.files?.[0];
     if (!file || !user) return;
     setUploading(true);
+    setActionError(null);
     try {
       // Storage RLS only allows customers to write under avatars/<uid>/…
       const path = `avatars/${user.id}/${Date.now()}-${file.name.replace(/[^\w.-]+/g, "-")}`;
@@ -120,6 +122,7 @@ export function ProfileIdentityForm({ compact = false }: { compact?: boolean }) 
         metadata: { url: data.publicUrl },
       } as never);
     } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Photo upload failed. Please try again.");
     } finally {
       setUploading(false);
     }
@@ -133,6 +136,7 @@ export function ProfileIdentityForm({ compact = false }: { compact?: boolean }) 
       return;
     }
     setSaving(true);
+    setActionError(null);
     try {
       const { data: before } = await supabase
         .from("profiles")
@@ -174,6 +178,7 @@ export function ProfileIdentityForm({ compact = false }: { compact?: boolean }) 
         } as never);
       }
     } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Profile changes could not be saved.");
     } finally {
       setSaving(false);
     }
@@ -340,6 +345,11 @@ export function ProfileIdentityForm({ compact = false }: { compact?: boolean }) 
           Save changes
         </button>
       </div>
+      {actionError ? (
+        <p className="mt-3 text-sm font-medium text-destructive" role="alert">
+          {actionError}
+        </p>
+      ) : null}
     </div>
   );
 }

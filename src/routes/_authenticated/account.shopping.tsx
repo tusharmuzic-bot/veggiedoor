@@ -26,6 +26,7 @@ function ShoppingSettingsPage() {
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [defaultAddressId, setDefaultAddressId] = useState<string>("");
   const [defaultPaymentId, setDefaultPaymentId] = useState<string>("");
   const [prefs, setPrefs] = useState<DeliveryPrefs>({});
@@ -91,6 +92,7 @@ function ShoppingSettingsPage() {
   async function save() {
     if (!user) return;
     setSaving(true);
+    setSaveError(null);
     try {
       const { error } = await supabase.from("user_preferences").upsert(
         {
@@ -103,6 +105,7 @@ function ShoppingSettingsPage() {
       );
       if (error) throw error;
     } catch (err) {
+      setSaveError(err instanceof Error ? err.message : "Shopping settings could not be saved.");
     } finally {
       setSaving(false);
     }

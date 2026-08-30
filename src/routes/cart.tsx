@@ -70,6 +70,7 @@ function CartPage() {
   const hydrated = useHydrated();
 
   const [coupon, setCoupon] = useState("");
+  const [couponError, setCouponError] = useState<string | null>(null);
   const appliedCoupon = useCoupon((s) => s.code);
   const applyCoupon = useCoupon((s) => s.apply);
   const clearCoupon = useCoupon((s) => s.clear);
@@ -115,15 +116,21 @@ function CartPage() {
 
   function handleApplyCoupon() {
     const code = coupon.trim().toUpperCase();
-    if (!code) return;
+    if (!code) {
+      setCouponError("Enter a coupon code.");
+      return;
+    }
     if (applyCoupon(code)) {
+      setCouponError(null);
     } else {
+      setCouponError("That coupon code is not valid.");
     }
   }
 
   function handleRemoveCoupon() {
     clearCoupon();
     setCoupon("");
+    setCouponError(null);
   }
 
   function handleSaveForLater(slug: string, weightGrams: number, name: string) {
@@ -325,7 +332,10 @@ function CartPage() {
                         <TagIcon className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                         <input
                           value={coupon}
-                          onChange={(e) => setCoupon(e.target.value)}
+                          onChange={(e) => {
+                            setCoupon(e.target.value);
+                            setCouponError(null);
+                          }}
                           onKeyDown={(e) => e.key === "Enter" && handleApplyCoupon()}
                           placeholder="Coupon code"
                           className="w-full rounded-2xl border border-border bg-background pl-9 pr-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary/30"
@@ -339,6 +349,11 @@ function CartPage() {
                       </button>
                     </div>
                   )}
+                  {couponError ? (
+                    <p className="mt-2 text-xs font-medium text-destructive" role="alert">
+                      {couponError}
+                    </p>
+                  ) : null}
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {Object.entries(COUPONS)
                       .slice(0, 3)
