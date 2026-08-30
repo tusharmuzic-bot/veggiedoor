@@ -12,14 +12,26 @@ export default function Footer2Demo() {
   const companyLinks = useNavMenu("footer_company");
   const supportLinks = useNavMenu("footer_support");
   const [isSubscribing, setIsSubscribing] = React.useState(false);
+  const [subscribeStatus, setSubscribeStatus] = React.useState<
+    { kind: "success" | "error"; message: string } | null
+  >(null);
 
   const handleSubscribe = async (email: string) => {
     if (!email || isSubscribing) return;
     setIsSubscribing(true);
+    setSubscribeStatus(null);
     try {
       const { subscribeToNewsletter } = await import("@/lib/newsletter.functions");
-      const res = await subscribeToNewsletter({ data: { email } });
+      await subscribeToNewsletter({ data: { email } });
+      setSubscribeStatus({
+        kind: "success",
+        message: "Check your inbox to confirm your subscription.",
+      });
     } catch (err) {
+      setSubscribeStatus({
+        kind: "error",
+        message: "We couldn't subscribe that email. Please try again.",
+      });
     } finally {
       setIsSubscribing(false);
     }
@@ -103,6 +115,7 @@ export default function Footer2Demo() {
       newsletterPlaceholder="Enter email for weekly picks"
       newsletterButtonText="Subscribe"
       newsletterLoading={isSubscribing}
+      newsletterStatus={subscribeStatus}
       onNewsletterSubscribe={handleSubscribe}
       copyright={settings.copyright || `© ${new Date().getFullYear()} ${settings.brand_name || "VeggieDoor"}. All rights reserved.`}
       floatingIcon={<Leaf className="text-primary" size={24} />}
