@@ -40,6 +40,9 @@ type FooterContent = {
 export function Footer() {
   const [emailValue, setEmailValue] = React.useState("");
   const [isSubscribing, setIsSubscribing] = React.useState(false);
+  const [subscribeStatus, setSubscribeStatus] = React.useState<
+    { kind: "success" | "error"; message: string } | null
+  >(null);
   const shopLinks = useNavMenu("footer_shop");
   const companyLinks = useNavMenu("footer_company");
   const supportLinks = useNavMenu("footer_support");
@@ -50,11 +53,20 @@ export function Footer() {
     e.preventDefault();
     if (!emailValue || isSubscribing) return;
     setIsSubscribing(true);
+    setSubscribeStatus(null);
     try {
       const { subscribeToNewsletter } = await import("@/lib/newsletter.functions");
-      const res = await subscribeToNewsletter({ data: { email: emailValue } });
+      await subscribeToNewsletter({ data: { email: emailValue } });
       setEmailValue("");
+      setSubscribeStatus({
+        kind: "success",
+        message: "Check your inbox to confirm your subscription.",
+      });
     } catch (err) {
+      setSubscribeStatus({
+        kind: "error",
+        message: "We couldn't subscribe that email. Please check it and try again.",
+      });
     } finally {
       setIsSubscribing(false);
     }
@@ -217,6 +229,18 @@ export function Footer() {
                 {isSubscribing ? "..." : "Join"}
               </button>
             </form>
+            {subscribeStatus ? (
+              <p
+                role={subscribeStatus.kind === "error" ? "alert" : "status"}
+                aria-live="polite"
+                data-testid="newsletter-status"
+                className={`mt-2 text-[11px] font-medium ${
+                  subscribeStatus.kind === "error" ? "text-destructive" : "text-primary"
+                }`}
+              >
+                {subscribeStatus.message}
+              </p>
+            ) : null}
           </div>
         </div>
 
