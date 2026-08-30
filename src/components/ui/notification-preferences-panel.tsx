@@ -5,14 +5,12 @@ import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Bell, Shield, Package, Percent, Info } from 'lucide-react';
 import { useNotifPrefs, setChannelEnabled, SOURCE_LABELS, type NotifSource } from '@/lib/notif-prefs';
-import { toast } from 'sonner';
 
 export function NotificationPreferencesPanel({ role = 'customer' }: { role?: 'customer' | 'admin' }) {
   const prefs = useNotifPrefs();
   
   const handleToggle = (source: NotifSource, channel: 'toast' | 'bell', enabled: boolean) => {
     setChannelEnabled(source, channel, enabled);
-    toast.success(`${SOURCE_LABELS[source]} ${channel} notifications ${enabled ? 'enabled' : 'disabled'}`);
   };
 
   const sources: NotifSource[] = role === 'admin' 

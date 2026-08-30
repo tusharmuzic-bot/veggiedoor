@@ -20,7 +20,6 @@ import {
   ShieldCheck,
   Gift,
 } from "lucide-react";
-import { toast } from "sonner";
 import { Header } from "@/components/veggie/Header";
 import { Footer } from "@/components/veggie/Footer";
 import { ProductCard } from "@/components/veggie/ProductCard";
@@ -71,6 +70,7 @@ function CartPage() {
   const hydrated = useHydrated();
 
   const [coupon, setCoupon] = useState("");
+  const [couponError, setCouponError] = useState<string | null>(null);
   const appliedCoupon = useCoupon((s) => s.code);
   const applyCoupon = useCoupon((s) => s.apply);
   const clearCoupon = useCoupon((s) => s.clear);
@@ -116,23 +116,26 @@ function CartPage() {
 
   function handleApplyCoupon() {
     const code = coupon.trim().toUpperCase();
-    if (!code) return;
+    if (!code) {
+      setCouponError("Enter a coupon code.");
+      return;
+    }
     if (applyCoupon(code)) {
-      toast.success(`Applied ${code} — ${COUPONS[code].label}`);
+      setCouponError(null);
     } else {
-      toast.error("That code isn't valid right now.");
+      setCouponError("That coupon code is not valid.");
     }
   }
 
   function handleRemoveCoupon() {
     clearCoupon();
     setCoupon("");
+    setCouponError(null);
   }
 
   function handleSaveForLater(slug: string, weightGrams: number, name: string) {
     save(slug, weightGrams);
     remove(slug, weightGrams);
-    toast.success(`${name} moved to Saved for later`);
   }
 
   function handleRestore(slug: string, weightGrams: number) {
@@ -140,7 +143,6 @@ function CartPage() {
     if (!p) return;
     addToCart(slug, weightGrams, 1);
     restoreSaved(slug, weightGrams);
-    toast.success(`${p.name} back in your basket`);
   }
 
   const cartNutrition = useMemo(() => {
@@ -266,7 +268,6 @@ function CartPage() {
                         }}
                         onRemove={() => {
                           remove(i.slug, i.weightGrams);
-                          toast.success(`${i.product.name} removed`);
                         }}
                         onSaveForLater={() =>
                           handleSaveForLater(i.slug, i.weightGrams, i.product.name)
@@ -289,7 +290,6 @@ function CartPage() {
                 <button
                   onClick={() => {
                     clear();
-                    toast("Basket cleared");
                   }}
                   className="text-xs text-muted-foreground hover:text-destructive"
                 >
@@ -332,7 +332,10 @@ function CartPage() {
                         <TagIcon className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                         <input
                           value={coupon}
-                          onChange={(e) => setCoupon(e.target.value)}
+                          onChange={(e) => {
+                            setCoupon(e.target.value);
+                            setCouponError(null);
+                          }}
                           onKeyDown={(e) => e.key === "Enter" && handleApplyCoupon()}
                           placeholder="Coupon code"
                           className="w-full rounded-2xl border border-border bg-background pl-9 pr-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary/30"
@@ -346,6 +349,11 @@ function CartPage() {
                       </button>
                     </div>
                   )}
+                  {couponError ? (
+                    <p className="mt-2 text-xs font-medium text-destructive" role="alert">
+                      {couponError}
+                    </p>
+                  ) : null}
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {Object.entries(COUPONS)
                       .slice(0, 3)
@@ -355,7 +363,6 @@ function CartPage() {
                           onClick={() => {
                             setCoupon(code);
                             applyCoupon(code);
-                            toast.success(`Applied ${code}`);
                           }}
                           className="rounded-full border border-dashed border-primary/40 bg-primary/5 px-2.5 py-1 text-[11px] font-semibold text-primary hover:bg-primary/10"
                         >

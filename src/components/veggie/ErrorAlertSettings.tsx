@@ -3,7 +3,6 @@
 // where alerts land.
 import { useEffect, useState } from "react";
 import { BellRing, Loader2 } from "lucide-react";
-import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
 
@@ -33,7 +32,6 @@ export function ErrorAlertSettings() {
         .select("value")
         .eq("key", "error_alerts")
         .maybeSingle();
-      if (error) toast.error("Could not load alert settings", { description: error.message });
       setConfig({ ...DEFAULTS, ...((data?.value ?? {}) as Partial<AlertConfig>) });
       setLoading(false);
     })();
@@ -47,8 +45,7 @@ export function ErrorAlertSettings() {
         onConflict: "key",
       });
     setSaving(false);
-    if (error) return toast.error("Could not save", { description: error.message });
-    toast.success("Alert settings saved");
+    if (error) return;
   }
 
   if (loading) {

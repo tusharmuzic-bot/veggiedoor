@@ -23,7 +23,6 @@ import {
   ReceiptText,
   Tag,
 } from "lucide-react";
-import { toast } from "sonner";
 import { playSfx } from "@/lib/sfx";
 import { vibrate } from "@/lib/haptics";
 import { Header } from "@/components/veggie/Header";
@@ -261,7 +260,6 @@ function CheckoutPage() {
     setPlacing(false);
     setErrorInfo(null);
     setFlow((f) => ({ ...f, stage: "done", error: null }));
-    toast.success("Payment confirmed");
     // Fetch order details for the animation before navigating or showing success
     void (async () => {
       if (!flow.orderId) return;
@@ -467,10 +465,8 @@ function CheckoutPage() {
     if (!code) return;
     if (applyCoupon(code)) {
       setCouponInput("");
-      toast.success(`Applied ${code}`);
       return;
     }
-    toast.error("That code isn't valid right now.");
   };
 
   async function submitOrder() {
@@ -487,13 +483,11 @@ function CheckoutPage() {
       const { data: sessionData } = await supabase.auth.getSession();
       if (!sessionData.session) {
         failFlow("Please sign in to complete your payment.");
-        toast.error("Please sign in to complete your payment.");
         navigate({ to: "/auth", search: { redirect: "/checkout" } as never });
         return;
       }
     } catch {
       failFlow("Could not verify your sign-in — please sign in again.");
-      toast.error("Could not verify your sign-in — please sign in again.");
       navigate({ to: "/auth", search: { redirect: "/checkout" } as never });
       return;
     }
@@ -511,7 +505,6 @@ function CheckoutPage() {
         },
       });
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not verify your order — please retry.");
       failFlow(e instanceof Error ? e.message : "Could not verify your order — please retry.");
       return;
     }
@@ -718,7 +711,6 @@ function CheckoutPage() {
             ? (e as { message: string }).message
             : "";
       const info = classifyPaymentError(detail || e);
-      toast.error(`${info.title} — ${info.action}`);
       setErrorInfo({
         ...info,
         detail: dbOrderId
@@ -1999,7 +1991,6 @@ function ConfirmationInner({ order, onTrack }: { order: Order; onTrack: () => vo
               const { downloadOrderReceipt } = await import("@/lib/receipt");
               await downloadOrderReceipt(order);
             } catch (e) {
-              toast.error(e instanceof Error ? e.message : "Could not generate receipt");
             }
           }}
           className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-5 py-3 text-sm font-semibold text-muted-foreground hover:text-foreground"
@@ -2008,7 +1999,6 @@ function ConfirmationInner({ order, onTrack }: { order: Order; onTrack: () => vo
         </button>
         <Link
           to="/"
-          onClick={() => toast.success("Happy shopping!")}
           className="rounded-full border border-border px-5 py-3 text-sm font-semibold text-muted-foreground hover:text-foreground"
         >
           Continue shopping

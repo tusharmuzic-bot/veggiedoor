@@ -16,13 +16,11 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { captureClientError, installClientErrorReporting } from "../lib/client-error-reporting";
 import { initPerfMonitoring } from "../lib/perf";
-import { Toaster } from "sonner";
 import { MobileBottomNav } from "@/components/veggie/MobileBottomNav";
 import { PwaUpdatePrompt } from "@/components/veggie/PwaUpdatePrompt";
 import { SiteSeoHandler } from "@/components/veggie/SiteSeoHandler";
 import { PreviewGate } from "@/components/veggie/PreviewGate";
 import { AnnouncementBar } from "@/components/veggie/AnnouncementBar";
-import { PrefsSyncStatus } from "@/components/veggie/PrefsSyncStatus";
 import { QaDebugPanel } from "@/components/veggie/QaDebugPanel";
 import { PreviewBanner } from "@/components/admin/PreviewBanner";
 import { SplashLoader } from "@/components/veggie/SplashLoader";
@@ -334,12 +332,10 @@ function RootComponent() {
           <PwaUpdatePrompt />
           <SiteSeoHandler />
           <PreviewGate />
-          <PrefsSyncStatus />
           <OnboardingChecklist />
           <PreferencesApplierMount />
         </>
       )}
-      <Toaster position="bottom-right" theme="system" richColors closeButton />
       <QaDebugPanel />
     </QueryClientProvider>
   );

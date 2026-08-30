@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Loader2, Save } from "lucide-react";
-import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { AccountShell, GlassPanel, SectionHeading } from "@/components/veggie/AccountShell";
@@ -27,6 +26,7 @@ function ShoppingSettingsPage() {
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [defaultAddressId, setDefaultAddressId] = useState<string>("");
   const [defaultPaymentId, setDefaultPaymentId] = useState<string>("");
   const [prefs, setPrefs] = useState<DeliveryPrefs>({});
@@ -92,6 +92,7 @@ function ShoppingSettingsPage() {
   async function save() {
     if (!user) return;
     setSaving(true);
+    setSaveError(null);
     try {
       const { error } = await supabase.from("user_preferences").upsert(
         {
@@ -103,9 +104,8 @@ function ShoppingSettingsPage() {
         { onConflict: "user_id" },
       );
       if (error) throw error;
-      toast.success("Shopping preferences saved");
     } catch (err) {
-      toast.error("Save failed", { description: (err as Error).message });
+      setSaveError(err instanceof Error ? err.message : "Shopping settings could not be saved.");
     } finally {
       setSaving(false);
     }
@@ -253,6 +253,11 @@ function ShoppingSettingsPage() {
           Save preferences
         </button>
       </div>
+      {saveError ? (
+        <p className="mt-3 text-sm font-medium text-destructive" role="alert">
+          {saveError}
+        </p>
+      ) : null}
     </AccountShell>
   );
 }

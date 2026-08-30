@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { Loader2, Copy, Check, Share2, UserPlus, Sparkles } from "lucide-react";
-import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { ErrorState } from "@/components/veggie/AsyncState";
@@ -62,16 +61,14 @@ function InvitePage() {
     const { error } = await supabase
       .from("referrals")
       .insert({ referrer_id: user.id, code, invitee_email: email || null } as never);
-    if (error) return toast.error("Could not generate", { description: error.message });
+    if (error) return;
     setEmail("");
-    toast.success(`New invite code ${code}`);
     load();
   }
 
   async function copyLink() {
     await navigator.clipboard.writeText(link);
     setCopied(true);
-    toast.success("Invite link copied");
     setTimeout(() => setCopied(false), 1500);
   }
 

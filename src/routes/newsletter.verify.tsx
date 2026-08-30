@@ -4,7 +4,6 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { CheckCircle2, XCircle, Loader2, Mail, ArrowRight } from "lucide-react";
 import { verifySubscription } from "@/lib/newsletter.functions";
-import { toast } from "sonner";
 
 export const Route = createFileRoute("/newsletter/verify")({
   component: NewsletterVerify,

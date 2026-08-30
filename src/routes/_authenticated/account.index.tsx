@@ -11,7 +11,6 @@ import {
   Radar,
   MapPin,
 } from "lucide-react";
-import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useWishlist } from "@/lib/store";
 import { formatINR } from "@/lib/veggie-data";
@@ -85,7 +84,6 @@ function AccountPage() {
     await queryClient.cancelQueries();
     queryClient.clear();
     await supabase.auth.signOut();
-    toast.success("Signed out");
     navigate({ to: "/auth", search: { redirect: undefined } as any, replace: true });
   }
 

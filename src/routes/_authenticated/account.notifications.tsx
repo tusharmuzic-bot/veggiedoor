@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Loader2, Save, Bell, VolumeX, Mail, MessageSquare, Smartphone, Clock } from "lucide-react";
-import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Header } from "@/components/veggie/Header";
 import { Footer } from "@/components/veggie/Footer";
@@ -177,9 +176,7 @@ function NotificationPrefsPage() {
         .from("notification_preferences" as never)
         .upsert({ user_id: user.id, ...prefs } as never, { onConflict: "user_id" });
       if (error) throw error;
-      toast.success("Preferences saved");
     } catch (e) {
-      toast.error((e as Error).message);
     } finally {
       setSaving(false);
     }
@@ -193,11 +190,9 @@ function NotificationPrefsPage() {
       .select("id, category, until_at")
       .single();
     if (error) {
-      toast.error(error.message);
       return;
     }
     setSnoozes((s) => [...s, data as Snooze]);
-    toast.success(category ? `${category} snoozed` : "All notifications snoozed");
   }
   async function removeSnooze(id: string) {
     const { error } = await supabase
@@ -205,7 +200,6 @@ function NotificationPrefsPage() {
       .delete()
       .eq("id", id);
     if (error) {
-      toast.error(error.message);
       return;
     }
     setSnoozes((s) => s.filter((x) => x.id !== id));

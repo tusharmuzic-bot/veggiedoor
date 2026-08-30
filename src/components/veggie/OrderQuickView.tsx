@@ -39,7 +39,6 @@ import { PaymentDetailsCard } from "@/components/veggie/PaymentDetailsCard";
 import { canCancelOrder, paymentLabel } from "@/lib/razorpay-settlement";
 import { auditOrderAccess } from "@/lib/order-audit.functions";
 import { getAdminOrderCustomer, getOrderInternalNotes } from "@/lib/admin-order.functions";
-import { toast } from "sonner";
 import { Link } from "@tanstack/react-router";
 import { GlassPanel, SectionHeading } from "./AccountShell";
 import { useAuth } from "@/hooks/use-auth";
@@ -136,7 +135,6 @@ export function OrderQuickView({ orderId, isOpen, onClose, isAdmin = false }: Or
     url.searchParams.set("orderId", orderId || "");
     navigator.clipboard.writeText(url.toString());
     setCopied(true);
-    toast.success("Link copied to clipboard");
     setTimeout(() => setCopied(false), 2000);
   };
 
@@ -155,7 +153,6 @@ export function OrderQuickView({ orderId, isOpen, onClose, isAdmin = false }: Or
         setPreviewUrl(`data:application/pdf;base64,${base64}`);
       }
     } catch (e) {
-      toast.error("Could not generate preview");
       setShowPreview(false);
     }
   };
@@ -170,7 +167,6 @@ export function OrderQuickView({ orderId, isOpen, onClose, isAdmin = false }: Or
         mode
       );
     } catch (e) {
-      toast.error("Could not generate invoice", { description: (e as Error).message });
     }
   };
 
@@ -185,7 +181,6 @@ export function OrderQuickView({ orderId, isOpen, onClose, isAdmin = false }: Or
         added++;
       }
     }
-    if (added > 0) toast.success(`Added ${added} items to cart`);
   };
 
   const order = data?.order;

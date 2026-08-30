@@ -3,7 +3,6 @@ import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { User, Phone, CheckCircle2, ChevronLeft, Save, Loader2, Building2, CreditCard, Landmark, AlertCircle, ShieldCheck } from "lucide-react";
-import { toast } from "sonner";
 
 import { useAuth } from "@/hooks/use-auth";
 import { getRiderProfile, updateRiderProfile, getRiderBankDetails, updateRiderBankDetails } from "@/lib/rider.functions";
@@ -81,9 +80,7 @@ function RiderProfilePage() {
     mutationFn: (data: typeof formData) => updateProfile({ data }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["rider-profile"] });
-      toast.success("Profile updated successfully");
     },
-    onError: (err: any) => toast.error(err.message || "Failed to update profile"),
   });
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -94,7 +91,6 @@ function RiderProfilePage() {
   const handleBankSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!bankForm.account_number) {
-      toast.error("Please enter account number to update bank details");
       return;
     }
     updateBankMutation.mutate(bankForm);
@@ -104,10 +100,9 @@ function RiderProfilePage() {
     mutationFn: (data: typeof bankForm) => updateBank({ data }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["rider-bank-details"] });
-      toast.success("Bank details updated successfully");
       setBankForm(prev => ({ ...prev, account_number: "" }));
     },
-    onError: (err: any) => toast.error(err.message || "Failed to update bank details"),
+    onError: () => undefined,
   });
 
   if (isLoading || isBankLoading) {
@@ -349,9 +344,8 @@ function RiderKycSection() {
     mutationFn: (data: { doc_type: any; doc_number: string; file_url?: string }) => submitDoc({ data }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['my-kyc-docs'] });
-      toast.success("Document submitted successfully");
     },
-    onError: (err: any) => toast.error(err.message || "Submission failed")
+    onError: () => undefined,
   });
 
   const docTypes = [
@@ -378,6 +372,11 @@ function RiderKycSection() {
       </div>
 
       <div className="space-y-4">
+        {mutation.error ? (
+          <p className="text-xs font-medium text-destructive" role="alert">
+            {mutation.error instanceof Error ? mutation.error.message : "Submission failed."}
+          </p>
+        ) : null}
         {docTypes.map(docType => {
           const doc = documents?.find(d => d.doc_type === docType.type);
           return (

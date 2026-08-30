@@ -1,7 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Mail, Lock, User, Phone, ArrowRight, Loader2, ShieldAlert, Truck } from "lucide-react";
 import { useState, useEffect } from "react";
-import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { signupRider } from "@/lib/rider.functions";
 
@@ -47,7 +46,6 @@ function RiderSignupPage() {
       await registerRider({ data: { email, password, name, phone } });
 
       console.log("Signup successful, navigating...");
-      toast.success("Registration successful! You can now sign in.");
       navigate({ to: "/rider/login", search: { source: 'qr' } as any });
     } catch (err) {
       console.error("Signup process error:", err);
@@ -57,7 +55,6 @@ function RiderSignupPage() {
         const parsed = JSON.parse(msg);
         if (Array.isArray(parsed)) msg = parsed.map(e => e.message).join(", ");
       } catch (e) {}
-      toast.error(msg);
     } finally {
       setBusy(false);
     }

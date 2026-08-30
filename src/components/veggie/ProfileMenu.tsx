@@ -1,6 +1,5 @@
 import { Link, useNavigate, useLocation } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
 import {
   FaUserCircle,
   FaWallet,
@@ -61,7 +60,6 @@ export function ProfileMenu({ user }: { user: SbUser }) {
     await qc.cancelQueries();
     qc.clear();
     await supabase.auth.signOut();
-    toast.success("Signed out");
     navigate({ to: "/", replace: true });
   }
 

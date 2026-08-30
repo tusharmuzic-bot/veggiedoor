@@ -25,7 +25,6 @@ import { PaymentDetailsCard } from "@/components/veggie/PaymentDetailsCard";
 import { canCancelOrder, paymentLabel } from "@/lib/razorpay-settlement";
 import { recheckOrderPayment } from "@/lib/order-confirm.functions";
 import { auditOrderAccess } from "@/lib/order-audit.functions";
-import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/account/orders/$id")({
   validateSearch: (search: Record<string, unknown>): {
@@ -232,9 +231,7 @@ function OrderDetail() {
       }
     }
     if (added === 0) {
-      toast.error("Those products aren't available right now");
     } else {
-      toast.success(`Added ${added} item${added === 1 ? "" : "s"} to cart`);
     }
   }
 
@@ -248,7 +245,6 @@ function OrderDetail() {
         mode,
       );
     } catch (e) {
-      toast.error("Could not generate invoice", { description: (e as Error).message });
     }
   }
 
@@ -262,8 +258,7 @@ function OrderDetail() {
       .eq("id", order.id as string)
       .eq("user_id", user.id);
     setCancelling(false);
-    if (error) return toast.error("Could not cancel", { description: error.message });
-    toast.success("Order cancelled");
+    if (error) return;
     setOrder({ ...order, status: "cancelled" });
   }
 
@@ -284,14 +279,10 @@ function OrderDetail() {
           payment_status: res.payment_status,
           transaction_id: res.transaction_id,
         });
-        toast.success("Payment status updated", { description: res.reason });
       } else if (res.ok) {
-        toast.success(res.reason);
       } else {
-        toast.error(res.reason);
       }
     } catch (e) {
-      toast.error("Could not re-check payment", { description: (e as Error).message });
     } finally {
       setRechecking(false);
     }

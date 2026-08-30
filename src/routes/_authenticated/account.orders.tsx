@@ -1,7 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Loader2, Package, ArrowRight, Search, FileDown, XCircle, ChevronLeft, ChevronRight } from "lucide-react";
-import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useQueryClient } from "@tanstack/react-query";
@@ -149,7 +148,6 @@ function OrdersPage() {
         (slug) => getProduct(slug)?.name ?? slug,
       );
     } catch (e) {
-      toast.error("Could not generate invoice", { description: (e as Error).message });
     } finally {
       setBusyId(null);
     }
@@ -165,8 +163,7 @@ function OrdersPage() {
       .eq("id", id)
       .eq("user_id", user.id);
     setBusyId(null);
-    if (error) return toast.error("Could not cancel", { description: error.message });
-    toast.success("Order cancelled");
+    if (error) return;
     setRows((r) => r.map((o) => (o.id === id ? { ...o, status: "cancelled" } : o)));
   }
 

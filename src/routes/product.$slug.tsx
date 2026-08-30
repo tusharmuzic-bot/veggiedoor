@@ -14,7 +14,6 @@ import {
   Heart,
   ZoomIn,
 } from "lucide-react";
-import { toast } from "sonner";
 import { Header } from "@/components/veggie/Header";
 import { Footer } from "@/components/veggie/Footer";
 import { ProductCard } from "@/components/veggie/ProductCard";
@@ -190,7 +189,6 @@ function ProductPage() {
   const handleAdd = () => {
     flyToCart(addBtnRef.current, product.image);
     addToCart(product.slug, grams, qty);
-    toast.success(`${qty} × ${product.name} (${formatWeight(grams)}) added to basket`);
   };
 
   return (

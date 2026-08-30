@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { Loader2, CreditCard, Plus, Star, Trash2, Pencil, X } from "lucide-react";
-import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { ErrorState } from "@/components/veggie/AsyncState";
@@ -43,6 +42,7 @@ function PaymentMethodsPage() {
   });
   const [saving, setSaving] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!user) {
@@ -67,6 +67,7 @@ function PaymentMethodsPage() {
   async function save() {
     if (!user) return;
     setSaving(true);
+    setActionError(null);
     const payload: Record<string, unknown> = {
       user_id: user.id,
       kind,
@@ -92,7 +93,10 @@ function PaymentMethodsPage() {
           .eq("user_id", user.id)
       : await supabase.from("payment_methods").insert(payload as never);
     setSaving(false);
-    if (error) return toast.error("Could not save", { description: error.message });
+    if (error) {
+      setActionError(error.message);
+      return;
+    }
     setForm({
       brand: "",
       last4: "",
@@ -102,7 +106,6 @@ function PaymentMethodsPage() {
       expires_year: "",
       wallet_provider: "",
     });
-    toast.success(editingId ? "Payment method updated" : "Payment method added");
     setEditingId(null);
     load();
   }
@@ -137,22 +140,35 @@ function PaymentMethodsPage() {
 
   async function makeDefault(id: string) {
     if (!user) return;
-    await supabase
+    setActionError(null);
+    const { error: clearError } = await supabase
       .from("payment_methods")
       .update({ is_default: false } as never)
       .eq("user_id", user.id)
       .neq("id", id);
-    await supabase
+    if (clearError) {
+      setActionError(clearError.message);
+      return;
+    }
+    const { error } = await supabase
       .from("payment_methods")
       .update({ is_default: true } as never)
       .eq("id", id);
+    if (error) {
+      setActionError(error.message);
+      return;
+    }
     load();
   }
 
   async function remove(id: string) {
     if (!confirm("Remove this payment method?")) return;
-    await supabase.from("payment_methods").delete().eq("id", id);
-    toast.success("Removed");
+    setActionError(null);
+    const { error } = await supabase.from("payment_methods").delete().eq("id", id);
+    if (error) {
+      setActionError(error.message);
+      return;
+    }
     load();
   }
 
@@ -282,6 +298,11 @@ function PaymentMethodsPage() {
         <p className="mt-2 text-[11px] text-muted-foreground">
           We never store full card numbers or CVV. Only display metadata (brand, last 4).
         </p>
+        {actionError ? (
+          <p className="mt-3 text-sm font-medium text-destructive" role="alert">
+            {actionError}
+          </p>
+        ) : null}
       </GlassPanel>
 
       <SectionHeading title="Saved methods" />

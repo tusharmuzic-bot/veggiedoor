@@ -2,7 +2,6 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 import { MapPin, Plus, Pencil, Trash2, Star, Home, Briefcase, Loader2, X } from "lucide-react";
-import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Header } from "@/components/veggie/Header";
 import { Footer } from "@/components/veggie/Footer";
@@ -181,19 +180,14 @@ function AddressesPage() {
     onSuccess: (result) => {
       qc.invalidateQueries({ queryKey: ["addresses", user.id] });
       setEditing(null);
-      toast.success(
-        result === "queued" ? "Address queued — will save when back online" : "Address saved",
-      );
     },
     onError: async (e: Error, form) => {
       if (isOfflineError(e)) {
         // Network flake — queue for retry rather than losing user input.
         await enqueueMutation("address:save", form);
         setEditing(null);
-        toast.success("Address queued — will save when back online");
         return;
       }
-      toast.error(e.message || "Could not save address");
     },
   });
 
@@ -208,15 +202,12 @@ function AddressesPage() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["addresses", user.id] });
-      toast.success("Address removed");
     },
     onError: async (e: Error, id) => {
       if (isOfflineError(e)) {
         await enqueueMutation("address:delete", { id });
-        toast.success("Removal queued — will apply when back online");
         return;
       }
-      toast.error(e.message || "Could not remove address");
     },
   });
 
@@ -234,10 +225,8 @@ function AddressesPage() {
     onError: async (e: Error, id) => {
       if (isOfflineError(e)) {
         await enqueueMutation("address:default", { id });
-        toast.success("Will set as default when back online");
         return;
       }
-      toast.error(e.message || "Could not set default address");
     },
   });
 
@@ -268,6 +257,13 @@ function AddressesPage() {
             <Plus className="size-4" /> New address
           </button>
         </div>
+
+        {save.error || del.error || makeDefault.error ? (
+          <p className="mb-4 text-sm font-medium text-destructive" role="alert">
+            {(save.error ?? del.error ?? makeDefault.error)?.message ??
+              "The address change could not be completed."}
+          </p>
+        ) : null}
 
         {isLoading ? (
           <div className="grid place-items-center rounded-3xl border border-border/60 bg-card p-16 text-muted-foreground">

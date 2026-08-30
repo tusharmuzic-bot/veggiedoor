@@ -1,7 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Loader2, Lock, Mail, LogOut, Download, Trash2, ShieldAlert, FileDown, ShieldCheck, AlertCircle } from "lucide-react";
-import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
@@ -32,6 +31,7 @@ function SecurityPage() {
   const [pw2, setPw2] = useState("");
   const [newEmail, setNewEmail] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [events, setEvents] = useState<SecEvent[]>([]);
   const [kindFilter, setKindFilter] = useState<string>("all");
   const [fromDate, setFromDate] = useState<string>("");
@@ -59,26 +59,41 @@ function SecurityPage() {
   }
 
   async function changePassword() {
-    if (pw.length < 8) return toast.error("Password must be at least 8 characters");
-    if (pw !== pw2) return toast.error("Passwords don't match");
+    if (pw.length < 8) {
+      setActionError("Password must contain at least 8 characters.");
+      return;
+    }
+    if (pw !== pw2) {
+      setActionError("The passwords do not match.");
+      return;
+    }
+    setActionError(null);
     setBusy("pw");
     const { error } = await supabase.auth.updateUser({ password: pw });
     setBusy(null);
-    if (error) return toast.error("Could not update password", { description: error.message });
+    if (error) {
+      setActionError(error.message);
+      return;
+    }
     setPw("");
     setPw2("");
     await logSec("password_changed");
-    toast.success("Password updated");
   }
 
   async function changeEmail() {
-    if (!newEmail || !/@/.test(newEmail)) return toast.error("Enter a valid email");
+    if (!newEmail || !/@/.test(newEmail)) {
+      setActionError("Enter a valid email address.");
+      return;
+    }
+    setActionError(null);
     setBusy("email");
     const { error } = await supabase.auth.updateUser({ email: newEmail });
     setBusy(null);
-    if (error) return toast.error("Could not update email", { description: error.message });
+    if (error) {
+      setActionError(error.message);
+      return;
+    }
     await logSec("email_change_requested", { new_email: newEmail });
-    toast.success("Check your inbox to confirm the new email");
     setNewEmail("");
   }
 
@@ -90,7 +105,6 @@ function SecurityPage() {
     qc.clear();
     await supabase.auth.signOut({ scope: "global" });
     setBusy(null);
-    toast.success("Signed out on all devices");
     navigate({ to: "/", replace: true });
   }
 
@@ -101,15 +115,18 @@ function SecurityPage() {
       "This will schedule account deletion in 30 days. You can cancel by contacting support.\n\nReason (optional):",
     );
     if (reason === null) return;
+    setActionError(null);
     setBusy("delete");
     // status must match account_deletion_requests_status_check: pending|cancelled|completed
     const { error } = await supabase
       .from("account_deletion_requests")
       .insert({ user_id: user.id, reason, status: "pending" } as never);
     setBusy(null);
-    if (error) return toast.error("Could not submit", { description: error.message });
+    if (error) {
+      setActionError(error.message);
+      return;
+    }
     await logSec("deletion_requested");
-    toast.success("Deletion request submitted");
   }
 
   const kinds = useMemo(
@@ -143,7 +160,6 @@ function SecurityPage() {
 
   function exportAudit() {
     if (filteredEvents.length === 0) {
-      toast.error("No events match the current filter");
       return;
     }
     let blob: Blob;
@@ -180,9 +196,6 @@ function SecurityPage() {
       from: fromDate || null,
       to: toDate || null,
     });
-    toast.success(
-      `Exported ${filteredEvents.length} event${filteredEvents.length === 1 ? "" : "s"}`,
-    );
   }
 
   const inp =
@@ -195,6 +208,11 @@ function SecurityPage() {
       title="Security & privacy"
       description="Protect your account and control your data."
     >
+      {actionError ? (
+        <p className="mb-4 text-sm font-medium text-destructive" role="alert">
+          {actionError}
+        </p>
+      ) : null}
       <div className="grid gap-6 lg:grid-cols-2">
         <GlassPanel>
           <SectionHeading title="Change password" />

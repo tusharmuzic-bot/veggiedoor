@@ -7,7 +7,6 @@ import {
 } from 'react-icons/fa';
 import { Link, useNavigate, useLocation } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 
 import { Button } from '@/components/ui/button';
@@ -62,7 +61,6 @@ const DropdownMenu2 = () => {
     await qc.cancelQueries();
     qc.clear();
     await supabase.auth.signOut();
-    toast.success("Signed out");
     navigate({ to: "/", replace: true });
   }
 

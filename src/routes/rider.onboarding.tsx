@@ -3,7 +3,6 @@ import { useState, useRef, useEffect } from "react";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Camera, Phone, CheckCircle2, Loader2, ArrowRight, User, Truck } from "lucide-react";
-import { toast } from "sonner";
 
 import { useAuth } from "@/hooks/use-auth";
 import { completeOnboarding, getOnboardingStatus } from "@/lib/rider.functions";
@@ -74,9 +73,7 @@ function RiderOnboardingPage() {
         .getPublicUrl(filePath);
 
       setPhotoUrl(publicUrl);
-      toast.success("Photo uploaded successfully!");
     } catch (err: any) {
-      toast.error(err.message || "Upload failed");
     } finally {
       setIsUploading(false);
     }
@@ -112,10 +109,9 @@ function RiderOnboardingPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["rider-onboarding-status"] });
       queryClient.invalidateQueries({ queryKey: ["rider-profile"] });
-      toast.success("Onboarding complete! Welcome to the team.");
       navigate({ to: "/rider/dashboard" as any });
     },
-    onError: (err: any) => toast.error(err.message || "Failed to complete onboarding"),
+    onError: () => undefined,
   });
 
 
@@ -247,7 +243,6 @@ function RiderOnboardingPage() {
                       setStep(2);
                       logOnboardingStep('photo_view');
                     } else {
-                      toast.error("Please enter a valid name and phone number");
                     }
                   }}
                   className="flex-[2] py-4 rounded-full bg-primary text-white font-bold text-sm shadow-lg shadow-primary/20 hover:opacity-90 active:scale-95 transition-all flex items-center justify-center gap-2"

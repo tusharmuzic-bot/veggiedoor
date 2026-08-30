@@ -51,7 +51,7 @@ import {
   IndianRupee,
   Smartphone,
 } from "lucide-react";
-import { toast } from "sonner";
+import { Toaster, toast } from "sonner";
 import {
   fetchUserRolesStrict,
   hasAdminAccess,
@@ -408,6 +408,7 @@ function AdminLayout() {
 
       <MediaJobsPanel />
       <AdminNotificationProvider />
+      <Toaster position="bottom-right" theme="system" richColors closeButton />
       <MobilePreview open={previewOpen} onClose={() => setPreviewOpen(false)} url="/shop" />
     </div>
   );

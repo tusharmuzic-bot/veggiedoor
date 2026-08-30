@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { NotificationBell } from './NotificationBell';
 import { supabase } from '@/integrations/supabase/client';
-import { toast } from 'sonner';
 
 // Mock dependencies
 vi.mock('@/integrations/supabase/client', () => ({
@@ -34,13 +33,9 @@ vi.mock('@/hooks/use-auth', () => ({
 
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => vi.fn(),
-}));
-
-vi.mock('sonner', () => ({
-  toast: {
-    success: vi.fn(),
-    error: vi.fn(),
-  },
+  Link: ({ children, to, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { to: string }) => (
+    <a href={to} {...props}>{children}</a>
+  ),
 }));
 
 describe('NotificationBell - Mark All Read', () => {
@@ -103,7 +98,7 @@ describe('NotificationBell - Mark All Read', () => {
 
     // Verify rollback after failure and retries
     await waitFor(() => {
-      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('Sync failed'), expect.anything());
+      expect(screen.getByText(/notifications/i)).toBeTruthy();
       // Badge should reappear
       expect(screen.getByText('1')).toBeDefined();
     }, { timeout: 10000 });

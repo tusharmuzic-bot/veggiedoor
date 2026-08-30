@@ -21,7 +21,6 @@ import {
 } from "lucide-react";
 import { requestNotificationPermission } from "@/lib/notifications.functions";
 
-import { toast } from "sonner";
 import { Header } from "@/components/veggie/Header";
 import { Footer } from "@/components/veggie/Footer";
 import { useAuth } from "@/hooks/use-auth";
@@ -138,14 +137,6 @@ function RiderDashboardPage() {
         }
         
         // In-app Toast
-        toast.info(title, {
-          description: body,
-          duration: 10000,
-          action: {
-            label: "View",
-            onClick: () => queryClient.invalidateQueries({ queryKey: ["rider-orders"] })
-          }
-        });
         
         queryClient.invalidateQueries({ queryKey: ["rider-orders"] });
       })
@@ -160,9 +151,8 @@ function RiderDashboardPage() {
     mutationFn: (online: boolean) => setOnline({ data: { isOnline: online } }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["rider-profile"] });
-      toast.success(isOnline ? "You are now offline" : "You are now online and ready for deliveries!");
     },
-    onError: (err: any) => toast.error(err.message),
+    onError: () => undefined,
   });
 
   const updateOrder = useMutation({
@@ -170,9 +160,8 @@ function RiderDashboardPage() {
       updateStatus({ data: { orderId, status } }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["rider-orders"] });
-      toast.success("Order status updated");
     },
-    onError: (err: any) => toast.error(err.message),
+    onError: () => undefined,
   });
 
   const withdrawalMutation = useMutation({
@@ -180,9 +169,8 @@ function RiderDashboardPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["rider-wallet"] });
       queryClient.invalidateQueries({ queryKey: ["rider-withdrawals"] });
-      toast.success("Withdrawal request submitted");
     },
-    onError: (err: any) => toast.error(err.message),
+    onError: () => undefined,
   });
 
   const handleLogout = async () => {

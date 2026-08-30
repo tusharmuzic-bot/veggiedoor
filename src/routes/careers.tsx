@@ -5,7 +5,6 @@ import { PageShell } from "@/components/veggie/PageShell";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation } from "@tanstack/react-query";
-import { toast } from "sonner";
 import { submitRiderApplication } from "@/lib/recruitment.functions";
 
 const ROLES = [
@@ -70,12 +69,10 @@ function CareersPage() {
       kyc_documents_url?: Record<string, string>;
     }) => submitApplication({ data }),
     onSuccess: () => {
-      toast.success("Application submitted successfully!");
       setShowRiderForm(false);
       setUploading(false);
     },
     onError: (error: any) => {
-      toast.error(error.message || "Failed to submit application");
       setUploading(false);
     },
   });
@@ -119,7 +116,6 @@ function CareersPage() {
         kyc_documents_url: kycDocs,
       });
     } catch (err: any) {
-      toast.error("File upload failed: " + err.message);
       setUploading(false);
     }
   };

@@ -1,7 +1,6 @@
 import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { Mail, Lock, ArrowRight, Chrome, Loader2, ShieldAlert, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
 import { Header } from "@/components/veggie/Header";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
@@ -119,11 +118,9 @@ function AuthPage() {
     if (busy) return;
     if (mode === "signin") {
       if (locked) {
-        toast.error(`Too many attempts. Try again in ${formatWait(cooldown)}.`);
         return;
       }
       if (needsChallenge && (!challengeInput || Number(challengeInput) !== challenge.answer)) {
-        toast.error("Please solve the verification question correctly.");
         setChallengeInput("");
         return;
       }
@@ -157,7 +154,6 @@ function AuthPage() {
           await recordSignupEvent({ data: { email, event: "email_verification_sent", success: true } });
         }
         
-        toast.success("If your email is valid and not already registered, you will receive a confirmation link shortly.");
         setEmail("");
         setPassword("");
         setName("");
@@ -170,11 +166,6 @@ function AuthPage() {
         if (pre) {
           applyGuard(pre);
           if (!pre.allowed) {
-            toast.error(
-              pre.reason === "locked"
-                ? `Account temporarily locked after repeated failures. Try again in ${formatWait(pre.retryAfter)}.`
-                : `Too many sign-in attempts. Try again in ${formatWait(pre.retryAfter)}.`,
-            );
             return;
           }
         }
@@ -194,16 +185,13 @@ function AuthPage() {
         if (after) applyGuard(after);
         if (error) {
           if (after && !after.allowed) {
-            toast.error(`Too many sign-in attempts. Try again in ${formatWait(after.retryAfter)}.`);
             return;
           }
           throw error;
         }
-        toast.success("Welcome back");
         navigate({ to: destination as "/account", replace: true });
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Something went wrong");
     } finally {
       setBusy(null);
     }
@@ -227,7 +215,6 @@ function AuthPage() {
       // In the in-app flow the wrapper sets the session directly; navigate now.
       navigate({ to: destination as "/account", replace: true });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Google sign-in failed");
     } finally {
       setBusy(null);
     }
@@ -240,12 +227,10 @@ function AuthPage() {
     try {
       const result = await resendVerificationLink({ data: { email } });
       if (result.success) {
-        toast.success(result.message);
         // Set a local cooldown for the button UI
         setCooldown(60); 
       }
     } catch (err) {
-      toast.error("If your email is valid, a fresh link has been sent.");
     } finally {
       setBusy(null);
     }
