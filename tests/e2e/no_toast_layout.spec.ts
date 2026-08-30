@@ -67,6 +67,7 @@ test("failed newsletter subscribe shows an inline message, never a floating toas
   page,
 }) => {
   await page.goto("/");
+  await page.waitForLoadState("networkidle");
   // Force the subscribe call to fail so the failure path is deterministic.
   await page.route("**/*newsletter*", (route) => route.abort());
 
@@ -81,6 +82,7 @@ test("failed newsletter subscribe shows an inline message, never a floating toas
 
 test("invalid coupon shows an inline error with no floating toast", async ({ page }) => {
   await page.goto("/shop");
+  await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: /^add$/i }).first().click();
   await page.goto("/cart");
 
