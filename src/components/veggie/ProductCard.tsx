@@ -2,7 +2,6 @@ import { Link } from "@tanstack/react-router";
 import { Star, Plus, Heart, Check } from "lucide-react";
 import { motion } from "framer-motion";
 import { memo, useRef, useState } from "react";
-import { toast } from "sonner";
 import type { Product } from "@/lib/veggie-data";
 import { formatWeight, formatINR, basePriceINR } from "@/lib/veggie-data";
 import { useCart, useWishlist } from "@/lib/store";
@@ -25,7 +24,6 @@ function ProductCardImpl({ product, index = 0 }: { product: Product; index?: num
     flyToCart(btnRef.current, product.image);
     addToCart(product.slug, product.defaultWeight, 1);
     setAdded(true);
-    toast.success(`${product.name} added to basket`);
     setTimeout(() => setAdded(false), 1400);
   };
 

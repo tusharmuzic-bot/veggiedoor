@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { Heart, Search, ShoppingBag, Share2, Trash2, ArrowRight, X } from "lucide-react";
-import { toast } from "sonner";
 import { AccountShell, GlassPanel } from "@/components/veggie/AccountShell";
 import { useWishlist, useCart } from "@/lib/store";
 import { useHydrated } from "@/hooks/use-hydrated";
@@ -44,7 +43,6 @@ function WishlistPage() {
     if (!p) return;
     addToCart(slug);
     toggle(slug);
-    toast.success(`${p.name} moved to cart`);
   }
 
   function moveAllToCart() {
@@ -54,7 +52,6 @@ function WishlistPage() {
       count++;
     }
     clear();
-    toast.success(`${count} items moved to cart`);
   }
 
   async function share() {
@@ -68,7 +65,6 @@ function WishlistPage() {
         await navigator.share({ title: "My VeggieDoor wishlist", text, url });
       } else if (navigator.clipboard) {
         await navigator.clipboard.writeText(url);
-        toast.success("Wishlist link copied");
       }
     } catch {
       /* user cancelled */
