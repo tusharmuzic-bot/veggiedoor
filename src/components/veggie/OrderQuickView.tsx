@@ -181,7 +181,6 @@ export function OrderQuickView({ orderId, isOpen, onClose, isAdmin = false }: Or
         added++;
       }
     }
-    if (added > 0) toast.success(`Added ${added} items to cart`);
   };
 
   const order = data?.order;

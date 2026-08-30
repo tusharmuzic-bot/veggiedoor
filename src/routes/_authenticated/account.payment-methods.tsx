@@ -91,7 +91,7 @@ function PaymentMethodsPage() {
           .eq("user_id", user.id)
       : await supabase.from("payment_methods").insert(payload as never);
     setSaving(false);
-    if (error) return toast.error("Could not save", { description: error.message });
+    if (error) return;
     setForm({
       brand: "",
       last4: "",

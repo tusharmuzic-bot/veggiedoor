@@ -215,7 +215,6 @@ function InboxPage() {
       .limit(PAGE_SIZE)
       .then(({ data, error }) => {
         if (!alive) return;
-        if (error) toast.error(error.message);
         const rows = (data as unknown as Delivery[] | null) ?? [];
         setItems(rows);
         setHasMore(rows.length === PAGE_SIZE);

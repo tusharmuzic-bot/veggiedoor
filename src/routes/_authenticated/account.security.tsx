@@ -58,23 +58,23 @@ function SecurityPage() {
   }
 
   async function changePassword() {
-    if (pw.length < 8) return toast.error("Password must be at least 8 characters");
-    if (pw !== pw2) return toast.error("Passwords don't match");
+    if (pw.length < 8) return;
+    if (pw !== pw2) return;
     setBusy("pw");
     const { error } = await supabase.auth.updateUser({ password: pw });
     setBusy(null);
-    if (error) return toast.error("Could not update password", { description: error.message });
+    if (error) return;
     setPw("");
     setPw2("");
     await logSec("password_changed");
   }
 
   async function changeEmail() {
-    if (!newEmail || !/@/.test(newEmail)) return toast.error("Enter a valid email");
+    if (!newEmail || !/@/.test(newEmail)) return;
     setBusy("email");
     const { error } = await supabase.auth.updateUser({ email: newEmail });
     setBusy(null);
-    if (error) return toast.error("Could not update email", { description: error.message });
+    if (error) return;
     await logSec("email_change_requested", { new_email: newEmail });
     setNewEmail("");
   }
@@ -103,7 +103,7 @@ function SecurityPage() {
       .from("account_deletion_requests")
       .insert({ user_id: user.id, reason, status: "pending" } as never);
     setBusy(null);
-    if (error) return toast.error("Could not submit", { description: error.message });
+    if (error) return;
     await logSec("deletion_requested");
   }
 

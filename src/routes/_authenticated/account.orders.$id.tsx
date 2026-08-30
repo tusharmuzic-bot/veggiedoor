@@ -258,7 +258,7 @@ function OrderDetail() {
       .eq("id", order.id as string)
       .eq("user_id", user.id);
     setCancelling(false);
-    if (error) return toast.error("Could not cancel", { description: error.message });
+    if (error) return;
     setOrder({ ...order, status: "cancelled" });
   }
 

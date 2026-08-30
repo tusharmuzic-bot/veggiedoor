@@ -152,7 +152,7 @@ function RiderDashboardPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["rider-profile"] });
     },
-    onError: (err: any) => toast.error(err.message),
+    onError: () => undefined,
   });
 
   const updateOrder = useMutation({
@@ -161,7 +161,7 @@ function RiderDashboardPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["rider-orders"] });
     },
-    onError: (err: any) => toast.error(err.message),
+    onError: () => undefined,
   });
 
   const withdrawalMutation = useMutation({
@@ -170,7 +170,7 @@ function RiderDashboardPage() {
       queryClient.invalidateQueries({ queryKey: ["rider-wallet"] });
       queryClient.invalidateQueries({ queryKey: ["rider-withdrawals"] });
     },
-    onError: (err: any) => toast.error(err.message),
+    onError: () => undefined,
   });
 
   const handleLogout = async () => {

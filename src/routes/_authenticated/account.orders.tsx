@@ -163,7 +163,7 @@ function OrdersPage() {
       .eq("id", id)
       .eq("user_id", user.id);
     setBusyId(null);
-    if (error) return toast.error("Could not cancel", { description: error.message });
+    if (error) return;
     setRows((r) => r.map((o) => (o.id === id ? { ...o, status: "cancelled" } : o)));
   }
 

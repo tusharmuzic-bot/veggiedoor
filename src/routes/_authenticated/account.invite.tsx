@@ -61,7 +61,7 @@ function InvitePage() {
     const { error } = await supabase
       .from("referrals")
       .insert({ referrer_id: user.id, code, invitee_email: email || null } as never);
-    if (error) return toast.error("Could not generate", { description: error.message });
+    if (error) return;
     setEmail("");
     load();
   }

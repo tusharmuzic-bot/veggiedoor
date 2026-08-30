@@ -111,7 +111,7 @@ function RiderOnboardingPage() {
       queryClient.invalidateQueries({ queryKey: ["rider-profile"] });
       navigate({ to: "/rider/dashboard" as any });
     },
-    onError: (err: any) => toast.error(err.message || "Failed to complete onboarding"),
+    onError: () => undefined,
   });
 
 

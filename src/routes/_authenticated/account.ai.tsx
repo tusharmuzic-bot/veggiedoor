@@ -80,7 +80,7 @@ function AiConversationsPage() {
     const { error } = await supabase
       .from("ai_conversations")
       .insert({ user_id: user.id, title: "New conversation" } as never);
-    if (error) return toast.error("Could not create", { description: error.message });
+    if (error) return;
     load();
   }
 

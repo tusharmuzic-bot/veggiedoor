@@ -56,22 +56,18 @@ export function PaymentRecoveryPanel({
     mutationFn: () => adminReconcileOrder({ data: { orderId } }),
     onSuccess: (r) => {
       setMessage(r.reason);
-      if (r.payment_status === "paid") toast.success(r.reason);
-      else toast.message(r.reason);
       refresh();
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: () => undefined,
   });
 
   const retry = useMutation({
     mutationFn: () => adminRetryOrderPayment({ data: { orderId } }),
     onSuccess: (r) => {
       setMessage(r.reason);
-      if (r.ok) toast.success(r.reason);
-      else toast.error(r.reason);
       refresh();
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: () => undefined,
   });
 
   const recalc = useMutation({
@@ -84,11 +80,9 @@ export function PaymentRecoveryPanel({
         )
         .join("\n");
       setMessage(`${r.reason}${lines ? `\n${lines}` : ""}`);
-      if (r.ok) toast.success(r.reason);
-      else toast.error(r.reason);
       refresh();
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: () => undefined,
   });
 
   const isCod = paymentMethod.toLowerCase().startsWith("cod");

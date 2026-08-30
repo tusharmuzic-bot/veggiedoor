@@ -81,7 +81,7 @@ function RiderProfilePage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["rider-profile"] });
     },
-    onError: (err: any) => toast.error(err.message || "Failed to update profile"),
+    onError: () => undefined,
   });
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -103,7 +103,7 @@ function RiderProfilePage() {
       queryClient.invalidateQueries({ queryKey: ["rider-bank-details"] });
       setBankForm(prev => ({ ...prev, account_number: "" }));
     },
-    onError: (err: any) => toast.error(err.message || "Failed to update bank details"),
+    onError: () => undefined,
   });
 
   if (isLoading || isBankLoading) {

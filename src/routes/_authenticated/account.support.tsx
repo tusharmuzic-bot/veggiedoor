@@ -73,8 +73,8 @@ function SupportPage() {
 
   async function submit() {
     if (!user) return;
-    if (nt.subject.trim().length < 3) return toast.error("Subject too short");
-    if (nt.body.trim().length < 10) return toast.error("Please describe the issue (10+ chars)");
+    if (nt.subject.trim().length < 3) return;
+    if (nt.body.trim().length < 10) return;
     const { data, error } = await supabase
       .from("support_tickets")
       .insert({
@@ -106,7 +106,7 @@ function SupportPage() {
     const { error } = await supabase
       .from("support_ticket_messages")
       .insert({ ticket_id: openId, author_id: user.id, author_role: "customer", body } as never);
-    if (error) return toast.error("Could not send", { description: error.message });
+    if (error) return;
     await supabase
       .from("support_tickets")
       .update({ last_message_at: new Date().toISOString(), status: "pending" } as never)
