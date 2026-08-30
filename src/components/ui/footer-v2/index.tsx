@@ -54,6 +54,7 @@ export function Footer2({
   newsletterPlaceholder = 'Enter email address',
   newsletterButtonText = 'Subscribe',
   newsletterLoading = false,
+  newsletterStatus = null,
   onNewsletterSubscribe,
   copyright,
   floatingIcon,
