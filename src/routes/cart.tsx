@@ -20,7 +20,6 @@ import {
   ShieldCheck,
   Gift,
 } from "lucide-react";
-import { toast } from "sonner";
 import { Header } from "@/components/veggie/Header";
 import { Footer } from "@/components/veggie/Footer";
 import { ProductCard } from "@/components/veggie/ProductCard";
@@ -118,9 +117,7 @@ function CartPage() {
     const code = coupon.trim().toUpperCase();
     if (!code) return;
     if (applyCoupon(code)) {
-      toast.success(`Applied ${code} — ${COUPONS[code].label}`);
     } else {
-      toast.error("That code isn't valid right now.");
     }
   }
 
@@ -132,7 +129,6 @@ function CartPage() {
   function handleSaveForLater(slug: string, weightGrams: number, name: string) {
     save(slug, weightGrams);
     remove(slug, weightGrams);
-    toast.success(`${name} moved to Saved for later`);
   }
 
   function handleRestore(slug: string, weightGrams: number) {
@@ -140,7 +136,6 @@ function CartPage() {
     if (!p) return;
     addToCart(slug, weightGrams, 1);
     restoreSaved(slug, weightGrams);
-    toast.success(`${p.name} back in your basket`);
   }
 
   const cartNutrition = useMemo(() => {
@@ -266,7 +261,6 @@ function CartPage() {
                         }}
                         onRemove={() => {
                           remove(i.slug, i.weightGrams);
-                          toast.success(`${i.product.name} removed`);
                         }}
                         onSaveForLater={() =>
                           handleSaveForLater(i.slug, i.weightGrams, i.product.name)
@@ -289,7 +283,6 @@ function CartPage() {
                 <button
                   onClick={() => {
                     clear();
-                    toast("Basket cleared");
                   }}
                   className="text-xs text-muted-foreground hover:text-destructive"
                 >
@@ -355,7 +348,6 @@ function CartPage() {
                           onClick={() => {
                             setCoupon(code);
                             applyCoupon(code);
-                            toast.success(`Applied ${code}`);
                           }}
                           className="rounded-full border border-dashed border-primary/40 bg-primary/5 px-2.5 py-1 text-[11px] font-semibold text-primary hover:bg-primary/10"
                         >

@@ -1,6 +1,5 @@
 import { useCallback, useRef, useState } from "react";
 import { Upload, X, Loader2, ImageIcon, GripVertical } from "lucide-react";
-import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { verifyUploadedImage } from "@/lib/catalog-audit.functions";
 import { verifyImageLoads } from "@/lib/image-health";
@@ -34,11 +33,9 @@ export function ImageUpload({
   const upload = useCallback(
     async (file: File) => {
       if (!file.type.startsWith("image/")) {
-        toast.error("Only images allowed");
         return;
       }
       if (file.size > 10 * 1024 * 1024) {
-        toast.error("Max 10 MB");
         return;
       }
       setUploading(true);
@@ -61,7 +58,6 @@ export function ImageUpload({
         if (!check.ok) {
           if (check.signedUrl) {
             finalUrl = check.signedUrl;
-            toast.warning("Public URL is blocked — saved a signed URL instead");
           } else {
             await supabase.storage
               .from(bucket)
@@ -92,9 +88,7 @@ export function ImageUpload({
             folder,
           } as never)
           .then(() => {});
-        toast.success("Uploaded and verified");
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Upload failed");
       } finally {
         setUploading(false);
       }
@@ -215,12 +209,9 @@ export function GalleryUpload({
         urls.push(candidate);
       }
       if (rejected.length) {
-        toast.error(`Rejected ${rejected.length} unverifiable image(s): ${rejected.join(", ")}`);
       }
       onChange([...value, ...urls]);
-      toast.success(`Uploaded ${urls.length} image${urls.length === 1 ? "" : "s"}`);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Upload failed");
     } finally {
       setUploading(false);
     }

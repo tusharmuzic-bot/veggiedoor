@@ -39,7 +39,6 @@ import { useCart } from "@/lib/store";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
 import { useMotionPrefs } from "@/lib/motion-prefs";
 
 function HeaderPrimaryNav() {

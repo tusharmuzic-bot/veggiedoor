@@ -3,7 +3,6 @@
 // where alerts land.
 import { useEffect, useState } from "react";
 import { BellRing, Loader2 } from "lucide-react";
-import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
 
@@ -48,7 +47,6 @@ export function ErrorAlertSettings() {
       });
     setSaving(false);
     if (error) return toast.error("Could not save", { description: error.message });
-    toast.success("Alert settings saved");
   }
 
   if (loading) {

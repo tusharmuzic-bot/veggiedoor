@@ -53,10 +53,8 @@ export function Footer() {
     try {
       const { subscribeToNewsletter } = await import("@/lib/newsletter.functions");
       const res = await subscribeToNewsletter({ data: { email: emailValue } });
-      import("sonner").then(({ toast }) => toast.success(res.message));
       setEmailValue("");
     } catch (err) {
-      import("sonner").then(({ toast }) => toast.error("Could not subscribe. Please try again."));
     } finally {
       setIsSubscribing(false);
     }

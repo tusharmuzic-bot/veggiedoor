@@ -1,7 +1,6 @@
 import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { Mail, Lock, ArrowRight, Loader2, ShieldAlert, Truck } from "lucide-react";
 import { useState, useEffect } from "react";
-import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { fetchUserRoles } from "@/lib/admin-permissions";
@@ -58,7 +57,6 @@ function RiderLoginPage() {
             navigate({ to: redirect as any, replace: true });
           }
         } else {
-          toast.error("Access denied: This account is not registered as a rider.");
           await supabase.auth.signOut();
         }
       })();
@@ -77,7 +75,6 @@ function RiderLoginPage() {
       
       const roles = await fetchUserRoles(data.user.id);
       if (!roles.includes("rider") && !roles.includes("admin") && !roles.includes("super_admin")) {
-        toast.error("Access denied: This account is not registered as a rider.");
         await supabase.auth.signOut();
         return;
       }
@@ -89,7 +86,6 @@ function RiderLoginPage() {
         .eq("user_id", data.user.id)
         .maybeSingle();
 
-      toast.success("Welcome, partner!");
       if (!onboarding || !onboarding.onboarding_completed) {
         navigate({ to: "/rider/onboarding" as any, replace: true });
 
@@ -98,7 +94,6 @@ function RiderLoginPage() {
       }
 
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Sign in failed");
     } finally {
       setBusy(false);
     }

@@ -7,7 +7,6 @@ import { Header } from "@/components/veggie/Header";
 import { Footer } from "@/components/veggie/Footer";
 import { Mail, MessageSquare, Send, CheckCircle2, Loader2, Phone, MapPin } from "lucide-react";
 import { submitSupportTicket } from "@/lib/support.functions";
-import { toast } from "sonner";
 
 export const Route = createFileRoute("/support")({
   head: () => ({
@@ -28,10 +27,8 @@ function SupportPage() {
       submitTicket({ data }),
     onSuccess: () => {
       setSubmitted(true);
-      toast.success("Support ticket submitted!");
     },
     onError: (err: any) => {
-      toast.error(err.message || "Failed to submit ticket");
     },
   });
 

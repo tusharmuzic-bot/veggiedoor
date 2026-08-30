@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { Loader2, Save, Upload } from "lucide-react";
-import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { inputClass, validateIdentity, type IdentityErrors } from "@/lib/identity-validation";
@@ -120,9 +119,7 @@ export function ProfileIdentityForm({ compact = false }: { compact?: boolean }) 
         user_agent: navigator.userAgent,
         metadata: { url: data.publicUrl },
       } as never);
-      toast.success("Photo updated");
     } catch (err) {
-      toast.error("Upload failed", { description: (err as Error).message });
     } finally {
       setUploading(false);
     }
@@ -133,7 +130,6 @@ export function ProfileIdentityForm({ compact = false }: { compact?: boolean }) 
     const found = validateIdentity({ displayName, phone, dob, bio });
     setErrors(found);
     if (Object.keys(found).length) {
-      toast.error("Please fix the highlighted fields");
       return;
     }
     setSaving(true);
@@ -177,9 +173,7 @@ export function ProfileIdentityForm({ compact = false }: { compact?: boolean }) 
           metadata: { changes: changed },
         } as never);
       }
-      toast.success("Profile saved");
     } catch (err) {
-      toast.error("Save failed", { description: (err as Error).message });
     } finally {
       setSaving(false);
     }

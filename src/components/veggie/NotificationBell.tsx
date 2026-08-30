@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { playSfx } from "@/lib/sfx";
@@ -258,12 +257,6 @@ export function NotificationBell({ className }: { className?: string }) {
             const showToast = isEmergency || (p.enabled && catOn && !snoozed);
             if (showToast) {
               if (!p.sound_muted || isEmergency) playSfx("notify");
-              toast(n.title, {
-                description: n.body ?? undefined,
-                action: n.cta_link
-                  ? { label: n.cta_label ?? "Open", onClick: () => handleClickRef.current(n) }
-                  : undefined,
-              });
             }
           } else if (payload.eventType === "UPDATE") {
             const n = payload.new as unknown as Delivery;
@@ -345,12 +338,7 @@ export function NotificationBell({ className }: { className?: string }) {
     
     if (!success) {
       setItems(previousItems);
-      toast.error("Sync failed", {
-        description: "We couldn't mark all as read.",
-        action: { label: "Retry", onClick: () => markAll() }
-      });
     } else {
-      toast.success("All caught up!");
       void fetchNotifications(false, 0);
     }
     setIsMarkingAll(false);
@@ -383,7 +371,6 @@ export function NotificationBell({ className }: { className?: string }) {
 
     if (!success) {
       setItems(previousItems);
-      toast.error("Failed to sync status");
     }
 
     if (n.cta_link) {

@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Loader2, Save } from "lucide-react";
-import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { AccountShell, GlassPanel, SectionHeading } from "@/components/veggie/AccountShell";
@@ -103,9 +102,7 @@ function ShoppingSettingsPage() {
         { onConflict: "user_id" },
       );
       if (error) throw error;
-      toast.success("Shopping preferences saved");
     } catch (err) {
-      toast.error("Save failed", { description: (err as Error).message });
     } finally {
       setSaving(false);
     }

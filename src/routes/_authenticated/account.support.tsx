@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { Loader2, LifeBuoy, Plus, Send } from "lucide-react";
-import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { ErrorState } from "@/components/veggie/AsyncState";
@@ -87,14 +86,13 @@ function SupportPage() {
       .select("id")
       .single();
     if (error || !data)
-      return toast.error("Could not create ticket", { description: error?.message });
+      return;
     await supabase.from("support_ticket_messages").insert({
       ticket_id: (data as { id: string }).id,
       author_id: user.id,
       author_role: "customer",
       body: nt.body,
     } as never);
-    toast.success("Ticket created");
     setCreating(false);
     setNt({ subject: "", category: "general", body: "", priority: "normal" });
     load();

@@ -28,7 +28,6 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Header } from "@/components/veggie/Header";
 import { Footer } from "@/components/veggie/Footer";
@@ -192,7 +191,6 @@ function InboxPage() {
       dateTo,
     };
     persistPresets([p, ...presets].slice(0, 12));
-    toast.success(`Saved "${p.name}"`);
   }
   function applyPreset(p: FilterPreset) {
     setStatus(p.status);
@@ -200,7 +198,6 @@ function InboxPage() {
     setChannel(p.channel);
     setDateFrom(p.dateFrom);
     setDateTo(p.dateTo);
-    toast.success(`Applied "${p.name}"`);
   }
   function deletePreset(id: string) {
     persistPresets(presets.filter((p) => p.id !== id));
@@ -243,7 +240,6 @@ function InboxPage() {
       .limit(PAGE_SIZE);
     setLoadingMore(false);
     if (error) {
-      toast.error(error.message);
       return;
     }
     const rows = (data as unknown as Delivery[] | null) ?? [];
@@ -398,7 +394,6 @@ function InboxPage() {
       .eq("payload->>delivery_id", deliveryId)
       .order("created_at", { ascending: true });
     if (error) {
-      toast.error(error.message);
       setTimelines((cur) => ({ ...cur, [deliveryId]: [] }));
       return;
     }
@@ -416,10 +411,8 @@ function InboxPage() {
     const { error } = await supabase.rpc("resend_delivery" as never, { _id: id } as never);
     setResending(null);
     if (error) {
-      toast.error(error.message);
       return;
     }
-    toast.success("Resent — check the top of your inbox");
   }
 
   async function markUnread(id: string) {
@@ -433,7 +426,6 @@ function InboxPage() {
     const { error } = await supabase.rpc("mark_delivery_unread" as never, { _id: id } as never);
     if (error) {
       setItems(before);
-      toast.error(error.message);
     }
   }
 
@@ -451,7 +443,6 @@ function InboxPage() {
       ids.map((id) => supabase.rpc("mark_delivery_unread" as never, { _id: id } as never)),
     );
     setBulkBusy(false);
-    toast.success(`Marked ${ids.length} as unread`);
     setSelected(new Set());
   }
 
@@ -553,7 +544,6 @@ function InboxPage() {
   function exportCsv() {
     const rows = filteredWithDates;
     if (rows.length === 0) {
-      toast.error("Nothing to export with current filters");
       return;
     }
     const header = [
@@ -608,7 +598,6 @@ function InboxPage() {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    toast.success(`Exported ${rows.length} row${rows.length === 1 ? "" : "s"}`);
   }
 
   const counts = useMemo(() => {
@@ -647,7 +636,6 @@ function InboxPage() {
     );
     if (error) {
       setItems(before);
-      toast.error(error.message);
       if (next === "opened") pushRetry({ kind: "mark_read", ids: [id], error: error.message });
     }
   }
@@ -666,7 +654,6 @@ function InboxPage() {
         supabase.rpc("mark_delivery_status" as never, { _id: id, _status: "opened" } as never),
       ),
     );
-    toast.success(`Marked ${unread.length} as read`);
   }
 
   async function bulkMarkRead() {
@@ -691,10 +678,8 @@ function InboxPage() {
           error: { message: string };
         }
       ).error.message;
-      toast.error(`${failed.length} could not be marked read`);
       pushRetry({ kind: "mark_read", ids: failed, error: firstErr });
     } else {
-      toast.success(`Marked ${ids.length} as read`);
     }
     setSelected(new Set());
   }
@@ -715,7 +700,6 @@ function InboxPage() {
       ),
     );
     setBulkBusy(false);
-    toast.success(`Dismissed ${ids.length}`);
     setSelected(new Set());
   }
 
@@ -738,11 +722,9 @@ function InboxPage() {
     setBulkBusy(false);
     if (error) {
       setItems(before);
-      toast.error(error.message);
       pushRetry({ kind: "delete", ids, error: error.message });
       return;
     }
-    toast.success(`Deleted ${ids.length}`);
     setSelected(new Set());
   }
 
@@ -756,11 +738,9 @@ function InboxPage() {
         .in("id", op.ids);
       if (error) {
         setItems(before);
-        toast.error(error.message);
         return;
       }
       dropRetry(op.id);
-      toast.success(`Deleted ${op.ids.length}`);
       return;
     }
     const status = op.kind === "mark_read" ? "opened" : null;
@@ -785,11 +765,9 @@ function InboxPage() {
     if (firstErr) {
       setItems(before);
       const msg = (firstErr as { error: { message: string } }).error.message;
-      toast.error(msg);
       return;
     }
     dropRetry(op.id);
-    toast.success("Retried successfully");
   }
 
   function toggleSelect(id: string) {

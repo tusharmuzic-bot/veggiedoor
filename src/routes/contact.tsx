@@ -3,7 +3,6 @@ import { Mail, MapPin, Phone, Send } from "lucide-react";
 import { useState } from "react";
 import { z } from "zod";
 import { fallback, zodValidator } from "@tanstack/zod-adapter";
-import { toast } from "sonner";
 import { PageShell } from "@/components/veggie/PageShell";
 import { supabase } from "@/integrations/supabase/client";
 import { useSiteSettings } from "@/lib/use-site-bundle";
@@ -118,10 +117,8 @@ function ContactPage() {
       .insert({ kind, name, email, subject, message } as never);
     setSending(false);
     if (error) {
-      toast.error("Could not send — try again");
       return;
     }
-    toast.success("Message sent — we'll respond within 2 hours");
     form.reset();
   };
 

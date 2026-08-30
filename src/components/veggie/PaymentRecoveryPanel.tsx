@@ -2,7 +2,6 @@
 // re-open Razorpay checkout for a failed / ₹0 order via a payment link.
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
 import { Loader2, RefreshCw, CreditCard, ExternalLink, Copy, Calculator } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -181,7 +180,6 @@ export function PaymentRecoveryPanel({
                     aria-label="Copy payment link"
                     onClick={() => {
                       void navigator.clipboard.writeText(l.short_url!);
-                      toast.success("Payment link copied");
                     }}
                     className="rounded-full border border-border p-1.5"
                   >

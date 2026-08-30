@@ -7,7 +7,6 @@ import { ReceiptPrinter, type ReceiptPrinterStage } from "./index";
 import { Logo } from "@/components/veggie/Logo";
 import { formatINR, getProduct } from "@/lib/veggie-data";
 import { downloadDbInvoice, type DbOrder, type DbOrderItem } from "@/lib/receipt-db";
-import { toast } from "sonner";
 import { motion } from "framer-motion";
 
 export function CheckoutStatusAnimation({ 
@@ -38,7 +37,6 @@ export function CheckoutStatusAnimation({
         "save"
       );
     } catch (e) {
-      toast.error("Could not generate receipt");
     }
   }
 

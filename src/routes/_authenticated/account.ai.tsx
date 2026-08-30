@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { Loader2, Sparkles, Pin, Archive, Trash2, Plus } from "lucide-react";
-import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { ErrorState } from "@/components/veggie/AsyncState";
@@ -65,7 +64,6 @@ function AiConversationsPage() {
   async function remove(id: string) {
     if (!confirm("Delete this conversation?")) return;
     await supabase.from("ai_conversations").delete().eq("id", id);
-    toast.success("Deleted");
     load();
   }
   async function rename(id: string, current: string) {
@@ -83,7 +81,6 @@ function AiConversationsPage() {
       .from("ai_conversations")
       .insert({ user_id: user.id, title: "New conversation" } as never);
     if (error) return toast.error("Could not create", { description: error.message });
-    toast.success("Conversation created — open the AI assistant to continue chatting");
     load();
   }
 

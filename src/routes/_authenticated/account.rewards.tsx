@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Loader2, Gift, Sparkles, Copy, Check, TicketCheck } from "lucide-react";
-import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { ErrorState } from "@/components/veggie/AsyncState";
@@ -130,7 +129,6 @@ function RewardsPage() {
   async function copy(code: string) {
     await navigator.clipboard.writeText(code);
     setCopied(code);
-    toast.success(`Copied ${code}`);
     setTimeout(() => setCopied(null), 1500);
   }
 

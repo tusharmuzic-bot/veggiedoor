@@ -2,7 +2,6 @@
 // circuit-breaker/backoff engages, so signed-in users know their
 // sound/notification changes may be delayed and can trigger a retry.
 import { useEffect, useRef } from "react";
-import { toast } from "sonner";
 import {
   subscribePrefsSyncStatus,
   retryPrefsSyncNow,
@@ -32,11 +31,6 @@ export function PrefsSyncStatus() {
         return;
       }
       lastState.current = s.state;
-      toast.warning(message(s), {
-        id: TOAST_ID,
-        duration: Infinity,
-        action: { label: "Retry now", onClick: () => retryPrefsSyncNow() },
-      });
     });
   }, []);
   return null;

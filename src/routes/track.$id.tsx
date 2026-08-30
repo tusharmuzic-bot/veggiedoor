@@ -14,7 +14,6 @@ import {
   ShieldCheck,
   Camera,
 } from "lucide-react";
-import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Header } from "@/components/veggie/Header";
 import { Footer } from "@/components/veggie/Footer";
@@ -152,7 +151,6 @@ function TrackDetail() {
           : o,
       ),
     }));
-    toast.success("Delivery rescheduled");
     setEditing(false);
     setSlotId(null);
   }
@@ -174,7 +172,6 @@ function TrackDetail() {
                 const { downloadOrderReceipt } = await import("@/lib/receipt");
                 await downloadOrderReceipt(order);
               } catch (e) {
-                toast.error(e instanceof Error ? e.message : "Could not generate receipt");
               }
             }}
             className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground"
@@ -424,7 +421,6 @@ function TrackDetail() {
                   <button
                     onClick={() => {
                       cancel(order.id);
-                      toast.success("Order cancelled");
                     }}
                     className="flex-1 rounded-full border border-destructive/30 py-2 text-xs font-semibold text-destructive hover:bg-destructive hover:text-destructive-foreground transition-colors"
                   >

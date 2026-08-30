@@ -1,7 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Loader2, Lock, Mail, LogOut, Download, Trash2, ShieldAlert, FileDown, ShieldCheck, AlertCircle } from "lucide-react";
-import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
@@ -68,7 +67,6 @@ function SecurityPage() {
     setPw("");
     setPw2("");
     await logSec("password_changed");
-    toast.success("Password updated");
   }
 
   async function changeEmail() {
@@ -78,7 +76,6 @@ function SecurityPage() {
     setBusy(null);
     if (error) return toast.error("Could not update email", { description: error.message });
     await logSec("email_change_requested", { new_email: newEmail });
-    toast.success("Check your inbox to confirm the new email");
     setNewEmail("");
   }
 
@@ -90,7 +87,6 @@ function SecurityPage() {
     qc.clear();
     await supabase.auth.signOut({ scope: "global" });
     setBusy(null);
-    toast.success("Signed out on all devices");
     navigate({ to: "/", replace: true });
   }
 
@@ -109,7 +105,6 @@ function SecurityPage() {
     setBusy(null);
     if (error) return toast.error("Could not submit", { description: error.message });
     await logSec("deletion_requested");
-    toast.success("Deletion request submitted");
   }
 
   const kinds = useMemo(
@@ -143,7 +138,6 @@ function SecurityPage() {
 
   function exportAudit() {
     if (filteredEvents.length === 0) {
-      toast.error("No events match the current filter");
       return;
     }
     let blob: Blob;
@@ -180,9 +174,6 @@ function SecurityPage() {
       from: fromDate || null,
       to: toDate || null,
     });
-    toast.success(
-      `Exported ${filteredEvents.length} event${filteredEvents.length === 1 ? "" : "s"}`,
-    );
   }
 
   const inp =

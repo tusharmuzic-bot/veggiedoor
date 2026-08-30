@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { Loader2, CreditCard, Plus, Star, Trash2, Pencil, X } from "lucide-react";
-import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { ErrorState } from "@/components/veggie/AsyncState";
@@ -102,7 +101,6 @@ function PaymentMethodsPage() {
       expires_year: "",
       wallet_provider: "",
     });
-    toast.success(editingId ? "Payment method updated" : "Payment method added");
     setEditingId(null);
     load();
   }
@@ -152,7 +150,6 @@ function PaymentMethodsPage() {
   async function remove(id: string) {
     if (!confirm("Remove this payment method?")) return;
     await supabase.from("payment_methods").delete().eq("id", id);
-    toast.success("Removed");
     load();
   }
 

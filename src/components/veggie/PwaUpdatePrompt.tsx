@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { RefreshCcw, X } from "lucide-react";
-import { toast } from "sonner";
 import { registerVeggieSW } from "@/lib/pwa";
 import { trackPwa } from "@/lib/pwa-analytics";
 
@@ -49,7 +48,6 @@ export function PwaUpdatePrompt() {
             await updaterRef.current?.(true);
           } catch (err) {
             setReloading(false);
-            toast.error("Update failed. Please refresh the page manually.");
             trackPwa("pwa_update_reload_failed", {
               message: (err as Error)?.message ?? String(err),
             });
