@@ -115,6 +115,7 @@ export default function Footer2Demo() {
       newsletterPlaceholder="Enter email for weekly picks"
       newsletterButtonText="Subscribe"
       newsletterLoading={isSubscribing}
+      newsletterStatus={subscribeStatus}
       onNewsletterSubscribe={handleSubscribe}
       copyright={settings.copyright || `© ${new Date().getFullYear()} ${settings.brand_name || "VeggieDoor"}. All rights reserved.`}
       floatingIcon={<Leaf className="text-primary" size={24} />}
