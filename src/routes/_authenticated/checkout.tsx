@@ -1999,7 +1999,6 @@ function ConfirmationInner({ order, onTrack }: { order: Order; onTrack: () => vo
         </button>
         <Link
           to="/"
-          onClick={() => toast.success("Happy shopping!")}
           className="rounded-full border border-border px-5 py-3 text-sm font-semibold text-muted-foreground hover:text-foreground"
         >
           Continue shopping

@@ -346,7 +346,7 @@ function RiderKycSection() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['my-kyc-docs'] });
     },
-    onError: (err: any) => toast.error(err.message || "Submission failed")
+    onError: () => undefined,
   });
 
   const docTypes = [
