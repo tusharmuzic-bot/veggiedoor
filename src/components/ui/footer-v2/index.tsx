@@ -34,6 +34,8 @@ export interface Footer2Props {
   newsletterPlaceholder?: string;
   newsletterButtonText?: string;
   newsletterLoading?: boolean;
+  /** Inline (non-floating) result message for the async subscribe call. */
+  newsletterStatus?: { kind: "success" | "error"; message: string } | null;
   onNewsletterSubscribe?: (email: string) => void;
   copyright: string;
   floatingIcon?: React.ReactNode;
