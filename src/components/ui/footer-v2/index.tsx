@@ -164,7 +164,24 @@ export function Footer2({
                     required
                     className={cn("bg-muted border-none h-9 text-sm", error && "ring-1 ring-destructive")}
                   />
-                  {error && <p className="text-[10px] text-destructive px-1">{error}</p>}
+                  {error && (
+                    <p className="text-[10px] text-destructive px-1" role="alert" data-testid="newsletter-status">
+                      {error}
+                    </p>
+                  )}
+                  {!error && newsletterStatus && (
+                    <p
+                      role={newsletterStatus.kind === "error" ? "alert" : "status"}
+                      aria-live="polite"
+                      data-testid="newsletter-status"
+                      className={cn(
+                        "text-[10px] px-1",
+                        newsletterStatus.kind === "error" ? "text-destructive" : "text-primary",
+                      )}
+                    >
+                      {newsletterStatus.message}
+                    </p>
+                  )}
                   <Button type="submit" size="sm" className="w-full relative overflow-hidden" disabled={newsletterLoading}>
                     {newsletterLoading ? (
                       <span className="flex items-center gap-2">
