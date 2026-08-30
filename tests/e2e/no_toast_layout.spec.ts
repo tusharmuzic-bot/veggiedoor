@@ -66,14 +66,14 @@ async function expectInlineNotFloating(page: Page, locator: ReturnType<Page["loc
 test("failed newsletter subscribe shows an inline message, never a floating toast", async ({
   page,
 }) => {
-  // Force the server call to fail so the failure path is deterministic.
-  await page.route("**/_serverFn/**", (route) => route.abort());
   await page.goto("/");
+  // Force the subscribe call to fail so the failure path is deterministic.
+  await page.route("**/*newsletter*", (route) => route.abort());
 
-  const email = page.getByPlaceholder("Email address").first();
+  const email = page.getByPlaceholder("Enter email for weekly picks").first();
   await email.scrollIntoViewIfNeeded();
   await email.fill("broken@example.com");
-  await page.getByRole("button", { name: "Join", exact: true }).first().click();
+  await page.getByRole("button", { name: "Subscribe", exact: true }).first().click();
 
   await expectInlineNotFloating(page, page.getByTestId("newsletter-status"));
   await expect(page.getByTestId("newsletter-status")).toHaveAttribute("role", "alert");
