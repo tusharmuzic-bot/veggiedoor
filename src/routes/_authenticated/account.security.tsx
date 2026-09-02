@@ -1,12 +1,10 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
-import { Loader2, Lock, Mail, LogOut, Download, Trash2, ShieldAlert, FileDown, ShieldCheck, AlertCircle } from "lucide-react";
+import { useState } from "react";
+import { Loader2, Lock, Mail, LogOut, Trash2, ShieldAlert, ShieldCheck } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { AccountShell, GlassPanel, SectionHeading } from "@/components/veggie/AccountShell";
-import { useSiteContent } from "@/lib/use-site-bundle";
-import { motion } from "framer-motion";
 
 export const Route = createFileRoute("/_authenticated/account/security")({
   component: SecurityPage,
@@ -14,14 +12,6 @@ export const Route = createFileRoute("/_authenticated/account/security")({
     meta: [{ title: "Security & privacy · VeggieDoor" }, { name: "robots", content: "noindex" }],
   }),
 });
-
-type SecEvent = {
-  id: string;
-  kind: string;
-  created_at: string;
-  user_agent: string | null;
-  metadata?: Record<string, unknown> | null;
-};
 
 function SecurityPage() {
   const { user } = useAuth();
@@ -32,24 +22,7 @@ function SecurityPage() {
   const [newEmail, setNewEmail] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [events, setEvents] = useState<SecEvent[]>([]);
-  const [kindFilter, setKindFilter] = useState<string>("all");
-  const [fromDate, setFromDate] = useState<string>("");
-  const [toDate, setToDate] = useState<string>("");
-  const [exportFmt, setExportFmt] = useState<"json" | "csv">("csv");
 
-  useEffect(() => {
-    if (!user) return;
-    (async () => {
-      const { data } = await supabase
-        .from("security_events")
-        .select("id, kind, created_at, user_agent, metadata")
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: false })
-        .limit(500);
-      setEvents((data ?? []) as typeof events);
-    })();
-  }, [user]);
 
   async function logSec(kind: string, meta: Record<string, unknown> = {}) {
     if (!user) return;
@@ -129,74 +102,6 @@ function SecurityPage() {
     await logSec("deletion_requested");
   }
 
-  const kinds = useMemo(
-    () => ["all", ...Array.from(new Set(events.map((e) => e.kind))).sort()],
-    [events],
-  );
-  // Timezone-safe local-midnight parser so an ISO "YYYY-MM-DD" from a
-  // <input type="date"> maps to the user's calendar day, not UTC midnight.
-  // Without this, users east of UTC see rows from the "day before" leak in
-  // (and rows near midnight leak out) whenever they filter by a date range.
-  function localDayStart(d: string): number {
-    const [y, m, day] = d.split("-").map(Number);
-    if (!y || !m || !day) return NaN;
-    return new Date(y, m - 1, day, 0, 0, 0, 0).getTime();
-  }
-  function localDayEndExclusive(d: string): number {
-    const [y, m, day] = d.split("-").map(Number);
-    if (!y || !m || !day) return NaN;
-    // First instant of the following calendar day, in local time.
-    return new Date(y, m - 1, day + 1, 0, 0, 0, 0).getTime();
-  }
-  const filteredEvents = useMemo(() => {
-    const fromTs = fromDate ? localDayStart(fromDate) : -Infinity;
-    const toTs = toDate ? localDayEndExclusive(toDate) : Infinity;
-    return events.filter((e) => {
-      if (kindFilter !== "all" && e.kind !== kindFilter) return false;
-      const t = new Date(e.created_at).getTime();
-      return t >= fromTs && t < toTs;
-    });
-  }, [events, kindFilter, fromDate, toDate]);
-
-  function exportAudit() {
-    if (filteredEvents.length === 0) {
-      return;
-    }
-    let blob: Blob;
-    let ext: string;
-    if (exportFmt === "json") {
-      blob = new Blob([JSON.stringify(filteredEvents, null, 2)], { type: "application/json" });
-      ext = "json";
-    } else {
-      const header = ["id", "kind", "created_at", "user_agent", "metadata"];
-      const esc = (v: unknown) => {
-        const s = v == null ? "" : typeof v === "string" ? v : JSON.stringify(v);
-        return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-      };
-      const rows = [header.join(",")];
-      for (const e of filteredEvents)
-        rows.push(
-          [e.id, e.kind, e.created_at, e.user_agent ?? "", e.metadata ?? ""].map(esc).join(","),
-        );
-      blob = new Blob(["\uFEFF" + rows.join("\n")], { type: "text/csv;charset=utf-8" });
-      ext = "csv";
-    }
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `veggiedoor-security-audit-${new Date().toISOString().slice(0, 10)}.${ext}`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    void logSec("audit_exported", {
-      count: filteredEvents.length,
-      format: exportFmt,
-      kind: kindFilter,
-      from: fromDate || null,
-      to: toDate || null,
-    });
-  }
 
   const inp =
     "w-full rounded-xl border border-border/60 bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40";
@@ -325,83 +230,6 @@ function SecurityPage() {
           </div>
         </GlassPanel>
 
-        <GlassPanel className="lg:col-span-2">
-          <SectionHeading title="Recent security activity" />
-          <div className="mb-3 grid gap-2 sm:grid-cols-4">
-            <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Event type
-              <select
-                value={kindFilter}
-                onChange={(e) => setKindFilter(e.target.value)}
-                className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm font-normal normal-case tracking-normal text-foreground"
-              >
-                {kinds.map((k) => (
-                  <option key={k} value={k}>
-                    {k === "all" ? "All types" : k.replace(/_/g, " ")}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              From
-              <input
-                type="date"
-                value={fromDate}
-                onChange={(e) => setFromDate(e.target.value)}
-                className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm font-normal normal-case tracking-normal text-foreground"
-              />
-            </label>
-            <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              To
-              <input
-                type="date"
-                value={toDate}
-                onChange={(e) => setToDate(e.target.value)}
-                className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm font-normal normal-case tracking-normal text-foreground"
-              />
-            </label>
-            <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Format
-              <div className="mt-1 flex gap-2">
-                <select
-                  value={exportFmt}
-                  onChange={(e) => setExportFmt(e.target.value as "json" | "csv")}
-                  className="flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm font-normal normal-case tracking-normal text-foreground"
-                >
-                  <option value="csv">CSV</option>
-                  <option value="json">JSON</option>
-                </select>
-                <button
-                  onClick={exportAudit}
-                  aria-label="Export audit log"
-                  className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 text-xs font-semibold hover:bg-muted"
-                >
-                  <FileDown className="size-3.5" /> Export
-                </button>
-              </div>
-            </label>
-          </div>
-          <p className="mb-2 text-xs text-muted-foreground">
-            {filteredEvents.length} of {events.length} event{events.length === 1 ? "" : "s"}
-          </p>
-          {filteredEvents.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No events logged yet.</p>
-          ) : (
-            <ul className="divide-y divide-border/60 text-sm">
-              {filteredEvents.map((e) => (
-                <li key={e.id} className="py-2.5">
-                  <p className="font-medium text-foreground capitalize">
-                    {e.kind.replace(/_/g, " ")}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {new Date(e.created_at).toLocaleString("en-IN")} ·{" "}
-                    {e.user_agent?.slice(0, 60) ?? "unknown device"}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </GlassPanel>
       </div>
     </AccountShell>
   );

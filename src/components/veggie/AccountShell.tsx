@@ -50,7 +50,6 @@ export const ACCOUNT_NAV: Item[] = [
   },
   { label: "AI conversations", to: "/account/ai", icon: Sparkles, group: "Communications" },
   { label: "Security & privacy", to: "/account/security", icon: Shield, group: "Settings" },
-  { label: "Security audit log", to: "/account/audit", icon: ShieldAlert, group: "Settings" },
   { label: "Account settings", to: "/account/settings", icon: Settings, group: "Settings" },
   { label: "Shopping settings", to: "/account/shopping", icon: ShoppingBag, group: "Settings" },
   { label: "Help & support", to: "/account/support", icon: LifeBuoy, group: "Support" },

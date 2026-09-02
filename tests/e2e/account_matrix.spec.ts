@@ -84,7 +84,6 @@ const ALL_ROUTES: Array<{
   { route: "/account/notifications", label: "Communication settings" },
   { route: "/account/ai", label: "AI conversations" },
   { route: "/account/security", label: "Security & privacy" },
-  { route: "/account/audit", label: "Security audit log" },
   { route: "/account/settings", label: "Account settings" },
   { route: "/account/shopping", label: "Shopping settings" },
   { route: "/account/support", label: "Help & support" },

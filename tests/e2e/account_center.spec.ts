@@ -100,7 +100,6 @@ const ACCOUNT_ROUTES = [
   "/account/notifications",
   "/account/ai",
   "/account/security",
-  "/account/audit",
   "/account/settings",
   "/account/shopping",
   "/account/support",
