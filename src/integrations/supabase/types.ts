@@ -558,46 +558,61 @@ export type Database = {
       }
       coupons: {
         Row: {
+          category_slugs: string[] | null
           code: string
           created_at: string
           description: string | null
           discount_type: string
           discount_value: number
           expires_at: string | null
+          free_delivery: boolean
           id: string
           is_active: boolean
+          max_discount: number | null
           max_uses: number | null
           min_purchase: number
+          per_user_limit: number | null
+          product_slugs: string[] | null
           starts_at: string | null
           updated_at: string
           uses_count: number
         }
         Insert: {
+          category_slugs?: string[] | null
           code: string
           created_at?: string
           description?: string | null
           discount_type: string
           discount_value: number
           expires_at?: string | null
+          free_delivery?: boolean
           id?: string
           is_active?: boolean
+          max_discount?: number | null
           max_uses?: number | null
           min_purchase?: number
+          per_user_limit?: number | null
+          product_slugs?: string[] | null
           starts_at?: string | null
           updated_at?: string
           uses_count?: number
         }
         Update: {
+          category_slugs?: string[] | null
           code?: string
           created_at?: string
           description?: string | null
           discount_type?: string
           discount_value?: number
           expires_at?: string | null
+          free_delivery?: boolean
           id?: string
           is_active?: boolean
+          max_discount?: number | null
           max_uses?: number | null
           min_purchase?: number
+          per_user_limit?: number | null
+          product_slugs?: string[] | null
           starts_at?: string | null
           updated_at?: string
           uses_count?: number
@@ -2297,6 +2312,57 @@ export type Database = {
         }
         Relationships: []
       }
+      pricing_settings: {
+        Row: {
+          created_at: string
+          delivery_enabled: boolean
+          delivery_fee: number
+          express_delivery_fee: number
+          free_delivery_threshold: number
+          id: boolean
+          platform_fee_enabled: boolean
+          platform_fee_max: number | null
+          platform_fee_min: number
+          platform_fee_type: string
+          platform_fee_value: number
+          tax_enabled: boolean
+          tax_rate: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          delivery_enabled?: boolean
+          delivery_fee?: number
+          express_delivery_fee?: number
+          free_delivery_threshold?: number
+          id?: boolean
+          platform_fee_enabled?: boolean
+          platform_fee_max?: number | null
+          platform_fee_min?: number
+          platform_fee_type?: string
+          platform_fee_value?: number
+          tax_enabled?: boolean
+          tax_rate?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          delivery_enabled?: boolean
+          delivery_fee?: number
+          express_delivery_fee?: number
+          free_delivery_threshold?: number
+          id?: boolean
+          platform_fee_enabled?: boolean
+          platform_fee_max?: number | null
+          platform_fee_min?: number
+          platform_fee_type?: string
+          platform_fee_value?: number
+          tax_enabled?: boolean
+          tax_rate?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       product_reviews: {
         Row: {
           comment: string | null
@@ -3918,6 +3984,15 @@ export type Database = {
       update_rider_location: {
         Args: { _lat: number; _lng: number }
         Returns: undefined
+      }
+      validate_coupon: {
+        Args: {
+          _code: string
+          _eligible_subtotal?: number
+          _subtotal: number
+          _user_id?: string
+        }
+        Returns: Json
       }
       verify_delivery_otp: {
         Args: { _order_id: string; _otp: string }
