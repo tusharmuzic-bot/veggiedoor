@@ -1,12 +1,10 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
-import { Loader2, Lock, Mail, LogOut, Download, Trash2, ShieldAlert, FileDown, ShieldCheck, AlertCircle } from "lucide-react";
+import { useState } from "react";
+import { Loader2, Lock, Mail, LogOut, Trash2, ShieldAlert, ShieldCheck } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { AccountShell, GlassPanel, SectionHeading } from "@/components/veggie/AccountShell";
-import { useSiteContent } from "@/lib/use-site-bundle";
-import { motion } from "framer-motion";
 
 export const Route = createFileRoute("/_authenticated/account/security")({
   component: SecurityPage,
@@ -14,14 +12,6 @@ export const Route = createFileRoute("/_authenticated/account/security")({
     meta: [{ title: "Security & privacy · VeggieDoor" }, { name: "robots", content: "noindex" }],
   }),
 });
-
-type SecEvent = {
-  id: string;
-  kind: string;
-  created_at: string;
-  user_agent: string | null;
-  metadata?: Record<string, unknown> | null;
-};
 
 function SecurityPage() {
   const { user } = useAuth();
@@ -32,24 +22,7 @@ function SecurityPage() {
   const [newEmail, setNewEmail] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [events, setEvents] = useState<SecEvent[]>([]);
-  const [kindFilter, setKindFilter] = useState<string>("all");
-  const [fromDate, setFromDate] = useState<string>("");
-  const [toDate, setToDate] = useState<string>("");
-  const [exportFmt, setExportFmt] = useState<"json" | "csv">("csv");
 
-  useEffect(() => {
-    if (!user) return;
-    (async () => {
-      const { data } = await supabase
-        .from("security_events")
-        .select("id, kind, created_at, user_agent, metadata")
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: false })
-        .limit(500);
-      setEvents((data ?? []) as typeof events);
-    })();
-  }, [user]);
 
   async function logSec(kind: string, meta: Record<string, unknown> = {}) {
     if (!user) return;
