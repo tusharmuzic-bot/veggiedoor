@@ -9,7 +9,8 @@
  *     payment link for the stored order details, and settle the order once
  *     that link is paid — even if the webhook never arrived.
  */
-import { computeTotals, normalizeCoupon } from "@/lib/pricing";
+import { computeTotals } from "@/lib/pricing";
+import { loadPricingSettings, resolveCouponDiscount } from "@/lib/pricing-settings.server";
 import { settlementForPayment } from "@/lib/razorpay-settlement";
 import { paymentLog, recordPaymentEvent } from "@/lib/payment-audit.server";
 
@@ -86,10 +87,10 @@ async function repairZeroTotal(order: OrderRow): Promise<{ total: number; repair
   }, 0);
   if (subtotal <= 0) return { total: 0, repaired: false };
 
-  const totals = computeTotals(
-    Math.round(subtotal * 100) / 100,
-    normalizeCoupon(order.coupon_code),
-  );
+  const roundedSubtotal = Math.round(subtotal * 100) / 100;
+  const settings = await loadPricingSettings();
+  const { discount } = await resolveCouponDiscount(order.coupon_code, roundedSubtotal);
+  const totals = computeTotals(roundedSubtotal, discount, settings);
   await supabaseAdmin
     .from("orders")
     .update({

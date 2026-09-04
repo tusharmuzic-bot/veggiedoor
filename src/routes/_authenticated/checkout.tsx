@@ -35,7 +35,7 @@ import { usePaymentPoll } from "@/hooks/use-payment-poll";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
-import { useCoupon, computeTotals, COUPONS } from "@/lib/cart-extras";
+import { useCartPricing } from "@/lib/use-pricing";
 import { computeOrderTotals } from "@/lib/checkout.functions";
 import type { ServerTotals } from "@/lib/checkout.functions";
 import { confirmOrderPayment, createRazorpayOrder } from "@/lib/order-confirm.functions";
@@ -48,8 +48,6 @@ import {
   priceFor,
   formatWeight,
   formatINR,
-  FREE_DELIVERY_THRESHOLD,
-  DELIVERY_FEE,
 } from "@/lib/veggie-data";
 import { SLOTS, nextDays, isSlotAvailable, seatsAvailable, slotCutoff } from "@/lib/scheduling";
 import { CheckoutStatusAnimation } from "@/components/receipt-printer/CheckoutStatusAnimation";
@@ -377,10 +375,16 @@ function CheckoutPage() {
       }, 0),
     [items],
   );
-  const couponCode = useCoupon((s) => s.code);
-  const applyCoupon = useCoupon((s) => s.apply);
-  const clearCoupon = useCoupon((s) => s.clear);
-  const totals = useMemo(() => computeTotals(subtotal, couponCode), [subtotal, couponCode]);
+  const {
+    settings: pricingSettings,
+    totals,
+    discount: appliedDiscount,
+    couponCode,
+    couponError,
+    couponPending,
+    applyCoupon,
+    removeCoupon: clearCoupon,
+  } = useCartPricing(subtotal);
   const { delivery, platformFee, taxes, discount, total } = totals;
 
   const days = useMemo(() => nextDays(5), []);
@@ -460,13 +464,9 @@ function CheckoutPage() {
     if (step < 3 && canNext()) setStep((current) => Math.min(3, current + 1) as Step);
   };
 
-  const applyCheckoutCoupon = () => {
-    const code = couponInput.trim().toUpperCase();
-    if (!code) return;
-    if (applyCoupon(code)) {
-      setCouponInput("");
-      return;
-    }
+  const applyCheckoutCoupon = async () => {
+    const ok = await applyCoupon(couponInput);
+    if (ok) setCouponInput("");
   };
 
   async function submitOrder() {
@@ -1007,7 +1007,7 @@ function CheckoutPage() {
                     <Tag className="size-4 shrink-0 text-primary" />
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold text-foreground">{couponCode}</p>
-                      <p className="truncate text-xs text-muted-foreground">{COUPONS[couponCode]?.label}</p>
+                      {appliedDiscount?.label ? (<p className="truncate text-xs text-muted-foreground">{appliedDiscount.label}</p>) : null}
                     </div>
                   </div>
                   <Button variant="ghost" size="sm" onClick={clearCoupon} className="shrink-0 text-xs">Remove</Button>
@@ -1019,15 +1019,19 @@ function CheckoutPage() {
                     <input
                       value={couponInput}
                       onChange={(event) => setCouponInput(event.target.value)}
-                      onKeyDown={(event) => event.key === "Enter" && applyCheckoutCoupon()}
+                      onKeyDown={(event) => { if (event.key === "Enter") void applyCheckoutCoupon(); }}
                       placeholder="Coupon code"
                       className="h-11 w-full min-w-0 rounded-xl border border-border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                     />
                   </label>
-                  <Button variant="secondary" onClick={applyCheckoutCoupon} className="h-11 shrink-0">Apply</Button>
+                  <Button variant="secondary" disabled={couponPending} onClick={() => void applyCheckoutCoupon()} className="h-11 shrink-0">{couponPending ? "Checking…" : "Apply"}</Button>
                 </div>
               )}
+              {couponError ? (
+                <p className="mt-2 text-xs font-medium text-destructive" role="alert">{couponError}</p>
+              ) : null}
             </div>
+
             <div className="mt-4 space-y-2 text-sm">
               <div className="flex justify-between text-muted-foreground">
                 <span>Subtotal</span>
@@ -1041,7 +1045,7 @@ function CheckoutPage() {
               </div>
               {delivery > 0 && (
                 <p className="text-xs text-primary">
-                  Add {formatINR(FREE_DELIVERY_THRESHOLD - subtotal)} more for free delivery
+                  Add {formatINR(Math.max(0, pricingSettings.freeDeliveryThreshold - subtotal))} more for free delivery
                 </p>
               )}
               <div className="flex justify-between text-muted-foreground">
@@ -1056,7 +1060,7 @@ function CheckoutPage() {
                 <div className="flex justify-between text-primary">
                   <span>
                     Coupon {totals.couponCode}
-                    {COUPONS[totals.couponCode] ? ` · ${COUPONS[totals.couponCode].label}` : ""}
+                    {appliedDiscount?.label ? ` · ${appliedDiscount.label}` : ""}
                   </span>
                   <span>− {formatINR(discount)}</span>
                 </div>

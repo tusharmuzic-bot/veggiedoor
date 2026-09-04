@@ -3,7 +3,13 @@
 // per line, quantities, rounding, currency). Shared by the checkout server
 // function, the admin repricing action and the tests.
 import { computePriceForGrams, type PricingMode, type PricingSpec } from "./price-for-grams";
-import { computeTotals, normalizeCoupon, type OrderTotals } from "./pricing";
+import {
+  computeTotals,
+  DEFAULT_PRICING_SETTINGS,
+  type AppliedDiscount,
+  type OrderTotals,
+  type PricingSettings,
+} from "./pricing";
 
 export type AmountLineInput = {
   slug: string;
@@ -36,7 +42,8 @@ export const ROUNDING_NOTE =
 
 export function buildAmountAudit(
   inputs: AmountLineInput[],
-  couponCode: string | null,
+  discount: AppliedDiscount | null,
+  settings: PricingSettings = DEFAULT_PRICING_SETTINGS,
 ): AmountAudit {
   const lines: AmountLine[] = inputs.map((i) => {
     const weightGrams = Math.max(1, Math.round(Number(i.weightGrams) || 0));
@@ -53,7 +60,7 @@ export function buildAmountAudit(
     };
   });
   const subtotal = lines.reduce((s, l) => s + l.lineTotal, 0);
-  const totals = computeTotals(subtotal, normalizeCoupon(couponCode));
+  const totals = computeTotals(subtotal, discount, settings);
   return {
     lines,
     totals,

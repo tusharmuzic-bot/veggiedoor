@@ -46,7 +46,7 @@ describe("money typing helpers", () => {
   });
 
   it("displays a totals breakdown that reconciles exactly to the final total", () => {
-    for (const coupon of [null, "FRESH10", "VEGGIE20", "HARVEST50"]) {
+    for (const coupon of [null, { code: "SAVE10", amount: 10, freeDelivery: false }, { code: "FREESHIP", amount: 0, freeDelivery: true }]) {
       for (const subtotal of [1, 48, 498, 499, 1234]) {
         const totals = computeTotals(subtotal, coupon);
         const displayedComponents =

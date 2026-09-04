@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { computePriceForGrams, type PricingSpec } from "@/lib/price-for-grams";
-import { computeTotals, normalizeCoupon } from "@/lib/pricing";
+import { computeTotals, DEFAULT_PRICING_SETTINGS, type AppliedDiscount } from "@/lib/pricing";
 import { buildAmountAudit } from "@/lib/order-amount";
 import { SLOTS } from "@/lib/scheduling";
 
@@ -27,23 +27,24 @@ const SPECS: Record<string, PricingSpec> = {
 type Line = { slug: keyof typeof SPECS; weightGrams: number; qty: number };
 
 /** What the cart/checkout UI renders. */
-function uiTotals(lines: Line[], coupon: string | null) {
+function uiTotals(lines: Line[], coupon: AppliedDiscount | null) {
   const subtotal = lines.reduce(
     (s, l) => s + computePriceForGrams(SPECS[l.slug], l.weightGrams) * l.qty,
     0,
   );
-  return computeTotals(subtotal, normalizeCoupon(coupon));
+  return computeTotals(subtotal, coupon, DEFAULT_PRICING_SETTINGS);
 }
 
 /** What the server charges. */
-function serverTotals(lines: Line[], coupon: string | null) {
+function serverTotals(lines: Line[], coupon: AppliedDiscount | null) {
   return buildAmountAudit(
     lines.map((l) => ({ slug: l.slug, spec: SPECS[l.slug], weightGrams: l.weightGrams, qty: l.qty })),
     coupon,
+    DEFAULT_PRICING_SETTINGS,
   );
 }
 
-function expectParity(lines: Line[], coupon: string | null) {
+function expectParity(lines: Line[], coupon: AppliedDiscount | null) {
   const ui = uiTotals(lines, coupon);
   const server = serverTotals(lines, coupon);
   expect(ui).toEqual(server.totals);

@@ -11,6 +11,7 @@
 import { pricingSpecFromDbRow } from "@/lib/price-for-grams";
 import { amountAuditMetadata, buildAmountAudit, type AmountAudit } from "@/lib/order-amount";
 import { paymentLog, recordPaymentEvent } from "@/lib/payment-audit.server";
+import { loadPricingSettings, resolveCouponDiscount } from "@/lib/pricing-settings.server";
 
 export type RepriceResult = {
   ok: boolean;
@@ -71,8 +72,8 @@ export async function computeOrderAmountAudit(orderId: string): Promise<{
     (products ?? []).map((p) => [(p as { slug: string }).slug, p as Record<string, unknown>]),
   );
 
-  const audit = buildAmountAudit(
-    items.map((i) => {
+  const settings = await loadPricingSettings();
+  const lineInputs = items.map((i) => {
       const row = i.product_slug ? bySlug.get(i.product_slug) : undefined;
       const spec = row
         ? pricingSpecFromDbRow(row)
@@ -89,9 +90,13 @@ export async function computeOrderAmountAudit(orderId: string): Promise<{
         weightGrams: Number(i.weight_grams ?? 1000),
         qty: Number(i.quantity ?? 1),
       };
-    }),
+  });
+  const draftSubtotal = buildAmountAudit(lineInputs, null, settings).totals.subtotal;
+  const { discount } = await resolveCouponDiscount(
     (order as { coupon_code: string | null }).coupon_code ?? null,
+    draftSubtotal,
   );
+  const audit = buildAmountAudit(lineInputs, discount, settings);
 
   return {
     audit,
