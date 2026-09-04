@@ -1030,11 +1030,8 @@ function CheckoutPage() {
               {couponError ? (
                 <p className="mt-2 text-xs font-medium text-destructive" role="alert">{couponError}</p>
               ) : null}
-              {false && (
-                <div>
-                </div>
-              )}
             </div>
+
             <div className="mt-4 space-y-2 text-sm">
               <div className="flex justify-between text-muted-foreground">
                 <span>Subtotal</span>
