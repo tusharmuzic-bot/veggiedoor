@@ -329,11 +329,8 @@ function CartPage() {
                         <TagIcon className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                         <input
                           value={coupon}
-                          onChange={(e) => {
-                            setCoupon(e.target.value);
-                            setCouponError(null);
-                          }}
-                          onKeyDown={(e) => e.key === "Enter" && handleApplyCoupon()}
+                          onChange={(e) => setCoupon(e.target.value)}
+                          onKeyDown={(e) => { if (e.key === "Enter") void handleApplyCoupon(); }}
                           placeholder="Coupon code"
                           className="w-full rounded-2xl border border-border bg-background pl-9 pr-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary/30"
                         />

@@ -62,10 +62,11 @@ describe("Razorpay amount audit across pricing modes", () => {
   it("keeps coupon and fee math consistent with the paise amount", () => {
     const audit = buildAmountAudit(
       [{ slug: "tomato", spec: perKg, weightGrams: 1000, qty: 6 }],
-      "FRESH10",
+      { code: "FRESH10", amount: 100, freeDelivery: false },
     );
     const t = audit.totals;
     expect(t.couponCode).toBe("FRESH10");
+    expect(t.discount).toBe(100);
     expect(t.total).toBe(t.subtotal + t.delivery + t.platformFee + t.taxes - t.discount);
     expect(audit.amountPaise).toBe(t.total * 100);
   });
