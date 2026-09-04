@@ -5,7 +5,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { computeTotals, normalizeCoupon, type OrderTotals } from "@/lib/pricing";
+import {
+  computeTotals,
+  pricingSettingsFromRow,
+  DEFAULT_PRICING_SETTINGS,
+  type AppliedDiscount,
+  type OrderTotals,
+} from "@/lib/pricing";
 import { computePriceForGrams, pricingSpecFromDbRow } from "@/lib/price-for-grams";
 
 type LineInput = { slug: string; weightGrams: number; qty: number };
@@ -21,6 +27,8 @@ export type ServerTotals = OrderTotals & {
     pricingMode: string;
   }>;
   couponRejected: boolean;
+  couponMessage: string | null;
+  couponLabel: string | null;
 };
 
 function makeClient() {
@@ -63,15 +71,24 @@ function validate(input: unknown): Input {
 export const computeOrderTotals = createServerFn({ method: "POST" })
   .inputValidator(validate)
   .handler(async ({ data }): Promise<ServerTotals> => {
+    const supabase = makeClient();
+    const { data: settingsRow } = await supabase
+      .from("pricing_settings")
+      .select("*")
+      .limit(1)
+      .maybeSingle();
+    const settings = settingsRow ? pricingSettingsFromRow(settingsRow) : DEFAULT_PRICING_SETTINGS;
+
     if (data.items.length === 0) {
       return {
-        ...computeTotals(0, null),
+        ...computeTotals(0, null, settings),
         itemBreakdown: [],
-        couponRejected: !!data.couponCode && !normalizeCoupon(data.couponCode),
+        couponRejected: false,
+        couponMessage: null,
+        couponLabel: null,
       };
     }
 
-    const supabase = makeClient();
     const slugs = Array.from(new Set(data.items.map((i) => i.slug)));
     const { data: rows, error } = await supabase
       .from("products")
@@ -101,11 +118,42 @@ export const computeOrderTotals = createServerFn({ method: "POST" })
       });
     }
 
-    const normalized = normalizeCoupon(data.couponCode);
-    const totals = computeTotals(subtotal, normalized);
+    let discount: AppliedDiscount | null = null;
+    let couponMessage: string | null = null;
+    if (data.couponCode) {
+      const { data: res, error: cErr } = await supabase.rpc("validate_coupon", {
+        _code: data.couponCode.trim().toUpperCase(),
+        _subtotal: subtotal,
+        _eligible_subtotal: subtotal,
+      });
+      const r = (res ?? {}) as {
+        valid?: boolean;
+        code?: string;
+        discount?: number;
+        free_delivery?: boolean;
+        label?: string;
+        reason?: string;
+      };
+      if (cErr || !r.valid) {
+        couponMessage = cErr
+          ? "Coupon could not be checked right now."
+          : (r.reason ?? "This coupon is not valid.");
+      } else {
+        discount = {
+          code: r.code ?? data.couponCode.toUpperCase(),
+          amount: Number(r.discount ?? 0),
+          freeDelivery: r.free_delivery === true,
+          label: r.label ?? null,
+        };
+      }
+    }
+
+    const totals = computeTotals(subtotal, discount, settings);
     return {
       ...totals,
       itemBreakdown,
-      couponRejected: !!data.couponCode && !normalized,
+      couponRejected: !!data.couponCode && !discount,
+      couponMessage,
+      couponLabel: discount?.label ?? null,
     };
   });
