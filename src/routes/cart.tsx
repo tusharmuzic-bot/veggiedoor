@@ -26,14 +26,12 @@ import { ProductCard } from "@/components/veggie/ProductCard";
 import { Button } from "@/components/ui/button";
 import { useCart, useWishlist, useSaved } from "@/lib/store";
 import { useHydrated } from "@/hooks/use-hydrated";
-import { useCoupon, COUPONS, computeTotals } from "@/lib/cart-extras";
+import { useCartPricing } from "@/lib/use-pricing";
 import {
   getProduct,
   priceFor,
   formatWeight,
   formatINR,
-  FREE_DELIVERY_THRESHOLD,
-  DELIVERY_FEE,
   PRODUCTS,
   BESTSELLERS,
   CATEGORIES,
@@ -70,10 +68,6 @@ function CartPage() {
   const hydrated = useHydrated();
 
   const [coupon, setCoupon] = useState("");
-  const [couponError, setCouponError] = useState<string | null>(null);
-  const appliedCoupon = useCoupon((s) => s.code);
-  const applyCoupon = useCoupon((s) => s.apply);
-  const clearCoupon = useCoupon((s) => s.clear);
 
   const detailedItems = useMemo(
     () =>
@@ -97,8 +91,18 @@ function CartPage() {
     [detailedItems],
   );
   const savings = Math.max(0, Math.round(mrp - subtotal));
-  const totals = computeTotals(subtotal, appliedCoupon);
+  const {
+    settings,
+    totals,
+    discount: appliedDiscount,
+    couponCode: appliedCoupon,
+    couponError,
+    couponPending,
+    applyCoupon,
+    removeCoupon,
+  } = useCartPricing(subtotal);
   const { delivery, platformFee, taxes, discount: couponDiscount, total } = totals;
+  const freeDeliveryThreshold = settings.freeDeliveryThreshold;
 
   const rewardPoints = Math.floor(total / 100) * 5;
 
@@ -114,23 +118,14 @@ function CartPage() {
     return CATEGORIES.filter((c) => set.has(c.slug));
   }, [detailedItems]);
 
-  function handleApplyCoupon() {
-    const code = coupon.trim().toUpperCase();
-    if (!code) {
-      setCouponError("Enter a coupon code.");
-      return;
-    }
-    if (applyCoupon(code)) {
-      setCouponError(null);
-    } else {
-      setCouponError("That coupon code is not valid.");
-    }
+  async function handleApplyCoupon() {
+    const ok = await applyCoupon(coupon);
+    if (ok) setCoupon("");
   }
 
   function handleRemoveCoupon() {
-    clearCoupon();
+    removeCoupon();
     setCoupon("");
-    setCouponError(null);
   }
 
   function handleSaveForLater(slug: string, weightGrams: number, name: string) {
@@ -217,14 +212,14 @@ function CartPage() {
                       <span className="text-muted-foreground">
                         Add{" "}
                         <span className="font-semibold text-foreground">
-                          {formatINR(FREE_DELIVERY_THRESHOLD - subtotal)}
+                          {formatINR(freeDeliveryThreshold - subtotal)}
                         </span>{" "}
                         more for free delivery
                       </span>
                     )}
                   </div>
                   <span className="text-xs text-muted-foreground tabular-nums">
-                    {Math.min(100, Math.round((subtotal / FREE_DELIVERY_THRESHOLD) * 100))}%
+                    {Math.min(100, Math.round((subtotal / freeDeliveryThreshold) * 100))}%
                   </span>
                 </div>
                 <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-muted">
@@ -232,7 +227,7 @@ function CartPage() {
                     className="h-full rounded-full bg-gradient-to-r from-primary to-emerald-400"
                     initial={{ width: 0 }}
                     animate={{
-                      width: `${Math.min(100, (subtotal / FREE_DELIVERY_THRESHOLD) * 100)}%`,
+                      width: `${Math.min(100, (subtotal / freeDeliveryThreshold) * 100)}%`,
                     }}
                     transition={{ type: "spring", stiffness: 120, damping: 20 }}
                   />
@@ -314,9 +309,11 @@ function CartPage() {
                         <TagIcon className="size-4 text-primary" />
                         <div>
                           <p className="font-semibold text-foreground">{appliedCoupon}</p>
-                          <p className="text-xs text-muted-foreground">
-                            {COUPONS[appliedCoupon].label}
-                          </p>
+                          {appliedDiscount?.label ? (
+                            <p className="text-xs text-muted-foreground">
+                              {appliedDiscount.label}
+                            </p>
+                          ) : null}
                         </div>
                       </div>
                       <button
@@ -342,10 +339,11 @@ function CartPage() {
                         />
                       </div>
                       <button
-                        onClick={handleApplyCoupon}
-                        className="rounded-2xl bg-foreground px-4 py-2.5 text-xs font-semibold text-background hover:opacity-90"
+                        onClick={() => void handleApplyCoupon()}
+                        disabled={couponPending}
+                        className="rounded-2xl bg-foreground px-4 py-2.5 text-xs font-semibold text-background hover:opacity-90 disabled:opacity-60"
                       >
-                        Apply
+                        {couponPending ? "Checking…" : "Apply"}
                       </button>
                     </div>
                   )}
@@ -354,22 +352,6 @@ function CartPage() {
                       {couponError}
                     </p>
                   ) : null}
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {Object.entries(COUPONS)
-                      .slice(0, 3)
-                      .map(([code, info]) => (
-                        <button
-                          key={code}
-                          onClick={() => {
-                            setCoupon(code);
-                            applyCoupon(code);
-                          }}
-                          className="rounded-full border border-dashed border-primary/40 bg-primary/5 px-2.5 py-1 text-[11px] font-semibold text-primary hover:bg-primary/10"
-                        >
-                          {code} · {info.label}
-                        </button>
-                      ))}
-                  </div>
                 </div>
 
                 {/* Totals */}
