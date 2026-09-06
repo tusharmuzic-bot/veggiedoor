@@ -20,7 +20,6 @@ import { useCart } from "@/lib/store";
 import { AccountShell, GlassPanel, SectionHeading } from "@/components/veggie/AccountShell";
 import { formatINR, getProduct } from "@/lib/veggie-data";
 import { downloadDbInvoice, type DbOrder, type DbOrderItem } from "@/lib/receipt-db";
-import { PaymentTimeline } from "@/components/veggie/PaymentTimeline";
 import { PaymentDetailsCard } from "@/components/veggie/PaymentDetailsCard";
 import { canCancelOrder, paymentLabel } from "@/lib/razorpay-settlement";
 import { recheckOrderPayment } from "@/lib/order-confirm.functions";
