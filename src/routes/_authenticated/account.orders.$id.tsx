@@ -382,7 +382,7 @@ function OrderDetail() {
 
           <GlassPanel>
             <SectionHeading
-              title="Payment history"
+              title="Payment details"
               action={
                 <button
                   onClick={recheckPayment}
@@ -398,11 +398,6 @@ function OrderDetail() {
                 </button>
               }
             />
-            <PaymentTimeline orderId={order.id as string} refreshKey={auditKey} />
-          </GlassPanel>
-
-          <GlassPanel>
-            <SectionHeading title="Payment details" />
             <PaymentDetailsCard
               orderId={order.id as string}
               paymentMethod={(order.payment_method as string | null) ?? null}
