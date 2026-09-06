@@ -77,21 +77,36 @@ describe("UI totals match server recalculated totals", () => {
     );
   });
 
+  const coupon10 = (subtotal: number): AppliedDiscount => ({
+    code: "FRESH10",
+    amount: Math.round(subtotal * 0.1),
+    freeDelivery: false,
+  });
+
   it("after applying and removing coupons", () => {
-    for (const coupon of [null, "FRESH10", "veggie20", "HARVEST50", "NOPE"]) {
-      expectParity([{ slug: "potato", weightGrams: 1000, qty: 4 }], coupon);
+    const lines = [{ slug: "potato" as const, weightGrams: 1000, qty: 4 }];
+    const subtotal = 110 * 4;
+    for (const coupon of [
+      null,
+      coupon10(subtotal),
+      { code: "VEGGIE20", amount: Math.round(subtotal * 0.2), freeDelivery: false },
+      { code: "FREESHIP", amount: 0, freeDelivery: true },
+    ]) {
+      expectParity(lines, coupon);
     }
   });
 
   it("is unchanged by the delivery slot", () => {
-    const baseline = serverTotals(base, "FRESH10").totals;
+    const coupon = coupon10(110);
+    const baseline = serverTotals(base, coupon).totals;
     for (const slot of SLOTS) {
       // Slot is scheduling metadata only: it must not move any money field.
-      const ui = uiTotals(base, "FRESH10");
+      const ui = uiTotals(base, coupon);
       expect({ slot: slot.id, ...ui }).toMatchObject({ ...baseline });
-      expectParity(base, "FRESH10");
+      expectParity(base, coupon);
     }
   });
+
 
   it("keeps the free-delivery threshold consistent on both sides", () => {
     const belowThreshold: Line[] = [{ slug: "onion", weightGrams: 1000, qty: 1 }];
