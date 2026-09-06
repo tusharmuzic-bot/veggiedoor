@@ -45,6 +45,14 @@ export function PaymentDetailsCard({
     let alive = true;
     setLoading(true);
     void (async () => {
+      // Customers never read gateway tables: they only get the commercial
+      // facts already stored on their own order record.
+      if (!admin) {
+        if (!alive) return;
+        setFacts({ paymentId: null, razorpayOrderId: null, capturedAt: null, amount: total });
+        setLoading(false);
+        return;
+      }
       const [captures, events] = await Promise.all([
         supabase
           .from("payment_captures")
@@ -88,7 +96,7 @@ export function PaymentDetailsCard({
     return () => {
       alive = false;
     };
-  }, [orderId, transactionId, total, refreshKey]);
+  }, [orderId, transactionId, total, refreshKey, admin]);
 
   const isCod = (paymentMethod ?? "").toLowerCase() === "cod";
   const paymentId = facts?.paymentId ?? transactionId;
@@ -96,7 +104,8 @@ export function PaymentDetailsCard({
   return (
     <div className="rounded-2xl border border-border/60 bg-muted/20 p-4 text-sm">
       <p className="mb-3 flex items-center gap-2 text-xs font-bold uppercase text-muted-foreground">
-        <CreditCard className="size-3.5" /> {isCod ? "Payment details" : "Razorpay payment details"}
+        <CreditCard className="size-3.5" />{" "}
+        {isCod ? "Payment details" : admin ? "Razorpay payment details" : "Payment details"}
       </p>
       {loading ? (
         <div className="space-y-2">
@@ -106,13 +115,22 @@ export function PaymentDetailsCard({
         </div>
       ) : (
         <dl className="space-y-1.5">
-          <Line label="Method" value={isCod ? "Cash on delivery" : (paymentMethod ?? "—").toUpperCase()} />
+          <Line
+            label="Method"
+            value={
+              isCod ? "Cash on delivery" : admin ? (paymentMethod ?? "—").toUpperCase() : "Razorpay"
+            }
+          />
           <Line label="Payment status" value={(paymentStatus ?? "pending").toUpperCase()} />
-          <Line label="Payment ID" value={paymentId ?? "—"} mono />
-          <Line label="Reference / Order ID" value={facts?.razorpayOrderId ?? "—"} mono />
-          <Line label="Payment date & time" value={fmt(facts?.capturedAt ?? null)} />
+          {admin && (
+            <>
+              <Line label="Payment ID" value={paymentId ?? "—"} mono />
+              <Line label="Reference / Order ID" value={facts?.razorpayOrderId ?? "—"} mono />
+              <Line label="Payment date & time" value={fmt(facts?.capturedAt ?? null)} />
+            </>
+          )}
           <Line label="Amount" value={formatINR(Number(facts?.amount ?? total ?? 0))} />
-          {showDashboardLink && paymentId?.startsWith("pay_") && (
+          {admin && showDashboardLink && paymentId?.startsWith("pay_") && (
             <a
               href={`https://dashboard.razorpay.com/app/payments/${paymentId}`}
               target="_blank"
