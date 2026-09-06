@@ -5,7 +5,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { usePaymentPoll } from "@/hooks/use-payment-poll";
 import { AccountShell, GlassPanel, SectionHeading } from "@/components/veggie/AccountShell";
-import { PaymentTimeline } from "@/components/veggie/PaymentTimeline";
 import { formatINR } from "@/lib/veggie-data";
 
 export const Route = createFileRoute("/_authenticated/order-status/$id")({
@@ -150,7 +149,7 @@ function OrderStatusPage() {
     {
       title: isCod ? "Cash on delivery confirmed" : "Payment confirmed",
       detail: paid
-        ? `Captured${live.transactionId ? ` · ${live.transactionId}` : ""}`
+        ? "Payment received."
         : failed
           ? "The gateway reported a failed payment. You can retry from your orders."
           : isCod
@@ -233,12 +232,6 @@ function OrderStatusPage() {
         </div>
       </GlassPanel>
 
-      <GlassPanel className="mt-6">
-        <SectionHeading title="Payment timeline" />
-        <div className="mt-4">
-          <PaymentTimeline orderId={order.id} refreshKey={live.checkedAt ?? 0} />
-        </div>
-      </GlassPanel>
     </AccountShell>
   );
 }

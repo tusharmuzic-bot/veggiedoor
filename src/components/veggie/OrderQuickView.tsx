@@ -393,14 +393,17 @@ export function OrderQuickView({ orderId, isOpen, onClose, isAdmin = false }: Or
                     paymentStatus={order.payment_status}
                     transactionId={order.transaction_id}
                     total={order.total}
+                    admin={isAdmin}
                     showDashboardLink={isAdmin}
                   />
-                  <div className="pt-2">
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-3">
-                      Payment Timeline
-                    </p>
-                    <PaymentTimeline orderId={orderId!} />
-                  </div>
+                  {isAdmin && (
+                    <div className="pt-2">
+                      <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-3">
+                        Payment Timeline
+                      </p>
+                      <PaymentTimeline orderId={orderId!} />
+                    </div>
+                  )}
                 </div>
               </GlassPanel>
 
