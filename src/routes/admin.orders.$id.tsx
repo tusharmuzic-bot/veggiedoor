@@ -1064,6 +1064,7 @@ function AdminOrderDetail() {
                   paymentStatus={order.payment_status}
                   transactionId={order.transaction_id}
                   total={Number(order.total ?? 0)}
+                  admin
                   showDashboardLink
                 />
                 {order.coupon_code && (
