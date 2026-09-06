@@ -5,7 +5,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { usePaymentPoll } from "@/hooks/use-payment-poll";
 import { AccountShell, GlassPanel, SectionHeading } from "@/components/veggie/AccountShell";
-import { PaymentTimeline } from "@/components/veggie/PaymentTimeline";
 import { formatINR } from "@/lib/veggie-data";
 
 export const Route = createFileRoute("/_authenticated/order-status/$id")({
