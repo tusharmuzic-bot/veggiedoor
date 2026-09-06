@@ -233,12 +233,6 @@ function OrderStatusPage() {
         </div>
       </GlassPanel>
 
-      <GlassPanel className="mt-6">
-        <SectionHeading title="Payment timeline" />
-        <div className="mt-4">
-          <PaymentTimeline orderId={order.id} refreshKey={live.checkedAt ?? 0} />
-        </div>
-      </GlassPanel>
     </AccountShell>
   );
 }
