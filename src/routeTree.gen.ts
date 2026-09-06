@@ -63,6 +63,7 @@ import { Route as AdminSecurityAuditRouteImport } from './routes/admin.security-
 import { Route as AdminRolesRouteImport } from './routes/admin.roles'
 import { Route as AdminRecipesRouteImport } from './routes/admin.recipes'
 import { Route as AdminProductsRouteImport } from './routes/admin.products'
+import { Route as AdminPricingRouteImport } from './routes/admin.pricing'
 import { Route as AdminPaymentsConfigRouteImport } from './routes/admin.payments-config'
 import { Route as AdminOrdersRouteImport } from './routes/admin.orders'
 import { Route as AdminNotificationsRouteImport } from './routes/admin.notifications'
@@ -383,6 +384,11 @@ const AdminRecipesRoute = AdminRecipesRouteImport.update({
 const AdminProductsRoute = AdminProductsRouteImport.update({
   id: '/products',
   path: '/products',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPricingRoute = AdminPricingRouteImport.update({
+  id: '/pricing',
+  path: '/pricing',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminPaymentsConfigRoute = AdminPaymentsConfigRouteImport.update({
@@ -715,6 +721,7 @@ export interface FileRoutesByFullPath {
   '/admin/notifications': typeof AdminNotificationsRoute
   '/admin/orders': typeof AdminOrdersRouteWithChildren
   '/admin/payments-config': typeof AdminPaymentsConfigRoute
+  '/admin/pricing': typeof AdminPricingRoute
   '/admin/products': typeof AdminProductsRoute
   '/admin/recipes': typeof AdminRecipesRoute
   '/admin/roles': typeof AdminRolesRoute
@@ -821,6 +828,7 @@ export interface FileRoutesByTo {
   '/admin/notifications': typeof AdminNotificationsRoute
   '/admin/orders': typeof AdminOrdersRouteWithChildren
   '/admin/payments-config': typeof AdminPaymentsConfigRoute
+  '/admin/pricing': typeof AdminPricingRoute
   '/admin/products': typeof AdminProductsRoute
   '/admin/recipes': typeof AdminRecipesRoute
   '/admin/roles': typeof AdminRolesRoute
@@ -930,6 +938,7 @@ export interface FileRoutesById {
   '/admin/notifications': typeof AdminNotificationsRoute
   '/admin/orders': typeof AdminOrdersRouteWithChildren
   '/admin/payments-config': typeof AdminPaymentsConfigRoute
+  '/admin/pricing': typeof AdminPricingRoute
   '/admin/products': typeof AdminProductsRoute
   '/admin/recipes': typeof AdminRecipesRoute
   '/admin/roles': typeof AdminRolesRoute
@@ -1039,6 +1048,7 @@ export interface FileRouteTypes {
     | '/admin/notifications'
     | '/admin/orders'
     | '/admin/payments-config'
+    | '/admin/pricing'
     | '/admin/products'
     | '/admin/recipes'
     | '/admin/roles'
@@ -1145,6 +1155,7 @@ export interface FileRouteTypes {
     | '/admin/notifications'
     | '/admin/orders'
     | '/admin/payments-config'
+    | '/admin/pricing'
     | '/admin/products'
     | '/admin/recipes'
     | '/admin/roles'
@@ -1253,6 +1264,7 @@ export interface FileRouteTypes {
     | '/admin/notifications'
     | '/admin/orders'
     | '/admin/payments-config'
+    | '/admin/pricing'
     | '/admin/products'
     | '/admin/recipes'
     | '/admin/roles'
@@ -1747,6 +1759,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminProductsRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/pricing': {
+      id: '/admin/pricing'
+      path: '/pricing'
+      fullPath: '/admin/pricing'
+      preLoaderRoute: typeof AdminPricingRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/payments-config': {
       id: '/admin/payments-config'
       path: '/payments-config'
@@ -2222,6 +2241,7 @@ interface AdminRouteChildren {
   AdminNotificationsRoute: typeof AdminNotificationsRoute
   AdminOrdersRoute: typeof AdminOrdersRouteWithChildren
   AdminPaymentsConfigRoute: typeof AdminPaymentsConfigRoute
+  AdminPricingRoute: typeof AdminPricingRoute
   AdminProductsRoute: typeof AdminProductsRoute
   AdminRecipesRoute: typeof AdminRecipesRoute
   AdminRolesRoute: typeof AdminRolesRoute
@@ -2257,6 +2277,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminNotificationsRoute: AdminNotificationsRoute,
   AdminOrdersRoute: AdminOrdersRouteWithChildren,
   AdminPaymentsConfigRoute: AdminPaymentsConfigRoute,
+  AdminPricingRoute: AdminPricingRoute,
   AdminProductsRoute: AdminProductsRoute,
   AdminRecipesRoute: AdminRecipesRoute,
   AdminRolesRoute: AdminRolesRoute,
