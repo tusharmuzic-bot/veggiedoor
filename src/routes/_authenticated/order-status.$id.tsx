@@ -149,7 +149,7 @@ function OrderStatusPage() {
     {
       title: isCod ? "Cash on delivery confirmed" : "Payment confirmed",
       detail: paid
-        ? `Captured${live.transactionId ? ` · ${live.transactionId}` : ""}`
+        ? "Payment received."
         : failed
           ? "The gateway reported a failed payment. You can retry from your orders."
           : isCod
