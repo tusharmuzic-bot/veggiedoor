@@ -26,6 +26,7 @@ export function PaymentDetailsCard({
   total,
   refreshKey = 0,
   showDashboardLink = false,
+  admin = false,
 }: {
   orderId: string;
   paymentMethod: string | null;
@@ -34,6 +35,8 @@ export function PaymentDetailsCard({
   total: number | null;
   refreshKey?: number;
   showDashboardLink?: boolean;
+  /** Admin view: shows gateway identifiers/references. Customers never do. */
+  admin?: boolean;
 }) {
   const [facts, setFacts] = useState<PaymentFacts | null>(null);
   const [loading, setLoading] = useState(true);
