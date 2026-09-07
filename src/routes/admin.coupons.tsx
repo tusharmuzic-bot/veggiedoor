@@ -14,7 +14,12 @@ type Coupon = {
   discount_type: "percent" | "fixed";
   discount_value: number;
   min_purchase: number;
+  max_discount: number | null;
   max_uses: number | null;
+  per_user_limit: number | null;
+  free_delivery: boolean;
+  product_slugs: string[] | null;
+  category_slugs: string[] | null;
   uses_count?: number;
   starts_at: string | null;
   expires_at: string | null;
@@ -27,11 +32,25 @@ const EMPTY: Coupon = {
   discount_type: "percent",
   discount_value: 10,
   min_purchase: 0,
+  max_discount: null,
   max_uses: null,
+  per_user_limit: null,
+  free_delivery: false,
+  product_slugs: null,
+  category_slugs: null,
   starts_at: null,
   expires_at: null,
   is_active: true,
 };
+
+const parseList = (v: string): string[] | null => {
+  const items = v
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return items.length ? items : null;
+};
+
 
 function AdminCoupons() {
   const qc = useQueryClient();
@@ -224,6 +243,18 @@ function AdminCoupons() {
                   onChange={(v) => setEditing({ ...editing, max_uses: v ? Number(v) : null })}
                 />
                 <F
+                  label="Max discount (₹, blank = no cap)"
+                  type="number"
+                  value={editing.max_discount?.toString() ?? ""}
+                  onChange={(v) => setEditing({ ...editing, max_discount: v ? Number(v) : null })}
+                />
+                <F
+                  label="Per-customer limit (blank = unlimited)"
+                  type="number"
+                  value={editing.per_user_limit?.toString() ?? ""}
+                  onChange={(v) => setEditing({ ...editing, per_user_limit: v ? Number(v) : null })}
+                />
+                <F
                   label="Starts at"
                   type="datetime-local"
                   value={editing.starts_at?.slice(0, 16) ?? ""}
@@ -240,6 +271,24 @@ function AdminCoupons() {
                   }
                 />
               </div>
+              <F
+                label="Product scope (comma-separated slugs, blank = all)"
+                value={(editing.product_slugs ?? []).join(", ")}
+                onChange={(v) => setEditing({ ...editing, product_slugs: parseList(v) })}
+              />
+              <F
+                label="Category scope (comma-separated slugs, blank = all)"
+                value={(editing.category_slugs ?? []).join(", ")}
+                onChange={(v) => setEditing({ ...editing, category_slugs: parseList(v) })}
+              />
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={editing.free_delivery}
+                  onChange={(e) => setEditing({ ...editing, free_delivery: e.target.checked })}
+                />{" "}
+                Also give free delivery
+              </label>
               <label className="flex items-center gap-2 text-sm">
                 <input
                   type="checkbox"
@@ -248,6 +297,7 @@ function AdminCoupons() {
                 />{" "}
                 Active
               </label>
+
               <div className="flex justify-end gap-2 border-t border-border/60 pt-4">
                 <button
                   type="button"
