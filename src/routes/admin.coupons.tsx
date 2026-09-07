@@ -14,7 +14,12 @@ type Coupon = {
   discount_type: "percent" | "fixed";
   discount_value: number;
   min_purchase: number;
+  max_discount: number | null;
   max_uses: number | null;
+  per_user_limit: number | null;
+  free_delivery: boolean;
+  product_slugs: string[] | null;
+  category_slugs: string[] | null;
   uses_count?: number;
   starts_at: string | null;
   expires_at: string | null;
@@ -27,11 +32,25 @@ const EMPTY: Coupon = {
   discount_type: "percent",
   discount_value: 10,
   min_purchase: 0,
+  max_discount: null,
   max_uses: null,
+  per_user_limit: null,
+  free_delivery: false,
+  product_slugs: null,
+  category_slugs: null,
   starts_at: null,
   expires_at: null,
   is_active: true,
 };
+
+const parseList = (v: string): string[] | null => {
+  const items = v
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return items.length ? items : null;
+};
+
 
 function AdminCoupons() {
   const qc = useQueryClient();
