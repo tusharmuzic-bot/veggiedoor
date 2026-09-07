@@ -243,6 +243,18 @@ function AdminCoupons() {
                   onChange={(v) => setEditing({ ...editing, max_uses: v ? Number(v) : null })}
                 />
                 <F
+                  label="Max discount (₹, blank = no cap)"
+                  type="number"
+                  value={editing.max_discount?.toString() ?? ""}
+                  onChange={(v) => setEditing({ ...editing, max_discount: v ? Number(v) : null })}
+                />
+                <F
+                  label="Per-customer limit (blank = unlimited)"
+                  type="number"
+                  value={editing.per_user_limit?.toString() ?? ""}
+                  onChange={(v) => setEditing({ ...editing, per_user_limit: v ? Number(v) : null })}
+                />
+                <F
                   label="Starts at"
                   type="datetime-local"
                   value={editing.starts_at?.slice(0, 16) ?? ""}
@@ -259,6 +271,24 @@ function AdminCoupons() {
                   }
                 />
               </div>
+              <F
+                label="Product scope (comma-separated slugs, blank = all)"
+                value={(editing.product_slugs ?? []).join(", ")}
+                onChange={(v) => setEditing({ ...editing, product_slugs: parseList(v) })}
+              />
+              <F
+                label="Category scope (comma-separated slugs, blank = all)"
+                value={(editing.category_slugs ?? []).join(", ")}
+                onChange={(v) => setEditing({ ...editing, category_slugs: parseList(v) })}
+              />
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={editing.free_delivery}
+                  onChange={(e) => setEditing({ ...editing, free_delivery: e.target.checked })}
+                />{" "}
+                Also give free delivery
+              </label>
               <label className="flex items-center gap-2 text-sm">
                 <input
                   type="checkbox"
@@ -267,6 +297,7 @@ function AdminCoupons() {
                 />{" "}
                 Active
               </label>
+
               <div className="flex justify-end gap-2 border-t border-border/60 pt-4">
                 <button
                   type="button"
