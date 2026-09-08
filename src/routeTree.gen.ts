@@ -78,6 +78,7 @@ import { Route as AdminErrorsRouteImport } from './routes/admin.errors'
 import { Route as AdminDiagnosticsRouteImport } from './routes/admin.diagnostics'
 import { Route as AdminCustomersRouteImport } from './routes/admin.customers'
 import { Route as AdminCouponsRouteImport } from './routes/admin.coupons'
+import { Route as AdminCouponUsageRouteImport } from './routes/admin.coupon-usage'
 import { Route as AdminCategoriesRouteImport } from './routes/admin.categories'
 import { Route as AdminCatalogAuditRouteImport } from './routes/admin.catalog-audit'
 import { Route as AdminBulkRouteImport } from './routes/admin.bulk'
@@ -461,6 +462,11 @@ const AdminCouponsRoute = AdminCouponsRouteImport.update({
   path: '/coupons',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminCouponUsageRoute = AdminCouponUsageRouteImport.update({
+  id: '/coupon-usage',
+  path: '/coupon-usage',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminCategoriesRoute = AdminCategoriesRouteImport.update({
   id: '/categories',
   path: '/categories',
@@ -707,6 +713,7 @@ export interface FileRoutesByFullPath {
   '/admin/bulk': typeof AdminBulkRoute
   '/admin/catalog-audit': typeof AdminCatalogAuditRoute
   '/admin/categories': typeof AdminCategoriesRoute
+  '/admin/coupon-usage': typeof AdminCouponUsageRoute
   '/admin/coupons': typeof AdminCouponsRoute
   '/admin/customers': typeof AdminCustomersRouteWithChildren
   '/admin/diagnostics': typeof AdminDiagnosticsRoute
@@ -814,6 +821,7 @@ export interface FileRoutesByTo {
   '/admin/bulk': typeof AdminBulkRoute
   '/admin/catalog-audit': typeof AdminCatalogAuditRoute
   '/admin/categories': typeof AdminCategoriesRoute
+  '/admin/coupon-usage': typeof AdminCouponUsageRoute
   '/admin/coupons': typeof AdminCouponsRoute
   '/admin/customers': typeof AdminCustomersRouteWithChildren
   '/admin/diagnostics': typeof AdminDiagnosticsRoute
@@ -924,6 +932,7 @@ export interface FileRoutesById {
   '/admin/bulk': typeof AdminBulkRoute
   '/admin/catalog-audit': typeof AdminCatalogAuditRoute
   '/admin/categories': typeof AdminCategoriesRoute
+  '/admin/coupon-usage': typeof AdminCouponUsageRoute
   '/admin/coupons': typeof AdminCouponsRoute
   '/admin/customers': typeof AdminCustomersRouteWithChildren
   '/admin/diagnostics': typeof AdminDiagnosticsRoute
@@ -1034,6 +1043,7 @@ export interface FileRouteTypes {
     | '/admin/bulk'
     | '/admin/catalog-audit'
     | '/admin/categories'
+    | '/admin/coupon-usage'
     | '/admin/coupons'
     | '/admin/customers'
     | '/admin/diagnostics'
@@ -1141,6 +1151,7 @@ export interface FileRouteTypes {
     | '/admin/bulk'
     | '/admin/catalog-audit'
     | '/admin/categories'
+    | '/admin/coupon-usage'
     | '/admin/coupons'
     | '/admin/customers'
     | '/admin/diagnostics'
@@ -1250,6 +1261,7 @@ export interface FileRouteTypes {
     | '/admin/bulk'
     | '/admin/catalog-audit'
     | '/admin/categories'
+    | '/admin/coupon-usage'
     | '/admin/coupons'
     | '/admin/customers'
     | '/admin/diagnostics'
@@ -1864,6 +1876,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminCouponsRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/coupon-usage': {
+      id: '/admin/coupon-usage'
+      path: '/coupon-usage'
+      fullPath: '/admin/coupon-usage'
+      preLoaderRoute: typeof AdminCouponUsageRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/categories': {
       id: '/admin/categories'
       path: '/categories'
@@ -2227,6 +2246,7 @@ interface AdminRouteChildren {
   AdminBulkRoute: typeof AdminBulkRoute
   AdminCatalogAuditRoute: typeof AdminCatalogAuditRoute
   AdminCategoriesRoute: typeof AdminCategoriesRoute
+  AdminCouponUsageRoute: typeof AdminCouponUsageRoute
   AdminCouponsRoute: typeof AdminCouponsRoute
   AdminCustomersRoute: typeof AdminCustomersRouteWithChildren
   AdminDiagnosticsRoute: typeof AdminDiagnosticsRoute
@@ -2263,6 +2283,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminBulkRoute: AdminBulkRoute,
   AdminCatalogAuditRoute: AdminCatalogAuditRoute,
   AdminCategoriesRoute: AdminCategoriesRoute,
+  AdminCouponUsageRoute: AdminCouponUsageRoute,
   AdminCouponsRoute: AdminCouponsRoute,
   AdminCustomersRoute: AdminCustomersRouteWithChildren,
   AdminDiagnosticsRoute: AdminDiagnosticsRoute,

@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { Loader2, Ticket } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -122,9 +122,8 @@ function AdminCouponUsage() {
             </thead>
             <tbody>
               {rows.map((r) => (
-                <>
+                <Fragment key={r.id}>
                   <tr
-                    key={r.id}
                     onClick={() => setExpanded(expanded === r.id ? null : r.id)}
                     className="cursor-pointer border-t border-border/60 hover:bg-muted/40"
                   >
@@ -137,7 +136,7 @@ function AdminCouponUsage() {
                     </td>
                   </tr>
                   {expanded === r.id && (
-                    <tr key={`${r.id}-detail`} className="border-t border-border/60 bg-muted/20">
+                    <tr className="border-t border-border/60 bg-muted/20">
                       <td colSpan={5} className="px-5 py-4">
                         <p className="mb-2 text-xs font-semibold uppercase text-muted-foreground">
                           Per-customer usage
@@ -162,7 +161,7 @@ function AdminCouponUsage() {
                       </td>
                     </tr>
                   )}
-                </>
+                </Fragment>
               ))}
             </tbody>
           </table>
