@@ -52,7 +52,7 @@ function SupportPage() {
         description="Have a question about your order or our service? Send us a message and our team will get back to you within 2 hours during operating hours."
       >
         <div className="grid gap-8 lg:grid-cols-3">
-          <div className="lg:col-span-2">
+          <div className="min-w-0 lg:col-span-2">
             {submitted ? (
               <div className="rounded-3xl border border-emerald-500/20 bg-emerald-500/5 p-12 text-center animate-in fade-in slide-in-from-bottom-4 duration-500">
                 <div className="mx-auto mb-6 grid size-16 place-items-center rounded-full bg-emerald-500 text-white">

@@ -41,7 +41,7 @@ export function PageShell({
 
 export function Prose({ children }: { children: ReactNode }) {
   return (
-    <div className="rounded-3xl border border-border/60 bg-card/60 backdrop-blur p-8 md:p-12 shadow-[var(--shadow-card)] space-y-6 text-[15px] leading-relaxed text-foreground/85">
+    <div className="rounded-3xl border border-border/60 bg-card/60 backdrop-blur p-5 sm:p-8 md:p-12 shadow-[var(--shadow-card)] space-y-6 text-[15px] leading-relaxed text-foreground/85">
       {children}
     </div>
   );

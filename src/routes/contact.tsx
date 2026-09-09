@@ -147,15 +147,15 @@ function ContactPage() {
           <a
             key={title}
             href={href}
-            className="rounded-2xl border border-border/60 bg-card/60 p-6 backdrop-blur transition hover:-translate-y-1 hover:shadow-[var(--shadow-soft)]"
+            className="min-w-0 rounded-2xl border border-border/60 bg-card/60 p-5 sm:p-6 backdrop-blur transition hover:-translate-y-1 hover:shadow-[var(--shadow-soft)]"
           >
             <div className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary">
               <Icon className="size-5" />
             </div>
-            <div className="mt-4 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+            <div className="mt-4 text-[11px] sm:text-xs font-semibold uppercase tracking-[0.12em] sm:tracking-[0.2em] text-muted-foreground break-words">
               {title}
             </div>
-            <div className="mt-1 font-semibold text-foreground break-words">{value}</div>
+            <div className="mt-1 font-semibold text-foreground break-all">{value}</div>
           </a>
         ))}
       </section>
@@ -164,7 +164,7 @@ function ContactPage() {
         <form
           key={prefillMessage.slice(0, 32)}
           onSubmit={onSubmit}
-          className="md:col-span-3 rounded-3xl border border-border/60 bg-card/60 p-8 backdrop-blur space-y-5"
+          className="min-w-0 md:col-span-3 rounded-3xl border border-border/60 bg-card/60 p-5 sm:p-8 backdrop-blur space-y-5"
         >
           <h2 className="font-serif text-2xl font-bold text-foreground">Send a message</h2>
           {prefillMessage && (
@@ -222,7 +222,7 @@ function ContactPage() {
           </button>
         </form>
 
-        <aside className="md:col-span-2 rounded-3xl border border-border/60 bg-card/60 backdrop-blur overflow-hidden">
+        <aside className="min-w-0 md:col-span-2 rounded-3xl border border-border/60 bg-card/60 backdrop-blur overflow-hidden">
           <iframe
             title={`${brand} office`}
             src={mapsUrl}
