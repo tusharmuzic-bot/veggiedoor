@@ -16,7 +16,7 @@ export function PageShell({
   return (
     <div className="min-h-screen bg-background relative">
       <Header />
-      <main className="mx-auto max-w-5xl px-6 pt-12 pb-16">
+      <main className="mx-auto w-full max-w-5xl px-4 pt-12 pb-16 sm:px-6">
         <header className="mb-12 text-center">
           {eyebrow && (
             <div className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card/60 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.24em] text-muted-foreground">
@@ -41,7 +41,7 @@ export function PageShell({
 
 export function Prose({ children }: { children: ReactNode }) {
   return (
-    <div className="rounded-3xl border border-border/60 bg-card/60 backdrop-blur p-8 md:p-12 shadow-[var(--shadow-card)] space-y-6 text-[15px] leading-relaxed text-foreground/85">
+    <div className="rounded-3xl border border-border/60 bg-card/60 backdrop-blur p-5 sm:p-8 md:p-12 shadow-[var(--shadow-card)] space-y-6 text-[15px] leading-relaxed text-foreground/85">
       {children}
     </div>
   );

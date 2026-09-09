@@ -628,23 +628,23 @@ function AiNutritionChat({
           onChange={(e) => setInput(e.target.value)}
           placeholder={user ? "e.g. Is this good for weight loss?" : "Sign in to ask the assistant"}
           disabled={!user}
-          className="flex-1 bg-transparent px-4 py-2 text-sm outline-none placeholder:text-muted-foreground"
+          className="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm outline-none placeholder:text-muted-foreground sm:px-4"
         />
         {user ? (
           <button
             type="submit"
             disabled={loading || !input.trim()}
-            className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50 sm:px-4"
           >
-            <Send className="size-4" /> Ask
+            <Send className="size-4 shrink-0" /> Ask
           </button>
         ) : (
           <Link
             to="/auth"
             search={{ redirect: undefined }}
-            className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground sm:px-4"
           >
-            <Send className="size-4" /> Sign in
+            <Send className="size-4 shrink-0" /> Sign in
           </Link>
         )}
       </form>
