@@ -684,8 +684,101 @@ function AdminOrders() {
         </div>
       ) : (
         <div className="space-y-6">
-          <div className="overflow-hidden rounded-[2rem] border border-border/60 bg-card shadow-sm">
+          {/* Phone / tablet: card list (tables squeeze badly under 1024px) */}
+          <div className="space-y-3 lg:hidden">
+            {q.data?.data.map((o) => (
+              <article
+                key={o.id}
+                onClick={() => {
+                  setSelectedOrderId(o.id);
+                  setIsQuickViewOpen(true);
+                }}
+                className="rounded-3xl border border-border/60 bg-card p-4 shadow-sm active:scale-[0.995]"
+              >
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+                  <div className="min-w-0">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <p className="truncate font-bold text-foreground">{o.order_number}</p>
+                      {isNewOrder(o) && (
+                        <span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-primary-foreground">
+                          New
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      {new Date(o.created_at).toLocaleString(lang === "hi" ? "hi-IN" : "en-IN", {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                      })}
+                    </p>
+                  </div>
+                  <p className="shrink-0 text-base font-bold tabular-nums text-foreground">
+                    {formatINR(Number(o.total))}
+                  </p>
+                </div>
+
+                <div className="mt-3 min-w-0 text-sm">
+                  <p className="truncate font-semibold text-foreground">
+                    {o.address_snapshot?.name || o.address_snapshot?.recipient_name || "—"}
+                  </p>
+                  <p className="truncate text-[12px] text-muted-foreground">
+                    {o.address_snapshot?.phone}
+                    {o.address_snapshot?.city ? ` · ${o.address_snapshot.city}` : ""}
+                  </p>
+                </div>
+
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <span className="rounded-lg bg-muted px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                    {o.delivery_type}
+                  </span>
+                  <span
+                    className={`rounded-lg px-2 py-1 text-[10px] font-bold uppercase tracking-wider ${o.payment_status === "paid" ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}
+                  >
+                    {paymentLabel(o)}
+                  </span>
+                  {(o.scheduled_at || o.estimated_delivery_at) && (
+                    <span className="rounded-lg bg-muted px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                      {new Date(
+                        (o.scheduled_at ?? o.estimated_delivery_at) as string,
+                      ).toLocaleString(lang === "hi" ? "hi-IN" : "en-IN", {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                      })}
+                    </span>
+                  )}
+                </div>
+
+                <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+                  <select
+                    value={o.status}
+                    onClick={(e) => e.stopPropagation()}
+                    onChange={(e) => setStatus.mutate({ id: o.id, status: e.target.value })}
+                    className="min-h-11 w-full min-w-0 rounded-xl border border-border/60 bg-background px-3 text-[11px] font-bold uppercase tracking-wider focus:outline-none focus:ring-4 focus:ring-primary/5"
+                  >
+                    {STATUSES.map((s) => (
+                      <option key={s} value={s}>
+                        {translateStatus(s)}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedOrderId(o.id);
+                      setIsQuickViewOpen(true);
+                    }}
+                    className="min-h-11 shrink-0 rounded-xl bg-primary px-4 text-[11px] font-bold uppercase tracking-wider text-primary-foreground"
+                  >
+                    {(t as any).details}
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          <div className="hidden overflow-hidden rounded-[2rem] border border-border/60 bg-card shadow-sm lg:block">
             <div className="overflow-x-auto">
+
               <table className="w-full text-sm">
                 <thead className="border-b border-border/40 bg-muted/20 text-[10px] font-bold uppercase tracking-[0.1em] text-muted-foreground">
                   <tr>
