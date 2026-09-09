@@ -54,7 +54,7 @@ function SupportPage() {
         <div className="grid gap-8 lg:grid-cols-3">
           <div className="min-w-0 lg:col-span-2">
             {submitted ? (
-              <div className="rounded-3xl border border-emerald-500/20 bg-emerald-500/5 p-12 text-center animate-in fade-in slide-in-from-bottom-4 duration-500">
+              <div className="rounded-3xl border border-emerald-500/20 bg-emerald-500/5 p-6 sm:p-12 text-center animate-in fade-in slide-in-from-bottom-4 duration-500">
                 <div className="mx-auto mb-6 grid size-16 place-items-center rounded-full bg-emerald-500 text-white">
                   <CheckCircle2 className="size-8" />
                 </div>
@@ -70,7 +70,7 @@ function SupportPage() {
                 </button>
               </div>
             ) : (
-              <section className="rounded-3xl border border-border/60 bg-card/60 backdrop-blur p-8 md:p-10">
+              <section className="rounded-3xl border border-border/60 bg-card/60 backdrop-blur p-5 sm:p-8 md:p-10">
                 <form onSubmit={handleSubmit} className="space-y-6">
                   <div className="grid gap-6 sm:grid-cols-2">
                     <div className="space-y-2">
@@ -128,8 +128,8 @@ function SupportPage() {
             )}
           </div>
 
-          <div className="space-y-6">
-            <div className="rounded-3xl border border-border/60 bg-card/60 backdrop-blur p-8">
+          <div className="min-w-0 space-y-6">
+            <div className="rounded-3xl border border-border/60 bg-card/60 backdrop-blur p-5 sm:p-8">
               <h3 className="font-serif text-xl font-bold mb-6">Contact Info</h3>
               <div className="space-y-6">
                 <div className="flex gap-4">
@@ -149,7 +149,7 @@ function SupportPage() {
                   </div>
                   <div>
                     <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Email</div>
-                    <div className="font-bold text-primary">help@veggiedoor.com</div>
+                    <div className="font-bold text-primary break-all">help@veggiedoor.com</div>
                     <div className="text-xs text-muted-foreground mt-0.5">2-hour response time</div>
                   </div>
                 </div>
@@ -167,7 +167,7 @@ function SupportPage() {
               </div>
             </div>
 
-            <div className="rounded-3xl border border-primary/20 bg-primary/5 p-8">
+            <div className="rounded-3xl border border-primary/20 bg-primary/5 p-5 sm:p-8">
               <h3 className="font-serif text-xl font-bold mb-4">Real-time Support</h3>
               <p className="text-sm text-muted-foreground leading-relaxed mb-6">
                 Logged in users can use the live chat for instant assistance with active orders.
