@@ -427,7 +427,7 @@ function AdminOrders() {
         <h2 className="font-serif text-3xl font-semibold text-foreground">
           {t.orders} <span className="text-muted-foreground">({q.data?.totalCount || 0})</span>
         </h2>
-        <div className="flex items-center gap-2">
+        <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <button
             onClick={() => setShowFilters(!showFilters)}
             className={`inline-flex items-center gap-2 rounded-full border border-border/60 bg-card px-4 py-2 text-xs font-bold transition-all hover:bg-muted ${showFilters ? "border-primary text-primary" : "text-muted-foreground"}`}
@@ -469,7 +469,7 @@ function AdminOrders() {
           />
         </div>
 
-        <div className="flex flex-wrap gap-1 rounded-2xl border border-border/60 bg-card p-1">
+        <div className="flex gap-1 overflow-x-auto rounded-2xl border border-border/60 bg-card p-1 [scrollbar-width:none] lg:flex-wrap [&::-webkit-scrollbar]:hidden">
           <button
             onClick={() => { setFilter("all"); updateSearch({ page: 1 }); }}
             className={`whitespace-nowrap flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all ${filter === "all" ? "bg-primary text-primary-foreground shadow-md" : "text-muted-foreground hover:bg-muted"}`}
