@@ -466,6 +466,12 @@ export function SearchModal({
         <input
           ref={inputRef}
           type="text"
+          inputMode="search"
+          enterKeyHint="search"
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="none"
+          spellCheck={false}
           value={query}
           onChange={(e) => handleQuery(e.target.value)}
           onKeyDown={handleInputKeyDown}
