@@ -508,11 +508,11 @@ export function SearchModal({
           <button
             type="button"
             aria-label="Filters"
-            className="text-neutral-400 transition-colors hover:text-neutral-700 dark:text-neutral-500 dark:hover:text-neutral-200"
+            className="hidden sm:block text-neutral-400 transition-colors hover:text-neutral-700 dark:text-neutral-500 dark:hover:text-neutral-200"
           >
             <SlidersHorizontal className="h-[18px] w-[18px]" />
           </button>
-          <kbd className="flex items-center gap-0.5 rounded-md border border-black/[0.06] bg-black/[0.03] px-1.5 py-0.5 font-sans text-[11px] font-medium text-neutral-400 dark:border-white/[0.08] dark:bg-white/[0.06] dark:text-neutral-500">
+          <kbd className="hidden sm:flex items-center gap-0.5 rounded-md border border-black/[0.06] bg-black/[0.03] px-1.5 py-0.5 font-sans text-[11px] font-medium text-neutral-400 dark:border-white/[0.08] dark:bg-white/[0.06] dark:text-neutral-500">
             <span className="text-[13px] leading-none">⌘</span>
             {modal && hotkey ? hotkey.toUpperCase() : "F"}
           </kbd>
