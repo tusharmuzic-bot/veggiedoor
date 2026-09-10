@@ -427,10 +427,10 @@ function AdminOrders() {
         <h2 className="font-serif text-3xl font-semibold text-foreground">
           {t.orders} <span className="text-muted-foreground">({q.data?.totalCount || 0})</span>
         </h2>
-        <div className="flex items-center gap-2">
+        <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <button
             onClick={() => setShowFilters(!showFilters)}
-            className={`inline-flex items-center gap-2 rounded-full border border-border/60 bg-card px-4 py-2 text-xs font-bold transition-all hover:bg-muted ${showFilters ? "border-primary text-primary" : "text-muted-foreground"}`}
+            className={`shrink-0 inline-flex items-center gap-2 rounded-full border border-border/60 bg-card px-4 py-2 text-xs font-bold transition-all hover:bg-muted ${showFilters ? "border-primary text-primary" : "text-muted-foreground"}`}
           >
             <Filter className="size-3.5" />
             {showFilters ? t.clear : DICTIONARY[lang].filter_by_date}
@@ -441,14 +441,14 @@ function AdminOrders() {
               const el = document.querySelector('[data-search-trigger="true"]') as HTMLButtonElement;
               el?.click();
             }}
-            className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card px-4 py-2 text-xs font-bold text-muted-foreground transition-all hover:bg-muted"
+            className="shrink-0 inline-flex items-center gap-2 rounded-full border border-border/60 bg-card px-4 py-2 text-xs font-bold text-muted-foreground transition-all hover:bg-muted"
           >
             <Search className="size-3.5" />
             Search All Records
           </button>
           <button
             onClick={exportCSV}
-            className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card px-4 py-2 text-xs font-bold text-muted-foreground transition-all hover:bg-muted"
+            className="shrink-0 inline-flex items-center gap-2 rounded-full border border-border/60 bg-card px-4 py-2 text-xs font-bold text-muted-foreground transition-all hover:bg-muted"
           >
             <Download className="size-3.5" />
             {t.export}
@@ -469,10 +469,10 @@ function AdminOrders() {
           />
         </div>
 
-        <div className="flex flex-wrap gap-1 rounded-2xl border border-border/60 bg-card p-1">
+        <div className="flex gap-1 overflow-x-auto rounded-2xl border border-border/60 bg-card p-1 [scrollbar-width:none] lg:flex-wrap [&::-webkit-scrollbar]:hidden">
           <button
             onClick={() => { setFilter("all"); updateSearch({ page: 1 }); }}
-            className={`whitespace-nowrap flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all ${filter === "all" ? "bg-primary text-primary-foreground shadow-md" : "text-muted-foreground hover:bg-muted"}`}
+            className={`shrink-0 whitespace-nowrap flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all ${filter === "all" ? "bg-primary text-primary-foreground shadow-md" : "text-muted-foreground hover:bg-muted"}`}
           >
             {t.all}
             <span className={cn("size-2 rounded-full", filter === "all" ? "bg-primary-foreground" : "bg-primary/20")} />
@@ -481,7 +481,7 @@ function AdminOrders() {
             <button
               key={s}
               onClick={() => { setFilter(s); updateSearch({ page: 1 }); }}
-              className={`whitespace-nowrap flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all ${filter === s ? "bg-primary text-primary-foreground shadow-md" : "text-muted-foreground hover:bg-muted"}`}
+              className={`shrink-0 whitespace-nowrap flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all ${filter === s ? "bg-primary text-primary-foreground shadow-md" : "text-muted-foreground hover:bg-muted"}`}
             >
               {translateStatus(s)}
               <span className={cn("size-2 rounded-full", 

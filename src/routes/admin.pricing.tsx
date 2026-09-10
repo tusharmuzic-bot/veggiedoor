@@ -84,8 +84,8 @@ function AdminPricing() {
 
   return (
     <section className="max-w-3xl">
-      <div className="mb-4 flex items-center justify-between">
-        <div>
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
           <h2 className="font-serif text-2xl">Pricing &amp; checkout</h2>
           <p className="text-sm text-muted-foreground">
             These values drive every cart, checkout and payment amount. Nothing is hardcoded in the
@@ -95,7 +95,7 @@ function AdminPricing() {
         <button
           onClick={() => save.mutate(form)}
           disabled={save.isPending}
-          className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-60"
+          className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground disabled:opacity-60 sm:w-auto sm:py-2.5"
         >
           {save.isPending ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}{" "}
           Save

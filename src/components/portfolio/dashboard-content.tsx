@@ -56,10 +56,10 @@ export function DashboardContent() {
   });
 
   return (
-    <div className="p-4 lg:p-8 space-y-8 max-w-[1600px] mx-auto">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-        <div className="flex-1">
-          <h1 className="text-4xl font-serif font-normal tracking-tight">
+    <div className="p-4 lg:p-8 space-y-6 lg:space-y-8 max-w-[1600px] mx-auto overflow-x-hidden">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 md:gap-6">
+        <div className="min-w-0 flex-1">
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-serif font-normal tracking-tight">
             Admin Dashboard
           </h1>
           <div className="mt-4 flex flex-wrap gap-3">
@@ -83,7 +83,7 @@ export function DashboardContent() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&>*]:shrink-0 [&::-webkit-scrollbar]:hidden">
           <button
             onClick={() => {
               const el = document.querySelector('[data-search-trigger="true"]') as HTMLButtonElement;
@@ -125,7 +125,7 @@ export function DashboardContent() {
 
       <StatsGrid />
 
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-8">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-8">
         <div className="space-y-6">
           <div className="flex items-center justify-between">
             <h3 className="text-xl font-serif font-normal">Recent Performance</h3>

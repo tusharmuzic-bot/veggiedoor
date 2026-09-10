@@ -109,8 +109,8 @@ function AdminCouponUsage() {
           <p className="mt-2">No coupons have been used yet.</p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-3xl border border-border/60 bg-card">
-          <table className="w-full text-sm">
+        <div className="overflow-x-auto rounded-3xl border border-border/60 bg-card">
+          <table className="w-full min-w-[640px] text-sm">
             <thead className="bg-muted/50 text-left text-xs uppercase text-muted-foreground">
               <tr>
                 <th className="px-5 py-3">Coupon</th>
