@@ -56,6 +56,15 @@ export function SmartImage({ src, fallbackSrc, audit, ...rest }: Props) {
     reportImageFailure(typeof src === "string" ? src : (current ?? ""), audit ?? {});
   };
 
-  return <img {...rest} data-image-silent="true" src={current} onError={onErr} />;
+  return (
+    <img
+      loading="lazy"
+      decoding="async"
+      {...rest}
+      data-image-silent="true"
+      src={current}
+      onError={onErr}
+    />
+  );
 }
 
