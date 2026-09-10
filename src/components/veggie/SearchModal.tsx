@@ -553,7 +553,11 @@ export function SearchModal({
                   type="button"
                   role="checkbox"
                   aria-checked={isOn}
-                  onClick={() => toggleCategory(c.slug)}
+                  onPointerDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    toggleCategory(c.slug);
+                    inputRef.current?.focus();
+                  }}
                   className={cn(
                     "flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] ring-1 ring-inset transition-colors",
                     isOn
