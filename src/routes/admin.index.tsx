@@ -226,8 +226,8 @@ function AdminDashboard() {
           <p className="mt-1 text-sm text-muted-foreground">
             Live business snapshot — everything you need to run VeggieDoor.
           </p>
-          <div className="mt-4 flex items-center gap-2">
-            <div className="relative flex-1 max-w-sm">
+          <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+            <div className="relative min-w-0 sm:max-w-sm">
               <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
               <input
                 type="text"
@@ -244,7 +244,7 @@ function AdminDashboard() {
             <Link 
               to="/admin/orders"
               search={{ q: "", page: 1, sortBy: "created_at", sortOrder: "desc", from: "", to: "", payment_status: "all", orderId: undefined }}
-              className="rounded-full bg-primary/10 px-4 py-2 text-xs font-semibold text-primary hover:bg-primary/20 transition-colors"
+              className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-full bg-primary/10 px-4 py-2 text-xs font-semibold text-primary transition-colors hover:bg-primary/20"
             >
               Order Management
             </Link>
@@ -259,7 +259,7 @@ function AdminDashboard() {
         <SyncHealthWidget />
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 md:grid-cols-4">
         <Stat
           icon={IndianRupee}
           label="Revenue today"
@@ -340,7 +340,7 @@ function AdminDashboard() {
               Currency: INR
             </div>
           </div>
-          <div className="h-72 w-full">
+          <div className="h-64 min-w-0 w-full sm:h-72">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={s?.days ?? []} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                 <defs>
@@ -399,7 +399,7 @@ function AdminDashboard() {
               {s?.conversion.toFixed(1) ?? "0.0"}% Conv.
             </div>
           </div>
-          <div className="h-56">
+          <div className="h-52 min-w-0 sm:h-56">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={s?.visitorDays ?? []}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
@@ -447,7 +447,7 @@ function AdminDashboard() {
 
         <section className="rounded-3xl border border-border/60 bg-card p-5">
           <h2 className="mb-3 font-serif text-xl">Order status</h2>
-          <div className="h-56">
+          <div className="h-52 min-w-0 sm:h-56">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
@@ -489,7 +489,7 @@ function AdminDashboard() {
               View All Products
             </Link>
           </div>
-          <div className="h-64">
+          <div className="h-56 min-w-0 sm:h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={s?.topProducts ?? []} margin={{ top: 5, right: 10, left: 0, bottom: 20 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
