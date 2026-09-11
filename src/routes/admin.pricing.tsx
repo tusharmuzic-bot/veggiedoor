@@ -10,7 +10,20 @@ import { supabase } from "@/integrations/supabase/client";
 import { computeTotals, pricingSettingsFromRow } from "@/lib/pricing";
 import { logAdminAction } from "@/lib/admin-audit";
 
-export const Route = createFileRoute("/admin/pricing")({ component: AdminPricing });
+export const Route = createFileRoute("/admin/pricing")({
+  component: AdminPricing,
+  head: () => ({
+    meta: [
+      { title: "Pricing & Checkout · VeggieDoor Admin" },
+      { name: "description", content: "Manage delivery, platform fees, and checkout tax settings." },
+      { property: "og:title", content: "Pricing & Checkout · VeggieDoor Admin" },
+      { property: "og:description", content: "Manage delivery, platform fees, and checkout tax settings." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+  }),
+});
 
 type Row = {
   delivery_enabled: boolean;
@@ -186,12 +199,12 @@ function AdminPricing() {
         <Card title="Live preview (no coupon)">
           <ul className="space-y-1 text-sm">
             {preview.map(({ sub, t }) => (
-              <li key={sub} className="flex items-center justify-between gap-3">
+              <li key={sub} className="grid grid-cols-1 gap-1 border-b border-border/40 py-2 last:border-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-3">
                 <span className="text-muted-foreground">
                   <IndianRupee className="mr-1 inline size-3" />
                   {sub} of vegetables
                 </span>
-                <span className="font-mono">
+                <span className="min-w-0 break-words font-mono text-xs sm:text-right sm:text-sm">
                   {sub} + {t.delivery} delivery + {t.platformFee} platform
                   {t.taxes ? ` + ${t.taxes} tax` : ""} ={" "}
                   <strong className="font-sans">₹{t.total}</strong>
@@ -207,7 +220,7 @@ function AdminPricing() {
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="space-y-3 rounded-3xl border border-border/60 bg-card p-5">
+    <div className="space-y-3 rounded-2xl border border-border/60 bg-card p-4 sm:rounded-3xl sm:p-5">
       <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{title}</h3>
       {children}
     </div>

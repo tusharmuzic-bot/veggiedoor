@@ -14,6 +14,7 @@ function ProductCardImpl({ product, index = 0 }: { product: Product; index?: num
   const toggleWish = useWishlist((s) => s.toggle);
   const wished = useWishlist((s) => s.has(product.slug));
   const [added, setAdded] = useState(false);
+  const [imageLoaded, setImageLoaded] = useState(false);
   const btnRef = useRef<HTMLButtonElement | null>(null);
   const tiltRef = useTilt<HTMLAnchorElement>({ max: 5, scale: 1.01 });
 
@@ -40,6 +41,7 @@ function ProductCardImpl({ product, index = 0 }: { product: Product; index?: num
       viewport={{ once: true, margin: "-50px" }}
       transition={{ duration: 0.5, delay: Math.min(index * 0.05, 0.4), ease: "easeOut" }}
       style={{ perspective: 1000 }}
+      className="[content-visibility:auto] [contain-intrinsic-size:340px]"
     >
       <Link
         ref={tiltRef}
@@ -61,14 +63,22 @@ function ProductCardImpl({ product, index = 0 }: { product: Product; index?: num
           className="pointer-events-none absolute -inset-px rounded-[inherit] opacity-0 ring-1 ring-white/20 transition-opacity duration-500 group-hover:opacity-100"
         />
         <div className="relative aspect-[4/3] overflow-hidden bg-muted">
+          {!imageLoaded ? (
+            <span
+              aria-hidden="true"
+              className="absolute inset-0 animate-pulse bg-muted"
+            />
+          ) : null}
           <img
             src={product.image}
             alt={product.name}
             width={800}
             height={800}
-            loading="lazy"
+            loading={index < 4 ? "eager" : "lazy"}
+            fetchPriority={index < 2 ? "high" : "auto"}
             decoding="async"
-            className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
+            onLoad={() => setImageLoaded(true)}
+            className={`h-full w-full object-cover transition-[opacity,transform] duration-500 group-hover:scale-110 ${imageLoaded ? "opacity-100" : "opacity-0"}`}
           />
           <div className="absolute left-3 top-3 flex gap-1.5">
             {product.organic && (
