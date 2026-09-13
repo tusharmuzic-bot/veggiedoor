@@ -867,6 +867,7 @@ function Editor({
                     onChange={(t) => onChange({ ...value, cooking_tips_list: t })}
                     placeholder="Best sautéed, roast at 200°C"
                   />
+                  <AiNutritionButton value={value} onChange={onChange} />
                   <NutritionEditor
                     rows={value.nutrition ?? []}
                     onChange={(rows) => onChange({ ...value, nutrition: rows })}
