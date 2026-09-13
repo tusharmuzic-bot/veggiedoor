@@ -15,6 +15,11 @@ import { resolveAssetUrl } from "@/lib/asset-url";
 import { SmartImage } from "@/components/veggie/SmartImage";
 import { auditProductForPublish } from "@/lib/catalog-audit.functions";
 import type { CatalogIssue } from "@/lib/catalog-audit.server";
+import {
+  draftProductNutrition,
+  fillProductNutrition,
+} from "@/lib/product-nutrition.functions";
+import { Sparkles } from "lucide-react";
 
 export const Route = createFileRoute("/admin/products")({
   component: AdminProducts,
