@@ -264,3 +264,65 @@ export const backfillProductNutrition = createServerFn({ method: "POST" })
 
     return { checked: rows?.length ?? 0, pending: pending.length, filled, failures };
   });
+
+export type NutritionCoverageRow = {
+  id: string;
+  name: string;
+  slug: string;
+  isActive: boolean;
+  nutrientCount: number;
+  benefitCount: number;
+  tipCount: number;
+  hasStorage: boolean;
+  hasShelfLife: boolean;
+  missing: string[];
+};
+
+/** Coverage report for the admin nutrition dashboard. */
+export const nutritionCoverage = createServerFn({ method: "GET" }).handler(async () => {
+  const { assertAdminRequest } = await import("./admin-guard.server");
+  await assertAdminRequest();
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+  const { data, error } = await supabaseAdmin
+    .from("products")
+    .select("id, name, slug, is_active, nutrition, benefits, cooking_tips_list, storage_tips, shelf_life")
+    .order("name");
+  if (error) throw new Error(error.message);
+
+  const rows: NutritionCoverageRow[] = (data ?? []).map((p) => {
+    const nutrientCount = Array.isArray(p.nutrition) ? p.nutrition.length : 0;
+    const benefitCount = (p.benefits ?? []).length;
+    const tipCount = (p.cooking_tips_list ?? []).length;
+    const hasStorage = Boolean(p.storage_tips && String(p.storage_tips).trim());
+    const hasShelfLife = Boolean(p.shelf_life && String(p.shelf_life).trim());
+    const missing: string[] = [];
+    if (nutrientCount === 0) missing.push("nutrition chart");
+    else if (nutrientCount < 6) missing.push("only " + nutrientCount + " nutrients");
+    if (benefitCount === 0) missing.push("benefits");
+    if (tipCount === 0) missing.push("cooking tips");
+    if (!hasStorage) missing.push("storage");
+    if (!hasShelfLife) missing.push("shelf life");
+    return {
+      id: p.id,
+      name: p.name,
+      slug: p.slug,
+      isActive: Boolean(p.is_active),
+      nutrientCount,
+      benefitCount,
+      tipCount,
+      hasStorage,
+      hasShelfLife,
+      missing,
+    };
+  });
+
+  return {
+    generatedAt: new Date().toISOString(),
+    total: rows.length,
+    complete: rows.filter((r) => r.missing.length === 0).length,
+    noChart: rows.filter((r) => r.nutrientCount === 0).length,
+    incomplete: rows.filter((r) => r.missing.length > 0),
+    rows,
+  };
+});
