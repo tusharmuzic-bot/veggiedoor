@@ -15,6 +15,11 @@ import { resolveAssetUrl } from "@/lib/asset-url";
 import { SmartImage } from "@/components/veggie/SmartImage";
 import { auditProductForPublish } from "@/lib/catalog-audit.functions";
 import type { CatalogIssue } from "@/lib/catalog-audit.server";
+import {
+  draftProductNutrition,
+  fillProductNutrition,
+} from "@/lib/product-nutrition.functions";
+import { Sparkles } from "lucide-react";
 
 export const Route = createFileRoute("/admin/products")({
   component: AdminProducts,
@@ -185,6 +190,21 @@ function AdminProducts() {
           name: payload.name,
           after: data,
         });
+        // Every new product automatically gets an (editable) AI nutrition chart.
+        const newId = data?.id as string | undefined;
+        const hasChart = Array.isArray(payload.nutrition) && payload.nutrition.length > 0;
+        if (newId && !hasChart) {
+          try {
+            await fillProductNutrition({ data: { productId: newId } });
+            toast.success("Nutrition chart generated automatically");
+          } catch (e) {
+            toast.error(
+              `Saved, but the nutrition chart could not be generated: ${
+                e instanceof Error ? e.message : String(e)
+              }`,
+            );
+          }
+        }
       }
     },
     onSuccess: () => {
@@ -847,6 +867,7 @@ function Editor({
                     onChange={(t) => onChange({ ...value, cooking_tips_list: t })}
                     placeholder="Best sautéed, roast at 200°C"
                   />
+                  <AiNutritionButton value={value} onChange={onChange} />
                   <NutritionEditor
                     rows={value.nutrition ?? []}
                     onChange={(rows) => onChange({ ...value, nutrition: rows })}
@@ -1130,5 +1151,64 @@ function F({
         className="mt-1 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
       />
     </label>
+  );
+}
+
+/**
+ * Fills the nutrition chart (plus benefits, cooking tips, storage and shelf
+ * life) from the AI generator. Results land in the form so the admin can edit
+ * them before saving.
+ */
+function AiNutritionButton({
+  value,
+  onChange,
+}: {
+  value: Partial<Product> & Omit<Product, "id">;
+  onChange: (v: Partial<Product> & Omit<Product, "id">) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+
+  const run = async () => {
+    if (!value.name?.trim()) {
+      toast.error("Add a product name first");
+      return;
+    }
+    setBusy(true);
+    try {
+      const facts = await draftProductNutrition({
+        data: {
+          name: value.name,
+          description: value.description ?? null,
+          origin: value.origin ?? null,
+        },
+      });
+      onChange({
+        ...value,
+        nutrition: facts.nutrition,
+        benefits: (value.benefits ?? []).length ? value.benefits : facts.benefits,
+        cooking_tips_list: (value.cooking_tips_list ?? []).length
+          ? value.cooking_tips_list
+          : facts.cookingTips,
+        storage_tips: value.storage_tips?.trim() ? value.storage_tips : facts.storage,
+        shelf_life: value.shelf_life?.trim() ? value.shelf_life : facts.shelfLife,
+      });
+      toast.success("Nutrition chart generated — review and save");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={run}
+      disabled={busy}
+      className="inline-flex items-center gap-2 rounded-xl border border-border bg-muted/30 px-3.5 py-2 text-sm font-medium hover:bg-muted disabled:opacity-60"
+    >
+      {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+      {busy ? "Generating…" : "Generate nutrition with AI"}
+    </button>
   );
 }
