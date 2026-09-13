@@ -190,6 +190,21 @@ function AdminProducts() {
           name: payload.name,
           after: data,
         });
+        // Every new product automatically gets an (editable) AI nutrition chart.
+        const newId = data?.id as string | undefined;
+        const hasChart = Array.isArray(payload.nutrition) && payload.nutrition.length > 0;
+        if (newId && !hasChart) {
+          try {
+            await fillProductNutrition({ data: { productId: newId } });
+            toast.success("Nutrition chart generated automatically");
+          } catch (e) {
+            toast.error(
+              `Saved, but the nutrition chart could not be generated: ${
+                e instanceof Error ? e.message : String(e)
+              }`,
+            );
+          }
+        }
       }
     },
     onSuccess: () => {
