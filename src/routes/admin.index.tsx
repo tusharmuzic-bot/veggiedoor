@@ -330,7 +330,7 @@ function AdminDashboard() {
       </div>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
-        <section className="rounded-3xl border border-border/60 bg-card p-5 lg:col-span-2 shadow-sm">
+        <section className="rounded-3xl border border-border/60 bg-card p-4 sm:p-5 lg:col-span-2 shadow-sm">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
               <h2 className="font-serif text-xl">Revenue Growth</h2>
@@ -389,7 +389,7 @@ function AdminDashboard() {
           </div>
         </section>
 
-        <section className="rounded-3xl border border-border/60 bg-card p-5 shadow-sm">
+        <section className="rounded-3xl border border-border/60 bg-card p-4 sm:p-5 shadow-sm">
           <h2 className="mb-4 font-serif text-xl">Visitor Traffic</h2>
           <div className="mb-4 flex items-center justify-between">
             <div className="flex items-baseline gap-2">
@@ -446,7 +446,7 @@ function AdminDashboard() {
           </div>
         </section>
 
-        <section className="rounded-3xl border border-border/60 bg-card p-5">
+        <section className="rounded-3xl border border-border/60 bg-card p-4 sm:p-5">
           <h2 className="mb-3 font-serif text-xl">Order status</h2>
           <div className="h-52 min-w-0 sm:h-56">
             <ResponsiveContainer width="100%" height="100%">
@@ -483,7 +483,7 @@ function AdminDashboard() {
           </div>
         </section>
 
-        <section className="rounded-3xl border border-border/60 bg-card p-5 lg:col-span-2 shadow-sm">
+        <section className="rounded-3xl border border-border/60 bg-card p-4 sm:p-5 lg:col-span-2 shadow-sm">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <h2 className="min-w-0 font-serif text-xl">Top Products by Revenue</h2>
             <Link to="/admin/products" className="shrink-0 text-xs font-semibold text-primary hover:underline">
@@ -533,7 +533,7 @@ function AdminDashboard() {
           </div>
         </section>
 
-        <section className="rounded-3xl border border-border/60 bg-card p-5 shadow-sm">
+        <section className="rounded-3xl border border-border/60 bg-card p-4 sm:p-5 shadow-sm">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-2">
             <h2 className="min-w-0 font-serif text-xl">Recent Orders</h2>
             <Link to="/admin/orders" search={{ q: "", page: 1, sortBy: "created_at", sortOrder: "desc", from: "", to: "", payment_status: "all", orderId: undefined }} className="shrink-0 text-xs font-semibold text-primary hover:underline">
@@ -578,7 +578,7 @@ function AdminDashboard() {
           )}
         </section>
 
-        <section className="rounded-3xl border border-border/60 bg-card p-5 shadow-sm">
+        <section className="rounded-3xl border border-border/60 bg-card p-4 sm:p-5 shadow-sm">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-2">
             <h2 className="flex min-w-0 items-center gap-2 font-serif text-xl">
               <AlertTriangle className="size-4 shrink-0 text-amber-500" /> Inventory Alerts
