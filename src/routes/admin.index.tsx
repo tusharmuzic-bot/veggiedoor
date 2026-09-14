@@ -534,12 +534,13 @@ function AdminDashboard() {
         </section>
 
         <section className="rounded-3xl border border-border/60 bg-card p-5 shadow-sm">
-          <div className="mb-4 flex items-center justify-between border-b border-border/60 pb-2">
-            <h2 className="font-serif text-xl">Recent Orders</h2>
-            <Link to="/admin/orders" search={{ q: "", page: 1, sortBy: "created_at", sortOrder: "desc", from: "", to: "", payment_status: "all", orderId: undefined }} className="text-xs font-semibold text-primary hover:underline">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-2">
+            <h2 className="min-w-0 font-serif text-xl">Recent Orders</h2>
+            <Link to="/admin/orders" search={{ q: "", page: 1, sortBy: "created_at", sortOrder: "desc", from: "", to: "", payment_status: "all", orderId: undefined }} className="shrink-0 text-xs font-semibold text-primary hover:underline">
               View All
             </Link>
           </div>
+
           {s?.recent.length === 0 ? (
             <div className="py-8 text-center">
               <ClipboardList className="mx-auto size-8 text-muted-foreground/30" />
@@ -557,7 +558,7 @@ function AdminDashboard() {
                         {addr?.recipient_name ?? "Guest"} · {new Date(o.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </p>
                     </div>
-                    <div className="text-right">
+                    <div className="shrink-0 text-right">
                       <p className="text-sm font-bold tabular-nums text-primary">{formatINR(Number(o.total))}</p>
                       <div className="mt-0.5 flex justify-end">
                         <span className={`rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider ${
@@ -578,14 +579,15 @@ function AdminDashboard() {
         </section>
 
         <section className="rounded-3xl border border-border/60 bg-card p-5 shadow-sm">
-          <div className="mb-4 flex items-center justify-between border-b border-border/60 pb-2">
-            <h2 className="mb-3 flex items-center gap-2 font-serif text-xl">
-              <AlertTriangle className="size-4 text-amber-500" /> Inventory Alerts
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-2">
+            <h2 className="flex min-w-0 items-center gap-2 font-serif text-xl">
+              <AlertTriangle className="size-4 shrink-0 text-amber-500" /> Inventory Alerts
             </h2>
-            <Link to="/admin/bulk" className="text-xs font-semibold text-primary hover:underline">
+            <Link to="/admin/bulk" className="shrink-0 text-xs font-semibold text-primary hover:underline">
               Restock
             </Link>
           </div>
+
           {s?.lowStock.length === 0 ? (
             <div className="py-8 text-center">
               <Package className="mx-auto size-8 text-emerald-500/20" />
@@ -594,12 +596,13 @@ function AdminDashboard() {
           ) : (
             <ul className="divide-y divide-border/40">
               {s?.lowStock.map((p) => (
-                <li key={p.id} className="flex items-center justify-between py-3 transition-colors hover:bg-muted/30">
-                  <div className="flex items-center gap-3">
-                    <div className="size-2 rounded-full bg-amber-500" />
-                    <span className="text-sm font-bold tracking-tight">{p.name}</span>
+                <li key={p.id} className="flex items-center justify-between gap-3 py-3 transition-colors hover:bg-muted/30">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="size-2 shrink-0 rounded-full bg-amber-500" />
+                    <span className="truncate text-sm font-bold tracking-tight">{p.name}</span>
                   </div>
-                  <div className="flex items-center gap-2">
+
+                  <div className="flex shrink-0 items-center gap-2">
                     <span className="text-[10px] font-bold text-muted-foreground uppercase">Stock:</span>
                     <span className="rounded-full bg-amber-500/10 px-2.5 py-1 text-[11px] font-black text-amber-600 tabular-nums">
                       {p.stock}
