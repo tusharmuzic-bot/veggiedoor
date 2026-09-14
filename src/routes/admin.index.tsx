@@ -331,15 +331,16 @@ function AdminDashboard() {
 
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
         <section className="rounded-3xl border border-border/60 bg-card p-5 lg:col-span-2 shadow-sm">
-          <div className="mb-4 flex items-center justify-between">
-            <div>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0">
               <h2 className="font-serif text-xl">Revenue Growth</h2>
               <p className="text-xs text-muted-foreground">Historical trend analysis (14 days)</p>
             </div>
-            <div className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground bg-muted px-2 py-1 rounded">
+            <div className="shrink-0 text-[10px] font-bold uppercase tracking-widest text-muted-foreground bg-muted px-2 py-1 rounded">
               Currency: INR
             </div>
           </div>
+
           <div className="h-64 min-w-0 w-full sm:h-72">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={s?.days ?? []} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
@@ -483,12 +484,13 @@ function AdminDashboard() {
         </section>
 
         <section className="rounded-3xl border border-border/60 bg-card p-5 lg:col-span-2 shadow-sm">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-serif text-xl">Top Products by Revenue</h2>
-            <Link to="/admin/products" className="text-xs font-semibold text-primary hover:underline">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="min-w-0 font-serif text-xl">Top Products by Revenue</h2>
+            <Link to="/admin/products" className="shrink-0 text-xs font-semibold text-primary hover:underline">
               View All Products
             </Link>
           </div>
+
           <div className="h-56 min-w-0 sm:h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={s?.topProducts ?? []} margin={{ top: 5, right: 10, left: 0, bottom: 20 }}>

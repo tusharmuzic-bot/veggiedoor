@@ -98,15 +98,16 @@ function AdminCouponUsage() {
     <section>
       <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
         <h2 className="min-w-0 font-serif text-2xl">Coupon usage</h2>
-        <div className="flex min-w-0 gap-2 overflow-x-auto pb-1 text-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="flex min-w-0 flex-wrap gap-2 text-xs sm:text-sm">
           <span className="rounded-full bg-muted px-3 py-1.5">
             {grandCount} redemption{grandCount === 1 ? "" : "s"}
           </span>
-          <span className="rounded-full bg-primary/10 px-3 py-1.5 font-semibold text-primary">
+          <span className="min-w-0 break-words rounded-full bg-primary/10 px-3 py-1.5 font-semibold text-primary">
             {money(grandTotal)} discount given
           </span>
         </div>
       </div>
+
 
       {q.isLoading ? (
         <div className="grid place-items-center rounded-3xl border border-border/60 bg-card p-16">
