@@ -314,6 +314,7 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <div className="ambient-depth" aria-hidden />
       {isAdmin ? (
         <Outlet />
       ) : isRider ? (
@@ -322,7 +323,6 @@ function RootComponent() {
         </RiderLayout>
       ) : (
         <>
-          <div className="ambient-depth" aria-hidden />
           <CatalogHydrator>
             <PreviewBanner />
             <AnnouncementBar />
