@@ -196,9 +196,10 @@ function CartPage() {
         ) : isEmpty ? (
           <EmptyState recommended={recommended} />
         ) : (
-          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_400px]">
-            {/* Left: items */}
-            <div className="space-y-6 min-w-0">
+          <div className="space-y-8">
+            <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_400px]">
+              {/* Left: items */}
+              <div className="min-w-0 space-y-6">
               {/* Delivery progress */}
               <div className="glass-strong rounded-[26px] border border-border/50 p-5 shadow-[0_20px_50px_-30px_rgba(0,0,0,0.35)]">
                 <div className="flex items-center justify-between gap-3">
@@ -292,10 +293,10 @@ function CartPage() {
                 </button>
               </div>
 
-            </div>
+              </div>
 
-            {/* Right: sticky summary */}
-            <aside className="lg:sticky lg:top-24 h-fit space-y-4">
+              {/* Right: sticky summary, constrained to the basket row so it cannot overlap later sections. */}
+              <aside className="h-fit min-w-0 space-y-4 lg:sticky lg:top-24">
               <div className="glass-strong rounded-[28px] border border-border/50 p-6 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.35)]">
                 <h2 className="font-serif text-2xl text-foreground tracking-tight">
                   Order summary
@@ -439,10 +440,11 @@ function CartPage() {
                   </p>
                 </div>
               </div>
-            </aside>
+              </aside>
+            </div>
 
             {savedItems.length > 0 && (
-              <section className="rounded-[26px] border border-border/50 bg-card/70 p-4 backdrop-blur sm:p-6 lg:col-span-2">
+              <section className="rounded-[26px] border border-border/50 bg-card/70 p-4 backdrop-blur sm:p-6">
                 <div className="flex items-center justify-between gap-3">
                   <h2 className="font-serif text-2xl text-foreground tracking-tight">Saved for later</h2>
                   <span className="shrink-0 text-xs text-muted-foreground">
@@ -472,7 +474,7 @@ function CartPage() {
             )}
 
             {recommended.length > 0 && (
-              <section className="rounded-[26px] border border-border/50 bg-card/70 p-4 backdrop-blur sm:p-6 lg:col-span-2" aria-labelledby="cart-recommendations-title">
+              <section className="relative z-0 rounded-[26px] border border-border/50 bg-card/70 p-4 backdrop-blur sm:p-6" aria-labelledby="cart-recommendations-title">
                 <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
                   <div className="min-w-0">
                     <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-primary"><Sparkles className="size-4 shrink-0" /> Frequently bought together</p>
