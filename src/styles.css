@@ -70,32 +70,35 @@
 
 :root {
   --radius: 1rem;
-  /* Warm cream canvas + deep forest green — Modern Agrarian */
-  --background: oklch(0.985 0.008 95);
+  /* Botanical Glass Clarity — a bright canvas with a restrained sage cast. */
+  --background: oklch(0.978 0.012 145);
   --foreground: oklch(0.2 0.03 145);
-  --card: oklch(1 0 0);
+  --card: oklch(0.997 0.004 145);
   --card-foreground: oklch(0.2 0.03 145);
-  --popover: oklch(1 0 0);
+  --popover: oklch(0.997 0.004 145);
   --popover-foreground: oklch(0.2 0.03 145);
   --primary: oklch(0.42 0.13 142);
   --primary-foreground: oklch(0.985 0.008 95);
   --primary-glow: oklch(0.55 0.17 142);
   --accent-warm: oklch(0.72 0.16 55);
-  --secondary: oklch(0.955 0.015 95);
+  --secondary: oklch(0.956 0.018 145);
   --secondary-foreground: oklch(0.3 0.04 145);
-  --muted: oklch(0.955 0.012 95);
+  --muted: oklch(0.956 0.014 145);
   --muted-foreground: oklch(0.48 0.02 145);
-  --accent: oklch(0.945 0.03 95);
+  --accent: oklch(0.948 0.024 145);
   --accent-foreground: oklch(0.3 0.04 145);
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.984 0.003 247.858);
-  --border: oklch(0.9 0.015 95);
-  --input: oklch(0.92 0.012 95);
+  --border: oklch(0.89 0.022 145);
+  --input: oklch(0.91 0.018 145);
   --ring: oklch(0.55 0.13 142);
   --gradient-hero: linear-gradient(135deg, oklch(0.985 0.008 95), oklch(0.94 0.05 130));
   --gradient-primary: linear-gradient(135deg, var(--primary), var(--primary-glow));
-  --shadow-soft: 0 8px 30px -12px color-mix(in oklab, var(--primary) 18%, transparent);
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px -12px rgba(20, 40, 20, 0.08);
+  --shadow-soft: 0 12px 32px -14px color-mix(in oklab, var(--primary) 22%, transparent);
+  --shadow-card:
+    0 1px 0 color-mix(in oklab, var(--card) 92%, transparent),
+    0 10px 28px -16px color-mix(in oklab, var(--primary) 24%, transparent),
+    0 24px 54px -34px color-mix(in oklab, var(--foreground) 18%, transparent);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -181,6 +184,14 @@
     overflow-x: hidden;
   }
 
+  :root:not(.dark) body {
+    background-image:
+      radial-gradient(ellipse 80% 42% at 8% 0%, color-mix(in oklab, var(--primary) 7%, transparent), transparent 72%),
+      radial-gradient(ellipse 70% 38% at 92% 100%, color-mix(in oklab, var(--primary-glow) 4%, transparent), transparent 74%),
+      linear-gradient(180deg, color-mix(in oklab, var(--card) 30%, transparent), transparent 38%);
+    background-attachment: fixed;
+  }
+
   h1,
   h2,
   h3,
@@ -216,6 +227,34 @@
   border: 1px solid color-mix(in oklab, var(--border) 70%, transparent);
 }
 
+/* Shared light-theme surfaces. These selectors intentionally target only
+   structural rounded containers, leaving pills and controls crisp. */
+:root:not(.dark) :where(div, article, section, aside)[class*="bg-card"][class*="rounded"]:not([class*="rounded-full"]) {
+  background-color: color-mix(in oklab, var(--card) 90%, transparent);
+  border-color: color-mix(in oklab, var(--primary) 15%, var(--border));
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(10px) saturate(118%);
+}
+
+:root:not(.dark) :where(div, article, section, aside)[class*="bg-background"][class*="rounded"]:not([class*="rounded-full"]) {
+  background-color: color-mix(in oklab, var(--background) 88%, var(--card));
+  border-color: color-mix(in oklab, var(--primary) 12%, var(--border));
+}
+
+:root:not(.dark) :where(a, article)[class*="bg-card"][class*="rounded"] {
+  transition-property: transform, box-shadow, border-color, background-color;
+  transition-duration: 220ms;
+}
+
+@media (hover: hover) {
+  :root:not(.dark) :where(a, article)[class*="bg-card"][class*="rounded"]:hover {
+    box-shadow:
+      0 1px 0 color-mix(in oklab, var(--card) 95%, transparent),
+      0 16px 36px -18px color-mix(in oklab, var(--primary) 28%, transparent),
+      0 30px 64px -38px color-mix(in oklab, var(--foreground) 20%, transparent);
+  }
+}
+
 @utility scroll-fade {
   mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
 }
@@ -230,28 +269,7 @@
 /* ---------------------------------------------------------------- */
 /* Ambient depth layer                                               */
 /* ---------------------------------------------------------------- */
-/* Site-wide "premium" depth: a fixed mesh-gradient wash plus two    */
-/* floating orbs anchored to the viewport. Sits behind the app under */
-/* a low z-index so it never intercepts pointer events.              */
-
-@keyframes orb-drift-a {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(4vw, -3vh, 0) scale(1.05);
-  }
-}
-@keyframes orb-drift-b {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(-3vw, 4vh, 0) scale(1.08);
-  }
-}
+/* Broad, edge-to-edge light washes add atmosphere without decorative orbs. */
 
 .ambient-depth {
   position: fixed;
@@ -260,59 +278,28 @@
   pointer-events: none;
   overflow: hidden;
   background:
-    radial-gradient(
-      1200px 800px at 15% 10%,
-      color-mix(in oklab, var(--primary) 8%, transparent),
-      transparent 60%
-    ),
-    radial-gradient(
-      1000px 700px at 85% 90%,
-      color-mix(in oklab, var(--accent-warm) 10%, transparent),
-      transparent 60%
-    );
+    radial-gradient(ellipse 90% 46% at 12% -8%, color-mix(in oklab, var(--primary) 8%, transparent), transparent 74%),
+    radial-gradient(ellipse 84% 42% at 92% 108%, color-mix(in oklab, var(--primary-glow) 5%, transparent), transparent 76%);
 }
 .ambient-depth::before,
 .ambient-depth::after {
   content: "";
   position: absolute;
-  border-radius: 9999px;
-  filter: blur(80px);
-  opacity: 0.55;
-  will-change: transform;
+  inset-inline: -12%;
+  height: 34vh;
+  filter: blur(72px);
+  opacity: 0.32;
 }
 .ambient-depth::before {
-  width: 42rem;
-  height: 42rem;
-  top: -8rem;
-  left: -12rem;
-  background: radial-gradient(
-    closest-side,
-    color-mix(in oklab, var(--primary-glow) 55%, transparent),
-    transparent
-  );
-  animation: orb-drift-a 22s ease-in-out infinite;
+  top: -18vh;
+  background: linear-gradient(115deg, transparent 8%, color-mix(in oklab, var(--primary-glow) 18%, transparent) 48%, transparent 90%);
 }
 .ambient-depth::after {
-  width: 36rem;
-  height: 36rem;
-  bottom: -10rem;
-  right: -10rem;
-  background: radial-gradient(
-    closest-side,
-    color-mix(in oklab, var(--accent-warm) 60%, transparent),
-    transparent
-  );
-  animation: orb-drift-b 26s ease-in-out infinite;
+  bottom: -18vh;
+  background: linear-gradient(295deg, transparent 6%, color-mix(in oklab, var(--primary) 14%, transparent) 52%, transparent 92%);
 }
 .dark .ambient-depth {
   opacity: 0.7;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ambient-depth::before,
-  .ambient-depth::after {
-    animation: none;
-  }
 }
 
 /* Hide the "Edit with Lovable" badge on published deployments */

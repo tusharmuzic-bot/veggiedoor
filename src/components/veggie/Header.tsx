@@ -304,8 +304,8 @@ export function Header() {
         reduce ? "duration-150" : "duration-300"
       } ${
         scrolled
-          ? "border-border/60 bg-background/80 backdrop-blur-xl shadow-sm py-0"
-          : "border-transparent bg-transparent py-2"
+          ? "border-border/60 bg-background/80 backdrop-blur-xl shadow-[var(--shadow-card)] py-0"
+          : "border-border/30 bg-background/55 backdrop-blur-md shadow-[0_8px_28px_-22px_color-mix(in_oklab,var(--primary)_28%,transparent)] py-2"
       }`}
     >
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 transition-[height] duration-300">
