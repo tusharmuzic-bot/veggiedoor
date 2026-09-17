@@ -1,6 +1,6 @@
 import { seoHead, breadcrumbLd } from "@/lib/seo-head";
 import { createFileRoute, useSearch } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 import { Search, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import { Header } from "@/components/veggie/Header";
 import { Footer } from "@/components/veggie/Footer";
@@ -47,12 +47,13 @@ export const Route = createFileRoute("/shop")({
 function ShopPage() {
   const search = useSearch({ from: "/shop" });
   const [query, setQuery] = useState(search.q ?? "");
+  const deferredQuery = useDeferredValue(query);
   const [category, setCategory] = useState<string | null>(search.category ?? null);
   const [sort, setSort] = useState<Sort>("featured");
   const [organicOnly, setOrganicOnly] = useState(false);
 
   const list = useMemo(() => {
-    let out = query.trim() ? searchProductsRanked(query, 100).map((h) => h.product) : [...PRODUCTS];
+    let out = deferredQuery.trim() ? searchProductsRanked(deferredQuery, 100).map((h) => h.product) : [...PRODUCTS];
     if (category) out = out.filter((p) => p.category === category);
     if (organicOnly) out = out.filter((p) => p.organic);
     switch (sort) {
@@ -73,15 +74,15 @@ function ShopPage() {
         out.sort((a, b) => Number(!!b.bestSeller) - Number(!!a.bestSeller));
     }
     return out;
-  }, [query, category, organicOnly, sort]);
+  }, [deferredQuery, category, organicOnly, sort]);
 
   const scheduled = search.mode === "scheduled";
 
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <main className="mx-auto max-w-7xl px-4 sm:px-6 pt-12 pb-16">
-        <header className="mb-8">
+      <main className="mx-auto max-w-7xl px-3 pb-16 pt-6 sm:px-6 sm:pt-12">
+        <header className="mb-6 sm:mb-8">
           <div className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card/60 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.24em] text-muted-foreground">
             {scheduled ? (
               <>
@@ -91,7 +92,7 @@ function ShopPage() {
               <>Farm-fresh catalogue</>
             )}
           </div>
-          <h1 className="mt-4 font-serif text-5xl md:text-6xl font-normal tracking-[-0.02em] text-foreground">
+          <h1 className="mt-3 font-serif text-3xl font-normal text-foreground sm:mt-4 sm:text-5xl md:text-6xl">
             {scheduled ? "Plan your next delivery" : "Shop everything fresh"}
           </h1>
           <p className="mt-3 text-muted-foreground max-w-2xl">
@@ -210,7 +211,7 @@ function ShopPage() {
             <p className="mb-4 text-sm text-muted-foreground">
               Showing {list.length} {list.length === 1 ? "product" : "products"}
             </p>
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
               {list.map((p, i) => (
                 <ProductCard key={p.slug} product={p} index={i} />
               ))}

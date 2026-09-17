@@ -17,6 +17,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { captureClientError, installClientErrorReporting } from "../lib/client-error-reporting";
 import { initPerfMonitoring } from "../lib/perf";
 import { MobileBottomNav } from "@/components/veggie/MobileBottomNav";
+import { MobileCartBar } from "@/components/veggie/MobileCartBar";
 import { PwaUpdatePrompt } from "@/components/veggie/PwaUpdatePrompt";
 import { SiteSeoHandler } from "@/components/veggie/SiteSeoHandler";
 import { PreviewGate } from "@/components/veggie/PreviewGate";
@@ -36,13 +37,13 @@ import { absUrl } from "@/lib/seo-head";
 const catalogQueryOptions = queryOptions({
   queryKey: ["public-catalog"],
   queryFn: () => getPublicCatalog(),
-  staleTime: 5_000,
+  staleTime: 300_000,
 });
 
 export const siteBundleQueryOptions = queryOptions({
   queryKey: ["site-bundle"],
   queryFn: () => getSiteBundle(),
-  staleTime: 5_000,
+  staleTime: 300_000,
 });
 
 function NotFoundComponent() {
@@ -328,6 +329,7 @@ function RootComponent() {
             <AnnouncementBar />
             <Outlet />
           </CatalogHydrator>
+          <MobileCartBar />
           <MobileBottomNav />
           <PwaUpdatePrompt />
           <SiteSeoHandler />
