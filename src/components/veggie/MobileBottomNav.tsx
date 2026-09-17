@@ -52,7 +52,7 @@ export function MobileBottomNav() {
     <nav
       aria-label="Mobile navigation"
       data-storefront-chrome="mobile-nav"
-      className="glass-strong fixed inset-x-3 bottom-3 z-40 flex items-center justify-around rounded-3xl px-2 py-2 shadow-[0_16px_40px_-16px_rgba(0,0,0,0.25)] md:hidden"
+      className="glass-strong fixed inset-x-3 bottom-3 z-40 mx-auto flex max-w-md items-center justify-around rounded-xl px-2 py-2 shadow-[var(--shadow-card)] md:hidden"
       style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 0.5rem)" }}
     >
       {items.map((it) => {
@@ -61,7 +61,7 @@ export function MobileBottomNav() {
           <Link
             key={it.href}
             to={it.href}
-            className={`relative flex min-w-14 flex-col items-center gap-1 rounded-2xl px-3 py-2 text-[10px] font-semibold transition-colors ${
+            className={`relative flex min-w-14 flex-col items-center gap-1 rounded-lg px-2 py-2 text-[10px] font-semibold transition-colors ${
               active ? "text-primary" : "text-muted-foreground"
             }`}
           >

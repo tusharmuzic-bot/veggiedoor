@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Star, Plus, Heart, Check } from "lucide-react";
+import { Star, Plus, Heart, Minus } from "lucide-react";
 import { motion } from "framer-motion";
 import { memo, useRef, useState } from "react";
 import type { Product } from "@/lib/veggie-data";
@@ -8,12 +8,16 @@ import { useCart, useWishlist } from "@/lib/store";
 import { flyToCart } from "@/lib/fly-to-cart";
 import { playSfx } from "@/lib/sfx";
 import { useTilt } from "@/lib/use-tilt";
+import { Button } from "@/components/ui/button";
 
 function ProductCardImpl({ product, index = 0 }: { product: Product; index?: number }) {
   const addToCart = useCart((s) => s.add);
+  const setQty = useCart((s) => s.setQty);
+  const quantity = useCart(
+    (s) => s.items.find((item) => item.slug === product.slug && item.weightGrams === product.defaultWeight)?.qty ?? 0,
+  );
   const toggleWish = useWishlist((s) => s.toggle);
   const wished = useWishlist((s) => s.has(product.slug));
-  const [added, setAdded] = useState(false);
   const [imageLoaded, setImageLoaded] = useState(false);
   const btnRef = useRef<HTMLButtonElement | null>(null);
   const tiltRef = useTilt<HTMLAnchorElement>({ max: 5, scale: 1.01 });
@@ -24,8 +28,13 @@ function ProductCardImpl({ product, index = 0 }: { product: Product; index?: num
     playSfx("add");
     flyToCart(btnRef.current, product.image);
     addToCart(product.slug, product.defaultWeight, 1);
-    setAdded(true);
-    setTimeout(() => setAdded(false), 1400);
+  };
+
+  const changeQuantity = (e: React.MouseEvent, next: number) => {
+    e.preventDefault();
+    e.stopPropagation();
+    playSfx("click");
+    setQty(product.slug, product.defaultWeight, next);
   };
 
   const handleWish = (e: React.MouseEvent) => {
@@ -43,26 +52,32 @@ function ProductCardImpl({ product, index = 0 }: { product: Product; index?: num
       style={{ perspective: 1000 }}
       className="[content-visibility:auto] [contain-intrinsic-size:340px]"
     >
-      <Link
-        ref={tiltRef}
-        to="/product/$slug"
-        params={{ slug: product.slug }}
+      <article
         data-image-entity="product"
         data-image-slug={product.slug}
         data-image-surface="product-card"
-        className="group relative flex flex-col overflow-hidden rounded-3xl bg-card ring-1 ring-border/70 h-full will-change-transform [transform-style:preserve-3d] transition-[box-shadow,ring-color,transform] duration-300 hover:ring-primary/40"
+        className="group relative flex h-full flex-col overflow-hidden rounded-xl bg-card ring-1 ring-border/70 will-change-transform [transform-style:preserve-3d] transition-[box-shadow,ring-color,transform] duration-300 hover:ring-primary/40 sm:rounded-3xl"
         style={{ boxShadow: "var(--shadow-card)" }}
       >
         {/* Floating glass sheen — hover only, pointer-events off */}
         <span
           aria-hidden
-          className="pointer-events-none absolute inset-0 rounded-3xl opacity-0 transition-opacity duration-500 group-hover:opacity-100 [background:radial-gradient(120%_60%_at_50%_-10%,hsl(var(--primary)/0.18),transparent_60%)]"
+          className="pointer-events-none absolute inset-0 rounded-xl opacity-0 transition-opacity duration-500 group-hover:opacity-100 sm:rounded-3xl [background:radial-gradient(120%_60%_at_50%_-10%,color-mix(in_oklab,var(--primary)_18%,transparent),transparent_60%)]"
         />
         <span
           aria-hidden
           className="pointer-events-none absolute -inset-px rounded-[inherit] opacity-0 ring-1 ring-white/20 transition-opacity duration-500 group-hover:opacity-100"
         />
-        <div className="relative aspect-[4/3] overflow-hidden bg-muted">
+        <Link
+          ref={tiltRef}
+          to="/product/$slug"
+          params={{ slug: product.slug }}
+          data-image-entity="product"
+          data-image-slug={product.slug}
+          data-image-surface="product-card"
+          className="relative block aspect-square overflow-hidden bg-muted sm:aspect-[4/3]"
+          aria-label={`View ${product.name}`}
+        >
           {!imageLoaded ? (
             <span
               aria-hidden="true"
@@ -92,55 +107,48 @@ function ProductCardImpl({ product, index = 0 }: { product: Product; index?: num
               </span>
             )}
           </div>
-          <button
+          <Button
             type="button"
             onClick={handleWish}
-            className={`absolute right-3 top-3 grid size-9 place-items-center rounded-full bg-background/90 backdrop-blur transition-all hover:text-rose-500 ${wished ? "text-rose-500 opacity-100" : "text-muted-foreground opacity-0 group-hover:opacity-100"}`}
+            variant="ghost"
+            size="icon"
+            className={`absolute right-2 top-2 size-9 rounded-full bg-background/90 backdrop-blur transition-all hover:text-destructive sm:right-3 sm:top-3 ${wished ? "text-destructive opacity-100" : "text-muted-foreground sm:opacity-0 sm:group-hover:opacity-100"}`}
             aria-label={wished ? "Remove from wishlist" : "Add to wishlist"}
             aria-pressed={wished}
           >
             <Heart className={`size-4 ${wished ? "fill-current" : ""}`} />
-          </button>
-        </div>
-        <div className="flex flex-1 flex-col p-4">
-          <div className="flex items-start justify-between gap-2">
-            <h3 className="text-sm sm:text-base font-semibold text-foreground truncate tracking-tight">
+          </Button>
+        </Link>
+        <div className="flex flex-1 flex-col p-3 sm:p-4">
+          <Link to="/product/$slug" params={{ slug: product.slug }} className="min-w-0">
+            <h3 className="line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-foreground sm:min-h-0 sm:text-base sm:leading-normal">
               {product.name}
             </h3>
-            <span className="font-serif text-lg sm:text-xl font-normal text-primary shrink-0 tracking-tight leading-none">
-              {formatINR(basePriceINR(product))}
-            </span>
-          </div>
+          </Link>
           <p className="mt-1 text-[10px] sm:text-xs text-muted-foreground truncate">
             {product.unit ?? formatWeight(product.defaultWeight)} · {product.origin.split(",")[0]}
           </p>
-          <div className="mt-auto flex items-center justify-between gap-2 pt-4">
-            <div className="flex items-center gap-1 text-[10px] sm:text-xs text-muted-foreground">
+          <div className="mt-2 flex items-center gap-1 text-[10px] text-muted-foreground sm:text-xs">
               <Star className="size-3 fill-amber-400 text-amber-400" />
               <span className="font-semibold text-foreground">{product.rating}</span>
               <span className="hidden xs:inline">({product.reviews})</span>
-            </div>
-
-            <button
-              type="button"
-              ref={btnRef}
-              onClick={handleAdd}
-              className={`inline-flex min-h-8 sm:min-h-9 items-center gap-1 rounded-full px-2.5 sm:px-3 py-1.5 text-[10px] sm:text-xs font-semibold transition-all active:scale-90 ${added ? "bg-primary text-primary-foreground scale-110" : "bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground hover:scale-105"}`}
-            >
-
-              {added ? (
-                <>
-                  <Check className="size-3" /> Added
-                </>
-              ) : (
-                <>
-                  <Plus className="size-3" /> Add
-                </>
-              )}
-            </button>
+          </div>
+          <div className="mt-auto grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 pt-3">
+            <span className="min-w-0 font-serif text-lg font-normal leading-none text-primary sm:text-xl">
+              {formatINR(basePriceINR(product))}
+            </span>
+            {quantity > 0 ? (
+              <div className="grid h-10 grid-cols-[2.5rem_2rem_2.5rem] items-center overflow-hidden rounded-lg bg-primary text-primary-foreground" aria-label={`${product.name} quantity controls`}>
+                <Button variant="ghost" size="icon" onClick={(event) => changeQuantity(event, quantity - 1)} className="size-10 rounded-none text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground" aria-label={`Remove one ${product.name}`}><Minus /></Button>
+                <span className="text-center text-sm font-bold tabular-nums" aria-live="polite">{quantity}</span>
+                <Button variant="ghost" size="icon" onClick={handleAdd} ref={btnRef} className="size-10 rounded-none text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground" aria-label={`Add another ${product.name}`}><Plus /></Button>
+              </div>
+            ) : (
+              <Button type="button" ref={btnRef} onClick={handleAdd} variant="outline" className="h-10 min-w-20 rounded-lg border-primary/40 px-3 text-xs font-bold text-primary hover:bg-primary hover:text-primary-foreground"><Plus /> Add</Button>
+            )}
           </div>
         </div>
-      </Link>
+      </article>
     </motion.div>
   );
 }

@@ -40,6 +40,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMotionPrefs } from "@/lib/motion-prefs";
+import { MobileDeliveryBar } from "./MobileDeliveryBar";
 
 function HeaderPrimaryNav() {
   const items = useNavMenu("header");
@@ -308,11 +309,11 @@ export function Header() {
           : "border-border/30 bg-background/55 backdrop-blur-md shadow-[0_8px_28px_-22px_color-mix(in_oklab,var(--primary)_28%,transparent)] py-2"
       }`}
     >
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 transition-[height] duration-300">
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:h-16 sm:gap-4 sm:px-6 transition-[height] duration-300">
         <div className="flex items-center gap-4 md:gap-8 min-w-0">
           <button
             onClick={() => setMenuOpen(!menuOpen)}
-            className="md:hidden grid size-10 place-items-center rounded-full hover:bg-muted transition-colors"
+            className="md:hidden grid size-11 shrink-0 place-items-center rounded-full hover:bg-muted transition-colors"
             aria-label="Toggle menu"
             aria-expanded={menuOpen}
           >
@@ -334,7 +335,7 @@ export function Header() {
               />
             </div>
           </button>
-          <Logo />
+          <Logo compact className="h-9 w-[7rem] sm:h-11 sm:w-[9.75rem]" />
           <HeaderPrimaryNav />
         </div>
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -350,7 +351,7 @@ export function Header() {
             </kbd>
           </button>
 
-          <ThemeToggle />
+          <span className="hidden md:inline-flex"><ThemeToggle /></span>
           {user && <NotificationBell />}
           <Link
             to="/wishlist"
@@ -366,33 +367,46 @@ export function Header() {
               to="/auth"
               search={{ redirect: undefined }}
               aria-label="Sign in"
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-card px-3.5 py-2 text-xs font-semibold text-foreground hover:bg-muted transition-colors focus-visible:ring-2 focus-visible:ring-primary/40"
+                className="inline-flex size-11 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/40 sm:w-auto sm:gap-1.5 sm:border sm:border-border/60 sm:bg-card sm:px-3.5 sm:py-2 sm:text-xs sm:font-semibold sm:text-foreground"
             >
               <User className="size-3.5" />
-              {sessionLoading ? "…" : "Sign in"}
+                <span className="hidden sm:inline">{sessionLoading ? "…" : "Sign in"}</span>
             </Link>
           )}
           <Link
             to="/cart"
             data-cart-target
             aria-label={`Basket, ${mounted ? cartCount : 0} items`}
-            className={`relative inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)] transition-all ${
+            className={`relative inline-flex size-11 items-center justify-center gap-1 rounded-full bg-primary p-2 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)] transition-all sm:w-auto sm:px-4 ${
               reduce ? "duration-150" : "duration-300"
             } hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 active:scale-95 will-change-transform group`}
           >
             <ShoppingBasket className="size-4 transition-transform group-hover:rotate-[-8deg] group-active:scale-90" />
             <span className="hidden sm:inline">Basket</span>
             <span
-              className={`grid min-w-6 place-items-center rounded-full px-1.5 py-0.5 text-[11px] font-bold tabular-nums transition-all duration-300 group-hover:bg-primary-foreground/30 ${
+              className={`absolute -right-1 -top-1 grid min-h-5 min-w-5 place-items-center rounded-full border-2 border-background bg-primary-foreground px-1 text-[10px] font-bold tabular-nums text-primary transition-all duration-300 sm:static sm:min-w-6 sm:border-0 sm:bg-primary-foreground/20 sm:px-1.5 sm:py-0.5 sm:text-[11px] sm:text-primary-foreground ${
                 isAnimatingCount
-                  ? "bg-amber-400 text-amber-950 scale-125 shadow-[0_0_12px_rgba(251,191,36,0.5)]"
-                  : "bg-primary-foreground/20 text-primary-foreground"
+                  ? "scale-125 shadow-[var(--shadow-soft)]"
+                  : ""
               }`}
             >
               {mounted ? cartCount : 0}
             </span>
           </Link>
         </div>
+      </div>
+
+      <div className="mx-auto grid max-w-7xl gap-2 border-t border-border/40 px-3 py-2 md:hidden">
+        <MobileDeliveryBar />
+        <button
+          type="button"
+          onClick={() => handleSearchOpenChange(true)}
+          className="grid min-h-11 w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-lg border border-border/70 bg-card/90 px-3 text-left shadow-[var(--shadow-card)]"
+          aria-label="Search vegetables, fruits and groceries"
+        >
+          <Search className="size-4 shrink-0 text-primary" aria-hidden />
+          <span className="truncate text-sm text-muted-foreground">Search vegetables, fruits, groceries…</span>
+        </button>
       </div>
 
       <div
