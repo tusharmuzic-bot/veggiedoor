@@ -32,6 +32,8 @@ import { Suspense, lazy, useCallback, useDeferredValue, useEffect, useMemo, useS
 import { Sparkle, Plus, FileArrowDown } from "@phosphor-icons/react";
 import heroImage from "@/assets/hero-harvest.jpg";
 import { Header } from "@/components/veggie/Header";
+import { MobileCategoryRail } from "@/components/veggie/MobileCategoryRail";
+
 import Footer2Demo from "@/components/ui/footer-v2/demo";
 import { ProductCard } from "@/components/veggie/ProductCard";
 
