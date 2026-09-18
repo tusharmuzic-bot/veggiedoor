@@ -32,6 +32,8 @@ import { Suspense, lazy, useCallback, useDeferredValue, useEffect, useMemo, useS
 import { Sparkle, Plus, FileArrowDown } from "@phosphor-icons/react";
 import heroImage from "@/assets/hero-harvest.jpg";
 import { Header } from "@/components/veggie/Header";
+import { MobileCategoryRail } from "@/components/veggie/MobileCategoryRail";
+
 import Footer2Demo from "@/components/ui/footer-v2/demo";
 import { ProductCard } from "@/components/veggie/ProductCard";
 
@@ -284,13 +286,15 @@ function Home() {
   return (
     <div className="min-h-screen bg-background">
       <Header />
+      <MobileCategoryRail />
       <main className="relative">
         {/* Hero */}
         <section className="relative overflow-hidden">
           {/* The CMS hero media now renders inside the hero card (right column)
             instead of behind the copy — no more static photo sitting on top of
             the uploaded video. */}
-          <div className="mx-auto grid max-w-[88rem] grid-cols-1 items-center gap-12 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-[0.85fr_1.15fr]">
+          <div className="mx-auto grid max-w-[88rem] grid-cols-1 items-center gap-8 px-4 py-8 sm:gap-12 sm:px-6 sm:py-16 md:py-24 lg:grid-cols-[0.85fr_1.15fr]">
+
             {/* LCP candidate: rendered opaque on first paint (no opacity gating) so
               the headline paints from SSR HTML before hydration. */}
             <motion.div initial={false} animate={{ y: 0 }} transition={{ duration: 0.6 }}>
@@ -307,7 +311,7 @@ function Home() {
                 {heroSubtitle}
               </p>
 
-              <div className="relative mt-8 max-w-xl">
+              <div className="relative mt-8 hidden max-w-xl md:block">
                 <label htmlFor="hero-search" className="sr-only">
                   Search products
                 </label>
