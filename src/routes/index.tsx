@@ -311,7 +311,7 @@ function Home() {
                 {heroSubtitle}
               </p>
 
-              <div className="relative mt-8 max-w-xl">
+              <div className="relative mt-8 hidden max-w-xl md:block">
                 <label htmlFor="hero-search" className="sr-only">
                   Search products
                 </label>
