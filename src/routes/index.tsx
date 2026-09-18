@@ -284,13 +284,15 @@ function Home() {
   return (
     <div className="min-h-screen bg-background">
       <Header />
+      <MobileCategoryRail />
       <main className="relative">
         {/* Hero */}
         <section className="relative overflow-hidden">
           {/* The CMS hero media now renders inside the hero card (right column)
             instead of behind the copy — no more static photo sitting on top of
             the uploaded video. */}
-          <div className="mx-auto grid max-w-[88rem] grid-cols-1 items-center gap-12 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-[0.85fr_1.15fr]">
+          <div className="mx-auto grid max-w-[88rem] grid-cols-1 items-center gap-8 px-4 py-8 sm:gap-12 sm:px-6 sm:py-16 md:py-24 lg:grid-cols-[0.85fr_1.15fr]">
+
             {/* LCP candidate: rendered opaque on first paint (no opacity gating) so
               the headline paints from SSR HTML before hydration. */}
             <motion.div initial={false} animate={{ y: 0 }} transition={{ duration: 0.6 }}>
