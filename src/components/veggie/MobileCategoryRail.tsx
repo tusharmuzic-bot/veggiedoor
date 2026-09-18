@@ -24,6 +24,8 @@ export function MobileCategoryRail() {
         <li className="snap-start">
           <Link
             to="/shop"
+            search={{ q: undefined, category: undefined, mode: "instant" }}
+
             className="flex min-h-11 w-16 flex-col items-center gap-1 rounded-lg px-1 py-1 text-[10px] font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <span className="grid size-11 place-items-center rounded-xl bg-primary/10 text-primary">
