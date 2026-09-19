@@ -130,7 +130,7 @@ export function MobileDeliveryBar() {
                   <span className="block truncate text-sm font-semibold">{item.name}</span>
                   <span className="block text-xs font-normal text-muted-foreground">PIN {item.pincode}</span>
                 </span>
-                <span className="shrink-0 text-xs font-semibold text-primary">{item.window}</span>
+                <span className="shrink-0 text-xs font-semibold text-primary">{item.eta_window}</span>
               </Button>
             ))}
             {matches.length === 0 ? (
