@@ -50,16 +50,25 @@ export function MobileDeliveryBar() {
     select(cached.pincode, label || cached.pincode);
   }, [pincode, select]);
 
-  const area = mounted ? findArea(pincode) : undefined;
+  const { data: zones } = useQuery(deliveryZonesQuery);
+  const serviceable = useMemo(
+    () => (zones ?? []).filter((zone) => zone.is_serviceable),
+    [zones],
+  );
+  const area = mounted ? findZoneByPincode(serviceable, pincode) : undefined;
   const matches = useMemo(() => {
     const term = query.trim().toLowerCase();
-    if (!term) return AREAS;
-    return AREAS.filter(
+    if (!term) return serviceable;
+    return serviceable.filter(
       (item) => item.name.toLowerCase().includes(term) || item.pincode.includes(term),
     );
-  }, [query]);
+  }, [query, serviceable]);
 
-  const primary = area ? `Delivery in ${area.window}` : pincode ? "Area not serviceable" : "Choose delivery location";
+  const primary = area
+    ? `Delivery in ${area.eta_window}`
+    : pincode
+      ? "Area not serviceable"
+      : "Choose delivery location";
   const secondary = area
     ? selectedLabel || `${area.name} · ${area.pincode}`
     : pincode
