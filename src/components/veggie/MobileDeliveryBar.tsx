@@ -1,6 +1,7 @@
 import { ChevronDown, MapPin, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { AREAS, findArea } from "@/lib/delivery-areas";
+import { useQuery } from "@tanstack/react-query";
+import { deliveryZonesQuery, findZoneByPincode } from "@/lib/delivery-zones";
 import { useDeliverySelection } from "@/lib/delivery-selection";
 import { Button } from "@/components/ui/button";
 import {
@@ -49,16 +50,25 @@ export function MobileDeliveryBar() {
     select(cached.pincode, label || cached.pincode);
   }, [pincode, select]);
 
-  const area = mounted ? findArea(pincode) : undefined;
+  const { data: zones } = useQuery(deliveryZonesQuery);
+  const serviceable = useMemo(
+    () => (zones ?? []).filter((zone) => zone.is_serviceable),
+    [zones],
+  );
+  const area = mounted ? findZoneByPincode(serviceable, pincode) : undefined;
   const matches = useMemo(() => {
     const term = query.trim().toLowerCase();
-    if (!term) return AREAS;
-    return AREAS.filter(
+    if (!term) return serviceable;
+    return serviceable.filter(
       (item) => item.name.toLowerCase().includes(term) || item.pincode.includes(term),
     );
-  }, [query]);
+  }, [query, serviceable]);
 
-  const primary = area ? `Delivery in ${area.window}` : pincode ? "Area not serviceable" : "Choose delivery location";
+  const primary = area
+    ? `Delivery in ${area.eta_window}`
+    : pincode
+      ? "Area not serviceable"
+      : "Choose delivery location";
   const secondary = area
     ? selectedLabel || `${area.name} · ${area.pincode}`
     : pincode
@@ -120,7 +130,7 @@ export function MobileDeliveryBar() {
                   <span className="block truncate text-sm font-semibold">{item.name}</span>
                   <span className="block text-xs font-normal text-muted-foreground">PIN {item.pincode}</span>
                 </span>
-                <span className="shrink-0 text-xs font-semibold text-primary">{item.window}</span>
+                <span className="shrink-0 text-xs font-semibold text-primary">{item.eta_window}</span>
               </Button>
             ))}
             {matches.length === 0 ? (

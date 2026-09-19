@@ -77,6 +77,7 @@ import { Route as AdminImportRouteImport } from './routes/admin.import'
 import { Route as AdminHomepageRouteImport } from './routes/admin.homepage'
 import { Route as AdminErrorsRouteImport } from './routes/admin.errors'
 import { Route as AdminDiagnosticsRouteImport } from './routes/admin.diagnostics'
+import { Route as AdminDeliveryZonesRouteImport } from './routes/admin.delivery-zones'
 import { Route as AdminCustomersRouteImport } from './routes/admin.customers'
 import { Route as AdminCouponsRouteImport } from './routes/admin.coupons'
 import { Route as AdminCouponUsageRouteImport } from './routes/admin.coupon-usage'
@@ -458,6 +459,11 @@ const AdminDiagnosticsRoute = AdminDiagnosticsRouteImport.update({
   path: '/diagnostics',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminDeliveryZonesRoute = AdminDeliveryZonesRouteImport.update({
+  id: '/delivery-zones',
+  path: '/delivery-zones',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminCustomersRoute = AdminCustomersRouteImport.update({
   id: '/customers',
   path: '/customers',
@@ -722,6 +728,7 @@ export interface FileRoutesByFullPath {
   '/admin/coupon-usage': typeof AdminCouponUsageRoute
   '/admin/coupons': typeof AdminCouponsRoute
   '/admin/customers': typeof AdminCustomersRouteWithChildren
+  '/admin/delivery-zones': typeof AdminDeliveryZonesRoute
   '/admin/diagnostics': typeof AdminDiagnosticsRoute
   '/admin/errors': typeof AdminErrorsRoute
   '/admin/homepage': typeof AdminHomepageRoute
@@ -831,6 +838,7 @@ export interface FileRoutesByTo {
   '/admin/coupon-usage': typeof AdminCouponUsageRoute
   '/admin/coupons': typeof AdminCouponsRoute
   '/admin/customers': typeof AdminCustomersRouteWithChildren
+  '/admin/delivery-zones': typeof AdminDeliveryZonesRoute
   '/admin/diagnostics': typeof AdminDiagnosticsRoute
   '/admin/errors': typeof AdminErrorsRoute
   '/admin/homepage': typeof AdminHomepageRoute
@@ -943,6 +951,7 @@ export interface FileRoutesById {
   '/admin/coupon-usage': typeof AdminCouponUsageRoute
   '/admin/coupons': typeof AdminCouponsRoute
   '/admin/customers': typeof AdminCustomersRouteWithChildren
+  '/admin/delivery-zones': typeof AdminDeliveryZonesRoute
   '/admin/diagnostics': typeof AdminDiagnosticsRoute
   '/admin/errors': typeof AdminErrorsRoute
   '/admin/homepage': typeof AdminHomepageRoute
@@ -1055,6 +1064,7 @@ export interface FileRouteTypes {
     | '/admin/coupon-usage'
     | '/admin/coupons'
     | '/admin/customers'
+    | '/admin/delivery-zones'
     | '/admin/diagnostics'
     | '/admin/errors'
     | '/admin/homepage'
@@ -1164,6 +1174,7 @@ export interface FileRouteTypes {
     | '/admin/coupon-usage'
     | '/admin/coupons'
     | '/admin/customers'
+    | '/admin/delivery-zones'
     | '/admin/diagnostics'
     | '/admin/errors'
     | '/admin/homepage'
@@ -1275,6 +1286,7 @@ export interface FileRouteTypes {
     | '/admin/coupon-usage'
     | '/admin/coupons'
     | '/admin/customers'
+    | '/admin/delivery-zones'
     | '/admin/diagnostics'
     | '/admin/errors'
     | '/admin/homepage'
@@ -1881,6 +1893,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminDiagnosticsRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/delivery-zones': {
+      id: '/admin/delivery-zones'
+      path: '/delivery-zones'
+      fullPath: '/admin/delivery-zones'
+      preLoaderRoute: typeof AdminDeliveryZonesRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/customers': {
       id: '/admin/customers'
       path: '/customers'
@@ -2268,6 +2287,7 @@ interface AdminRouteChildren {
   AdminCouponUsageRoute: typeof AdminCouponUsageRoute
   AdminCouponsRoute: typeof AdminCouponsRoute
   AdminCustomersRoute: typeof AdminCustomersRouteWithChildren
+  AdminDeliveryZonesRoute: typeof AdminDeliveryZonesRoute
   AdminDiagnosticsRoute: typeof AdminDiagnosticsRoute
   AdminErrorsRoute: typeof AdminErrorsRoute
   AdminHomepageRoute: typeof AdminHomepageRoute
@@ -2306,6 +2326,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminCouponUsageRoute: AdminCouponUsageRoute,
   AdminCouponsRoute: AdminCouponsRoute,
   AdminCustomersRoute: AdminCustomersRouteWithChildren,
+  AdminDeliveryZonesRoute: AdminDeliveryZonesRoute,
   AdminDiagnosticsRoute: AdminDiagnosticsRoute,
   AdminErrorsRoute: AdminErrorsRoute,
   AdminHomepageRoute: AdminHomepageRoute,

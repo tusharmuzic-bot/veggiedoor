@@ -15,6 +15,13 @@
       "when": 1789776506102,
       "tag": "0001_fix_storefront_image_read_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1789777194749,
+      "tag": "0002_create_delivery_zones",
+      "breakpoints": true
     }
   ]
 }
