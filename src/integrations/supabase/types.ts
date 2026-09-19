@@ -676,6 +676,48 @@ export type Database = {
         }
         Relationships: []
       }
+      delivery_zones: {
+        Row: {
+          created_at: string
+          delivery_fee_override: number | null
+          delivery_mode: string
+          eta_window: string
+          id: string
+          is_serviceable: boolean
+          name: string
+          pincode: string
+          slug: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          delivery_fee_override?: number | null
+          delivery_mode?: string
+          eta_window: string
+          id?: string
+          is_serviceable?: boolean
+          name: string
+          pincode: string
+          slug: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          delivery_fee_override?: number | null
+          delivery_mode?: string
+          eta_window?: string
+          id?: string
+          is_serviceable?: boolean
+          name?: string
+          pincode?: string
+          slug?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       dynamic_pricing_rules: {
         Row: {
           flat_fee: number | null
