@@ -41,6 +41,7 @@ import {
   Loader2,
   Mail as MailIcon,
   Truck,
+  MapPin,
   Lock,
   Heart,
   Bug,
