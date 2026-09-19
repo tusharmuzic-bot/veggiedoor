@@ -8,6 +8,13 @@
       "when": 1789776434948,
       "tag": "0000_tighten_permissive_rls_and_storage_read_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1789776506102,
+      "tag": "0001_fix_storefront_image_read_policies",
+      "breakpoints": true
     }
   ]
 }
