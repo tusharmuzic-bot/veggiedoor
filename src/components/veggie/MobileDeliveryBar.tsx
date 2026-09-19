@@ -1,6 +1,7 @@
 import { ChevronDown, MapPin, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { AREAS, findArea } from "@/lib/delivery-areas";
+import { useQuery } from "@tanstack/react-query";
+import { deliveryZonesQuery, findZoneByPincode } from "@/lib/delivery-zones";
 import { useDeliverySelection } from "@/lib/delivery-selection";
 import { Button } from "@/components/ui/button";
 import {
