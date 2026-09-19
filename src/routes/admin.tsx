@@ -175,6 +175,7 @@ const NAV: readonly NavItem[] = [
   { to: "/admin/activity", label: "Audit Log", icon: Activity, section: "activity" },
   { to: "/admin/settings", label: "Settings", icon: Settings, section: "settings" },
   { to: "/admin/logistics", label: "Operations", icon: Truck, section: "logistics" },
+  { to: "/admin/delivery-zones", label: "Delivery Zones", icon: MapPin, section: "logistics" },
 
   { to: "/admin/diagnostics", label: "Diagnostics", icon: Stethoscope, section: "diagnostics" },
   { to: "/admin/sync-health", label: "Sync Health", icon: Radio, section: "sync" },
