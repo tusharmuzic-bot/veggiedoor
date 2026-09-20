@@ -92,8 +92,13 @@ export function ImageEditor({
           cacheControl: "31536000",
         });
         if (error) throw error;
-        const url = supabase.storage.from("cms-media").getPublicUrl(path).data.publicUrl;
-        srcset.push({ w: v.w, h: v.h, url });
+        // Private bucket: store a long-lived signed URL so the variant
+        // resolves without a public-read policy.
+        const { data: signed, error: signErr } = await supabase.storage
+          .from("cms-media")
+          .createSignedUrl(path, 60 * 60 * 24 * 365);
+        if (signErr || !signed) throw signErr ?? new Error("Sign failed");
+        srcset.push({ w: v.w, h: v.h, url: signed.signedUrl });
         onProgress((i + 1) / (variants.length + 1));
       }
       const primary = [...srcset].sort((a, b) => b.w - a.w)[0];

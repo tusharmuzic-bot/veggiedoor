@@ -1534,11 +1534,16 @@ function SoundRow({
         .from("cms-media")
         .upload(path, file, { cacheControl: "31536000", upsert: false, contentType: file.type });
       if (error) throw error;
-      const { data } = supabase.storage.from("cms-media").getPublicUrl(path);
-      setSfxCustomUrl(s.name, data.publicUrl);
+      // Private bucket: store a long-lived signed URL so the sound plays
+      // without a public-read policy.
+      const { data: signed, error: signErr } = await supabase.storage
+        .from("cms-media")
+        .createSignedUrl(path, 60 * 60 * 24 * 365);
+      if (signErr || !signed) throw signErr ?? new Error("Sign failed");
+      setSfxCustomUrl(s.name, signed.signedUrl);
       void logAdminAction(`sound.customUrl.${s.name}`, "settings", null, {
         before: custom ?? null,
-        after: data.publicUrl,
+        after: signed.signedUrl,
       });
       toast.success(`Custom ${s.label} sound uploaded`);
     } catch (e) {
