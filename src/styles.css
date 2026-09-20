@@ -189,8 +189,21 @@
       radial-gradient(ellipse 80% 42% at 8% 0%, color-mix(in oklab, var(--primary) 7%, transparent), transparent 72%),
       radial-gradient(ellipse 70% 38% at 92% 100%, color-mix(in oklab, var(--primary-glow) 4%, transparent), transparent 74%),
       linear-gradient(180deg, color-mix(in oklab, var(--card) 30%, transparent), transparent 38%);
-    background-attachment: fixed;
+    /* NOTE: `background-attachment: fixed` is deliberately NOT set here.
+       On iOS Safari a fixed body background forces a viewport-sized
+       compositing surface that is re-rasterised on every scroll frame and on
+       every pinch-zoom scale change, which exhausts the WebKit render
+       process ("A problem repeatedly occurred"). Desktop pointer devices
+       opt back in below. */
+    background-attachment: scroll;
   }
+
+  @media (hover: hover) and (pointer: fine) and (min-width: 1024px) {
+    :root:not(.dark) body {
+      background-attachment: fixed;
+    }
+  }
+
 
   h1,
   h2,
