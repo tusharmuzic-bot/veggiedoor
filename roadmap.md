@@ -5,6 +5,8 @@
 - [x] Add compact product cards with live quantity controls.
 - [x] Add dynamic View basket bar above mobile navigation with safe spacing.
 - [x] Apply low-risk storefront performance improvements.
+- [x] Cache catalogue search results so typing does not re-scan the catalogue.
+- [x] Re-verify 320–768px layouts for home, shop, product detail and basket (no sideways scroll).
 - [x] Verify 320–768px mobile layouts and representative desktop behavior.
 - [x] Run typecheck.
 - [ ] Live checkout total comparison — blocked: needs a confirmed shopper account (email confirmation required).

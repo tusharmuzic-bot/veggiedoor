@@ -168,7 +168,31 @@ type SearchEntry = {
 
 let SEARCH_INDEX: SearchEntry[] = [];
 
+// Small LRU-ish cache so repeated / incremental typing ("to", "tom", "toma")
+// does not re-scan the whole catalogue on every keystroke. Cleared whenever
+// the catalogue is re-hydrated so results can never go stale.
+const SEARCH_CACHE = new Map<string, ProductSearchHit[]>();
+const SEARCH_CACHE_MAX = 120;
+
+function cacheGet(key: string): ProductSearchHit[] | undefined {
+  const hit = SEARCH_CACHE.get(key);
+  if (!hit) return undefined;
+  // Refresh recency.
+  SEARCH_CACHE.delete(key);
+  SEARCH_CACHE.set(key, hit);
+  return hit;
+}
+
+function cacheSet(key: string, value: ProductSearchHit[]) {
+  SEARCH_CACHE.set(key, value);
+  if (SEARCH_CACHE.size > SEARCH_CACHE_MAX) {
+    const oldest = SEARCH_CACHE.keys().next().value;
+    if (oldest !== undefined) SEARCH_CACHE.delete(oldest);
+  }
+}
+
 function rebuildSearchIndex() {
+  SEARCH_CACHE.clear();
   SEARCH_INDEX = PRODUCTS.map((p) => {
     const cat = CATEGORIES.find((c) => c.slug === p.category);
     const nameLc = p.name.toLowerCase();
@@ -197,6 +221,9 @@ export function searchProducts(query: string): Product[] {
 export function searchProductsRanked(query: string, limit = 8): ProductSearchHit[] {
   const q = query.trim().toLowerCase();
   if (!q) return [];
+  const key = `${limit}:${q}`;
+  const cached = cacheGet(key);
+  if (cached) return cached;
   const nameHits: ProductSearchHit[] = [];
   const catHits: ProductSearchHit[] = [];
   const descHits: ProductSearchHit[] = [];
@@ -213,7 +240,9 @@ export function searchProductsRanked(query: string, limit = 8): ProductSearchHit
       descHits.push({ product: entry.product, matchedIn: "description" });
     }
   }
-  return [...nameHits, ...catHits, ...descHits].slice(0, limit);
+  const out = [...nameHits, ...catHits, ...descHits].slice(0, limit);
+  cacheSet(key, out);
+  return out;
 }
 
 // ----------------------------------------------------------------------------
