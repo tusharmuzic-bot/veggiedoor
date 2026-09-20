@@ -221,6 +221,9 @@ export function searchProducts(query: string): Product[] {
 export function searchProductsRanked(query: string, limit = 8): ProductSearchHit[] {
   const q = query.trim().toLowerCase();
   if (!q) return [];
+  const key = `${limit}:${q}`;
+  const cached = cacheGet(key);
+  if (cached) return cached;
   const nameHits: ProductSearchHit[] = [];
   const catHits: ProductSearchHit[] = [];
   const descHits: ProductSearchHit[] = [];
@@ -237,7 +240,9 @@ export function searchProductsRanked(query: string, limit = 8): ProductSearchHit
       descHits.push({ product: entry.product, matchedIn: "description" });
     }
   }
-  return [...nameHits, ...catHits, ...descHits].slice(0, limit);
+  const out = [...nameHits, ...catHits, ...descHits].slice(0, limit);
+  cacheSet(key, out);
+  return out;
 }
 
 // ----------------------------------------------------------------------------
