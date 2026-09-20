@@ -27,7 +27,7 @@ import type { VariantsMeta } from "@/lib/image-variants";
 import { enqueueMediaJob } from "@/lib/media-jobs";
 import { useAdminRoles } from "@/hooks/use-admin-roles";
 import { canPerform } from "@/lib/admin-permissions";
-import { resignBatch } from "@/lib/storage-url";
+import { resignBatch, resolveSignedUrl } from "@/lib/storage-url";
 import { playSfx } from "@/lib/sfx";
 
 export const Route = createFileRoute("/admin/media")({
@@ -58,6 +58,24 @@ const BUCKET = "cms-media";
 function publicUrl(path: string): string {
   const { data } = supabase.storage.from(BUCKET).getPublicUrl(path);
   return data.publicUrl;
+}
+
+/** The bucket is private: previews work through SmartImage's signed-URL
+ *  fallback, and copy/display resolve a signed URL on demand. */
+function SignedUrlText({ path }: { path: string }) {
+  const [url, setUrl] = useState<string>(path);
+  useMemo(() => {
+    let alive = true;
+    resolveSignedUrl(BUCKET, path)
+      .then((u) => {
+        if (alive) setUrl(u);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [path]);
+  return <span className="font-mono break-all">{url}</span>;
 }
 
 function bytes(n: number | null): string {
@@ -225,9 +243,14 @@ function MediaLibrary() {
     }
   };
 
-  const copyUrl = (row: MediaRow) => {
-    navigator.clipboard.writeText(publicUrl(row.path));
-    toast.success("URL copied");
+  const copyUrl = async (row: MediaRow) => {
+    try {
+      const url = await resolveSignedUrl(BUCKET, row.path);
+      await navigator.clipboard.writeText(url);
+      toast.success("Signed URL copied");
+    } catch {
+      toast.error("Could not create a download link");
+    }
   };
 
   return (
@@ -574,7 +597,7 @@ function MediaDetail({
           </div>
 
           <div className="mt-4 rounded-xl bg-muted p-2 text-[11px] text-muted-foreground">
-            <span className="font-mono break-all">{publicUrl(row.path)}</span>
+            <SignedUrlText path={row.path} />
           </div>
 
           <div className="mt-auto flex flex-wrap gap-2 pt-4">
