@@ -10,3 +10,10 @@
 - [x] Verify 320–768px mobile layouts and representative desktop behavior.
 - [x] Run typecheck.
 - [ ] Live checkout total comparison — blocked: needs a confirmed shopper account (email confirmation required).
+
+## Mobile Safari stability
+- [x] Remove the fixed full-page gradient repaint on touch devices.
+- [x] Drop live blur surfaces, decorative glows and the ambient layer on touch/small screens.
+- [x] Pause the hero video when it scrolls away or the tab is hidden.
+- [x] Slow the splash progress timer.
+- [x] Verify scroll + repeated zoom at 390px on home, shop, product and basket; desktop look unchanged.
