@@ -349,6 +349,20 @@
   .ambient-depth {
     display: none;
   }
+
+  /* Large-radius decorative glows: each one is an extra oversized layer that
+     WebKit re-filters on every zoom step. */
+  [class*="blur-3xl"],
+  [class*="blur-2xl"] {
+    filter: none !important;
+  }
+
+  /* Splash: keep the brand moment, drop the spinning 78vmin blurred cone. */
+  .splash-aura {
+    filter: none;
+    opacity: 0.32;
+    animation: none;
+  }
 }
 
 /* Hide the "Edit with Lovable" badge on published deployments */
