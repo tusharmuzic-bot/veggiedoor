@@ -46,6 +46,10 @@ export function HeroPlayer({
       .catch(() => {});
   };
 
+  // Start loading when the player nears the viewport, and — crucially for
+  // mobile Safari — stop decoding frames whenever it scrolls away or the tab
+  // is hidden. A decoding video pinned off-screen keeps a GPU surface alive
+  // and is a common cause of the WebKit render process being killed.
   useEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
@@ -55,15 +59,30 @@ export function HeroPlayer({
     }
     const io = new IntersectionObserver(
       (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          setActive(true);
-          io.disconnect();
+        const visible = entries.some((e) => e.isIntersecting);
+        if (visible) setActive(true);
+        const video = ref.current;
+        if (!video) return;
+        if (visible) {
+          if (video.paused && !document.hidden) void video.play().catch(() => {});
+        } else if (!video.paused) {
+          video.pause();
         }
       },
-      { rootMargin: "300px 0px" },
+      { rootMargin: "300px 0px", threshold: 0 },
     );
     io.observe(el);
-    return () => io.disconnect();
+
+    const onVisibility = () => {
+      const video = ref.current;
+      if (!video) return;
+      if (document.hidden) video.pause();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      io.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, []);
 
   useEffect(() => {
