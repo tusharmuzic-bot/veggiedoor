@@ -318,6 +318,40 @@
   opacity: 0.7;
 }
 
+/* ---------------------------------------------------------------- */
+/* Mobile Safari stability layer                                     */
+/* ---------------------------------------------------------------- */
+/* On touch devices WebKit rasterises every backdrop-filter surface into its
+   own compositing layer and re-rasterises all of them on each scroll frame
+   and on every pinch-zoom scale step. With dozens of translucent cards this
+   exhausts the render process and the tab is killed ("A problem repeatedly
+   occurred"). Drop the live blurs on touch/small viewports and compensate
+   with fully opaque surfaces so the design still reads as layered. */
+@media (max-width: 1023px), (pointer: coarse) {
+  [class*="backdrop-blur"],
+  .glass,
+  .glass-strong,
+  :root:not(.dark) :where(div, article, section, aside)[class*="bg-card"][class*="rounded"]:not([class*="rounded-full"]) {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  :root:not(.dark) :where(div, article, section, aside)[class*="bg-card"][class*="rounded"]:not([class*="rounded-full"]) {
+    background-color: var(--card);
+  }
+
+  .glass,
+  .glass-strong {
+    background: var(--card);
+  }
+
+  /* Decorative full-viewport fixed gradient with two blur(72px) layers:
+     pure cost, no information. Desktop keeps it. */
+  .ambient-depth {
+    display: none;
+  }
+}
+
 /* Hide the "Edit with Lovable" badge on published deployments */
 /* The badge is injected as an iframe/link element; these rules remove it
  * from the visual tree AND the layout flow so it cannot occupy space,
