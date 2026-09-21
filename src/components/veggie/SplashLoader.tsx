@@ -56,7 +56,9 @@ export function SplashLoader() {
           setDone(true);
         }, 700);
       }
-    }, 60);
+      // 100ms is imperceptible for a progress bar and a third of the wakeups
+      // of a 60ms timer during first paint on mobile.
+    }, 100);
 
     return () => {
       window.clearInterval(frame);
