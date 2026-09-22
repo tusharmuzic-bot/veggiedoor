@@ -87,8 +87,9 @@ function ProductCardImpl({ product, index = 0 }: { product: Product; index?: num
           <img
             src={product.image}
             alt={product.name}
-            width={800}
-            height={800}
+            width={600}
+            height={600}
+            sizes="(min-width: 1024px) 320px, 50vw"
             loading={index < 4 ? "eager" : "lazy"}
             fetchPriority={index < 2 ? "high" : "auto"}
             decoding="async"
