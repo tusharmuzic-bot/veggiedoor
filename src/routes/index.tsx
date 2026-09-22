@@ -381,8 +381,9 @@ function Home() {
                   <img
                     src={heroPoster || heroImage}
                     alt="Overhead shot of fresh vegetables and fruits"
-                    width={1600}
-                    height={1200}
+                    width={1400}
+                    height={1050}
+                    sizes="(min-width: 1024px) 45vw, 100vw"
                     fetchPriority="high"
                     loading="eager"
                     decoding="async"
