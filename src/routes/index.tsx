@@ -381,8 +381,9 @@ function Home() {
                   <img
                     src={heroPoster || heroImage}
                     alt="Overhead shot of fresh vegetables and fruits"
-                    width={1600}
-                    height={1200}
+                    width={1400}
+                    height={1050}
+                    sizes="(min-width: 1024px) 45vw, 100vw"
                     fetchPriority="high"
                     loading="eager"
                     decoding="async"
@@ -484,8 +485,9 @@ function Home() {
                       <img
                         src={c.image}
                         alt={`${c.name} category — fresh ${c.name.toLowerCase()} from VeggieDoor`}
-                        width={800}
-                        height={1000}
+                        width={700}
+                        height={875}
+                        sizes="(min-width: 1024px) 320px, 45vw"
                         loading="lazy"
                         decoding="async"
                         className="absolute inset-0 h-full w-full object-cover transition-transform duration-[900ms] ease-out group-hover:scale-110"
