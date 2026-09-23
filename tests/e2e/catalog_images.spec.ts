@@ -27,7 +27,7 @@ async function collectBrokenImages(page: Page): Promise<string[]> {
 const SURFACES = [
   { name: "home", path: "/" },
   { name: "shop", path: "/shop" },
-  { name: "categories", path: "/categories" },
+  { name: "category", path: "/category/tomatoes" },
   { name: "search results", path: "/shop?q=tomato" },
 ];
 
