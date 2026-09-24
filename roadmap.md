@@ -9,7 +9,7 @@
 - [x] Re-verify 320–768px layouts for home, shop, product detail and basket (no sideways scroll).
 - [x] Verify 320–768px mobile layouts and representative desktop behavior.
 - [x] Run typecheck.
-- [ ] Live checkout total comparison — blocked: needs a confirmed shopper account (email confirmation required).
+- [x] Live checkout total comparison — mobile COD order VD-55819F4C placed; totals match.
 
 ## Mobile Safari stability
 - [x] Remove the fixed full-page gradient repaint on touch devices.
