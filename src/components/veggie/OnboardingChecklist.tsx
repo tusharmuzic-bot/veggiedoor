@@ -100,7 +100,7 @@ export function OnboardingChecklist() {
 
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 w-full max-w-sm px-4 sm:px-0 pointer-events-auto">
+    <div className="fixed bottom-6 right-6 z-50 hidden w-full max-w-sm pointer-events-auto md:block">
       <AnimatePresence mode="wait">
         {isOpen ? (
           <motion.div
