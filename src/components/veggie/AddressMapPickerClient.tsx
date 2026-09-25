@@ -50,7 +50,7 @@ function MapInteraction({ point, onCommit }: { point: Point; onCommit: (point: P
 }
 
 /** Lightweight OpenStreetMap picker with live admin-configured coverage circles. */
-export function AddressMapPicker({ lat, lng, onChange, className }: Props) {
+export function AddressMapPickerClient({ lat, lng, onChange, className }: Props) {
   const reverse = useServerFn(reverseGeocode);
   const { data: zones = [] } = useQuery(deliveryZonesQuery);
   const [busy, setBusy] = useState(false);
