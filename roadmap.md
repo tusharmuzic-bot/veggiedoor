@@ -18,4 +18,4 @@
 - [x] Slow the splash progress timer.
 - [x] Verify scroll + repeated zoom at 390px on home, shop, product and basket; desktop look unchanged.
 
-- [ ] Delivery location picker + coverage map (plan approved 2026-09-25) — blocked: database paused
+- [x] Delivery location picker + coverage map, guest/account saved places, admin radii, and checkout coverage checks.

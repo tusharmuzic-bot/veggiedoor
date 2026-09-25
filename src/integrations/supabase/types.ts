@@ -60,6 +60,7 @@ export type Database = {
           state: string
           updated_at: string
           user_id: string
+          zone_id: string | null
         }
         Insert: {
           city?: string
@@ -79,6 +80,7 @@ export type Database = {
           state?: string
           updated_at?: string
           user_id: string
+          zone_id?: string | null
         }
         Update: {
           city?: string
@@ -98,8 +100,17 @@ export type Database = {
           state?: string
           updated_at?: string
           user_id?: string
+          zone_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "addresses_zone_id_fkey"
+            columns: ["zone_id"]
+            isOneToOne: false
+            referencedRelation: "delivery_zones"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       admin_activity_log: {
         Row: {
@@ -684,8 +695,11 @@ export type Database = {
           eta_window: string
           id: string
           is_serviceable: boolean
+          latitude: number | null
+          longitude: number | null
           name: string
           pincode: string
+          radius_km: number | null
           slug: string
           sort_order: number
           updated_at: string
@@ -697,8 +711,11 @@ export type Database = {
           eta_window: string
           id?: string
           is_serviceable?: boolean
+          latitude?: number | null
+          longitude?: number | null
           name: string
           pincode: string
+          radius_km?: number | null
           slug: string
           sort_order?: number
           updated_at?: string
@@ -710,8 +727,11 @@ export type Database = {
           eta_window?: string
           id?: string
           is_serviceable?: boolean
+          latitude?: number | null
+          longitude?: number | null
           name?: string
           pincode?: string
+          radius_km?: number | null
           slug?: string
           sort_order?: number
           updated_at?: string

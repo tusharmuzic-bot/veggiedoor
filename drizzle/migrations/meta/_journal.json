@@ -22,6 +22,20 @@
       "when": 1789777194749,
       "tag": "0002_create_delivery_zones",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1790339901063,
+      "tag": "0003_add_delivery_zone_map_coverage",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1790340278812,
+      "tag": "0004_enforce_order_delivery_coverage",
+      "breakpoints": true
     }
   ]
 }

@@ -12,6 +12,9 @@ export type DeliveryZone = {
   is_serviceable: boolean;
   delivery_fee_override: number | null;
   sort_order: number;
+  latitude: number | null;
+  longitude: number | null;
+  radius_km: number | null;
 };
 
 /** Fallback list used only when the admin-managed zones cannot be read. */
@@ -25,12 +28,15 @@ const FALLBACK_ZONES: DeliveryZone[] = AREAS.map((area: Area, index) => ({
   is_serviceable: true,
   delivery_fee_override: null,
   sort_order: index + 1,
+  latitude: null,
+  longitude: null,
+  radius_km: 3,
 }));
 
 export async function fetchDeliveryZones(): Promise<DeliveryZone[]> {
   const { data, error } = await supabase
     .from("delivery_zones")
-    .select("id,name,slug,pincode,eta_window,delivery_mode,is_serviceable,delivery_fee_override,sort_order")
+    .select("id,name,slug,pincode,eta_window,delivery_mode,is_serviceable,delivery_fee_override,sort_order,latitude,longitude,radius_km")
     .order("sort_order", { ascending: true });
 
   if (error || !data || data.length === 0) return FALLBACK_ZONES;

@@ -4,6 +4,10 @@ import { MapPin, Clock, Truck, Search, CheckCircle2, XCircle, X } from "lucide-r
 import { useMemo, useState } from "react";
 import { PageShell } from "@/components/veggie/PageShell";
 import { AREAS } from "@/lib/delivery-areas";
+import { AddressMapPicker } from "@/components/veggie/AddressMapPicker";
+import { useQuery } from "@tanstack/react-query";
+import { deliveryZonesQuery } from "@/lib/delivery-zones";
+import { findCoveringZone } from "@/lib/coverage";
 
 export const Route = createFileRoute("/delivery-areas/")({
   head: () => ({
@@ -27,6 +31,9 @@ export const Route = createFileRoute("/delivery-areas/")({
 function DeliveryAreasPage() {
   const [q, setQ] = useState("");
   const [pins, setPins] = useState<string[]>([]);
+  const [mapPoint, setMapPoint] = useState<{ lat: number | null; lng: number | null; pincode: string }>({ lat: null, lng: null, pincode: "" });
+  const { data: zones = [] } = useQuery(deliveryZonesQuery);
+  const mapCoverage = findCoveringZone(zones, mapPoint.lat, mapPoint.lng, mapPoint.pincode);
 
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -54,14 +61,6 @@ function DeliveryAreasPage() {
     [pins],
   );
 
-  const mapQuery = useMemo(() => {
-    const inService = checked
-      .filter((c) => c.match)
-      .map((c) => `${c.match!.name} Jammu ${c.pincode}`);
-    if (inService.length === 0) return "Jammu,India";
-    return inService.join("|");
-  }, [checked]);
-
   return (
     <PageShell
       eyebrow="Coverage"
@@ -84,14 +83,17 @@ function DeliveryAreasPage() {
 
       <section className="grid gap-6 md:grid-cols-5">
         <div className="md:col-span-3 rounded-3xl border border-border/60 bg-card/60 backdrop-blur overflow-hidden shadow-[var(--shadow-card)]">
-          <iframe
-            key={mapQuery}
-            title="VeggieDoor delivery coverage — Jammu"
-            src={`https://www.google.com/maps?q=${encodeURIComponent(mapQuery)}&z=11&output=embed`}
-            className="w-full h-[420px] border-0"
-            loading="lazy"
-            referrerPolicy="no-referrer-when-downgrade"
+          <AddressMapPicker
+            lat={mapPoint.lat}
+            lng={mapPoint.lng}
+            className="h-full border-0"
+            onChange={(pick) => setMapPoint({ lat: pick.lat, lng: pick.lng, pincode: pick.pincode ?? "" })}
           />
+          {mapPoint.lat != null ? (
+            <p className={`border-t px-4 py-3 text-sm font-semibold ${mapCoverage.covered ? "border-primary/30 bg-primary/5 text-primary" : "border-destructive/30 bg-destructive/5 text-destructive"}`}>
+              {mapCoverage.covered ? `We deliver here · ${mapCoverage.zone?.name} · ${mapCoverage.zone?.eta_window}` : "This pin is outside our delivery area."}
+            </p>
+          ) : null}
         </div>
 
         <div className="md:col-span-2 rounded-3xl border border-border/60 bg-card/60 backdrop-blur p-6">

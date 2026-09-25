@@ -29,7 +29,6 @@ import { Header } from "@/components/veggie/Header";
 import { Footer } from "@/components/veggie/Footer";
 import { AddressAutocomplete, type AddressPick } from "@/components/veggie/AddressAutocomplete";
 import { AddressMapPicker } from "@/components/veggie/AddressMapPicker";
-import { isPincodeCovered, findArea } from "@/lib/delivery-areas";
 import { useCart, useOrders, newOrderId, type Order, type DeliveryMode } from "@/lib/store";
 import { usePaymentPoll } from "@/hooks/use-payment-poll";
 import { useHydrated } from "@/hooks/use-hydrated";
@@ -52,6 +51,8 @@ import {
 import { SLOTS, nextDays, isSlotAvailable, seatsAvailable, slotCutoff } from "@/lib/scheduling";
 import { CheckoutStatusAnimation } from "@/components/receipt-printer/CheckoutStatusAnimation";
 import { Button } from "@/components/ui/button";
+import { deliveryZonesQuery } from "@/lib/delivery-zones";
+import { findCoveringZone } from "@/lib/coverage";
 
 export const Route = createFileRoute("/_authenticated/checkout")({
   component: CheckoutPage,
@@ -240,6 +241,11 @@ function CheckoutPage() {
     server: ServerTotals;
   } | null>(null);
   const [ackedAdjustmentTotal, setAckedAdjustmentTotal] = useState<number | null>(null);
+  const { data: deliveryZones = [] } = useQuery(deliveryZonesQuery);
+  const addressCoverage = useMemo(
+    () => findCoveringZone(deliveryZones, address.latitude, address.longitude, address.pincode),
+    [deliveryZones, address.latitude, address.longitude, address.pincode],
+  );
 
   // Live payment polling: once an order row exists we keep asking the server
   // (and Razorpay) for the settled state so success/failure shows up without
@@ -449,7 +455,7 @@ function CheckoutPage() {
         address.line1.trim() &&
         address.city.trim() &&
         /^\d{6}$/.test(address.pincode) &&
-        isPincodeCovered(address.pincode)
+        addressCoverage.covered
       );
     }
     if (step === 1) {
@@ -503,6 +509,11 @@ function CheckoutPage() {
           items: items.map((i) => ({ slug: i.slug, weightGrams: i.weightGrams, qty: i.qty })),
           couponCode,
           express: mode === "instant",
+          deliveryAddress: {
+            pincode: address.pincode,
+            latitude: address.latitude,
+            longitude: address.longitude,
+          },
         },
       });
     } catch (e) {
@@ -805,7 +816,7 @@ function CheckoutPage() {
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card px-4 py-3">
                 <div className="flex items-start gap-2 min-w-0">
                   <MapPin
-                    className={`mt-0.5 size-4 shrink-0 ${isPincodeCovered(address.pincode) ? "text-primary" : "text-destructive"}`}
+                    className={`mt-0.5 size-4 shrink-0 ${addressCoverage.covered ? "text-primary" : "text-destructive"}`}
                   />
                   <div className="min-w-0 text-sm">
                     <p className="font-semibold text-foreground truncate">
@@ -814,8 +825,8 @@ function CheckoutPage() {
                     <p className="text-xs text-muted-foreground truncate">
                       {address.city} {address.pincode}
                       {" · "}
-                      {isPincodeCovered(address.pincode)
-                        ? `Covered · ${findArea(address.pincode)?.window ?? "same-day"}`
+                      {addressCoverage.covered
+                        ? `Covered · ${addressCoverage.zone?.eta_window ?? "same-day"}`
                         : "Outside delivery zone"}
                     </p>
                   </div>
@@ -850,6 +861,7 @@ function CheckoutPage() {
                     savedAddresses={savedAddresses}
                     selectedId={selectedAddressId}
                     onPickSaved={handlePickAddress}
+                    deliveryZones={deliveryZones}
                   />
                 )}
                 {step === 1 && (
@@ -1149,12 +1161,14 @@ function AddressStep({
   savedAddresses,
   selectedId,
   onPickSaved,
+  deliveryZones,
 }: {
   address: Address;
   setAddress: (a: Address) => void;
   savedAddresses: SavedAddress[];
   selectedId: string | "new" | null;
   onPickSaved: (id: string) => void;
+  deliveryZones: import("@/lib/delivery-zones").DeliveryZone[];
 }) {
   const phoneRef = useRef<HTMLInputElement | null>(null);
   const pincodeRef = useRef<HTMLInputElement | null>(null);
@@ -1166,6 +1180,7 @@ function AddressStep({
   const nameValid = address.name.trim().length >= 2;
   const line1Valid = address.line1.trim().length >= 3;
   const cityValid = address.city.trim().length >= 2;
+  const coverage = findCoveringZone(deliveryZones, address.latitude, address.longitude, address.pincode);
 
   const errors: string[] = [];
   if (address.name.length > 0 && !nameValid) errors.push("Full name is required.");
@@ -1342,7 +1357,7 @@ function AddressStep({
         />
       </div>
 
-      {pincodeValid && !isPincodeCovered(address.pincode) && (
+      {pincodeValid && !coverage.covered && (
         <div className="mt-4 flex items-start gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
           <svg
             className="mt-0.5 size-4 shrink-0"
@@ -1366,11 +1381,11 @@ function AddressStep({
           </div>
         </div>
       )}
-      {pincodeValid && isPincodeCovered(address.pincode) && (
+      {pincodeValid && coverage.covered && (
         <div className="mt-4 flex items-center gap-2 rounded-2xl border border-primary/30 bg-primary/5 p-3 text-xs font-semibold text-primary">
           <Check className="size-4" />
-          Delivering to {findArea(address.pincode)?.name ?? address.pincode} ·{" "}
-          {findArea(address.pincode)?.window ?? "same-day"}
+          Delivering to {coverage.zone?.name ?? address.pincode} ·{" "}
+          {coverage.zone?.eta_window ?? "same-day"}
         </div>
       )}
 
