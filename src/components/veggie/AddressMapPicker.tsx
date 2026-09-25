@@ -4,6 +4,9 @@ import { useServerFn } from "@tanstack/react-start";
 import { loadGoogleMaps, FARM_HUB, getGoogleMapsError } from "@/lib/google-maps";
 import { reverseGeocode } from "@/lib/geocode.functions";
 import { COVERAGE_CENTER, COVERAGE_RADIUS_KM, isWithinCoverageRadius } from "@/lib/delivery-areas";
+import { useQuery } from "@tanstack/react-query";
+import { deliveryZonesQuery } from "@/lib/delivery-zones";
+import { findCoveringZone } from "@/lib/coverage";
 import type { AddressPick } from "./AddressAutocomplete";
 
 type Props = {
@@ -31,6 +34,14 @@ export function AddressMapPicker({ lat, lng, onChange, className }: Props) {
     lat != null && lng != null ? isWithinCoverageRadius({ lat, lng }) : null,
   );
   const reverse = useServerFn(reverseGeocode);
+  const { data: zones } = useQuery(deliveryZonesQuery);
+
+  const checkCoverage = (point: { lat: number; lng: number }, pincode?: string) => {
+    if (zones?.some((zone) => zone.latitude != null && zone.longitude != null)) {
+      return findCoveringZone(zones, point.lat, point.lng, pincode).covered;
+    }
+    return isWithinCoverageRadius(point);
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -50,19 +61,26 @@ export function AddressMapPicker({ lat, lng, onChange, className }: Props) {
         gestureHandling: "greedy",
       });
 
-      // Coverage overlay — a soft green disc around the farm hub so users
-      // can see at a glance whether their pin sits inside the service zone.
-      new maps.Circle({
+      const mappedZones = (zones ?? []).filter(
+        (zone) => zone.is_serviceable && zone.latitude != null && zone.longitude != null,
+      );
+      const circles = mappedZones.length > 0
+        ? mappedZones.map((zone) => ({
+            center: { lat: Number(zone.latitude), lng: Number(zone.longitude) },
+            radius: Number(zone.radius_km ?? 3) * 1000,
+          }))
+        : [{ center: COVERAGE_CENTER, radius: COVERAGE_RADIUS_KM * 1000 }];
+      circles.forEach((circle) => new maps.Circle({
         map,
-        center: COVERAGE_CENTER,
-        radius: COVERAGE_RADIUS_KM * 1000,
+        center: circle.center,
+        radius: circle.radius,
         strokeColor: "#16a34a",
         strokeOpacity: 0.65,
         strokeWeight: 1.5,
         fillColor: "#16a34a",
         fillOpacity: 0.08,
         clickable: false,
-      });
+      }));
 
       const marker = new maps.Marker({
         position: center,
@@ -75,9 +93,10 @@ export function AddressMapPicker({ lat, lng, onChange, className }: Props) {
 
       const commit = async (position: google.maps.LatLng) => {
         setBusy(true);
-        setInside(isWithinCoverageRadius({ lat: position.lat(), lng: position.lng() }));
+        const point = { lat: position.lat(), lng: position.lng() };
         try {
           const hit = await reverse({ data: { lat: position.lat(), lng: position.lng() } });
+          setInside(checkCoverage(point, hit?.pincode));
           onChange({
             lat: position.lat(),
             lng: position.lng(),
@@ -107,6 +126,7 @@ export function AddressMapPicker({ lat, lng, onChange, className }: Props) {
       cancelled = true;
     };
     // Only run once — subsequent lat/lng updates flow through the sync below.
+    // Map overlays are intentionally created once per mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -118,8 +138,8 @@ export function AddressMapPicker({ lat, lng, onChange, className }: Props) {
     markerRef.current?.setPosition(pos);
     mapRef.current?.panTo(pos);
     if ((mapRef.current?.getZoom() ?? 0) < 14) mapRef.current?.setZoom(16);
-    setInside(isWithinCoverageRadius(pos));
-  }, [lat, lng, status]);
+    setInside(checkCoverage(pos));
+  }, [lat, lng, status, zones]);
 
   function useMyLocation() {
     if (!navigator.geolocation) return;
@@ -132,6 +152,7 @@ export function AddressMapPicker({ lat, lng, onChange, className }: Props) {
         mapRef.current?.setZoom(17);
         try {
           const hit = await reverse({ data: coords });
+          setInside(checkCoverage(coords, hit?.pincode));
           onChange({
             ...coords,
             line1: hit?.line1,

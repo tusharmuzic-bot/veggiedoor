@@ -39,6 +39,9 @@ const emptyDraft: Draft = {
   is_serviceable: true,
   delivery_fee_override: null,
   sort_order: 99,
+  latitude: null,
+  longitude: null,
+  radius_km: 3,
 };
 
 function slugify(value: string) {
@@ -54,7 +57,7 @@ function AdminDeliveryZones() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("delivery_zones")
-        .select("id,name,slug,pincode,eta_window,delivery_mode,is_serviceable,delivery_fee_override,sort_order")
+        .select("id,name,slug,pincode,eta_window,delivery_mode,is_serviceable,delivery_fee_override,sort_order,latitude,longitude,radius_km")
         .order("sort_order", { ascending: true });
       if (error) throw error;
       return (data ?? []) as DeliveryZone[];
@@ -77,6 +80,9 @@ function AdminDeliveryZones() {
         is_serviceable: row.is_serviceable,
         delivery_fee_override: row.delivery_fee_override,
         sort_order: row.sort_order,
+        latitude: row.latitude,
+        longitude: row.longitude,
+        radius_km: row.radius_km,
       };
       if (!payload.name || !payload.pincode || !payload.eta_window) {
         throw new Error("Area name, PIN code and delivery window are required.");
@@ -211,6 +217,22 @@ function AdminDeliveryZones() {
               />
             </label>
           </div>
+          <fieldset className="grid gap-3 rounded-lg border border-border/70 p-3 sm:grid-cols-3">
+            <legend className="px-1 text-xs font-semibold">Map coverage</legend>
+            <label className="grid gap-1 text-xs font-medium">
+              Centre latitude
+              <input className={inputClass} inputMode="decimal" value={editing.latitude ?? ""} onChange={(e) => setDraft({ ...editing, latitude: e.target.value === "" ? null : Number(e.target.value) })} placeholder="32.7266" />
+            </label>
+            <label className="grid gap-1 text-xs font-medium">
+              Centre longitude
+              <input className={inputClass} inputMode="decimal" value={editing.longitude ?? ""} onChange={(e) => setDraft({ ...editing, longitude: e.target.value === "" ? null : Number(e.target.value) })} placeholder="74.8570" />
+            </label>
+            <label className="grid gap-1 text-xs font-medium">
+              Radius: {editing.radius_km ?? 3} km
+              <input type="range" min="0.5" max="50" step="0.5" value={editing.radius_km ?? 3} onChange={(e) => setDraft({ ...editing, radius_km: Number(e.target.value) })} className="min-h-11 w-full accent-primary" />
+            </label>
+            <p className="text-xs text-muted-foreground sm:col-span-3">Leave the centre empty to keep using PIN-code matching for this area.</p>
+          </fieldset>
           <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
             <input
               type="checkbox"
@@ -250,6 +272,7 @@ function AdminDeliveryZones() {
                 <p className="text-xs text-muted-foreground">
                   {zone.eta_window} · {zone.delivery_mode === "instant" ? "Instant" : "Scheduled"}
                   {zone.delivery_fee_override != null ? ` · Fee ₹${zone.delivery_fee_override}` : ""}
+                   {zone.latitude != null && zone.longitude != null ? ` · ${zone.radius_km ?? 3} km radius` : " · PIN coverage"}
                   {zone.is_serviceable ? "" : " · Paused"}
                 </p>
               </div>

@@ -1,5 +1,4 @@
 import { createServerFn } from "@tanstack/react-start";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 // Geocoding via the Lovable connector gateway. The browser key is
 // referrer-restricted to Maps JS + Places only; server-side geocoding must
@@ -94,7 +93,6 @@ async function callGateway(qs: string): Promise<GeocodeHit | null> {
 
 /** Forward geocode a free-text address (e.g. "180004, Jammu"). */
 export const geocodeAddress = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
   .inputValidator((input: { query: string }) => {
     if (!input?.query || typeof input.query !== "string" || input.query.length > 200) {
       throw new Error("Invalid query");
@@ -107,7 +105,6 @@ export const geocodeAddress = createServerFn({ method: "POST" })
 
 /** Reverse geocode a coordinate (map drag / current-location). */
 export const reverseGeocode = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
   .inputValidator((input: { lat: number; lng: number }) => {
     if (
       typeof input?.lat !== "number" ||
