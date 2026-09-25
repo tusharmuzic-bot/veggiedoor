@@ -29,7 +29,6 @@ import { Header } from "@/components/veggie/Header";
 import { Footer } from "@/components/veggie/Footer";
 import { AddressAutocomplete, type AddressPick } from "@/components/veggie/AddressAutocomplete";
 import { AddressMapPicker } from "@/components/veggie/AddressMapPicker";
-import { isPincodeCovered, findArea } from "@/lib/delivery-areas";
 import { useCart, useOrders, newOrderId, type Order, type DeliveryMode } from "@/lib/store";
 import { usePaymentPoll } from "@/hooks/use-payment-poll";
 import { useHydrated } from "@/hooks/use-hydrated";

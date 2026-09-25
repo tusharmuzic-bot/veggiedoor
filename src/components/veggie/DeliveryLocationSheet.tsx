@@ -72,10 +72,27 @@ export function DeliveryLocationSheet({ mobile = false }: { mobile?: boolean }) 
   const [guestLocations, setGuestLocations] = useState<SavedLocation[]>([]);
   const selectedLabel = useDeliverySelection((state) => state.label);
   const selectedPincode = useDeliverySelection((state) => state.pincode);
+  const selectedZoneId = useDeliverySelection((state) => state.zoneId);
   const select = useDeliverySelection((state) => state.select);
   const { data: zones = [] } = useQuery(deliveryZonesQuery);
 
   useEffect(() => setGuestLocations(readGuestLocations()), []);
+
+  useEffect(() => {
+    if (!user || guestLocations.length === 0) return;
+    let cancelled = false;
+    void (async () => {
+      const rows = guestLocations.map(({ id: _id, ...location }) => ({ ...location, user_id: user.id }));
+      const { error } = await supabase.from("addresses").insert(rows);
+      if (error || cancelled) return;
+      writeGuestLocations([]);
+      setGuestLocations([]);
+      void queryClient.invalidateQueries({ queryKey: ["delivery-sheet-addresses", user.id] });
+      void queryClient.invalidateQueries({ queryKey: ["addresses", user.id] });
+      void queryClient.invalidateQueries({ queryKey: ["checkout-addresses", user.id] });
+    })();
+    return () => { cancelled = true; };
+  }, [guestLocations, queryClient, user]);
 
   const accountLocations = useQuery({
     queryKey: ["delivery-sheet-addresses", user?.id],
@@ -149,7 +166,7 @@ export function DeliveryLocationSheet({ mobile = false }: { mobile?: boolean }) 
     setOpen(false);
   };
 
-  const selectedZone = zones.find((zone) => zone.id === useDeliverySelection.getState().zoneId)
+  const selectedZone = zones.find((zone) => zone.id === selectedZoneId)
     ?? zones.find((zone) => zone.pincode === selectedPincode);
 
   return (
