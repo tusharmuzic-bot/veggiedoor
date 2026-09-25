@@ -17,3 +17,5 @@
 - [x] Pause the hero video when it scrolls away or the tab is hidden.
 - [x] Slow the splash progress timer.
 - [x] Verify scroll + repeated zoom at 390px on home, shop, product and basket; desktop look unchanged.
+
+- [ ] Delivery location picker + coverage map (plan approved 2026-09-25) — blocked: database paused
