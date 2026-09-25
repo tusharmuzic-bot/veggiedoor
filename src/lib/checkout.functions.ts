@@ -15,7 +15,7 @@ import {
 import { computePriceForGrams, pricingSpecFromDbRow } from "@/lib/price-for-grams";
 
 type LineInput = { slug: string; weightGrams: number; qty: number };
-type Input = { items: LineInput[]; couponCode: string | null };
+type Input = { items: LineInput[]; couponCode: string | null; express: boolean };
 
 export type ServerTotals = OrderTotals & {
   itemBreakdown: Array<{
@@ -50,7 +50,7 @@ function makeClient() {
 
 function validate(input: unknown): Input {
   if (!input || typeof input !== "object") throw new Error("Invalid input");
-  const raw = input as { items?: unknown; couponCode?: unknown };
+  const raw = input as { items?: unknown; couponCode?: unknown; express?: unknown };
   if (!Array.isArray(raw.items)) throw new Error("items must be an array");
   const items: LineInput[] = raw.items.map((r, i) => {
     if (!r || typeof r !== "object") throw new Error(`items[${i}] invalid`);
@@ -65,7 +65,7 @@ function validate(input: unknown): Input {
     return { slug, weightGrams: Math.round(weightGrams), qty: Math.round(qty) };
   });
   const couponCode = typeof raw.couponCode === "string" ? raw.couponCode : null;
-  return { items, couponCode };
+  return { items, couponCode, express: raw.express === true };
 }
 
 export const computeOrderTotals = createServerFn({ method: "POST" })
@@ -81,7 +81,7 @@ export const computeOrderTotals = createServerFn({ method: "POST" })
 
     if (data.items.length === 0) {
       return {
-        ...computeTotals(0, null, settings),
+        ...computeTotals(0, null, settings, { express: data.express }),
         itemBreakdown: [],
         couponRejected: false,
         couponMessage: null,
@@ -148,7 +148,7 @@ export const computeOrderTotals = createServerFn({ method: "POST" })
       }
     }
 
-    const totals = computeTotals(subtotal, discount, settings);
+    const totals = computeTotals(subtotal, discount, settings, { express: data.express });
     return {
       ...totals,
       itemBreakdown,

@@ -384,7 +384,7 @@ function CheckoutPage() {
     couponPending,
     applyCoupon,
     removeCoupon: clearCoupon,
-  } = useCartPricing(subtotal);
+  } = useCartPricing(subtotal, { express: mode === "instant" });
   const { delivery, platformFee, taxes, discount, total } = totals;
 
   const days = useMemo(() => nextDays(5), []);
@@ -502,6 +502,7 @@ function CheckoutPage() {
         data: {
           items: items.map((i) => ({ slug: i.slug, weightGrams: i.weightGrams, qty: i.qty })),
           couponCode,
+          express: mode === "instant",
         },
       });
     } catch (e) {
