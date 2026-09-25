@@ -41,6 +41,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMotionPrefs } from "@/lib/motion-prefs";
 import { MobileDeliveryBar } from "./MobileDeliveryBar";
+import { DeliveryLocationSheet } from "./DeliveryLocationSheet";
 
 function HeaderPrimaryNav() {
   const items = useNavMenu("header");
@@ -336,6 +337,7 @@ export function Header() {
             </div>
           </button>
           <Logo compact className="h-9 w-[7rem] sm:h-11 sm:w-[9.75rem]" />
+          <DeliveryLocationSheet />
           <HeaderPrimaryNav />
         </div>
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
