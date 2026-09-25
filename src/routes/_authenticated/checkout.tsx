@@ -384,7 +384,7 @@ function CheckoutPage() {
     couponPending,
     applyCoupon,
     removeCoupon: clearCoupon,
-  } = useCartPricing(subtotal);
+  } = useCartPricing(subtotal, { express: mode === "instant" });
   const { delivery, platformFee, taxes, discount, total } = totals;
 
   const days = useMemo(() => nextDays(5), []);
