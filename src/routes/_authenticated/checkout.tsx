@@ -502,6 +502,7 @@ function CheckoutPage() {
         data: {
           items: items.map((i) => ({ slug: i.slug, weightGrams: i.weightGrams, qty: i.qty })),
           couponCode,
+          express: mode === "instant",
         },
       });
     } catch (e) {
