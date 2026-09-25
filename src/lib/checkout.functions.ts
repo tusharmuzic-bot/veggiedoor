@@ -13,9 +13,16 @@ import {
   type OrderTotals,
 } from "@/lib/pricing";
 import { computePriceForGrams, pricingSpecFromDbRow } from "@/lib/price-for-grams";
+import { findCoveringZone } from "@/lib/coverage";
+import type { DeliveryZone } from "@/lib/delivery-zones";
 
 type LineInput = { slug: string; weightGrams: number; qty: number };
-type Input = { items: LineInput[]; couponCode: string | null; express: boolean };
+type Input = {
+  items: LineInput[];
+  couponCode: string | null;
+  express: boolean;
+  deliveryAddress?: { pincode: string; latitude?: number | null; longitude?: number | null };
+};
 
 export type ServerTotals = OrderTotals & {
   itemBreakdown: Array<{
@@ -50,7 +57,7 @@ function makeClient() {
 
 function validate(input: unknown): Input {
   if (!input || typeof input !== "object") throw new Error("Invalid input");
-  const raw = input as { items?: unknown; couponCode?: unknown; express?: unknown };
+  const raw = input as { items?: unknown; couponCode?: unknown; express?: unknown; deliveryAddress?: unknown };
   if (!Array.isArray(raw.items)) throw new Error("items must be an array");
   const items: LineInput[] = raw.items.map((r, i) => {
     if (!r || typeof r !== "object") throw new Error(`items[${i}] invalid`);
@@ -65,13 +72,39 @@ function validate(input: unknown): Input {
     return { slug, weightGrams: Math.round(weightGrams), qty: Math.round(qty) };
   });
   const couponCode = typeof raw.couponCode === "string" ? raw.couponCode : null;
-  return { items, couponCode, express: raw.express === true };
+  let deliveryAddress: Input["deliveryAddress"];
+  if (raw.deliveryAddress != null) {
+    if (typeof raw.deliveryAddress !== "object") throw new Error("deliveryAddress invalid");
+    const address = raw.deliveryAddress as Record<string, unknown>;
+    const pincode = typeof address.pincode === "string" ? address.pincode.trim() : "";
+    const latitude = address.latitude == null ? null : Number(address.latitude);
+    const longitude = address.longitude == null ? null : Number(address.longitude);
+    if (!/^\d{6}$/.test(pincode)) throw new Error("Delivery PIN code is invalid");
+    if (latitude != null && (!Number.isFinite(latitude) || Math.abs(latitude) > 90)) throw new Error("Delivery latitude is invalid");
+    if (longitude != null && (!Number.isFinite(longitude) || Math.abs(longitude) > 180)) throw new Error("Delivery longitude is invalid");
+    deliveryAddress = { pincode, latitude, longitude };
+  }
+  return { items, couponCode, express: raw.express === true, deliveryAddress };
 }
 
 export const computeOrderTotals = createServerFn({ method: "POST" })
   .inputValidator(validate)
   .handler(async ({ data }): Promise<ServerTotals> => {
     const supabase = makeClient();
+    if (data.deliveryAddress) {
+      const { data: zoneRows, error: zoneError } = await supabase
+        .from("delivery_zones")
+        .select("id,name,slug,pincode,eta_window,delivery_mode,is_serviceable,delivery_fee_override,sort_order,latitude,longitude,radius_km")
+        .eq("is_serviceable", true);
+      if (zoneError) throw new Error("Delivery coverage could not be checked right now");
+      const coverage = findCoveringZone(
+        zoneRows as DeliveryZone[],
+        data.deliveryAddress.latitude,
+        data.deliveryAddress.longitude,
+        data.deliveryAddress.pincode,
+      );
+      if (!coverage.covered) throw new Error("This address is outside our delivery area");
+    }
     const { data: settingsRow } = await supabase
       .from("pricing_settings")
       .select("*")
