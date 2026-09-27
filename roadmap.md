@@ -24,4 +24,4 @@
 - [x] Confirm normal browsing never starts AI requests.
 - [x] Remove unconditional focus refreshes and duplicate announcement reads.
 - [x] Remove preview polling and reuse cached role checks.
-- [ ] Verify type safety, focused tests, and preview health.
+- [x] Verify type safety, focused tests, and preview health.
