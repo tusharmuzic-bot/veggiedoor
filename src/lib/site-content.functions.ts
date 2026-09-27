@@ -15,6 +15,7 @@ export type DbNavMenu = Database["public"]["Tables"]["nav_menus"]["Row"];
 export type DbNavItem = Database["public"]["Tables"]["nav_items"]["Row"];
 export type DbLegalPage = Database["public"]["Tables"]["legal_pages"]["Row"];
 export type DbSiteSetting = Database["public"]["Tables"]["site_settings"]["Row"];
+export type DbAnnouncement = Database["public"]["Tables"]["announcement_bar"]["Row"];
 
 export type SiteBundle = {
   sections: DbHomepageSection[];
@@ -25,6 +26,7 @@ export type SiteBundle = {
   menus: Record<string, DbNavItem[]>;
   legalIndex: Pick<DbLegalPage, "slug" | "title" | "summary" | "updated_at">[];
   settings: Record<string, DbSiteSetting["value"]>;
+  announcements: DbAnnouncement[];
 };
 
 function makeClient() {
@@ -58,6 +60,7 @@ export const getSiteBundle = createServerFn({ method: "GET" }).handler(
       itemsRes,
       legalRes,
       settingsRes,
+      announcementsRes,
     ] = await Promise.all([
       sb.from("homepage_sections").select("*").eq("is_active", true).order("display_order"),
       sb.from("site_content").select("*"),
@@ -72,6 +75,7 @@ export const getSiteBundle = createServerFn({ method: "GET" }).handler(
         .eq("is_published", true)
         .order("title"),
       sb.from("site_settings").select("key,value").eq("is_public", true),
+      sb.from("announcement_bar").select("*").eq("active", true).order("priority", { ascending: false }).limit(10),
     ]);
     const err =
       sectionsRes.error ||
@@ -83,6 +87,7 @@ export const getSiteBundle = createServerFn({ method: "GET" }).handler(
       itemsRes.error ||
       legalRes.error ||
       settingsRes.error;
+      announcementsRes.error;
     if (err) throw err;
 
     const content: Record<string, DbSiteContent["value"]> = {};
