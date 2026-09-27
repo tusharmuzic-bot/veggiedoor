@@ -17,14 +17,9 @@ export function useAuth(): { user: User | null; session: Session | null; loading
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Register listener BEFORE the initial getSession to avoid missing an
-    // event that fires between hook mount and initial fetch.
+    // Supabase immediately emits INITIAL_SESSION, then identity changes.
     const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
       setSession(s);
-      setLoading(false);
-    });
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
       setLoading(false);
     });
     return () => sub.subscription.unsubscribe();

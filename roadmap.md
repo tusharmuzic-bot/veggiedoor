@@ -19,3 +19,9 @@
 - [x] Verify scroll + repeated zoom at 390px on home, shop, product and basket; desktop look unchanged.
 
 - [x] Delivery location picker + coverage map, guest/account saved places, admin radii, and checkout coverage checks.
+
+## Credit usage reduction
+- [x] Confirm normal browsing never starts AI requests.
+- [x] Remove unconditional focus refreshes and duplicate announcement reads.
+- [x] Remove preview polling and reuse cached role checks.
+- [ ] Verify type safety, focused tests, and preview health.

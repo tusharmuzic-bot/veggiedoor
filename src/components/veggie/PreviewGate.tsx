@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { hydrateCatalog } from "@/lib/veggie-data";
 import { usePreviewMode } from "@/hooks/use-preview-mode";
 import { useAuth } from "@/hooks/use-auth";
-import { fetchUserRoles, hasAdminAccess, type AppRole } from "@/lib/admin-permissions";
+import { fetchCachedUserRoles, hasAdminAccess, type AppRole } from "@/lib/admin-permissions";
 
 // When ?preview=1 is present AND the caller is an admin, refetch the
 // full catalog (including drafts) via the authenticated Supabase client
@@ -25,7 +25,7 @@ export function PreviewGate() {
       return;
     }
     let cancelled = false;
-    fetchUserRoles(user.id).then((r) => {
+    fetchCachedUserRoles(user.id).then((r) => {
       if (!cancelled) setRoles(r);
     });
     return () => {

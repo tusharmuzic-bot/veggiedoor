@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { X, Megaphone } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { useSiteBundle } from "@/lib/use-site-bundle";
 
 /**
  * Site-wide announcement strip driven by `announcement_bar`. Shows the
@@ -9,19 +9,6 @@ import { supabase } from "@/integrations/supabase/client";
  * are remembered per-tab in sessionStorage so refreshing the page doesn't
  * spam the same message.
  */
-type Row = {
-  id: string;
-  message: string;
-  cta_label: string | null;
-  cta_link: string | null;
-  bg_color: string | null;
-  fg_color: string | null;
-  priority: number;
-  active: boolean;
-  starts_at: string | null;
-  ends_at: string | null;
-};
-
 const KEY = "veggiedoor.dismissed-ann";
 
 function loadDismissed(): Set<string> {
@@ -41,7 +28,7 @@ function saveDismissed(s: Set<string>) {
 }
 
 export function AnnouncementBar() {
-  const [rows, setRows] = useState<Row[]>([]);
+  const rows = useSiteBundle().announcements;
   // Seeded after mount only — reading sessionStorage during the first render
   // diverges from the server-rendered HTML and breaks hydration.
   const [dismissed, setDismissed] = useState<Set<string>>(() => new Set());
@@ -49,37 +36,6 @@ export function AnnouncementBar() {
   useEffect(() => {
     const stored = loadDismissed();
     if (stored.size > 0) setDismissed(stored);
-  }, []);
-
-  useEffect(() => {
-    let alive = true;
-    void supabase
-      .from("announcement_bar" as never)
-      .select("*")
-      .eq("active", true)
-      .order("priority", { ascending: false })
-      .limit(10)
-      .then(({ data }: { data: unknown }) => {
-        if (alive && Array.isArray(data)) setRows(data as Row[]);
-      });
-    const ch = supabase
-      .channel("announcement_bar")
-      .on("postgres_changes", { event: "*", schema: "public", table: "announcement_bar" }, () => {
-        void supabase
-          .from("announcement_bar" as never)
-          .select("*")
-          .eq("active", true)
-          .order("priority", { ascending: false })
-          .limit(10)
-          .then(({ data }: { data: unknown }) => {
-            if (Array.isArray(data)) setRows(data as Row[]);
-          });
-      })
-      .subscribe();
-    return () => {
-      alive = false;
-      supabase.removeChannel(ch);
-    };
   }, []);
 
   const active = useMemo(() => {
@@ -96,7 +52,7 @@ export function AnnouncementBar() {
 
   function dismiss() {
     const next = new Set(dismissed);
-    next.add(active!.id);
+    next.add(active.id);
     setDismissed(next);
     saveDismissed(next);
   }

@@ -13,6 +13,8 @@ export type AppRole =
   | "super_admin"
   | "rider";
 
+const roleCache = new Map<string, Promise<AppRole[]>>();
+
 /** Section keys used by the admin sidebar + route guards. */
 export type AdminSection =
   | "dashboard"
@@ -89,6 +91,22 @@ export async function fetchUserRoles(
   const { data, error } = await client.from("user_roles").select("role").eq("user_id", userId);
   if (error || !data) return [];
   return data.map((r) => r.role as AppRole);
+}
+
+/** Reuse a user's role read across shared shells and preview controls. */
+export function fetchCachedUserRoles(userId: string): Promise<AppRole[]> {
+  const cached = roleCache.get(userId);
+  if (cached) return cached;
+  const request = fetchUserRoles(userId).catch((error: unknown) => {
+    roleCache.delete(userId);
+    throw error;
+  });
+  roleCache.set(userId, request);
+  return request;
+}
+
+export function clearUserRoleCache(): void {
+  roleCache.clear();
 }
 
 /** Fetch roles for route-level authorization. Permission/read failures must be surfaced, not treated as "not admin". */

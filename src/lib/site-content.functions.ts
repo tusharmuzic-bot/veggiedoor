@@ -86,7 +86,7 @@ export const getSiteBundle = createServerFn({ method: "GET" }).handler(
       menusRes.error ||
       itemsRes.error ||
       legalRes.error ||
-      settingsRes.error;
+      settingsRes.error ||
       announcementsRes.error;
     if (err) throw err;
 
@@ -113,6 +113,7 @@ export const getSiteBundle = createServerFn({ method: "GET" }).handler(
       menus,
       legalIndex: legalRes.data ?? [],
       settings,
+      announcements: announcementsRes.data ?? [],
     };
   },
 );
