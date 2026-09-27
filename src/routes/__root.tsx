@@ -33,6 +33,7 @@ import { getSiteBundle } from "@/lib/site-content.functions";
 import { initPrefsSync } from "@/lib/prefs-sync";
 import { loadHapticSettings } from "@/lib/haptics";
 import { absUrl } from "@/lib/seo-head";
+import { clearUserRoleCache, fetchCachedUserRoles } from "@/lib/admin-permissions";
 
 const catalogQueryOptions = queryOptions({
   queryKey: ["public-catalog"],
@@ -219,8 +220,7 @@ function RootComponent() {
       
       if (!session?.user) return;
 
-      const { fetchUserRoles } = await import("@/lib/admin-permissions");
-      const roles = await fetchUserRoles(session.user.id);
+      const roles = await fetchCachedUserRoles(session.user.id);
       
       const isRiderOnly = roles.includes("rider") && !roles.includes("admin") && !roles.includes("super_admin");
       
@@ -289,6 +289,7 @@ function RootComponent() {
       if (!mounted) return;
       const { data: sub } = supabase.auth.onAuthStateChange((event) => {
         if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+        clearUserRoleCache();
         router.invalidate();
         if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
       });

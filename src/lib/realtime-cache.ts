@@ -135,19 +135,6 @@ export function subscribeRealtimeCache(queryClient: QueryClient, router: RouterL
     }
   }
 
-  // Refetch when the tab is refocused so visitors always see the latest.
-  if (typeof window !== "undefined") {
-    const onFocus = () => {
-      syncHealth.recordFocusRefetch();
-      queryClient.invalidateQueries({ queryKey: ["public-catalog"] });
-      queryClient.invalidateQueries({ queryKey: ["site-bundle"] });
-      queryClient.invalidateQueries({ queryKey: ["site-settings"] });
-      router.invalidate();
-    };
-    window.addEventListener("focus", onFocus);
-    cleanups.push(() => window.removeEventListener("focus", onFocus));
-  }
-
   return () => {
     disposed = true;
     for (const fn of cleanups) fn();
