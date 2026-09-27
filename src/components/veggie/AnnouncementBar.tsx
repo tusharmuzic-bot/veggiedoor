@@ -50,9 +50,9 @@ export function AnnouncementBar() {
 
   if (!active) return null;
 
-  function dismiss() {
+  function dismiss(id: string) {
     const next = new Set(dismissed);
-    next.add(active.id);
+    next.add(id);
     setDismissed(next);
     saveDismissed(next);
   }
@@ -91,7 +91,7 @@ export function AnnouncementBar() {
           </Link>
         ))}
       <button
-        onClick={dismiss}
+        onClick={() => dismiss(active.id)}
         aria-label="Dismiss announcement"
         className="absolute right-2 top-1/2 -translate-y-1/2 grid size-6 place-items-center rounded-full hover:bg-black/10"
       >
