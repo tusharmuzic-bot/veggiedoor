@@ -25,3 +25,9 @@
 - [x] Remove unconditional focus refreshes and duplicate announcement reads.
 - [x] Remove preview polling and reuse cached role checks.
 - [x] Verify type safety, focused tests, and preview health.
+
+## Delivery pin accuracy
+- [x] Align visible map coverage with address validation while legacy zones await map centres.
+- [x] Make precise tap/drag pin placement reliable on phone and desktop.
+- [x] Preserve the exact pin in the order snapshot and expose it in order details and rider navigation.
+- [ ] Verify the saved-pin order flow end to end with an authenticated shopper.

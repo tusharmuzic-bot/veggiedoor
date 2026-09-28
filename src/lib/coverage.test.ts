@@ -40,4 +40,11 @@ describe("delivery coverage", () => {
   it("rejects uncovered coordinates and PINs", () => {
     expect(findCoveringZone(zones, 28.6139, 77.209, "110001").covered).toBe(false);
   });
+
+  it("accepts a point inside the visible service circle when legacy zones have no centres", () => {
+    const legacyZones = zones.map((zone) => ({ ...zone, latitude: null, longitude: null }));
+    const result = findCoveringZone(legacyZones, 32.73, 74.86, "");
+    expect(result.covered).toBe(true);
+    expect(result.matchedBy).toBe("service-radius");
+  });
 });

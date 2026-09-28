@@ -1,4 +1,5 @@
 import type { DeliveryZone } from "@/lib/delivery-zones";
+import { COVERAGE_CENTER, COVERAGE_RADIUS_KM } from "@/lib/delivery-areas";
 
 export type DeliveryPoint = { lat: number; lng: number };
 
@@ -6,7 +7,7 @@ export type CoverageResult = {
   covered: boolean;
   zone: DeliveryZone | null;
   distanceKm: number | null;
-  matchedBy: "radius" | "pincode" | null;
+  matchedBy: "radius" | "pincode" | "service-radius" | null;
 };
 
 export function haversineKm(a: DeliveryPoint, b: DeliveryPoint): number {
@@ -54,6 +55,16 @@ export function findCoveringZone(
     : undefined;
   if (pincodeZone) {
     return { covered: true, zone: pincodeZone, distanceKm: null, matchedBy: "pincode" };
+  }
+
+  // Until an admin adds a centre to each legacy zone, keep validation aligned
+  // with the broad service circle shoppers can see on the map.
+  if (lat != null && lng != null && active.length > 0) {
+    const distanceKm = haversineKm({ lat, lng }, COVERAGE_CENTER);
+    if (distanceKm <= COVERAGE_RADIUS_KM) {
+      const fallbackZone = active.find((zone) => zone.pincode === normalizedPin) ?? active[0];
+      return { covered: true, zone: fallbackZone, distanceKm, matchedBy: "service-radius" };
+    }
   }
   return { covered: false, zone: null, distanceKm: null, matchedBy: null };
 }
