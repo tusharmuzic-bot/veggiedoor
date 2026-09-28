@@ -31,7 +31,9 @@ function MapInteraction({ point, onCommit }: { point: Point; onCommit: (point: P
   const map = useMap();
   useEffect(() => {
     map.invalidateSize();
-    map.panTo([point.lat, point.lng]);
+    if (!map.getBounds().pad(-0.2).contains([point.lat, point.lng])) {
+      map.panTo([point.lat, point.lng]);
+    }
   }, [map, point.lat, point.lng]);
   useMapEvents({ click: (event) => onCommit(event.latlng) });
   return (
@@ -39,6 +41,7 @@ function MapInteraction({ point, onCommit }: { point: Point; onCommit: (point: P
       position={[point.lat, point.lng]}
       icon={pinIcon}
       draggable
+      title="Exact delivery pin"
       eventHandlers={{
         dragend: (event) => {
           const next = event.target.getLatLng();
@@ -89,21 +92,30 @@ export function AddressMapPickerClient({ lat, lng, onChange, className }: Props)
 
   return (
     <div className={`relative isolate h-64 overflow-hidden rounded-2xl border border-border/70 sm:h-56 ${className ?? ""}`}>
-      <MapContainer center={[point.lat, point.lng]} zoom={lat != null && lng != null ? 16 : 12} zoomControl className="h-full w-full" scrollWheelZoom>
+      <MapContainer
+        center={[point.lat, point.lng]}
+        zoom={lat != null && lng != null ? 16 : 12}
+        zoomControl
+        className="h-full w-full"
+        scrollWheelZoom={false}
+      >
         <TileLayer
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         />
-        {mappedZones.length > 0
-          ? mappedZones.map((zone) => (
+        <Circle
+          center={[COVERAGE_CENTER.lat, COVERAGE_CENTER.lng]}
+          radius={COVERAGE_RADIUS_KM * 1000}
+          pathOptions={{ color: "#15803d", weight: 2, dashArray: "7 7", fillColor: "#16a34a", fillOpacity: 0.06 }}
+        />
+        {mappedZones.map((zone) => (
               <Circle
                 key={zone.id}
                 center={[Number(zone.latitude), Number(zone.longitude)]}
                 radius={Number(zone.radius_km ?? 3) * 1000}
                 pathOptions={{ color: "#16a34a", weight: 2, fillColor: "#16a34a", fillOpacity: 0.1 }}
               />
-            ))
-          : <Circle center={[COVERAGE_CENTER.lat, COVERAGE_CENTER.lng]} radius={COVERAGE_RADIUS_KM * 1000} pathOptions={{ color: "#16a34a", weight: 2, fillColor: "#16a34a", fillOpacity: 0.1 }} />}
+             ))}
         <MapInteraction point={point} onCommit={(next) => void commit(next)} />
       </MapContainer>
 
@@ -119,7 +131,8 @@ export function AddressMapPickerClient({ lat, lng, onChange, className }: Props)
       </button>
       <div className="pointer-events-none absolute left-3 top-3 z-[500] rounded-xl border border-border/60 bg-card/95 px-2.5 py-2 text-[10px] leading-tight text-muted-foreground shadow-sm">
         <p className="mb-1 font-semibold uppercase tracking-widest text-foreground/70">Coverage</p>
-        <p><span className="mr-1.5 inline-block size-2 rounded-full bg-green-500/60" />Delivery zone</p>
+        <p><span className="mr-1.5 inline-block size-2 rounded-full bg-primary/60" />Delivery area</p>
+        <p className="mt-1">Tap the map or drag the pin</p>
       </div>
       {lat != null && lng != null ? (
         <div className={`pointer-events-none absolute left-1/2 top-3 z-[500] inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold shadow-sm ${coverage.covered ? "bg-primary text-primary-foreground" : "bg-destructive text-destructive-foreground"}`}>

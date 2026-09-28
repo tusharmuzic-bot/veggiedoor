@@ -10,3 +10,7 @@
 > the editor, so keep the branch in a working state.
 
 <!-- LOVABLE:END -->
+
+## Project architecture
+
+- Delivery coordinates remain immutable inside `orders.address_snapshot`; this keeps the exact checkout location with the historical address without duplicating mutable columns.

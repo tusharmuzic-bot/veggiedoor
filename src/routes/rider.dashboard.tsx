@@ -416,9 +416,14 @@ function RiderDashboardPage() {
                     </button>
                   )}
                   <a 
-                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${(order.address_snapshot as any)?.line1}, ${(order.address_snapshot as any)?.city}, ${(order.address_snapshot as any)?.pincode}`)}`}
+                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                      Number.isFinite(Number((order.address_snapshot as any)?.latitude)) && Number.isFinite(Number((order.address_snapshot as any)?.longitude))
+                        ? `${(order.address_snapshot as any)?.latitude},${(order.address_snapshot as any)?.longitude}`
+                        : `${(order.address_snapshot as any)?.line1}, ${(order.address_snapshot as any)?.city}, ${(order.address_snapshot as any)?.pincode}`,
+                    )}`}
                     target="_blank"
                     rel="noopener noreferrer"
+                    aria-label="Open exact delivery pin in Maps"
                     className="p-2.5 rounded-full border border-border/60 text-muted-foreground hover:text-primary transition-colors"
                   >
                     <ExternalLink className="size-4" />

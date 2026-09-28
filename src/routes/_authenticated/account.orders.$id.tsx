@@ -13,6 +13,8 @@ import {
   Printer,
   AlertCircle,
   RotateCw,
+  MapPin,
+  ExternalLink,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
@@ -264,6 +266,15 @@ function OrderDetail() {
   const status = String(order.status);
   const paymentStatus = (order.payment_status as string | null) ?? null;
   const canCancel = canCancelOrder({ status, payment_status: paymentStatus });
+  const addressSnapshot = order.address_snapshot && typeof order.address_snapshot === "object"
+    ? order.address_snapshot as Record<string, unknown>
+    : null;
+  const deliveryLat = Number(addressSnapshot?.latitude);
+  const deliveryLng = Number(addressSnapshot?.longitude);
+  const hasDeliveryPin = Number.isFinite(deliveryLat) && Number.isFinite(deliveryLng);
+  const deliveryPinUrl = hasDeliveryPin
+    ? `https://www.google.com/maps/search/?api=1&query=${deliveryLat},${deliveryLng}`
+    : null;
 
   async function recheckPayment() {
     if (!order) return;
@@ -409,6 +420,33 @@ function OrderDetail() {
         </div>
 
         <aside className="space-y-4">
+          {addressSnapshot ? (
+            <GlassPanel>
+              <SectionHeading title="Delivery address" />
+              <div className="flex items-start gap-3 text-sm">
+                <MapPin className="mt-0.5 size-4 shrink-0 text-primary" />
+                <div className="min-w-0">
+                  <p className="font-semibold text-foreground">{String(addressSnapshot.recipient_name ?? "Delivery location")}</p>
+                  <p className="mt-1 text-muted-foreground">
+                    {[addressSnapshot.line1, addressSnapshot.line2, addressSnapshot.landmark, addressSnapshot.city, addressSnapshot.pincode]
+                      .filter(Boolean)
+                      .map(String)
+                      .join(", ")}
+                  </p>
+                  {deliveryPinUrl ? (
+                    <a
+                      href={deliveryPinUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-3 inline-flex items-center gap-1.5 font-semibold text-primary hover:underline"
+                    >
+                      View exact delivery pin <ExternalLink className="size-3.5" />
+                    </a>
+                  ) : null}
+                </div>
+              </div>
+            </GlassPanel>
+          ) : null}
           <GlassPanel>
             <SectionHeading title="Summary" />
             <p className="mb-3 inline-flex items-center rounded-full bg-muted px-3 py-1 text-xs font-semibold text-foreground">
