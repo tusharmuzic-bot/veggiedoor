@@ -5,9 +5,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Loader2, MapPin, Plus, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { adminSupabase } from "@/integrations/supabase/admin-client";
 import { logAdminAction } from "@/lib/admin-audit";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
+import { DeliveryZoneMap } from "@/components/admin/DeliveryZoneMap";
 import type { DeliveryZone } from "@/lib/delivery-zones";
 
 export const Route = createFileRoute("/admin/delivery-zones")({
@@ -51,11 +53,12 @@ function slugify(value: string) {
 function AdminDeliveryZones() {
   const qc = useQueryClient();
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<DeliveryZone | null>(null);
 
   const zones = useQuery({
     queryKey: ["admin-delivery-zones"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await adminSupabase
         .from("delivery_zones")
         .select("id,name,slug,pincode,eta_window,delivery_mode,is_serviceable,delivery_fee_override,sort_order,latitude,longitude,radius_km")
         .order("sort_order", { ascending: true });
@@ -87,11 +90,26 @@ function AdminDeliveryZones() {
       if (!payload.name || !payload.pincode || !payload.eta_window) {
         throw new Error("Area name, PIN code and delivery window are required.");
       }
+      if (!/^\d{6}$/.test(payload.pincode)) {
+        throw new Error("Enter a valid 6-digit PIN code.");
+      }
+      if ((payload.latitude == null) !== (payload.longitude == null)) {
+        throw new Error("Set both map coordinates, or leave both empty for PIN-only coverage.");
+      }
+      if (payload.latitude != null && (payload.latitude < -90 || payload.latitude > 90)) {
+        throw new Error("Latitude must be between -90 and 90.");
+      }
+      if (payload.longitude != null && (payload.longitude < -180 || payload.longitude > 180)) {
+        throw new Error("Longitude must be between -180 and 180.");
+      }
+      if (payload.radius_km != null && (payload.radius_km < 0.5 || payload.radius_km > 50)) {
+        throw new Error("Delivery radius must be between 0.5 and 50 km.");
+      }
       if (row.id) {
-        const { error } = await supabase.from("delivery_zones").update(payload).eq("id", row.id);
+        const { error } = await adminSupabase.from("delivery_zones").update(payload).eq("id", row.id);
         if (error) throw error;
       } else {
-        const { error } = await supabase.from("delivery_zones").insert(payload);
+        const { error } = await adminSupabase.from("delivery_zones").insert(payload);
         if (error) throw error;
       }
       return payload;
@@ -112,11 +130,12 @@ function AdminDeliveryZones() {
 
   const remove = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("delivery_zones").delete().eq("id", id);
+      const { error } = await adminSupabase.from("delivery_zones").delete().eq("id", id);
       if (error) throw error;
     },
     onSuccess: (_d, id) => {
       invalidate();
+      setPendingDelete(null);
       void logAdminAction("delivery_zone.delete", "delivery_zones", id, {});
       toast.success("Delivery zone removed");
     },
@@ -219,13 +238,21 @@ function AdminDeliveryZones() {
           </div>
           <fieldset className="grid gap-3 rounded-lg border border-border/70 p-3 sm:grid-cols-3">
             <legend className="px-1 text-xs font-semibold">Map coverage</legend>
+            <div className="sm:col-span-3">
+              <DeliveryZoneMap
+                latitude={editing.latitude}
+                longitude={editing.longitude}
+                radiusKm={editing.radius_km ?? 3}
+                onChange={({ lat, lng }) => setDraft({ ...editing, latitude: lat, longitude: lng })}
+              />
+            </div>
             <label className="grid gap-1 text-xs font-medium">
               Centre latitude
-              <input className={inputClass} inputMode="decimal" value={editing.latitude ?? ""} onChange={(e) => setDraft({ ...editing, latitude: e.target.value === "" ? null : Number(e.target.value) })} placeholder="32.7266" />
+              <input className={inputClass} type="number" min="-90" max="90" step="any" value={editing.latitude ?? ""} onChange={(e) => setDraft({ ...editing, latitude: e.target.value === "" ? null : Number(e.target.value) })} placeholder="32.7266" />
             </label>
             <label className="grid gap-1 text-xs font-medium">
               Centre longitude
-              <input className={inputClass} inputMode="decimal" value={editing.longitude ?? ""} onChange={(e) => setDraft({ ...editing, longitude: e.target.value === "" ? null : Number(e.target.value) })} placeholder="74.8570" />
+              <input className={inputClass} type="number" min="-180" max="180" step="any" value={editing.longitude ?? ""} onChange={(e) => setDraft({ ...editing, longitude: e.target.value === "" ? null : Number(e.target.value) })} placeholder="74.8570" />
             </label>
             <label className="grid gap-1 text-xs font-medium">
               Radius: {editing.radius_km ?? 3} km
@@ -284,7 +311,7 @@ function AdminDeliveryZones() {
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() => remove.mutate(zone.id)}
+                  onClick={() => setPendingDelete(zone)}
                   disabled={remove.isPending}
                 >
                   <Trash2 className="mr-1 size-4" aria-hidden /> Remove
@@ -297,6 +324,18 @@ function AdminDeliveryZones() {
           ) : null}
         </div>
       )}
+      <ConfirmDialog
+        open={pendingDelete != null}
+        title="Remove delivery zone?"
+        message={pendingDelete ? `${pendingDelete.name} will immediately stop appearing as a delivery zone.` : ""}
+        confirmLabel="Remove zone"
+        tone="danger"
+        loading={remove.isPending}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => {
+          if (pendingDelete) remove.mutate(pendingDelete.id);
+        }}
+      />
     </div>
   );
 }

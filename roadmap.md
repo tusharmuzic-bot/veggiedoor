@@ -31,3 +31,9 @@
 - [x] Make precise tap/drag pin placement reliable on phone and desktop.
 - [x] Preserve the exact pin in the order snapshot and expose it in order details and rider navigation.
 - [ ] Verify the saved-pin order flow end to end with an authenticated shopper.
+
+## Admin delivery zone editor
+- [x] Add visual map-based centre and radius editing.
+- [x] Keep add, edit, pause, fee, ETA and PIN controls in one screen.
+- [x] Add validation and confirmation before removing a zone.
+- [x] Align editor access with delivery-zone database permissions.
