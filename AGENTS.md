@@ -14,3 +14,4 @@
 ## Project architecture
 
 - Delivery coordinates remain immutable inside `orders.address_snapshot`; this keeps the exact checkout location with the historical address without duplicating mutable columns.
+- Delivery-zone management is available only to admin, super-admin, and delivery-manager roles so the admin UI matches database permissions.
