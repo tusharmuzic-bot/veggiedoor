@@ -37,3 +37,15 @@
 - [x] Keep add, edit, pause, fee, ETA and PIN controls in one screen.
 - [x] Add validation and confirmation before removing a zone.
 - [x] Align editor access with delivery-zone database permissions.
+
+## Delivery-zone controls expansion
+- [ ] Confirm the additional operational controls and their checkout behavior.
+- [ ] Extend the admin editor and backend validation without weakening coverage enforcement.
+- [ ] Verify add, edit, pause, remove, map, and new controls on phone and desktop.
+
+## Storefront performance and image reliability
+- [ ] Measure the production homepage and identify the largest PageSpeed bottlenecks.
+- [ ] Fix first-load image reliability, critical loading order, and avoidable media payloads.
+- [ ] Reduce initial JavaScript and defer non-critical storefront features.
+- [ ] Improve cache behavior where controlled by the app.
+- [ ] Re-test mobile and desktop performance, rendering, and core shopping flows.
