@@ -689,51 +689,87 @@ export type Database = {
       }
       delivery_zones: {
         Row: {
+          auto_pause_when_full: boolean
+          closes_at: string | null
           created_at: string
+          customer_notice: string | null
+          daily_order_capacity: number | null
           delivery_fee_override: number | null
           delivery_mode: string
           eta_window: string
+          express_delivery_fee_override: number | null
+          free_delivery_threshold_override: number | null
           id: string
           is_serviceable: boolean
           latitude: number | null
           longitude: number | null
+          minimum_order_value: number
           name: string
+          opens_at: string | null
+          operating_days: number[]
+          paused_until: string | null
           pincode: string
+          priority: number
           radius_km: number | null
           slug: string
           sort_order: number
+          surcharge: number
           updated_at: string
         }
         Insert: {
+          auto_pause_when_full?: boolean
+          closes_at?: string | null
           created_at?: string
+          customer_notice?: string | null
+          daily_order_capacity?: number | null
           delivery_fee_override?: number | null
           delivery_mode?: string
           eta_window: string
+          express_delivery_fee_override?: number | null
+          free_delivery_threshold_override?: number | null
           id?: string
           is_serviceable?: boolean
           latitude?: number | null
           longitude?: number | null
+          minimum_order_value?: number
           name: string
+          opens_at?: string | null
+          operating_days?: number[]
+          paused_until?: string | null
           pincode: string
+          priority?: number
           radius_km?: number | null
           slug: string
           sort_order?: number
+          surcharge?: number
           updated_at?: string
         }
         Update: {
+          auto_pause_when_full?: boolean
+          closes_at?: string | null
           created_at?: string
+          customer_notice?: string | null
+          daily_order_capacity?: number | null
           delivery_fee_override?: number | null
           delivery_mode?: string
           eta_window?: string
+          express_delivery_fee_override?: number | null
+          free_delivery_threshold_override?: number | null
           id?: string
           is_serviceable?: boolean
           latitude?: number | null
           longitude?: number | null
+          minimum_order_value?: number
           name?: string
+          opens_at?: string | null
+          operating_days?: number[]
+          paused_until?: string | null
           pincode?: string
+          priority?: number
           radius_km?: number | null
           slug?: string
           sort_order?: number
+          surcharge?: number
           updated_at?: string
         }
         Relationships: []
@@ -1819,6 +1855,7 @@ export type Database = {
           delivery_fee: number
           delivery_otp: string | null
           delivery_type: string
+          delivery_zone_id: string | null
           discount: number
           driver_id: string | null
           driver_name: string | null
@@ -1863,6 +1900,7 @@ export type Database = {
           delivery_fee?: number
           delivery_otp?: string | null
           delivery_type?: string
+          delivery_zone_id?: string | null
           discount?: number
           driver_id?: string | null
           driver_name?: string | null
@@ -1907,6 +1945,7 @@ export type Database = {
           delivery_fee?: number
           delivery_otp?: string | null
           delivery_type?: string
+          delivery_zone_id?: string | null
           discount?: number
           driver_id?: string | null
           driver_name?: string | null
@@ -1940,7 +1979,15 @@ export type Database = {
           updated_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "orders_delivery_zone_id_fkey"
+            columns: ["delivery_zone_id"]
+            isOneToOne: false
+            referencedRelation: "delivery_zones"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       otp_verification_attempts: {
         Row: {

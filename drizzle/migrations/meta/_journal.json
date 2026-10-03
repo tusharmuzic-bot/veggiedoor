@@ -36,6 +36,13 @@
       "when": 1790340278812,
       "tag": "0004_enforce_order_delivery_coverage",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1791005990057,
+      "tag": "0005_expand_delivery_zone_operations",
+      "breakpoints": true
     }
   ]
 }
