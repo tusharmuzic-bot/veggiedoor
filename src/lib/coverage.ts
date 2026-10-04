@@ -28,7 +28,10 @@ export function findCoveringZone(
   lng?: number | null,
   pincode?: string | null,
 ): CoverageResult {
-  const active = (zones ?? []).filter((zone) => zone.is_serviceable);
+  const now = Date.now();
+  const active = (zones ?? []).filter(
+    (zone) => zone.is_serviceable && (!zone.paused_until || Date.parse(zone.paused_until) <= now),
+  );
   if (lat != null && lng != null) {
     const radiusMatches = active
       .filter(
@@ -42,7 +45,7 @@ export function findCoveringZone(
         ),
       }))
       .filter(({ zone, distanceKm }) => distanceKm <= Number(zone.radius_km))
-      .sort((a, b) => a.distanceKm - b.distanceKm);
+      .sort((a, b) => (b.zone.priority ?? 0) - (a.zone.priority ?? 0) || a.distanceKm - b.distanceKm || a.zone.sort_order - b.zone.sort_order);
     const nearest = radiusMatches[0];
     if (nearest) {
       return { covered: true, zone: nearest.zone, distanceKm: nearest.distanceKm, matchedBy: "radius" };
@@ -51,7 +54,9 @@ export function findCoveringZone(
 
   const normalizedPin = pincode?.trim();
   const pincodeZone = normalizedPin
-    ? active.find((zone) => zone.pincode === normalizedPin)
+    ? active
+        .filter((zone) => zone.pincode === normalizedPin)
+        .sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0) || a.sort_order - b.sort_order)[0]
     : undefined;
   if (pincodeZone) {
     return { covered: true, zone: pincodeZone, distanceKm: null, matchedBy: "pincode" };

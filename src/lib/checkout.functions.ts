@@ -15,6 +15,7 @@ import {
 import { computePriceForGrams, pricingSpecFromDbRow } from "@/lib/price-for-grams";
 import { findCoveringZone } from "@/lib/coverage";
 import type { DeliveryZone } from "@/lib/delivery-zones";
+import { DELIVERY_ZONE_COLUMNS } from "@/lib/delivery-zones";
 
 type LineInput = { slug: string; weightGrams: number; qty: number };
 type Input = {
@@ -91,10 +92,11 @@ export const computeOrderTotals = createServerFn({ method: "POST" })
   .inputValidator(validate)
   .handler(async ({ data }): Promise<ServerTotals> => {
     const supabase = makeClient();
+    let matchedZone: DeliveryZone | null = null;
     if (data.deliveryAddress) {
       const { data: zoneRows, error: zoneError } = await supabase
         .from("delivery_zones")
-        .select("id,name,slug,pincode,eta_window,delivery_mode,is_serviceable,delivery_fee_override,sort_order,latitude,longitude,radius_km")
+        .select(DELIVERY_ZONE_COLUMNS)
         .eq("is_serviceable", true);
       if (zoneError) throw new Error("Delivery coverage could not be checked right now");
       const coverage = findCoveringZone(
@@ -104,13 +106,22 @@ export const computeOrderTotals = createServerFn({ method: "POST" })
         data.deliveryAddress.pincode,
       );
       if (!coverage.covered) throw new Error("This address is outside our delivery area");
+      matchedZone = coverage.zone;
     }
     const { data: settingsRow } = await supabase
       .from("pricing_settings")
       .select("*")
       .limit(1)
       .maybeSingle();
-    const settings = settingsRow ? pricingSettingsFromRow(settingsRow) : DEFAULT_PRICING_SETTINGS;
+    const baseSettings = settingsRow ? pricingSettingsFromRow(settingsRow) : DEFAULT_PRICING_SETTINGS;
+    const settings = matchedZone
+      ? {
+          ...baseSettings,
+          deliveryFee: matchedZone.delivery_fee_override ?? baseSettings.deliveryFee,
+          expressDeliveryFee: matchedZone.express_delivery_fee_override ?? baseSettings.expressDeliveryFee,
+          freeDeliveryThreshold: matchedZone.free_delivery_threshold_override ?? baseSettings.freeDeliveryThreshold,
+        }
+      : baseSettings;
 
     if (data.items.length === 0) {
       return {
@@ -181,7 +192,14 @@ export const computeOrderTotals = createServerFn({ method: "POST" })
       }
     }
 
-    const totals = computeTotals(subtotal, discount, settings, { express: data.express });
+    if (matchedZone && subtotal < matchedZone.minimum_order_value) {
+      throw new Error(`The minimum product total for this delivery area is ₹${matchedZone.minimum_order_value}`);
+    }
+    const computed = computeTotals(subtotal, discount, settings, { express: data.express });
+    const surcharge = matchedZone ? Math.max(0, Math.round(matchedZone.surcharge)) : 0;
+    const totals = surcharge > 0
+      ? { ...computed, delivery: computed.delivery + surcharge, total: computed.total + surcharge }
+      : computed;
     return {
       ...totals,
       itemBreakdown,
