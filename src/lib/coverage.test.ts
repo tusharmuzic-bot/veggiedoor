@@ -16,6 +16,18 @@ const zones: DeliveryZone[] = [
     latitude: 32.7266,
     longitude: 74.857,
     radius_km: 3,
+    priority: 0,
+    express_delivery_fee_override: null,
+    free_delivery_threshold_override: null,
+    minimum_order_value: 0,
+    surcharge: 0,
+    daily_order_capacity: null,
+    auto_pause_when_full: true,
+    operating_days: [0, 1, 2, 3, 4, 5, 6],
+    opens_at: null,
+    closes_at: null,
+    paused_until: null,
+    customer_notice: null,
   },
 ];
 
