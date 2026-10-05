@@ -33,11 +33,23 @@ export function HeroPlayer({
   const ref = useRef<HTMLVideoElement | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const [active, setActive] = useState(false);
+  const [mediaReady, setMediaReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [started, setStarted] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(true);
   const isMobile = useIsMobile();
+
+  // Keep video bytes and decoder work out of the critical rendering path.
+  // The poster remains the immediate LCP image; video starts once the browser
+  // has had idle time to finish the interactive storefront.
+  useEffect(() => {
+    const start = () => setMediaReady(true);
+    const idle = window.requestIdleCallback?.(start, { timeout: 3500 });
+    if (idle !== undefined) return () => window.cancelIdleCallback?.(idle);
+    const timer = window.setTimeout(start, 2500);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   // Non-blocking telemetry: streaming problems surface in /admin/errors.
   const logStreamIssue = (message: string, context: Record<string, unknown>) => {
@@ -60,7 +72,7 @@ export function HeroPlayer({
     const io = new IntersectionObserver(
       (entries) => {
         const visible = entries.some((e) => e.isIntersecting);
-        if (visible) setActive(true);
+        if (visible && mediaReady) setActive(true);
         const video = ref.current;
         if (!video) return;
         if (visible) {
@@ -83,7 +95,7 @@ export function HeroPlayer({
       io.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, []);
+  }, [mediaReady]);
 
   useEffect(() => {
     const video = ref.current;

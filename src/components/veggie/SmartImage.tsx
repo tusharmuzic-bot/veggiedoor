@@ -26,20 +26,24 @@ export function SmartImage({ src, fallbackSrc, audit, ...rest }: Props) {
   );
   const triedSigned = useRef(false);
   const triedFallback = useRef(false);
+  const sourceVersion = useRef(0);
 
   useEffect(() => {
+    sourceVersion.current += 1;
     triedSigned.current = false;
     triedFallback.current = false;
     setCurrent(typeof src === "string" ? src : undefined);
   }, [src]);
 
   const onErr = async () => {
+    const version = sourceVersion.current;
     if (!triedSigned.current && typeof current === "string") {
       triedSigned.current = true;
       const parsed = parseStorageUrl(current);
       if (parsed) {
         try {
           const signed = await resolveSignedUrl(parsed.bucket, parsed.path);
+          if (version !== sourceVersion.current) return;
           setCurrent(signed);
           return;
         } catch {
@@ -47,7 +51,7 @@ export function SmartImage({ src, fallbackSrc, audit, ...rest }: Props) {
         }
       }
     }
-    if (!triedFallback.current && fallbackSrc) {
+    if (!triedFallback.current && fallbackSrc && current !== fallbackSrc) {
       triedFallback.current = true;
       setCurrent(fallbackSrc);
       return;

@@ -116,7 +116,6 @@ export const Route = createFileRoute("/")({
         ...seo.links,
         { rel: "icon", href: "/og-image.png" },
         { rel: "preload", as: "image", href: heroImage, fetchPriority: "high" },
-        { rel: "preload", as: "video", href: "/hero-video.mp4", type: "video/mp4" },
       ],
       scripts: [
         localBusinessLd(AREAS),

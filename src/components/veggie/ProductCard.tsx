@@ -90,8 +90,8 @@ function ProductCardImpl({ product, index = 0 }: { product: Product; index?: num
             width={600}
             height={600}
             sizes="(min-width: 1024px) 320px, 50vw"
-            loading={index < 4 ? "eager" : "lazy"}
-            fetchPriority={index < 2 ? "high" : "auto"}
+            loading="lazy"
+            fetchPriority="auto"
             decoding="async"
             onLoad={() => setImageLoaded(true)}
             className={`h-full w-full object-cover transition-[opacity,transform] duration-500 group-hover:scale-110 ${imageLoaded ? "opacity-100" : "opacity-0"}`}
