@@ -98,7 +98,9 @@ export const Route = createFileRoute("/category/$slug")({
     <div className="min-h-screen grid place-items-center p-6 text-center">
       <div>
         <h1 className="text-xl font-semibold">Couldn't load category</h1>
-        <p className="text-sm text-muted-foreground mt-2">{String(error.message ?? error)}</p>
+        <p className="text-sm text-muted-foreground mt-2">
+          {error instanceof Error ? error.message : String(error)}
+        </p>
         <Link to="/" className="mt-4 inline-block text-primary underline">
           Back home
         </Link>
