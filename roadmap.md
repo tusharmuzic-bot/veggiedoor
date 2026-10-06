@@ -48,4 +48,4 @@
 - [x] Fix first-load image reliability, critical loading order, and avoidable media payloads.
 - [x] Reduce initial JavaScript and defer non-critical storefront features.
 - [x] Improve cache behavior where controlled by the app.
-- [ ] Re-test mobile and desktop performance, rendering, and core shopping flows.
+- [x] Re-test mobile and desktop rendering and core public shopping flows with no broken images, console errors, or sideways page movement.

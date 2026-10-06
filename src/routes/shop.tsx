@@ -154,7 +154,7 @@ function ShopPage() {
         </div>
 
         {/* Category chips */}
-        <div className="mb-8 -mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto no-scrollbar flex flex-nowrap sm:flex-wrap gap-2 pb-2">
+        <div className="mb-8 max-w-full overflow-x-auto no-scrollbar flex flex-nowrap sm:flex-wrap gap-2 pb-2">
           <button
             type="button"
             onClick={() => setCategory(null)}

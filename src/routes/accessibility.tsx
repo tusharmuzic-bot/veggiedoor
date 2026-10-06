@@ -15,7 +15,9 @@ export const Route = createFileRoute("/accessibility")({
   },
   component: LegalRouteComponent,
   errorComponent: ({ error }) => (
-    <div className="p-8 text-sm text-destructive">Failed to load page: {error.message}</div>
+    <div className="p-8 text-sm text-destructive">
+      Failed to load page: {error instanceof Error ? error.message : String(error)}
+    </div>
   ),
   notFoundComponent: () => <LegalPageView page={null} />,
 });

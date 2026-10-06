@@ -69,16 +69,17 @@ function NotFoundComponent() {
   );
 }
 
-function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
-  console.error(error);
+function ErrorComponent({ error, reset }: { error: unknown; reset: () => void }) {
+  const normalizedError = error instanceof Error ? error : new Error(String(error));
+  console.error(normalizedError);
   const router = useRouter();
   useEffect(() => {
-    reportLovableError(error, { boundary: "tanstack_root_error_component" });
-    void captureClientError(error, {
+    reportLovableError(normalizedError, { boundary: "tanstack_root_error_component" });
+    void captureClientError(normalizedError, {
       mechanism: "react_error_boundary",
       context: { boundary: "tanstack_root_error_component" },
     });
-  }, [error]);
+  }, [normalizedError]);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
