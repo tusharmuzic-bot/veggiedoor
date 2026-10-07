@@ -24,7 +24,10 @@ export async function versionedCache<T>(
 ): Promise<T> {
   const s = stats(scope);
   const t0 = Date.now();
-  const { data } = await client
+  // The version table is locked to the server role; read it with the
+  // privileged client (server-only module, dynamically imported).
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data } = await supabaseAdmin
     .from("public_cache_version")
     .select("version")
     .eq("scope", scope)
