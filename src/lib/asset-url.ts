@@ -82,6 +82,16 @@ const URL_TO_NAME: Record<string, string> = Object.fromEntries(
  */
 export function productImageSrcSet(url: string | null | undefined): string | undefined {
   if (!url) return undefined;
+  // External Unsplash photos: ask their CDN for 320/600px renditions.
+  if (/^https?:\/\/images\.unsplash\.com\//i.test(url)) {
+    const sized = (w: number) => {
+      const u = new URL(url);
+      u.searchParams.set("w", String(w));
+      u.searchParams.set("auto", "format");
+      return u.toString();
+    };
+    return `${sized(320)} 320w, ${sized(600)} 600w`;
+  }
   const name =
     URL_TO_NAME[url] ??
     (url.startsWith("/src/assets/products/")
