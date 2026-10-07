@@ -2787,6 +2787,24 @@ export type Database = {
         }
         Relationships: []
       }
+      public_cache_version: {
+        Row: {
+          scope: string
+          updated_at: string
+          version: number
+        }
+        Insert: {
+          scope: string
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          scope?: string
+          updated_at?: string
+          version?: number
+        }
+        Relationships: []
+      }
       push_subscriptions: {
         Row: {
           auth: string
