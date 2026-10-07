@@ -3,6 +3,9 @@ import { Loader2, Save, Upload } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { inputClass, validateIdentity, type IdentityErrors } from "@/lib/identity-validation";
+import { useQueryClient } from "@tanstack/react-query";
+import { canonicalAvatarUrl, prepareAvatar } from "@/lib/profile-avatar";
+import { ProfileAvatar } from "./ProfileAvatar";
 
 /**
  * Shared identity + contact editor used by both `/account/profile` and the
@@ -35,6 +38,7 @@ function Field({
 
 export function ProfileIdentityForm({ compact = false }: { compact?: boolean }) {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const [displayName, setDisplayName] = useState("");
   const [phone, setPhone] = useState("");
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
@@ -65,7 +69,7 @@ export function ProfileIdentityForm({ compact = false }: { compact?: boolean }) 
       const p = (data ?? {}) as Record<string, unknown>;
       setDisplayName((p.display_name as string) ?? user.user_metadata?.display_name ?? "");
       setPhone((p.phone as string) ?? user.phone ?? "");
-      setAvatarUrl((p.avatar_url as string) ?? (user.user_metadata?.avatar_url as string) ?? null);
+      setAvatarUrl(canonicalAvatarUrl((p.avatar_url as string) ?? (user.user_metadata?.avatar_url as string) ?? null));
       setDob((p.date_of_birth as string) ?? "");
       setGender((p.gender as string) ?? "");
       setPreferredLanguage((p.preferred_language as string) ?? "");
@@ -96,25 +100,23 @@ export function ProfileIdentityForm({ compact = false }: { compact?: boolean }) 
     setActionError(null);
     try {
       // Storage RLS only allows customers to write under avatars/<uid>/…
-      const path = `avatars/${user.id}/${Date.now()}-${file.name.replace(/[^\w.-]+/g, "-")}`;
+      const photo = await prepareAvatar(file);
+      const ext = photo.type === "image/webp" ? "webp" : "png";
+      const path = `avatars/${user.id}/${crypto.randomUUID()}.${ext}`;
       const { error: upErr } = await supabase.storage
         .from("cms-media")
-        .upload(path, file, { upsert: true });
+        .upload(path, photo, { upsert: false, contentType: photo.type });
       if (upErr) throw upErr;
       const { data } = supabase.storage.from("cms-media").getPublicUrl(path);
-      // Bucket is private: render through a signed URL, persist the canonical
-      // public URL so it keeps working if the bucket is made public later.
-      try {
-        const { resolveSignedUrl } = await import("@/lib/storage-url");
-        setAvatarUrl(await resolveSignedUrl("cms-media", path));
-      } catch {
-        setAvatarUrl(data.publicUrl);
-      }
       const { error: profErr } = await supabase
         .from("profiles")
         .update({ avatar_url: data.publicUrl } as never)
         .eq("id", user.id);
       if (profErr) throw profErr;
+      setAvatarUrl(data.publicUrl);
+      queryClient.setQueryData(["profile-identity", user.id], (previous: Record<string, unknown> | null | undefined) => ({
+        ...previous, avatar_url: data.publicUrl,
+      }));
       await supabase.from("security_events").insert({
         user_id: user.id,
         kind: "profile_avatar_updated",
@@ -125,6 +127,7 @@ export function ProfileIdentityForm({ compact = false }: { compact?: boolean }) 
       setActionError(err instanceof Error ? err.message : "Photo upload failed. Please try again.");
     } finally {
       setUploading(false);
+      e.target.value = "";
     }
   }
 
@@ -157,6 +160,9 @@ export function ProfileIdentityForm({ compact = false }: { compact?: boolean }) 
         } as never)
         .eq("id", user.id);
       if (error) throw error;
+      queryClient.setQueryData(["profile-identity", user.id], {
+        display_name: displayName.trim() || null, avatar_url: avatarUrl,
+      });
       await supabase.auth.updateUser({
         data: { display_name: displayName.trim(), avatar_url: avatarUrl },
       });
@@ -197,28 +203,7 @@ export function ProfileIdentityForm({ compact = false }: { compact?: boolean }) 
       <div className="flex flex-col sm:flex-row gap-6">
         <div className="flex flex-col items-center gap-3">
           <div className="grid size-28 place-items-center rounded-full bg-primary/10 text-primary overflow-hidden ring-2 ring-primary/20">
-            {avatarUrl ? (
-              <img
-                src={avatarUrl}
-                alt={displayName ? `${displayName} profile photo` : "Profile photo"}
-                className="size-28 object-cover"
-                onError={async () => {
-                  // Private-bucket public URL 400s — fall back to a signed URL.
-                  const { parseStorageUrl, resolveSignedUrl } = await import("@/lib/storage-url");
-                  const parsed = avatarUrl ? parseStorageUrl(avatarUrl) : null;
-                  if (!parsed) return;
-                  try {
-                    setAvatarUrl(await resolveSignedUrl(parsed.bucket, parsed.path));
-                  } catch {
-                    setAvatarUrl(null);
-                  }
-                }}
-              />
-            ) : (
-              <span className="text-3xl font-bold">
-                {(displayName || user?.email || "V").charAt(0).toUpperCase()}
-              </span>
-            )}
+            <ProfileAvatar src={avatarUrl} name={displayName || user?.email || "V"} className="size-28 object-cover" />
           </div>
           <input
             ref={fileRef}
