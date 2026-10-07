@@ -148,12 +148,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         { rel: "icon", href: "/favicon.png", type: "image/png", sizes: "192x192" },
         { rel: "apple-touch-icon", href: "/apple-touch-icon.png", sizes: "512x512" },
         { rel: "manifest", href: "/manifest.webmanifest" },
-        { rel: "preconnect", href: "https://fonts.googleapis.com" },
-        { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-        {
-          rel: "stylesheet",
-          href: "https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700;800;900&display=swap",
-        },
       ],
       scripts: [
         {
@@ -263,9 +257,15 @@ function RootComponent() {
       void import("../lib/web-vitals-client").then((m) => {
         disposeVitals = m.installWebVitals();
       });
-      void import("../lib/session-replay").then((m) => {
-        disposeReplay = m.installSessionReplay();
-      });
+      // Crash replay is only useful once the shopper is actually interacting,
+      // so its recorder stays off the critical path until the first input.
+      const startReplay = () => {
+        void import("../lib/session-replay").then((m) => {
+          disposeReplay = m.installSessionReplay();
+        });
+      };
+      window.addEventListener("pointerdown", startReplay, { once: true, passive: true });
+      window.addEventListener("keydown", startReplay, { once: true });
     };
     const idle = window.requestIdleCallback?.(start, { timeout: 3000 });
     if (idle === undefined) {

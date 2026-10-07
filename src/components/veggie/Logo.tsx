@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
-import logoAsset from "@/assets/veggiedoor-logo-cropped.png";
+import logoAsset from "@/assets/veggiedoor-logo-cropped.webp";
 import { useSiteSettings } from "@/lib/use-site-bundle";
 
 export function Logo({ className, compact = false }: { className?: string; compact?: boolean }) {

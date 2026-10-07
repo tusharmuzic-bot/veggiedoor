@@ -39,6 +39,7 @@ export function HeroPlayer({
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(true);
   const isMobile = useIsMobile();
+  const chosenSrc = (isMobile && mobileSrc) || src || webmSrc;
 
   // Keep video bytes and decoder work out of the critical rendering path.
   // The poster remains the immediate LCP image; video starts once the browser
@@ -215,7 +216,7 @@ export function HeroPlayer({
       ) : null}
       <video
         ref={ref}
-        key={hlsUrl || src}
+        key={hlsUrl || chosenSrc}
         poster={poster || undefined}
         autoPlay={active}
         muted
@@ -240,12 +241,11 @@ export function HeroPlayer({
         onPause={() => setPlaying(false)}
         className={className ?? "h-full w-full object-cover object-center"}
       >
-        {active && !hlsUrl && mobileSrc ? (
-          <source src={mobileSrc} media="(max-width: 768px)" type="video/mp4" />
+        {/* One source only: listing several lets browsers fetch more than one
+          file. Phones get the small cut; others prefer MP4, then WebM. */}
+        {active && !hlsUrl && chosenSrc ? (
+          <source src={chosenSrc} type={chosenSrc === webmSrc ? "video/webm" : "video/mp4"} />
         ) : null}
-        {active && !hlsUrl && src ? <source src={src} type="video/mp4" /> : null}
-        {/* VP9/WebM fallback for browsers without H.264 support. */}
-        {active && !hlsUrl && webmSrc ? <source src={webmSrc} type="video/webm" /> : null}
       </video>
 
       {/* Lightweight controls — no native chrome, keeps the cinematic look */}
