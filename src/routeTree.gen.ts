@@ -112,6 +112,7 @@ import { Route as AdminOrdersIdRouteImport } from './routes/admin.orders.$id'
 import { Route as ApiPublicDebugSeoRouteImport } from './routes/api/public/debug-seo'
 import { Route as ApiPublicHealthRouteImport } from './routes/api/public/health'
 import { Route as ApiPublicPaymentReconcileRouteImport } from './routes/api/public/payment-reconcile'
+import { Route as ApiPublicPerfRouteImport } from './routes/api/public/perf'
 import { Route as ApiPublicRazorpayWebhookRouteImport } from './routes/api/public/razorpay-webhook'
 import { Route as ApiPublicRiderPayoutWebhookRouteImport } from './routes/api/public/rider-payout-webhook'
 import { Route as ApiPublicSitemapPingRouteImport } from './routes/api/public/sitemap-ping'
@@ -653,6 +654,11 @@ const ApiPublicPaymentReconcileRoute =
     path: '/api/public/payment-reconcile',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicPerfRoute = ApiPublicPerfRouteImport.update({
+  id: '/api/public/perf',
+  path: '/api/public/perf',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicRazorpayWebhookRoute =
   ApiPublicRazorpayWebhookRouteImport.update({
     id: '/api/public/razorpay-webhook',
@@ -800,6 +806,7 @@ export interface FileRoutesByFullPath {
   '/api/public/debug-seo': typeof ApiPublicDebugSeoRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/payment-reconcile': typeof ApiPublicPaymentReconcileRoute
+  '/api/public/perf': typeof ApiPublicPerfRoute
   '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
   '/api/public/rider-payout-webhook': typeof ApiPublicRiderPayoutWebhookRoute
   '/api/public/sitemap-ping': typeof ApiPublicSitemapPingRoute
@@ -911,6 +918,7 @@ export interface FileRoutesByTo {
   '/api/public/debug-seo': typeof ApiPublicDebugSeoRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/payment-reconcile': typeof ApiPublicPaymentReconcileRoute
+  '/api/public/perf': typeof ApiPublicPerfRoute
   '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
   '/api/public/rider-payout-webhook': typeof ApiPublicRiderPayoutWebhookRoute
   '/api/public/sitemap-ping': typeof ApiPublicSitemapPingRoute
@@ -1025,6 +1033,7 @@ export interface FileRoutesById {
   '/api/public/debug-seo': typeof ApiPublicDebugSeoRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/payment-reconcile': typeof ApiPublicPaymentReconcileRoute
+  '/api/public/perf': typeof ApiPublicPerfRoute
   '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
   '/api/public/rider-payout-webhook': typeof ApiPublicRiderPayoutWebhookRoute
   '/api/public/sitemap-ping': typeof ApiPublicSitemapPingRoute
@@ -1139,6 +1148,7 @@ export interface FileRouteTypes {
     | '/api/public/debug-seo'
     | '/api/public/health'
     | '/api/public/payment-reconcile'
+    | '/api/public/perf'
     | '/api/public/razorpay-webhook'
     | '/api/public/rider-payout-webhook'
     | '/api/public/sitemap-ping'
@@ -1250,6 +1260,7 @@ export interface FileRouteTypes {
     | '/api/public/debug-seo'
     | '/api/public/health'
     | '/api/public/payment-reconcile'
+    | '/api/public/perf'
     | '/api/public/razorpay-webhook'
     | '/api/public/rider-payout-webhook'
     | '/api/public/sitemap-ping'
@@ -1363,6 +1374,7 @@ export interface FileRouteTypes {
     | '/api/public/debug-seo'
     | '/api/public/health'
     | '/api/public/payment-reconcile'
+    | '/api/public/perf'
     | '/api/public/razorpay-webhook'
     | '/api/public/rider-payout-webhook'
     | '/api/public/sitemap-ping'
@@ -1418,6 +1430,7 @@ export interface RootRouteChildren {
   ApiPublicDebugSeoRoute: typeof ApiPublicDebugSeoRoute
   ApiPublicHealthRoute: typeof ApiPublicHealthRoute
   ApiPublicPaymentReconcileRoute: typeof ApiPublicPaymentReconcileRoute
+  ApiPublicPerfRoute: typeof ApiPublicPerfRoute
   ApiPublicRazorpayWebhookRoute: typeof ApiPublicRazorpayWebhookRoute
   ApiPublicRiderPayoutWebhookRoute: typeof ApiPublicRiderPayoutWebhookRoute
   ApiPublicSitemapPingRoute: typeof ApiPublicSitemapPingRoute
@@ -2150,6 +2163,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicPaymentReconcileRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/perf': {
+      id: '/api/public/perf'
+      path: '/api/public/perf'
+      fullPath: '/api/public/perf'
+      preLoaderRoute: typeof ApiPublicPerfRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/razorpay-webhook': {
       id: '/api/public/razorpay-webhook'
       path: '/api/public/razorpay-webhook'
@@ -2443,6 +2463,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicDebugSeoRoute: ApiPublicDebugSeoRoute,
   ApiPublicHealthRoute: ApiPublicHealthRoute,
   ApiPublicPaymentReconcileRoute: ApiPublicPaymentReconcileRoute,
+  ApiPublicPerfRoute: ApiPublicPerfRoute,
   ApiPublicRazorpayWebhookRoute: ApiPublicRazorpayWebhookRoute,
   ApiPublicRiderPayoutWebhookRoute: ApiPublicRiderPayoutWebhookRoute,
   ApiPublicSitemapPingRoute: ApiPublicSitemapPingRoute,

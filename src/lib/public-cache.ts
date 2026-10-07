@@ -44,7 +44,14 @@ export async function versionedCache<T>(
   const value = load();
   entries.set(scope, { version, at: Date.now(), value });
   value.then(
-    () => (s.lastLoadMs = Date.now() - l0),
+    () => {
+      s.lastLoadMs = Date.now() - l0;
+      // Record fresh database load times (cache misses only) for the live dashboard.
+      void supabaseAdmin
+        .from("perf_samples")
+        .insert({ kind: "query", path: scope, duration_ms: s.lastLoadMs })
+        .then(() => undefined, () => undefined);
+    },
     () => {
       if (entries.get(scope)?.value === value) entries.delete(scope);
     },
