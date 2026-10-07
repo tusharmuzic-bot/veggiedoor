@@ -32,26 +32,47 @@ function makeClient() {
   });
 }
 
-// Public, user-agnostic data: reuse it across requests in the same server
-// instance for a short window so every page view doesn't wait on a dozen
-// database round trips. Admin edits appear within PUBLIC_TTL_MS.
-let cachedPublicCatalog: { at: number; value: Promise<PublicCatalog> } | undefined;
-const PUBLIC_TTL_MS = 20_000;
-
+// Public, user-agnostic data cached server-side; invalidated instantly by
+// database triggers whenever products or categories change.
 export const getPublicCatalog = createServerFn({ method: "GET" }).handler(
   async (): Promise<PublicCatalog> => {
-    if (cachedPublicCatalog && Date.now() - cachedPublicCatalog.at < PUBLIC_TTL_MS) return cachedPublicCatalog.value;
-    const value = loadPublicCatalog();
-    cachedPublicCatalog = { at: Date.now(), value };
-    value.catch(() => {
-      if (cachedPublicCatalog?.value === value) cachedPublicCatalog = undefined;
-    });
-    return value;
+    const { versionedCache } = await import("./public-cache");
+    const supabase = makeClient();
+    return versionedCache("catalog", supabase as never, () => loadPublicCatalog(supabase));
   },
 );
 
-async function loadPublicCatalog(): Promise<PublicCatalog> {
-    const supabase = makeClient();
+// Admin-only performance probe: times fresh (uncached) public queries and
+// reports the server cache hit rate. Returns timings only, no shop data.
+export const measurePublicQueries = createServerFn({ method: "GET" })
+  .middleware([(await import("@/integrations/supabase/auth-middleware")).requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data: isAdmin } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    } as never);
+    const { data: isSuper } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "super_admin",
+    } as never);
+    if (!isAdmin && !isSuper) throw new Error("Forbidden");
+    const sb = makeClient();
+    const tables = [
+      "products", "categories", "homepage_sections", "site_content", "testimonials",
+      "faqs", "offers", "nav_items", "site_settings", "announcement_bar",
+    ] as const;
+    const timings = await Promise.all(
+      tables.map(async (t) => {
+        const t0 = Date.now();
+        const { count, error } = await sb.from(t).select("*", { count: "exact" }).limit(500);
+        return { table: t, ms: Date.now() - t0, rows: count ?? 0, error: error?.message ?? null };
+      }),
+    );
+    const { cacheStats } = await import("./public-cache");
+    return { timings, cache: JSON.parse(JSON.stringify(cacheStats)) as Record<string, { hits: number; misses: number; lastLoadMs: number | null; lastVersionMs: number | null }> };
+  });
+
+async function loadPublicCatalog(supabase: ReturnType<typeof makeClient>): Promise<PublicCatalog> {
     const [productsRes, categoriesRes] = await Promise.all([
       supabase
         .from("products")
