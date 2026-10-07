@@ -41,7 +41,7 @@ export async function versionedCache<T>(
   }
   s.misses++;
   const l0 = Date.now();
-  const value = load();
+  const value = version === -1 ? load() : loadViaEdgeCache(scope, version, load);
   entries.set(scope, { version, at: Date.now(), value });
   value.then(
     () => {

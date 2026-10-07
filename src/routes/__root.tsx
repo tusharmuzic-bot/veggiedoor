@@ -173,6 +173,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       ],
     };
   },
+  // Fetch both public data sets in parallel up front so server rendering
+  // doesn't wait on them one after another (each suspense used to add a trip).
+  loader: async ({ context }) => {
+    await Promise.all([
+      context.queryClient.ensureQueryData(catalogQueryOptions),
+      context.queryClient.ensureQueryData(siteBundleQueryOptions),
+    ]);
+  },
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
