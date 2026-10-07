@@ -23,7 +23,7 @@ export function ProfileAvatar({ src, name, className }: {
     }
     return () => { alive = false; };
   }, [src]);
-  const url = resolved?.source === src ? resolved.url : src;
+  const url = resolved && resolved.source === src ? resolved.url : src;
   return url && failed !== url ? (
     <img src={url} alt={`${name || "Your"} profile photo`} width={320} height={320}
       decoding="async" className={className} onError={() => setFailed(url)} />
