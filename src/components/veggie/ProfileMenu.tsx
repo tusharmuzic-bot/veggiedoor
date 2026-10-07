@@ -1,5 +1,5 @@
 import { Link, useNavigate, useLocation } from "@tanstack/react-router";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   FaUserCircle,
   FaWallet,
@@ -16,6 +16,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
+import { ProfileAvatar } from './ProfileAvatar';
+import { Button } from '@/components/ui/button';
 
 const listItems = [
   {
@@ -55,6 +57,16 @@ export function ProfileMenu({ user }: { user: SbUser }) {
   const navigate = useNavigate();
   const location = useLocation();
   const qc = useQueryClient();
+  const { data: profile } = useQuery({
+    queryKey: ["profile-identity", user.id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("profiles")
+        .select("display_name, avatar_url").eq("id", user.id).maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+    staleTime: 60_000,
+  });
 
   async function signOut() {
     await qc.cancelQueries();
@@ -64,25 +76,21 @@ export function ProfileMenu({ user }: { user: SbUser }) {
   }
 
   const displayName =
+    profile?.display_name ??
     (user.user_metadata?.display_name as string | undefined) ??
     user.email?.split("@")[0] ??
     "there";
-  const avatarUrl = user.user_metadata?.avatar_url as string | undefined;
-  const initial = (displayName ?? "V").toString().charAt(0).toUpperCase();
+  const avatarUrl = profile?.avatar_url ?? user.user_metadata?.avatar_url as string | undefined;
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button
+        <Button variant="ghost" size="icon"
           aria-label="Account menu"
           className="grid size-11 place-items-center rounded-full bg-primary/10 text-primary hover:bg-primary/15 transition-colors focus-visible:ring-2 focus-visible:ring-primary/40 overflow-hidden border border-border/60"
         >
-          {avatarUrl ? (
-            <img src={avatarUrl} alt="" className="size-11 rounded-full object-cover" />
-          ) : (
-            <span className="text-sm font-bold">{initial}</span>
-          )}
-        </button>
+          <ProfileAvatar src={avatarUrl} name={displayName} className="size-11 rounded-full object-cover" />
+        </Button>
       </DropdownMenuTrigger>
 
       <DropdownMenuContent align="end" className="w-64 p-2 bg-popover/90 backdrop-blur-xl border-border/60 shadow-2xl rounded-2xl">

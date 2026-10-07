@@ -15,6 +15,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useWishlist } from "@/lib/store";
 import { formatINR } from "@/lib/veggie-data";
 import { AccountShell, GlassPanel, SectionHeading } from "@/components/veggie/AccountShell";
+import { ProfileAvatar } from "@/components/veggie/ProfileAvatar";
 
 export const Route = createFileRoute("/_authenticated/account/")({
   component: AccountPage,
@@ -99,9 +100,9 @@ function AccountPage() {
       <div className="grid gap-4 md:grid-cols-4">
         <GlassPanel className="md:col-span-2 flex items-center gap-4">
           {profile?.avatar_url ? (
-            <img
+            <ProfileAvatar
               src={profile.avatar_url}
-              alt=""
+              name={displayName}
               className="size-16 rounded-full object-cover ring-2 ring-primary/20"
             />
           ) : (
