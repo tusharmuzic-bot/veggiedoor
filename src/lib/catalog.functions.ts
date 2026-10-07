@@ -4,6 +4,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 export type DbProduct = Database["public"]["Tables"]["products"]["Row"];
 export type DbCategory = Database["public"]["Tables"]["categories"]["Row"];
@@ -45,7 +46,7 @@ export const getPublicCatalog = createServerFn({ method: "GET" }).handler(
 // Admin-only performance probe: times fresh (uncached) public queries and
 // reports the server cache hit rate. Returns timings only, no shop data.
 export const measurePublicQueries = createServerFn({ method: "GET" })
-  .middleware([(await import("@/integrations/supabase/auth-middleware")).requireSupabaseAuth])
+  .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { data: isAdmin } = await context.supabase.rpc("has_role", {
       _user_id: context.userId,
