@@ -2382,6 +2382,54 @@ export type Database = {
           },
         ]
       }
+      perf_samples: {
+        Row: {
+          cls: number | null
+          created_at: string
+          device: string | null
+          duration_ms: number | null
+          fcp_ms: number | null
+          id: number
+          image_count: number | null
+          image_kb: number | null
+          kind: string
+          lcp_ms: number | null
+          page_kb: number | null
+          path: string
+          ttfb_ms: number | null
+        }
+        Insert: {
+          cls?: number | null
+          created_at?: string
+          device?: string | null
+          duration_ms?: number | null
+          fcp_ms?: number | null
+          id?: never
+          image_count?: number | null
+          image_kb?: number | null
+          kind: string
+          lcp_ms?: number | null
+          page_kb?: number | null
+          path: string
+          ttfb_ms?: number | null
+        }
+        Update: {
+          cls?: number | null
+          created_at?: string
+          device?: string | null
+          duration_ms?: number | null
+          fcp_ms?: number | null
+          id?: never
+          image_count?: number | null
+          image_kb?: number | null
+          kind?: string
+          lcp_ms?: number | null
+          page_kb?: number | null
+          path?: string
+          ttfb_ms?: number | null
+        }
+        Relationships: []
+      }
       pricing_mismatch_events: {
         Row: {
           coupon_code: string | null
