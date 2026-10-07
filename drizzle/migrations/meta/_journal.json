@@ -50,6 +50,13 @@
       "when": 1791358681206,
       "tag": "0006_public_cache_version",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1791359362179,
+      "tag": "0007_lock_public_cache_version_to_server_role",
+      "breakpoints": true
     }
   ]
 }
