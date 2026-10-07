@@ -58,3 +58,34 @@ export async function versionedCache<T>(
   );
   return value;
 }
+
+// Shared edge cache (Cloudflare Cache API) so every server instance in a data
+// centre reuses one copy per data version, instead of each cold instance
+// re-running all store queries. Keyed by version, so edits still show instantly.
+type EdgeCache = { match(k: string): Promise<Response | undefined>; put(k: string, r: Response): Promise<void> };
+function edgeCache(): EdgeCache | null {
+  const c = (globalThis as { caches?: { default?: EdgeCache } }).caches;
+  return c?.default ?? null;
+}
+
+async function loadViaEdgeCache<T>(scope: string, version: number, load: () => Promise<T>): Promise<T> {
+  const cache = edgeCache();
+  const key = `https://public-cache.veggiedoor.internal/${scope}/v${version}`;
+  if (cache) {
+    try {
+      const res = await cache.match(key);
+      if (res) return (await res.json()) as T;
+    } catch {
+      /* fall through to a fresh load */
+    }
+  }
+  const value = await load();
+  if (cache) {
+    void cache
+      .put(key, new Response(JSON.stringify(value), {
+        headers: { "content-type": "application/json", "cache-control": "public, max-age=300" },
+      }))
+      .catch(() => undefined);
+  }
+  return value;
+}
