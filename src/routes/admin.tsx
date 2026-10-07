@@ -52,6 +52,7 @@ import {
   IndianRupee,
   Smartphone,
   Sparkles,
+  Gauge,
 } from "lucide-react";
 import { Toaster, toast } from "sonner";
 import {
@@ -162,6 +163,7 @@ const NAV: readonly NavItem[] = [
   { to: "/admin/coupon-usage", label: "Coupon Usage", icon: Ticket, section: "coupons" },
   { to: "/admin/pricing", label: "Pricing & Checkout", icon: Ticket, section: "settings" },
   { to: "/admin/nutrition", label: "Nutrition Coverage", icon: Sparkles, section: "settings" },
+  { to: "/admin/performance", label: "Site Performance", icon: Gauge, section: "settings" },
   { to: "/admin/blog", label: "Blog", icon: FileText, section: "blog" },
   { to: "/admin/recipes", label: "Recipes", icon: ChefHat, section: "recipes" },
   { to: "/admin/videos", label: "Videos", icon: Video, section: "videos" },
