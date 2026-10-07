@@ -60,3 +60,36 @@ export function isBundledAsset(url: string): boolean {
 export const BUNDLED_ASSET_PATHS: string[] = Object.keys(BUNDLED);
 
 export const ASSET_PLACEHOLDER = PLACEHOLDER;
+
+// Pre-built WebP variants (320px for phones, 600px for larger cards) of every
+// bundled product photo, keyed by the photo's file name.
+const PRODUCT_WEBP = import.meta.glob("/src/assets/products-webp/*.webp", {
+  eager: true,
+  query: "?url",
+  import: "default",
+}) as Record<string, string>;
+
+const URL_TO_NAME: Record<string, string> = Object.fromEntries(
+  Object.entries(PRODUCT_MAP).map(([path, url]) => [
+    url,
+    path.slice(path.lastIndexOf("/") + 1).replace(/\.[a-z]+$/i, ""),
+  ]),
+);
+
+/**
+ * WebP `srcSet` for a product photo, or undefined when no variants exist
+ * (uploaded or external images keep using their original file).
+ */
+export function productImageSrcSet(url: string | null | undefined): string | undefined {
+  if (!url) return undefined;
+  const name =
+    URL_TO_NAME[url] ??
+    (url.startsWith("/src/assets/products/")
+      ? url.slice(url.lastIndexOf("/") + 1).replace(/\.[a-z]+$/i, "")
+      : undefined);
+  if (!name) return undefined;
+  const small = PRODUCT_WEBP[`/src/assets/products-webp/${name}-320.webp`];
+  const large = PRODUCT_WEBP[`/src/assets/products-webp/${name}-600.webp`];
+  if (!small || !large) return undefined;
+  return `${small} 320w, ${large} 600w`;
+}

@@ -47,8 +47,25 @@ function makeClient() {
   });
 }
 
+// Public, user-agnostic data: reuse it across requests in the same server
+// instance for a short window so every page view doesn't wait on a dozen
+// database round trips. Admin edits appear within PUBLIC_TTL_MS.
+let cachedSiteBundle: { at: number; value: Promise<SiteBundle> } | undefined;
+const PUBLIC_TTL_MS = 20_000;
+
 export const getSiteBundle = createServerFn({ method: "GET" }).handler(
   async (): Promise<SiteBundle> => {
+    if (cachedSiteBundle && Date.now() - cachedSiteBundle.at < PUBLIC_TTL_MS) return cachedSiteBundle.value;
+    const value = loadSiteBundle();
+    cachedSiteBundle = { at: Date.now(), value };
+    value.catch(() => {
+      if (cachedSiteBundle?.value === value) cachedSiteBundle = undefined;
+    });
+    return value;
+  },
+);
+
+async function loadSiteBundle(): Promise<SiteBundle> {
     const sb = makeClient();
     const [
       sectionsRes,
@@ -115,8 +132,7 @@ export const getSiteBundle = createServerFn({ method: "GET" }).handler(
       settings,
       announcements: announcementsRes.data ?? [],
     };
-  },
-);
+}
 
 export const getLegalPage = createServerFn({ method: "GET" })
   .inputValidator((data: { slug: string }) => data)

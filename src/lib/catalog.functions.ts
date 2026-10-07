@@ -32,8 +32,25 @@ function makeClient() {
   });
 }
 
+// Public, user-agnostic data: reuse it across requests in the same server
+// instance for a short window so every page view doesn't wait on a dozen
+// database round trips. Admin edits appear within PUBLIC_TTL_MS.
+let cachedPublicCatalog: { at: number; value: Promise<PublicCatalog> } | undefined;
+const PUBLIC_TTL_MS = 20_000;
+
 export const getPublicCatalog = createServerFn({ method: "GET" }).handler(
   async (): Promise<PublicCatalog> => {
+    if (cachedPublicCatalog && Date.now() - cachedPublicCatalog.at < PUBLIC_TTL_MS) return cachedPublicCatalog.value;
+    const value = loadPublicCatalog();
+    cachedPublicCatalog = { at: Date.now(), value };
+    value.catch(() => {
+      if (cachedPublicCatalog?.value === value) cachedPublicCatalog = undefined;
+    });
+    return value;
+  },
+);
+
+async function loadPublicCatalog(): Promise<PublicCatalog> {
     const supabase = makeClient();
     const [productsRes, categoriesRes] = await Promise.all([
       supabase
@@ -55,5 +72,4 @@ export const getPublicCatalog = createServerFn({ method: "GET" }).handler(
       products: productsRes.data ?? [],
       categories: categoriesRes.data ?? [],
     };
-  },
-);
+}
