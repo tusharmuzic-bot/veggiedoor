@@ -9,6 +9,7 @@ import { flyToCart } from "@/lib/fly-to-cart";
 import { playSfx } from "@/lib/sfx";
 import { useTilt } from "@/lib/use-tilt";
 import { Button } from "@/components/ui/button";
+import { productImageSrcSet } from "@/lib/asset-url";
 
 function ProductCardImpl({ product, index = 0 }: { product: Product; index?: number }) {
   const addToCart = useCart((s) => s.add);
@@ -86,10 +87,11 @@ function ProductCardImpl({ product, index = 0 }: { product: Product; index?: num
           ) : null}
           <img
             src={product.image}
+            srcSet={productImageSrcSet(product.image)}
             alt={product.name}
             width={600}
             height={600}
-            sizes="(min-width: 1024px) 320px, 50vw"
+            sizes="(min-width: 1024px) 280px, (min-width: 640px) 33vw, 50vw"
             loading="lazy"
             fetchPriority="auto"
             decoding="async"

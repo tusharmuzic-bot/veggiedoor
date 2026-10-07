@@ -5,7 +5,7 @@ import { PlayCircle, Filter } from "lucide-react";
 import { listPublicVideos, youtubeThumbnail, type DbVideo } from "@/lib/videos.functions";
 import { PageShell } from "@/components/veggie/PageShell";
 
-const videosQueryOptions = queryOptions({
+export const videosQueryOptions = queryOptions({
   queryKey: ["public-videos"],
   queryFn: () => listPublicVideos(),
   staleTime: 60_000,
