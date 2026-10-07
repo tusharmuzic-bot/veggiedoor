@@ -5,6 +5,7 @@ import { Gauge, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { measurePublicQueries } from "@/lib/catalog.functions";
+import { LivePerformance } from "@/components/admin/LivePerformance";
 
 export const Route = createFileRoute("/admin/performance")({
   component: AdminPerformance,
@@ -123,6 +124,7 @@ function AdminPerformance() {
           {running && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Run check
         </Button>
       </div>
+      <LivePerformance />
       {error && <p className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
 
       {home && queries && (

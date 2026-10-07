@@ -248,6 +248,11 @@ function RootComponent() {
   // Global runtime error reporting (window errors + unhandled rejections).
   useEffect(() => installClientErrorReporting(), []);
 
+  // Anonymous real-visitor speed samples for the admin live dashboard.
+  useEffect(() => {
+    void import("../lib/perf-beacon").then((m) => m.installPerfBeacon());
+  }, []);
+
   // Performance telemetry (LCP/CLS/INP) + rolling crash replay buffer. Both
   // are lazy: nothing loads until the browser is idle after hydration.
   useEffect(() => {
