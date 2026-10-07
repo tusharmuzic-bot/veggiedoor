@@ -1,0 +1,50 @@
+// Version-stamped server cache for public, user-agnostic shop data.
+// Database triggers bump `public_cache_version` whenever products, categories
+// or homepage content change, so each request does one tiny version lookup and
+// reuses the cached data only while the version is unchanged. Admin edits are
+// visible to shoppers on the very next request.
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+type Entry<T> = { version: number; at: number; value: Promise<T> };
+const entries = new Map<string, Entry<unknown>>();
+// Safety net in case a version bump is ever missed.
+const MAX_AGE_MS = 5 * 60_000;
+
+export type CacheStats = { hits: number; misses: number; lastLoadMs: number | null; lastVersionMs: number | null };
+export const cacheStats: Record<string, CacheStats> = {};
+
+function stats(scope: string) {
+  return (cacheStats[scope] ??= { hits: 0, misses: 0, lastLoadMs: null, lastVersionMs: null });
+}
+
+export async function versionedCache<T>(
+  scope: "catalog" | "site",
+  client: SupabaseClient,
+  load: () => Promise<T>,
+): Promise<T> {
+  const s = stats(scope);
+  const t0 = Date.now();
+  const { data } = await client
+    .from("public_cache_version")
+    .select("version")
+    .eq("scope", scope)
+    .maybeSingle();
+  s.lastVersionMs = Date.now() - t0;
+  const version = Number((data as { version?: number } | null)?.version ?? -1);
+  const hit = entries.get(scope) as Entry<T> | undefined;
+  if (hit && version !== -1 && hit.version === version && Date.now() - hit.at < MAX_AGE_MS) {
+    s.hits++;
+    return hit.value;
+  }
+  s.misses++;
+  const l0 = Date.now();
+  const value = load();
+  entries.set(scope, { version, at: Date.now(), value });
+  value.then(
+    () => (s.lastLoadMs = Date.now() - l0),
+    () => {
+      if (entries.get(scope)?.value === value) entries.delete(scope);
+    },
+  );
+  return value;
+}
