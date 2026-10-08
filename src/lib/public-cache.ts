@@ -27,13 +27,15 @@ export async function versionedCache<T>(
   // The version table is locked to the server role; read it with the
   // privileged client (server-only module, dynamically imported).
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data } = await supabaseAdmin
+  const { data, error } = await supabaseAdmin
     .from("public_cache_version")
     .select("version")
     .eq("scope", scope)
     .maybeSingle();
   s.lastVersionMs = Date.now() - t0;
-  const version = Number((data as { version?: number } | null)?.version ?? -1);
+  const rawVersion = error ? undefined : (data as { version?: number } | null)?.version;
+  const version = typeof rawVersion === "number" && Number.isSafeInteger(rawVersion) && rawVersion >= 0
+    ? rawVersion : -1;
   const hit = entries.get(scope) as Entry<T> | undefined;
   if (hit && version !== -1 && hit.version === version && Date.now() - hit.at < MAX_AGE_MS) {
     s.hits++;
@@ -41,17 +43,20 @@ export async function versionedCache<T>(
   }
   s.misses++;
   const l0 = Date.now();
-  const value = version === -1 ? load() : loadViaEdgeCache(scope, version, load);
+  const measuredLoad = async () => {
+    const result = await load();
+    s.lastLoadMs = Date.now() - l0;
+    // Only actual database loads count as query samples, not edge cache hits.
+    void supabaseAdmin
+      .from("perf_samples")
+      .insert({ kind: "query", path: scope, duration_ms: s.lastLoadMs })
+      .then(() => undefined, () => undefined);
+    return result;
+  };
+  const value = version === -1 ? measuredLoad() : loadViaEdgeCache(scope, version, measuredLoad);
   entries.set(scope, { version, at: Date.now(), value });
   value.then(
-    () => {
-      s.lastLoadMs = Date.now() - l0;
-      // Record fresh database load times (cache misses only) for the live dashboard.
-      void supabaseAdmin
-        .from("perf_samples")
-        .insert({ kind: "query", path: scope, duration_ms: s.lastLoadMs })
-        .then(() => undefined, () => undefined);
-    },
+    () => undefined,
     () => {
       if (entries.get(scope)?.value === value) entries.delete(scope);
     },
@@ -70,7 +75,10 @@ function edgeCache(): EdgeCache | null {
 
 async function loadViaEdgeCache<T>(scope: string, version: number, load: () => Promise<T>): Promise<T> {
   const cache = edgeCache();
-  const key = `https://public-cache.veggiedoor.internal/${scope}/v${version}`;
+  // Include the build identity: a new release may change the bundle shape
+  // without changing a database row. Never reuse another release's payload.
+  const release = typeof __BUILD_TIMESTAMP__ === "string" ? __BUILD_TIMESTAMP__ : "development";
+  const key = `https://public-cache.veggiedoor.internal/${encodeURIComponent(release)}/${scope}/v${version}`;
   if (cache) {
     try {
       const res = await cache.match(key);
@@ -81,11 +89,15 @@ async function loadViaEdgeCache<T>(scope: string, version: number, load: () => P
   }
   const value = await load();
   if (cache) {
-    void cache
-      .put(key, new Response(JSON.stringify(value), {
+    // Await persistence before returning. Workers may stop background promises
+    // once the response finishes, leaving the next cold instance with no cache.
+    try {
+      await cache.put(key, new Response(JSON.stringify(value), {
         headers: { "content-type": "application/json", "cache-control": "public, max-age=300" },
-      }))
-      .catch(() => undefined);
+      }));
+    } catch {
+      // A cache outage must not prevent shoppers from receiving fresh data.
+    }
   }
   return value;
 }

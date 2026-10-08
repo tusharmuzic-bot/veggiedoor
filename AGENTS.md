@@ -17,4 +17,5 @@
 
 - Delivery coordinates remain immutable inside `orders.address_snapshot`; this keeps the exact checkout location with the historical address without duplicating mutable columns.
 - Delivery-zone management is available only to admin, super-admin, and delivery-manager roles so the admin UI matches database permissions.
-- Public shop data (catalog, site bundle) is cached per server instance and keyed by `public_cache_version`, which DB triggers bump on content edits; this gives fast replies while edits show instantly.
+- Public shop data uses per-instance and shared edge caches keyed by build identity and `public_cache_version`; await shared writes and validate versions on every read so cold instances benefit without stale CMS edits or cross-release payloads.
+- Homepage responses expose anonymous app preparation time via Server-Timing; this separates application work from live network/hosting delays without caching personalized HTML.

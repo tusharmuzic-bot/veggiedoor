@@ -49,3 +49,9 @@
 - [x] Reduce initial JavaScript and defer non-critical storefront features.
 - [x] Improve cache behavior where controlled by the app.
 - [x] Re-test mobile and desktop rendering and core public shopping flows with no broken images, console errors, or sideways page movement.
+
+## Homepage reply follow-up
+- [x] Re-measure live and preview homepage replies.
+- [x] Harden shared public caching and add cold-instance/freshness regression tests.
+- [x] Verify homepage rendering and expose server reply timing for live diagnosis.
+- [ ] Re-measure the published fixes — requires publishing the updated app.
