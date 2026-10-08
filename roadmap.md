@@ -52,6 +52,6 @@
 
 ## Homepage reply follow-up
 - [x] Re-measure live and preview homepage replies.
-- [ ] Harden shared public caching and add cold-instance/freshness regression tests.
-- [ ] Verify homepage rendering and expose server reply timing for live diagnosis.
+- [x] Harden shared public caching and add cold-instance/freshness regression tests.
+- [x] Verify homepage rendering and expose server reply timing for live diagnosis.
 - [ ] Re-measure the published fixes — requires publishing the updated app.
