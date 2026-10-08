@@ -58,10 +58,21 @@ function isH3SwallowedErrorBody(body: string): boolean {
 
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
+    const startedAt = performance.now();
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
-      return await normalizeCatastrophicSsrResponse(response);
+      const normalized = await normalizeCatastrophicSsrResponse(response);
+      if (new URL(request.url).pathname !== "/") return normalized;
+      // Separates app response preparation from network/hosting overhead on
+      // production requests. No user data or internal query details are exposed.
+      const headers = new Headers(normalized.headers);
+      headers.append("Server-Timing", `app;dur=${(performance.now() - startedAt).toFixed(1)}`);
+      return new Response(normalized.body, {
+        status: normalized.status,
+        statusText: normalized.statusText,
+        headers,
+      });
     } catch (error) {
       console.error(error);
       void reportSsrError(error, "ssr_fetch", new URL(request.url).pathname);
