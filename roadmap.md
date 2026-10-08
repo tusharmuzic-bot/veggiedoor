@@ -55,3 +55,8 @@
 - [x] Harden shared public caching and add cold-instance/freshness regression tests.
 - [x] Verify homepage rendering and expose server reply timing for live diagnosis.
 - [ ] Re-measure the published fixes — requires publishing the updated app.
+
+## Static homepage and real checkout
+- [ ] Pre-render only the public homepage and refresh public content after hydration.
+- [ ] Verify static-serving configuration and public storefront behavior.
+- [ ] Check existing Razorpay readiness and identify any blocker to real checkout.

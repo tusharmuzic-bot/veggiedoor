@@ -108,7 +108,6 @@ export const Route = createFileRoute("/")({
       title: "VeggieDoor Fresh Grocery Delivery",
       description:
         "Order fresh vegetables, fruits, herbs, and kitchen essentials from VeggieDoor with same-day delivery and live order tracking.",
-      image: heroImage,
     });
     return {
       meta: seo.meta,

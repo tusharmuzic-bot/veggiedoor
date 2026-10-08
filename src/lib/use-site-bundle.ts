@@ -1,5 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { siteBundleQueryOptions } from "@/routes/__root";
+import { siteBundleQueryOptions } from "@/lib/public-shop-queries";
 import type { DbNavItem } from "@/lib/site-content.functions";
 
 export function useSiteBundle() {

@@ -16,6 +16,10 @@ Object.assign(process.env, serverEnv);
 
 export default defineConfig({
   tanstackStart: {
+    // Only the user-agnostic homepage is static; account, checkout and admin
+    // routes must keep their request-time authentication and data boundaries.
+    pages: [{ path: "/" }],
+    prerender: { enabled: true, autoStaticPathsDiscovery: false },
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
     server: { entry: "server" },
