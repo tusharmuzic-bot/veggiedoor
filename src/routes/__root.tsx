@@ -9,7 +9,7 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
@@ -26,26 +26,15 @@ import { QaDebugPanel } from "@/components/veggie/QaDebugPanel";
 import { PreviewBanner } from "@/components/admin/PreviewBanner";
 import { SplashLoader } from "@/components/veggie/SplashLoader";
 import { OnboardingChecklist } from "@/components/veggie/OnboardingChecklist";
-import { getPublicCatalog } from "@/lib/catalog.functions";
+import { catalogQueryOptions, siteBundleQueryOptions, refreshPublicHomepage } from "@/lib/public-shop-queries";
 import { hydrateCatalog } from "@/lib/veggie-data";
 import { subscribeRealtimeCache } from "@/lib/realtime-cache";
-import { getSiteBundle } from "@/lib/site-content.functions";
 import { initPrefsSync } from "@/lib/prefs-sync";
 import { loadHapticSettings } from "@/lib/haptics";
 import { absUrl } from "@/lib/seo-head";
 import { clearUserRoleCache, fetchCachedUserRoles } from "@/lib/admin-permissions";
 
-const catalogQueryOptions = queryOptions({
-  queryKey: ["public-catalog"],
-  queryFn: () => getPublicCatalog(),
-  staleTime: 300_000,
-});
-
-export const siteBundleQueryOptions = queryOptions({
-  queryKey: ["site-bundle"],
-  queryFn: () => getSiteBundle(),
-  staleTime: 300_000,
-});
+export { siteBundleQueryOptions } from "@/lib/public-shop-queries";
 
 function NotFoundComponent() {
   return (
@@ -130,13 +119,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         { name: "theme-color", content: "#2f6b3a" },
         { property: "og:title", content: title },
         { property: "og:description", content: description },
-        { property: "og:image", content: absOg },
         { property: "og:type", content: "website" },
         { property: "og:url", content: canonical },
         { name: "twitter:card", content: "summary_large_image" },
         { name: "twitter:title", content: title },
         { name: "twitter:description", content: description },
-        { name: "twitter:image", content: absOg },
         { name: "google-site-verification", content: "502N8aLcIgFnbW9klwRMugCOO0eqWEVECNTPmvPVZxc" },
       ],
       links: [
@@ -212,6 +199,15 @@ function RootComponent() {
   // directly instead of gating on `useHydrated()`.
   const isAdmin = pathname.startsWith("/admin");
   const isRider = pathname.startsWith("/rider");
+
+  useEffect(() => {
+    if (pathname !== "/") return;
+    void refreshPublicHomepage(queryClient).catch((error: unknown) => {
+      // Keep the public snapshot visible during a transient outage. Existing
+      // query retry and realtime invalidation still recover fresh content.
+      console.warn("Could not refresh public homepage content", error);
+    });
+  }, [pathname, queryClient]);
 
   // CRITICAL RBAC REDIRECT: Ensure riders cannot access storefront or admin.
   // This effect runs on every route transition.

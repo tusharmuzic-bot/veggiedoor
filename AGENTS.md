@@ -19,3 +19,4 @@
 - Delivery-zone management is available only to admin, super-admin, and delivery-manager roles so the admin UI matches database permissions.
 - Public shop data uses per-instance and shared edge caches keyed by build identity and `public_cache_version`; await shared writes and validate versions on every read so cold instances benefit without stale CMS edits or cross-release payloads.
 - Homepage responses expose anonymous app preparation time via Server-Timing; this separates application work from live network/hosting delays without caching personalized HTML.
+- Pre-render only the public homepage with explicit static path discovery disabled; refresh shared public queries after hydration so the build snapshot never replaces current CMS data or private shopper state.
