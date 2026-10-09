@@ -22,6 +22,12 @@ export async function versionedCache<T>(
   client: SupabaseClient,
   load: () => Promise<T>,
 ): Promise<T> {
+  // During prerender there are no visitors or edits to reconcile: capture one
+  // fresh public snapshot directly. Version checks, edge persistence and live
+  // query telemetry only add network trips to this one-off build render.
+  if (typeof process !== "undefined" && process.env.TSS_PRERENDERING === "true") {
+    return load();
+  }
   const s = stats(scope);
   const t0 = Date.now();
   // The version table is locked to the server role; read it with the

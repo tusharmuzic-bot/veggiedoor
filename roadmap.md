@@ -57,6 +57,8 @@
 - [ ] Re-measure the published fixes — requires publishing the updated app.
 
 ## Static homepage and real checkout
+- [ ] Reduce build-time homepage queries and verify the static document publication path.
+- [ ] Measure static delivery after publishing; regional warming cannot be guaranteed from one location.
 - [x] Pre-render only the public homepage and refresh public content after hydration.
 - [x] Verify configuration, public storefront behavior and fresh-snapshot regression tests; restrict offline HTML to the public homepage.
 - [x] Check existing Razorpay integration; cache and real gateway contract tests pass without live charges.

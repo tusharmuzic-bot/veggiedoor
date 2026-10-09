@@ -20,4 +20,5 @@
 - Public shop data uses per-instance and shared edge caches keyed by build identity and `public_cache_version`; await shared writes and validate versions on every read so cold instances benefit without stale CMS edits or cross-release payloads.
 - Homepage responses expose anonymous app preparation time via Server-Timing; this separates application work from live network/hosting delays without caching personalized HTML.
 - Pre-render only the public homepage with explicit static path discovery disabled; refresh shared public queries after hydration so the build snapshot never replaces current CMS data or private shopper state.
+- During homepage prerender, load public data directly without live cache-version checks, edge writes or visit telemetry; these request-time operations add avoidable network trips to the one-off static render.
 - Service-worker navigation caching and offline fallback apply only to the public homepage; purge the legacy all-navigation cache during registration so private pages are never replayed from disk.
