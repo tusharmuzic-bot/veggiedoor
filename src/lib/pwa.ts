@@ -63,7 +63,10 @@ export function registerVeggieSW(
   trackPwa("pwa_register_start");
   let updater: ((reload?: boolean) => Promise<void>) | null = null;
   void import("virtual:pwa-register")
-    .then(({ registerSW }) => {
+    .then(async ({ registerSW }) => {
+      // Retire the previous all-navigation cache before activating the new
+      // homepage-only worker; no account/checkout HTML should survive it.
+      if ("caches" in window) await window.caches.delete("vd-html");
       updater = registerSW({
         immediate: true,
         onNeedRefresh: () => {
