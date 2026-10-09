@@ -64,15 +64,20 @@ export default defineConfig({
         globPatterns: ["**/*.{js,css,html,svg,png,ico,webp,woff2}"],
         cleanupOutdatedCaches: true,
         navigateFallback: "/",
-        navigateFallbackDenylist: [/^\/api\//, /^\/~oauth/, /^\/auth\//],
+        // Offline HTML is only the public, user-agnostic homepage. Never
+        // substitute it for checkout, account, rider or admin navigation.
+        navigateFallbackAllowlist: [/^\/$/],
         runtimeCaching: [
           {
-            urlPattern: ({ request }) => request.mode === "navigate",
+            urlPattern: ({ request, url }) =>
+              request.mode === "navigate" &&
+              url.origin === self.location.origin &&
+              url.pathname === "/",
             handler: "NetworkFirst",
             options: {
-              cacheName: "vd-html",
+              cacheName: "vd-public-homepage-v1",
               networkTimeoutSeconds: 4,
-              expiration: { maxEntries: 32, maxAgeSeconds: 60 * 60 * 24 },
+              expiration: { maxEntries: 1, maxAgeSeconds: 60 * 60 * 24 },
             },
           },
           {

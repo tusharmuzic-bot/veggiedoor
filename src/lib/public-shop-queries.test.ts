@@ -1,0 +1,33 @@
+// @vitest-environment node
+import { QueryClient } from "@tanstack/react-query";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@/lib/catalog.functions", () => ({
+  getPublicCatalog: vi.fn(async () => ({ products: [{ price: 120 }] })),
+}));
+vi.mock("@/lib/site-content.functions", () => ({
+  getSiteBundle: vi.fn(async () => ({ content: { headline: "Current CMS content" } })),
+}));
+
+import { getPublicCatalog } from "@/lib/catalog.functions";
+import { getSiteBundle } from "@/lib/site-content.functions";
+import { refreshPublicHomepage } from "./public-shop-queries";
+
+describe("static homepage freshness", () => {
+  it("replaces even a recent build snapshot with current public data", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
+    client.setQueryData(["public-catalog"], { products: [{ price: 90 }] });
+    client.setQueryData(["site-bundle"], { content: { headline: "Build snapshot" } });
+
+    await refreshPublicHomepage(client);
+
+    expect(getPublicCatalog).toHaveBeenCalledTimes(1);
+    expect(getSiteBundle).toHaveBeenCalledTimes(1);
+    expect(client.getQueryData(["public-catalog"])).toEqual({ products: [{ price: 120 }] });
+    expect(client.getQueryData(["site-bundle"])).toEqual({ content: { headline: "Current CMS content" } });
+    expect(client.getQueryCache().getAll().map((query) => query.queryKey)).toEqual([
+      ["public-catalog"], ["site-bundle"],
+    ]);
+    client.clear();
+  });
+});

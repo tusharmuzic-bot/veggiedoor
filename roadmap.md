@@ -57,6 +57,8 @@
 - [ ] Re-measure the published fixes — requires publishing the updated app.
 
 ## Static homepage and real checkout
-- [ ] Pre-render only the public homepage and refresh public content after hydration.
-- [ ] Verify static-serving configuration and public storefront behavior.
-- [ ] Check existing Razorpay readiness and identify any blocker to real checkout.
+- [x] Pre-render only the public homepage and refresh public content after hydration.
+- [x] Verify configuration, public storefront behavior and fresh-snapshot regression tests; restrict offline HTML to the public homepage.
+- [x] Check existing Razorpay integration; cache and real gateway contract tests pass without live charges.
+- [ ] Verify generated static HTML, published response times and regional delivery — requires a production publish and access to its output.
+- [ ] Verify signed-in Razorpay checkout end to end — requires the user's selected shopper session and an approved sandbox payment setup; live charging is not tested.
