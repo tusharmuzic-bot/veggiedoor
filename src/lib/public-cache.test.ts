@@ -27,9 +27,25 @@ beforeEach(() => {
     match: vi.fn(async (key: string) => stored.get(key)?.clone()), put,
   } });
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
 
 describe("public server cache", () => {
+  it("builds a fresh static snapshot without live cache or telemetry work", async () => {
+    vi.stubEnv("TSS_PRERENDERING", "true");
+    db.error = new Error("version lookup must not affect the build");
+    const { versionedCache, cacheStats } = await import("./public-cache");
+    const load = vi.fn(async () => ({ title: "Fresh build snapshot" }));
+    expect(await versionedCache("site", client, load))
+      .toEqual({ title: "Fresh build snapshot" });
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(put).not.toHaveBeenCalled();
+    expect(db.insert).not.toHaveBeenCalled();
+    expect(cacheStats).toEqual({});
+  });
+
   it("serves a cold instance from the shared cache without querying the catalog", async () => {
     const first = await import("./public-cache");
     const load = vi.fn(async () => ({ price: 90 }));
