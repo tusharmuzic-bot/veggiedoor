@@ -57,7 +57,9 @@
 - [ ] Re-measure the published fixes — requires publishing the updated app.
 
 ## Static homepage and real checkout
-- [ ] Reduce build-time homepage queries and verify the static document publication path.
+- [x] Reduce build-time homepage queries by skipping request-time version checks, shared writes and query telemetry; regression tests pass.
+- [x] Verify static publishing prerequisites: supported plugin version, homepage-only allowlist and no public HTML collision.
+- [ ] Verify the generated homepage HTML and static-document publication manifest — requires a production publish; no build output is available in the preview.
 - [ ] Measure static delivery after publishing; regional warming cannot be guaranteed from one location.
 - [x] Pre-render only the public homepage and refresh public content after hydration.
 - [x] Verify configuration, public storefront behavior and fresh-snapshot regression tests; restrict offline HTML to the public homepage.
