@@ -4,15 +4,19 @@ import { describe, expect, it, vi } from "vitest";
 
 // Inspect the actual application config without starting Vite or rendering
 // routes. Keep the prerender allowlist and publishing preconditions explicit.
+const captured = vi.hoisted(() => ({ config: undefined as unknown }));
 vi.mock("@lovable.dev/vite-tanstack-config", () => ({
-  defineConfig: (config: unknown) => config,
+  defineConfig: (config: unknown) => { captured.config = config; return config; },
 }));
 vi.mock("vite-plugin-pwa", () => ({ VitePWA: () => ({ name: "test-pwa" }) }));
 vi.mock("vite", () => ({ loadEnv: () => ({}) }));
 
 describe("static homepage publication safeguards", () => {
   it("prerenders only the public homepage, never private routes", async () => {
-    const { default: config } = await import("../../vite.config");
+    await import("../../vite.config");
+    const config = captured.config as {
+      tanstackStart?: { pages?: unknown; prerender?: unknown };
+    };
     expect(config.tanstackStart?.pages).toEqual([{ path: "/" }]);
     expect(config.tanstackStart?.prerender).toMatchObject({
       enabled: true,
