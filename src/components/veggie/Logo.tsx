@@ -1,11 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
-import logoAsset from "@/assets/veggiedoor-main-logo.webp.asset.json";
+import logoAsset from "@/assets/veggiedoor-logo-cropped.webp";
 import { useSiteSettings } from "@/lib/use-site-bundle";
 
 export function Logo({ className, compact = false }: { className?: string; compact?: boolean }) {
   const settings = useSiteSettings();
-  const lightSrc = settings.logo_url?.trim() || logoAsset.url;
+  const lightSrc = settings.logo_url?.trim() || logoAsset;
   const darkSrc = settings.logo_url_dark?.trim() || lightSrc;
   const alt = settings.logo_alt?.trim() || settings.brand_name?.trim() || "VeggieDoor";
   const brandLabel = settings.brand_name?.trim() || "VeggieDoor";
@@ -23,8 +23,8 @@ export function Logo({ className, compact = false }: { className?: string; compa
       <img
         src={lightSrc}
         alt={alt}
-        width={640}
-        height={342}
+        width={806}
+        height={448}
         decoding="async"
         loading="eager"
         className={cn(
@@ -37,8 +37,8 @@ export function Logo({ className, compact = false }: { className?: string; compa
         src={darkSrc}
         alt=""
         aria-hidden="true"
-        width={640}
-        height={342}
+        width={806}
+        height={448}
         decoding="async"
         loading="eager"
         className={cn(

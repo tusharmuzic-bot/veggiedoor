@@ -13,8 +13,6 @@
 
 ## Project architecture
 
-- Shared brand rendering uses a CDN-backed logo with optional CMS overrides; browser and installed-app icons derive from the same source artwork to keep branding consistent.
-
 - Customer avatars use profile records as the source of truth, canonical storage URLs at rest, and shared signed-URL rendering; uploads update the identity query immediately to keep the header and editor synchronized.
 
 - Delivery coordinates remain immutable inside `orders.address_snapshot`; this keeps the exact checkout location with the historical address without duplicating mutable columns.
