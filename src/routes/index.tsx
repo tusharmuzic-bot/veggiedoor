@@ -111,10 +111,7 @@ export const Route = createFileRoute("/")({
     });
     return {
       meta: seo.meta,
-      links: [
-        ...seo.links,
-        { rel: "icon", href: "/og-image.png" },
-      ],
+      links: seo.links,
       scripts: [
         localBusinessLd(AREAS),
         {
