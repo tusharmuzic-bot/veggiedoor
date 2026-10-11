@@ -54,13 +54,13 @@
 - [x] Re-measure live and preview homepage replies.
 - [x] Harden shared public caching and add cold-instance/freshness regression tests.
 - [x] Verify homepage rendering and expose server reply timing for live diagnosis.
-- [ ] Re-measure the published fixes — requires publishing the updated app.
+- [x] Request publication and measure a fresh live homepage visit: HTTP 200, TTFB 1.82s, FCP/LCP 3.11s, app preparation 934ms; no broken images or browser errors.
 
 ## Static homepage and real checkout
 - [x] Reduce build-time homepage queries by skipping request-time version checks, shared writes and query telemetry; regression tests pass.
 - [x] Verify static publishing prerequisites: supported plugin version, homepage-only allowlist and no public HTML collision.
 - [ ] Verify the generated homepage HTML and static-document publication manifest — requires a production publish; no build output is available in the preview.
-- [ ] Measure static delivery after publishing; regional warming cannot be guaranteed from one location.
+- [ ] Confirm static delivery after publishing; the live check still reported app preparation, and no publication manifest is available. Regional warming cannot be verified from one location.
 - [x] Pre-render only the public homepage and refresh public content after hydration.
 - [x] Verify configuration, public storefront behavior and fresh-snapshot regression tests; restrict offline HTML to the public homepage.
 - [x] Check existing Razorpay integration; cache and real gateway contract tests pass without live charges.
