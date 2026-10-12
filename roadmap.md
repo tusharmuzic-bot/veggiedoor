@@ -1,5 +1,11 @@
 # Mobile quick-commerce redesign
 
+## Header alignment and LCP follow-up
+- [x] Shift the mobile logo left and expose the theme toggle without crowding account controls.
+- [x] Prevent laptop navigation/search overlap; verified 320–1920px, both themes, mobile shop navigation and the laptop category menu.
+- [x] Preload the CMS hero poster and two primary fonts; defer video until document load and idle time. Six safeguards pass with no broken preview images.
+- [ ] Re-measure published PageSpeed after publishing these changes; current live sample: response 2.37s, LCP 2.95s. A 100 score is not established or guaranteed.
+
 - [x] Build compact mobile shopping header with delivery location and real ETA.
 - [x] Add reusable mobile search and horizontal category discovery.
 - [x] Add compact product cards with live quantity controls.

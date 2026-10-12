@@ -42,13 +42,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useMotionPrefs } from "@/lib/motion-prefs";
 import { MobileDeliveryBar } from "./MobileDeliveryBar";
 import { DeliveryLocationSheet } from "./DeliveryLocationSheet";
+import { Button } from "@/components/ui/button";
 
 function HeaderPrimaryNav() {
   const items = useNavMenu("header");
   return (
     <nav
       aria-label="Primary"
-      className="hidden md:flex gap-7 text-sm font-medium text-muted-foreground items-center"
+      className="flex min-w-0 items-center gap-5 text-sm font-medium text-muted-foreground [&>a]:shrink-0"
     >
       {items.map((it) => {
         if (it.href === "/shop" || it.label.toLowerCase() === "shop") {
@@ -310,11 +311,13 @@ export function Header() {
           : "border-border/30 bg-background/55 backdrop-blur-md shadow-[0_8px_28px_-22px_color-mix(in_oklab,var(--primary)_28%,transparent)] py-2"
       }`}
     >
-      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:h-16 sm:gap-4 sm:px-6 transition-[height] duration-300">
-        <div className="flex items-center gap-4 md:gap-8 min-w-0">
-          <button
+      <div className="mx-auto grid h-14 max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-1 px-2 sm:h-16 sm:gap-3 sm:px-6 transition-[height] duration-300">
+        <div className="flex min-w-0 items-center gap-1 sm:gap-3 xl:gap-5">
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={() => setMenuOpen(!menuOpen)}
-            className="md:hidden grid size-11 shrink-0 place-items-center rounded-full hover:bg-muted transition-colors"
+            className="md:hidden grid size-11 shrink-0 place-items-center rounded-full p-0 hover:bg-muted transition-colors"
             aria-label="Toggle menu"
             aria-expanded={menuOpen}
           >
@@ -335,30 +338,31 @@ export function Header() {
                 }`}
               />
             </div>
-          </button>
-          <Logo compact className="h-9 w-[7rem] sm:h-11 sm:w-[9.75rem]" />
-          <DeliveryLocationSheet />
-          <HeaderPrimaryNav />
+          </Button>
+          <Logo compact className="h-9 w-16 min-[360px]:w-20 min-[400px]:w-24 sm:h-11 sm:w-28 xl:w-32" />
+          <div className="hidden min-w-0 max-w-40 lg:block xl:max-w-48"><DeliveryLocationSheet /></div>
+          <div className="hidden min-w-0 xl:block"><HeaderPrimaryNav /></div>
         </div>
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <button
+        <div className="flex shrink-0 items-center gap-0 sm:gap-1">
+          <Button
+            variant="ghost"
             onClick={() => handleSearchOpenChange(true)}
             aria-label="Open command search"
-            className="hidden md:inline-flex size-10 items-center justify-center rounded-full border border-border/60 bg-muted/50 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors md:w-auto md:h-auto md:px-3 md:py-2 md:gap-2 md:rounded-full md:text-xs"
+            className="hidden size-11 shrink-0 items-center justify-center rounded-full border border-border/60 bg-muted/50 p-0 text-muted-foreground hover:text-foreground hover:bg-muted md:inline-flex 2xl:w-auto 2xl:px-3 2xl:gap-2 2xl:text-xs"
           >
             <Search className="size-4 md:size-3.5" />
-            <span className="hidden md:inline">Quick search</span>
-            <kbd className="hidden md:inline-flex ml-1 rounded-md border border-border/60 bg-background/70 px-1.5 py-0.5 text-[10px]">
+            <span className="hidden 2xl:inline">Quick search</span>
+            <kbd className="hidden 2xl:inline-flex ml-1 rounded-md border border-border/60 bg-background/70 px-1.5 py-0.5 text-[10px]">
               ⌘K
             </kbd>
-          </button>
+          </Button>
 
-          <span className="hidden md:inline-flex"><ThemeToggle /></span>
+          <ThemeToggle />
           {user && <NotificationBell />}
           <Link
             to="/wishlist"
             aria-label="Wishlist"
-            className="hidden sm:grid size-11 place-items-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus-visible:ring-2 focus-visible:ring-primary/40"
+            className="hidden lg:grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus-visible:ring-2 focus-visible:ring-primary/40"
           >
             <Heart className="size-4" />
           </Link>
@@ -398,6 +402,10 @@ export function Header() {
         </div>
       </div>
 
+      <div className="mx-auto hidden max-w-7xl border-t border-border/40 px-6 py-2 md:block xl:hidden">
+        <HeaderPrimaryNav />
+      </div>
+
       <div className="mx-auto grid max-w-7xl gap-2 border-t border-border/40 px-3 py-2 md:hidden">
         <MobileDeliveryBar />
         <button
@@ -422,6 +430,7 @@ export function Header() {
         <nav className="flex flex-col gap-4 px-6 text-sm font-medium">
           <Link
             to="/shop"
+            onClick={() => setMenuOpen(false)}
             search={{ q: undefined, category: undefined, mode: "instant" }}
             className="hover:text-primary transition-colors py-2"
           >
@@ -429,12 +438,14 @@ export function Header() {
           </Link>
           <Link
             to="/wishlist"
+            onClick={() => setMenuOpen(false)}
             className="hover:text-primary transition-colors py-2"
           >
             Wishlist
           </Link>
           <Link
             to={user ? "/account" : "/auth"}
+            onClick={() => setMenuOpen(false)}
             search={user ? undefined : { redirect: "/" }}
             className="hover:text-primary transition-colors py-2"
           >

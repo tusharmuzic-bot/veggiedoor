@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronDown, Leaf, Apple, Sparkles, Sprout } from "lucide-react";
 import { CATEGORIES, BESTSELLERS, formatINR, basePriceINR } from "@/lib/veggie-data";
+import { Button } from "@/components/ui/button";
 
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   seasonal: Sparkles,
@@ -13,26 +14,29 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
 
 export function MegaMenu() {
   const [open, setOpen] = useState(false);
-  let closeTimer: number | undefined;
+  const closeTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(closeTimer.current), []);
 
   return (
     <div
-      className="relative"
+      className="relative shrink-0"
       onMouseEnter={() => {
-        window.clearTimeout(closeTimer);
+        window.clearTimeout(closeTimer.current);
         setOpen(true);
       }}
       onMouseLeave={() => {
-        closeTimer = window.setTimeout(() => setOpen(false), 120);
+        closeTimer.current = window.setTimeout(() => setOpen(false), 120);
       }}
     >
-      <button
+      <Button
+        type="button"
+        variant="ghost"
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex items-center gap-1 hover:text-foreground transition-colors"
+        className="h-auto gap-1 p-0 text-sm text-muted-foreground hover:bg-transparent hover:text-foreground"
         aria-expanded={open}
       >
         Shop <ChevronDown className={`size-3.5 transition-transform ${open ? "rotate-180" : ""}`} />
-      </button>
+      </Button>
       <AnimatePresence>
         {open && (
           <motion.div
@@ -40,7 +44,7 @@ export function MegaMenu() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.18 }}
-            className="absolute left-1/2 top-full z-50 mt-3 w-[720px] -translate-x-1/2 overflow-hidden rounded-3xl border border-border/60 bg-popover/95 shadow-2xl backdrop-blur-xl"
+            className="absolute left-0 top-full z-50 mt-3 w-[min(720px,calc(100vw-12rem))] overflow-hidden rounded-lg border border-border/60 bg-popover/95 shadow-[var(--shadow-card)] backdrop-blur-xl xl:left-1/2 xl:-translate-x-1/2"
           >
             <div className="grid grid-cols-[1.2fr_1fr]">
               <div className="border-r border-border/60 p-6">

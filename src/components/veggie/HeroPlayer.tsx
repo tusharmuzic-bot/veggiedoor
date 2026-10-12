@@ -45,11 +45,26 @@ export function HeroPlayer({
   // The poster remains the immediate LCP image; video starts once the browser
   // has had idle time to finish the interactive storefront.
   useEffect(() => {
-    const start = () => setMediaReady(true);
-    const idle = window.requestIdleCallback?.(start, { timeout: 3500 });
-    if (idle !== undefined) return () => window.cancelIdleCallback?.(idle);
-    const timer = window.setTimeout(start, 2500);
-    return () => window.clearTimeout(timer);
+    let idle: number | undefined;
+    let timer: number | undefined;
+    const schedule = () => {
+      // Idle callbacks can fire immediately after hydration, while the LCP
+      // image/fonts are still downloading. Wait for load before scheduling.
+      timer = window.setTimeout(() => {
+        if (window.requestIdleCallback) {
+          idle = window.requestIdleCallback(() => setMediaReady(true), { timeout: 3500 });
+        } else {
+          setMediaReady(true);
+        }
+      }, 1500);
+    };
+    if (document.readyState === "complete") schedule();
+    else window.addEventListener("load", schedule, { once: true });
+    return () => {
+      window.removeEventListener("load", schedule);
+      if (timer !== undefined) window.clearTimeout(timer);
+      if (idle !== undefined) window.cancelIdleCallback?.(idle);
+    };
   }, []);
 
   // Non-blocking telemetry: streaming problems surface in /admin/errors.
