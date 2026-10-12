@@ -1,5 +1,10 @@
 # Mobile quick-commerce redesign
 
+## Header alignment and LCP follow-up
+- [ ] Shift the mobile logo left and expose the theme toggle without crowding account controls.
+- [ ] Prevent laptop navigation/search overlap and verify phone/desktop header interactions.
+- [ ] Inspect and improve critical homepage loading without changing shopping functionality; report measured limits honestly.
+
 - [x] Build compact mobile shopping header with delivery location and real ETA.
 - [x] Add reusable mobile search and horizontal category discovery.
 - [x] Add compact product cards with live quantity controls.
