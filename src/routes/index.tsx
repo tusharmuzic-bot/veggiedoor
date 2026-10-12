@@ -60,6 +60,9 @@ import {
 } from "@/lib/veggie-data";
 import { useSiteBundle } from "@/lib/use-site-bundle";
 import { useHydrated } from "@/hooks/use-hydrated";
+import { siteBundleQueryOptions } from "@/lib/public-shop-queries";
+import displayFont from "@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2?url";
+import bodyFont from "@fontsource/inter/files/inter-latin-400-normal.woff2?url";
 
 type HeroSettings = {
   hero_video_url?: string;
@@ -102,7 +105,14 @@ function loadRecent(): RecentQuery[] {
 
 export const Route = createFileRoute("/")({
   component: Home,
-  head: () => {
+  loader: async ({ context }) => {
+    // Reuse the root's deduplicated public read; no additional CMS request.
+    const bundle = await context.queryClient.ensureQueryData(siteBundleQueryOptions);
+    return { heroPoster: resolveHeroPoster((bundle.settings.general ?? {}) as HeroSettings, "/", heroImage) ?? heroImage };
+  },
+  head: ({ loaderData }) => {
+    const poster = loaderData?.heroPoster ?? heroImage;
+    const absolutePoster = poster.startsWith("https://") ? poster : undefined;
     const seo = seoHead({
       path: "/",
       title: "VeggieDoor Fresh Grocery Delivery",
@@ -110,8 +120,19 @@ export const Route = createFileRoute("/")({
         "Order fresh vegetables, fruits, herbs, and kitchen essentials from VeggieDoor with same-day delivery and live order tracking.",
     });
     return {
-      meta: seo.meta,
-      links: seo.links,
+      meta: [
+        ...seo.meta,
+        ...(absolutePoster ? [
+          { property: "og:image", content: absolutePoster },
+          { name: "twitter:image", content: absolutePoster },
+        ] : []),
+      ],
+      links: [
+        ...seo.links,
+        { rel: "preload", as: "image", href: poster, fetchPriority: "high" },
+        { rel: "preload", as: "font", type: "font/woff2", href: displayFont, crossOrigin: "anonymous" },
+        { rel: "preload", as: "font", type: "font/woff2", href: bodyFont, crossOrigin: "anonymous" },
+      ],
       scripts: [
         localBusinessLd(AREAS),
         {
@@ -195,10 +216,8 @@ function Home() {
     "Vegetables, fruits and herbs sourced direct from 40+ regional farms — cold-chained, same-day delivered, and priced without the middleman.";
   const heroPoster = resolveHeroPoster(heroMedia, "/", heroImage);
   const motionPrefs = useMotionPrefs();
-  // Only accessibility (reduced motion) suppresses the hero video. saveData
-  // used to also hide it, but the poster already loads first and the video
-  // is preload="metadata", so the mobile-data cost is minimal and admins
-  // expect uploads to appear even on cellular.
+  // Keep the CMS video available after hydration; HeroPlayer defers its
+  // download until the initial document has loaded and the browser is idle.
   const showHeroVideo =
     hydrated &&
     !!heroMedia.hero_video_enabled &&

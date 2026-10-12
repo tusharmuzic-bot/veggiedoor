@@ -13,6 +13,9 @@
 
 ## Project architecture
 
+- Storefront header navigation uses a separate row below wide-desktop widths and compact fixed-size action controls so laptop navigation never collides with search.
+- Preload the homepage's CMS-resolved poster and primary font weights from its own head, reusing the shared public query; start hero video downloads only after document load and idle time to protect LCP.
+
 - Define the browser favicon only in the root route using a square raster in public; leaf routes must not override it so the same icon appears site-wide.
 
 - Customer avatars use profile records as the source of truth, canonical storage URLs at rest, and shared signed-URL rendering; uploads update the identity query immediately to keep the header and editor synchronized.
