@@ -2,15 +2,21 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-const db = vi.hoisted(() => ({ version: 1, error: null as unknown, insert: vi.fn() }));
+const db = vi.hoisted(() => ({
+  version: 1,
+  error: null as unknown,
+  lookupFailure: null as unknown,
+  insert: vi.fn(),
+}));
 vi.mock("@/integrations/supabase/client.server", () => ({
   supabaseAdmin: {
     from: (table: string) => table === "perf_samples" ? {
       insert: (row: unknown) => { db.insert(row); return Promise.resolve({ error: null }); },
     } : {
-      select: () => ({ eq: () => ({ maybeSingle: async () => ({
-        data: { version: db.version }, error: db.error,
-      }) }) }),
+      select: () => ({ eq: () => ({ maybeSingle: async () => {
+        if (db.lookupFailure) throw db.lookupFailure;
+        return { data: { version: db.version }, error: db.error };
+      } }) }),
     },
   },
 }));
@@ -20,7 +26,7 @@ let stored: Map<string, Response>;
 let put: ReturnType<typeof vi.fn>;
 beforeEach(() => {
   vi.resetModules();
-  db.version = 1; db.error = null; db.insert.mockClear();
+  db.version = 1; db.error = null; db.lookupFailure = null; db.insert.mockClear();
   stored = new Map();
   put = vi.fn(async (key: string, response: Response) => { stored.set(key, response.clone()); });
   vi.stubGlobal("caches", { default: {
@@ -83,6 +89,17 @@ describe("public server cache", () => {
     await versionedCache("catalog", client, async () => ["old"]);
     db.error = new Error("unavailable");
     expect(await versionedCache("catalog", client, async () => ["fresh"])).toEqual(["fresh"]);
+    expect(put).toHaveBeenCalledTimes(1);
+  });
+
+  it("loads fresh content when the version lookup throws a network error", async () => {
+    const { versionedCache } = await import("./public-cache");
+    await versionedCache("catalog", client, async () => ["old"]);
+    db.lookupFailure = new TypeError("fetch failed");
+    const freshLoad = vi.fn(async () => ["fresh"]);
+
+    expect(await versionedCache("catalog", client, freshLoad)).toEqual(["fresh"]);
+    expect(freshLoad).toHaveBeenCalledTimes(1);
     expect(put).toHaveBeenCalledTimes(1);
   });
 

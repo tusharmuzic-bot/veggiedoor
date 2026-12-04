@@ -30,18 +30,32 @@ export async function versionedCache<T>(
   }
   const s = stats(scope);
   const t0 = Date.now();
-  // The version table is locked to the server role; read it with the
-  // privileged client (server-only module, dynamically imported).
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data, error } = await supabaseAdmin
-    .from("public_cache_version")
-    .select("version")
-    .eq("scope", scope)
-    .maybeSingle();
+  let version = -1;
+  let recordLoadSample: ((durationMs: number) => void) | undefined;
+  try {
+    // The version table is locked to the server role; read it with the
+    // privileged client (server-only module, dynamically imported).
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    recordLoadSample = (durationMs) => {
+      void supabaseAdmin
+        .from("perf_samples")
+        .insert({ kind: "query", path: scope, duration_ms: durationMs })
+        .then(() => undefined, () => undefined);
+    };
+    const { data, error } = await supabaseAdmin
+      .from("public_cache_version")
+      .select("version")
+      .eq("scope", scope)
+      .maybeSingle();
+    const rawVersion = error ? undefined : (data as { version?: number } | null)?.version;
+    if (typeof rawVersion === "number" && Number.isSafeInteger(rawVersion) && rawVersion >= 0) {
+      version = rawVersion;
+    }
+  } catch {
+    // A transient version-check failure must not take down the storefront.
+    // Skip cached data and load fresh public content instead.
+  }
   s.lastVersionMs = Date.now() - t0;
-  const rawVersion = error ? undefined : (data as { version?: number } | null)?.version;
-  const version = typeof rawVersion === "number" && Number.isSafeInteger(rawVersion) && rawVersion >= 0
-    ? rawVersion : -1;
   const hit = entries.get(scope) as Entry<T> | undefined;
   if (hit && version !== -1 && hit.version === version && Date.now() - hit.at < MAX_AGE_MS) {
     s.hits++;
@@ -53,10 +67,7 @@ export async function versionedCache<T>(
     const result = await load();
     s.lastLoadMs = Date.now() - l0;
     // Only actual database loads count as query samples, not edge cache hits.
-    void supabaseAdmin
-      .from("perf_samples")
-      .insert({ kind: "query", path: scope, duration_ms: s.lastLoadMs })
-      .then(() => undefined, () => undefined);
+    recordLoadSample?.(s.lastLoadMs);
     return result;
   };
   const value = version === -1 ? measuredLoad() : loadViaEdgeCache(scope, version, measuredLoad);

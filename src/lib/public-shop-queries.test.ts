@@ -11,7 +11,7 @@ vi.mock("@/lib/site-content.functions", () => ({
 
 import { getPublicCatalog } from "@/lib/catalog.functions";
 import { getSiteBundle } from "@/lib/site-content.functions";
-import { refreshPublicHomepage } from "./public-shop-queries";
+import { catalogQueryOptions, refreshPublicHomepage, siteBundleQueryOptions } from "./public-shop-queries";
 
 describe("static homepage freshness", () => {
   it("replaces even a recent build snapshot with current public data", async () => {
@@ -28,6 +28,30 @@ describe("static homepage freshness", () => {
     expect(client.getQueryCache().getAll().map((query) => query.queryKey)).toEqual([
       ["public-catalog"], ["site-bundle"],
     ]);
+    client.clear();
+  });
+
+  it("keeps public pages renderable when both read-only data services fail", async () => {
+    vi.mocked(getPublicCatalog).mockRejectedValueOnce(new TypeError("fetch failed"));
+    vi.mocked(getSiteBundle).mockRejectedValueOnce(new TypeError("fetch failed"));
+    const client = new QueryClient();
+
+    await expect(client.ensureQueryData(catalogQueryOptions)).resolves.toEqual({
+      products: [],
+      categories: [],
+    });
+    await expect(client.ensureQueryData(siteBundleQueryOptions)).resolves.toEqual({
+      sections: [],
+      content: {},
+      testimonials: [],
+      faqs: [],
+      offers: [],
+      menus: {},
+      legalIndex: [],
+      settings: {},
+      announcements: [],
+    });
+
     client.clear();
   });
 });

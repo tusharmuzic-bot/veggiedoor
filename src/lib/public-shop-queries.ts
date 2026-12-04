@@ -1,16 +1,46 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import { getPublicCatalog } from "@/lib/catalog.functions";
 import { getSiteBundle } from "@/lib/site-content.functions";
+import type { PublicCatalog } from "@/lib/catalog.functions";
+import type { SiteBundle } from "@/lib/site-content.functions";
+
+const EMPTY_CATALOG: PublicCatalog = { products: [], categories: [] };
+const EMPTY_SITE_BUNDLE: SiteBundle = {
+  sections: [],
+  content: {},
+  testimonials: [],
+  faqs: [],
+  offers: [],
+  menus: {},
+  legalIndex: [],
+  settings: {},
+  announcements: [],
+};
 
 export const catalogQueryOptions = queryOptions({
   queryKey: ["public-catalog"],
-  queryFn: () => getPublicCatalog(),
+  queryFn: async () => {
+    try {
+      return await getPublicCatalog();
+    } catch {
+      // Public storefront content is optional for first paint; keep routes
+      // renderable during a transient catalog-service outage.
+      return EMPTY_CATALOG;
+    }
+  },
   staleTime: 300_000,
 });
 
 export const siteBundleQueryOptions = queryOptions({
   queryKey: ["site-bundle"],
-  queryFn: () => getSiteBundle(),
+  queryFn: async () => {
+    try {
+      return await getSiteBundle();
+    } catch {
+      // Components already have built-in copy/media defaults for an empty CMS bundle.
+      return EMPTY_SITE_BUNDLE;
+    }
+  },
   staleTime: 300_000,
 });
 
