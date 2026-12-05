@@ -13,37 +13,51 @@ export const Route = createFileRoute('/api/public/rider-payout-webhook')({
         const values = await getProviderValues('razorpay_payouts')
         const secret = (values?.webhook_secret as string) || (process.env['RAZORPAY_PAYOUT_WEBHOOK_SECRET'] as string)
 
-        if (secret && signature) {
-          const expected = createHmac('sha256', secret).update(rawBody).digest('hex')
-          if (!timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) {
-            return new Response('Invalid signature', { status: 401 })
-          }
+        // Never process payout updates unless webhook authentication is configured.
+        if (!secret) {
+          console.error('[rider-payout-webhook] signing secret is not configured')
+          return new Response('Webhook is not configured', { status: 503 })
+        }
+        if (!signature || !/^[a-f\d]{64}$/i.test(signature)) {
+          return new Response('Invalid signature', { status: 401 })
+        }
+        const expected = createHmac('sha256', secret).update(rawBody).digest('hex')
+        const actualBytes = Buffer.from(signature, 'hex')
+        const expectedBytes = Buffer.from(expected, 'hex')
+        if (actualBytes.length !== expectedBytes.length || !timingSafeEqual(actualBytes, expectedBytes)) {
+          return new Response('Invalid signature', { status: 401 })
         }
 
-        const payload = JSON.parse(rawBody)
+        let payload: { event?: unknown; payload?: { payout?: { entity?: { id?: unknown } } } }
+        try {
+          payload = JSON.parse(rawBody)
+        } catch {
+          return new Response('Invalid JSON', { status: 400 })
+        }
         const event = payload.event
         const payout = payload.payload?.payout?.entity
-        
-        if (!payout) {
-           return new Response('No payout entity', { status: 200 })
+
+        if (!payout || typeof payout.id !== 'string' || !payout.id.trim()) {
+          return new Response('Invalid payout entity', { status: 400 })
         }
 
-        const externalId = payout.id
-        
+        const externalId = payout.id.trim()
         let status: 'paid' | 'failed' | 'processing' = 'processing'
         if (event === 'payout.processed') status = 'paid'
         if (event === 'payout.failed' || event === 'payout.rejected') status = 'failed'
 
-        if (status !== 'processing') {
+        if (status === 'paid' || status === 'failed') {
           const { supabaseAdmin } = await import('@/integrations/supabase/client.server')
           const { error } = await supabaseAdmin
             .from('rider_withdrawals')
-            .update({ 
-              status, 
+            .update({
+              status,
               updated_at: new Date().toISOString(),
               payout_data: { ...payout, webhook_event: event } as any
             } as any)
             .eq('external_payout_id', externalId)
+            // A late failure event must not downgrade an already-paid withdrawal.
+            .neq('status', 'paid')
 
           if (error) console.error('Webhook update failed:', error)
         }
