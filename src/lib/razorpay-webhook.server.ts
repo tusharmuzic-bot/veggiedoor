@@ -62,13 +62,17 @@ export async function settlePaymentEntity(entity: RazorpayEntity, eventType: str
   }
 
   // Handle refunds (refund.processed)
+  let refundCaptureAmountPaise: number | null = null;
   if (eventType === "refund.processed" && entity.payment_id) {
     const { data: capture } = await supabaseAdmin
       .from("payment_captures")
-      .select("order_id")
+      .select("order_id, amount_paise")
       .eq("razorpay_payment_id", entity.payment_id)
       .maybeSingle();
-    if (capture?.order_id) orderId = capture.order_id as string;
+    if (capture?.order_id) {
+      orderId = capture.order_id as string;
+      refundCaptureAmountPaise = Number(capture.amount_paise);
+    }
   }
 
   // Handle payouts (payout.processed, payout.failed)
@@ -91,6 +95,31 @@ export async function settlePaymentEntity(entity: RazorpayEntity, eventType: str
 
   if (error || !order)
     return { ok: false, status: "rejected", reason: "order not found", orderId: null };
+
+  // A signed refund event can be partial. This model only represents full
+  // refunds, so never label the whole order refunded for a smaller amount.
+  if (eventType === "refund.processed") {
+    if (entity.currency !== "INR" || !Number.isSafeInteger(entity.amount) || entity.amount <= 0) {
+      return { ok: false, status: "rejected", reason: "invalid refund amount or currency", orderId: order.id };
+    }
+    if (refundCaptureAmountPaise == null) {
+      return { ok: false, status: "rejected", reason: "refund has no verified capture", orderId: order.id };
+    }
+    if (entity.amount !== refundCaptureAmountPaise) {
+      return { ok: true, status: "ignored", reason: "partial refund requires manual review", orderId: order.id };
+    }
+  } else if (eventType.startsWith("payment.")) {
+    const expectedAmountPaise = Math.round(Number(order.total) * 100);
+    if (
+      !Number.isSafeInteger(expectedAmountPaise) ||
+      expectedAmountPaise <= 0 ||
+      !Number.isSafeInteger(entity.amount) ||
+      entity.currency !== "INR" ||
+      entity.amount !== expectedAmountPaise
+    ) {
+      return { ok: false, status: "rejected", reason: "payment amount or currency does not match order", orderId: order.id };
+    }
+  }
 
   // Status mapping
   let rzpStatus = entity.status;
