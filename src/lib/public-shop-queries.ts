@@ -25,9 +25,18 @@ async function loadBrowserCatalog(): Promise<PublicCatalog> {
   ]);
   if (productsResult.error) throw productsResult.error;
   if (categoriesResult.error) throw categoriesResult.error;
+  const stagingCategoryIds = new Set(
+    (categoriesResult.data ?? [])
+      .filter((category) => category.name.trim().toLowerCase() === "staging test produce")
+      .map((category) => category.id),
+  );
   return {
-    products: productsResult.data ?? [],
-    categories: categoriesResult.data ?? [],
+    products: (productsResult.data ?? []).filter(
+      (product) => !stagingCategoryIds.has(product.category_id ?? ""),
+    ),
+    categories: (categoriesResult.data ?? []).filter(
+      (category) => !stagingCategoryIds.has(category.id),
+    ),
   };
 }
 
@@ -37,9 +46,22 @@ export const catalogQueryOptions = queryOptions({
     try {
       // Read public tables in the browser so the shop does not depend on a
       // server-function request succeeding at runtime.
-      return typeof window !== "undefined"
+      const catalog = typeof window !== "undefined"
         ? await loadBrowserCatalog()
         : await getPublicCatalog();
+      const stagingCategoryIds = new Set(
+        catalog.categories
+          .filter((category) => category.name.trim().toLowerCase() === "staging test produce")
+          .map((category) => category.id),
+      );
+      return {
+        products: catalog.products.filter(
+          (product) => !stagingCategoryIds.has(product.category_id ?? ""),
+        ),
+        categories: catalog.categories.filter(
+          (category) => !stagingCategoryIds.has(category.id),
+        ),
+      };
     } catch (error) {
       if (import.meta.env.DEV) {
         const code = (error as { code?: string; name?: string } | null)?.code;
