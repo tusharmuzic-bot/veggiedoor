@@ -162,11 +162,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   },
   // Fetch both public data sets in parallel up front so server rendering
   // doesn't wait on them one after another (each suspense used to add a trip).
+  beforeLoad: async ({ context }) => {
+    // Product and category loaders run before the React catalog provider mounts.
+    const catalog = await context.queryClient.ensureQueryData(catalogQueryOptions);
+    hydrateCatalog(catalog);
+  },
   loader: async ({ context }) => {
-    await Promise.all([
-      context.queryClient.ensureQueryData(catalogQueryOptions),
-      context.queryClient.ensureQueryData(siteBundleQueryOptions),
-    ]);
+    await context.queryClient.ensureQueryData(siteBundleQueryOptions);
   },
   shellComponent: RootShell,
   component: RootComponent,

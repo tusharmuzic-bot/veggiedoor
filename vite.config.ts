@@ -19,7 +19,7 @@ export default defineConfig({
     // Only the user-agnostic homepage is static; account, checkout and admin
     // routes must keep their request-time authentication and data boundaries.
     pages: [{ path: "/" }],
-    prerender: { enabled: true, autoStaticPathsDiscovery: false },
+    prerender: { enabled: true, autoStaticPathsDiscovery: false, crawlLinks: false },
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
     server: { entry: "server" },
@@ -55,6 +55,7 @@ export default defineConfig({
       // Generated service worker with autoUpdate flow. Registration itself is
       // guarded in src/lib/pwa.ts so we never install a SW in Lovable preview.
       registerType: "autoUpdate",
+      outDir: ".output/public",
       injectRegister: null,
       devOptions: { enabled: false },
       filename: "sw.js",
@@ -62,6 +63,7 @@ export default defineConfig({
       manifest: false,
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,ico,webp,woff2}"],
+        additionalManifestEntries: [{ url: "/", revision: new Date().toISOString() }],
         cleanupOutdatedCaches: true,
         navigateFallback: "/",
         // Offline HTML is only the public, user-agnostic homepage. Never

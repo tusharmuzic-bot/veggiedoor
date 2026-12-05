@@ -553,7 +553,10 @@ function AdminGate() {
     // Listen ONLY on the admin client so customer sign-in/out never triggers
     // an admin re-check (and vice versa).
     const { data: sub } = adminSupabase.auth.onAuthStateChange((event) => {
-      if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") refresh();
+      if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") {
+        // Auth events fire while Supabase holds its session lock. Recheck after it releases.
+        window.setTimeout(() => void refresh(), 0);
+      }
     });
     return () => {
       sub.subscription.unsubscribe();

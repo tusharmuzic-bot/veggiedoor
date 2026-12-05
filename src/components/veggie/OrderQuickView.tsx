@@ -93,9 +93,9 @@ export function OrderQuickView({ orderId, isOpen, onClose, isAdmin = false }: Or
       let catMap: Record<string, string | null> = {};
       
       if (productIds.length) {
-        const { data: prods } = await supabase.from("products").select("id, image_url, category").in("id", productIds);
+        const { data: prods } = await supabase.from("products").select("id, image_url, categories!products_category_id_fkey(name)").in("id", productIds);
         imageMap = Object.fromEntries((prods ?? []).map((p: any) => [p.id, p.image_url]));
-        catMap = Object.fromEntries((prods ?? []).map((p: any) => [p.id, p.category]));
+        catMap = Object.fromEntries((prods ?? []).map((p: any) => [p.id, p.categories?.name ?? null]));
       }
 
       const mappedItems = rawItems.map((item: any) => ({
@@ -112,8 +112,8 @@ export function OrderQuickView({ orderId, isOpen, onClose, isAdmin = false }: Or
         internalNotes = await fetchInternalNotes({ data: { orderId } });
       }
 
-      // Audit log
-      void audit({ data: { orderId, context: isAdmin ? "admin_detail" : "customer_detail" } });
+      // Admin access is already recorded by the authenticated lookup.
+      if (!isAdmin) void audit({ data: { orderId, context: "customer_detail" } });
 
       return {
         order: order as any,

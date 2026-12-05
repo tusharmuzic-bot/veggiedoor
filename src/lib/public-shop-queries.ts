@@ -22,7 +22,11 @@ export const catalogQueryOptions = queryOptions({
   queryFn: async () => {
     try {
       return await getPublicCatalog();
-    } catch {
+    } catch (error) {
+      if (import.meta.env.DEV) {
+        const code = (error as { code?: string; name?: string } | null)?.code;
+        console.warn("[public-catalog] load failed", code ?? "unknown");
+      }
       // Public storefront content is optional for first paint; keep routes
       // renderable during a transient catalog-service outage.
       return EMPTY_CATALOG;

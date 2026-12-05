@@ -4,11 +4,11 @@ import { describe, expect, it, vi } from "vitest";
 
 // Inspect the actual application config without starting Vite or rendering
 // routes. Keep the prerender allowlist and publishing preconditions explicit.
-const captured = vi.hoisted(() => ({ config: undefined as unknown }));
+const captured = vi.hoisted(() => ({ config: undefined as unknown, pwaOptions: undefined as unknown }));
 vi.mock("@lovable.dev/vite-tanstack-config", () => ({
   defineConfig: (config: unknown) => { captured.config = config; return config; },
 }));
-vi.mock("vite-plugin-pwa", () => ({ VitePWA: () => ({ name: "test-pwa" }) }));
+vi.mock("vite-plugin-pwa", () => ({ VitePWA: (options: unknown) => { captured.pwaOptions = options; return { name: "test-pwa" }; } }));
 vi.mock("vite", () => ({ loadEnv: () => ({}) }));
 
 describe("static homepage publication safeguards", () => {
@@ -21,7 +21,16 @@ describe("static homepage publication safeguards", () => {
     expect(config.tanstackStart?.prerender).toMatchObject({
       enabled: true,
       autoStaticPathsDiscovery: false,
+      crawlLinks: false,
     });
+    const pwa = captured.pwaOptions as {
+      outDir?: string;
+      workbox?: { additionalManifestEntries?: Array<{ url: string; revision?: string | null }> };
+    };
+    expect(pwa.outDir).toBe(".output/public");
+    expect(pwa.workbox?.additionalManifestEntries).toEqual(
+      expect.arrayContaining([expect.objectContaining({ url: "/", revision: expect.any(String) })]),
+    );
   });
 
   it("uses a publishing plugin version that supports static documents", () => {

@@ -55,6 +55,34 @@ type MediaRow = {
 
 const BUCKET = "cms-media";
 
+function parseVariants(value: unknown): VariantsMeta | null {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
+  const candidate = value as Record<string, unknown>;
+  if (
+    typeof candidate.preset !== "string" ||
+    typeof candidate.sizes !== "string" ||
+    !Array.isArray(candidate.srcset)
+  ) {
+    return null;
+  }
+
+  const srcset: VariantsMeta["srcset"] = [];
+  for (const item of candidate.srcset) {
+    if (typeof item !== "object" || item === null || Array.isArray(item)) return null;
+    const variant = item as Record<string, unknown>;
+    if (
+      typeof variant.w !== "number" ||
+      typeof variant.h !== "number" ||
+      typeof variant.url !== "string"
+    ) {
+      return null;
+    }
+    srcset.push({ w: variant.w, h: variant.h, url: variant.url });
+  }
+
+  return { preset: candidate.preset, sizes: candidate.sizes, srcset };
+}
+
 function publicUrl(path: string): string {
   const { data } = supabase.storage.from(BUCKET).getPublicUrl(path);
   return data.publicUrl;
@@ -112,7 +140,10 @@ function MediaLibrary() {
         .select("*")
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return (data ?? []) as MediaRow[];
+      return (data ?? []).map((row) => ({
+        ...row,
+        variants: parseVariants(row.variants),
+      }));
     },
   });
 
@@ -525,7 +556,7 @@ function MediaDetail({
     setSaving(false);
     if (error) return toast.error(error.message);
     toast.success("Saved");
-    onSaved(data as MediaRow);
+    onSaved({ ...data, variants: parseVariants(data.variants) });
   };
 
   return (

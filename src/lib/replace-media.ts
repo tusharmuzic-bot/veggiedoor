@@ -31,7 +31,7 @@ export async function replaceMediaFile(
       file_name: file.name,
       mime_type: file.type,
       size_bytes: file.size,
-      variants: null,
+      variants: [],
     })
     .eq("id", row.id);
   if (dbErr) {

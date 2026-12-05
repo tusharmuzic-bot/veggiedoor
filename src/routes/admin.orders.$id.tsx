@@ -44,7 +44,7 @@ import {
 
 import { supabase } from "@/integrations/supabase/client";
 import { formatINR } from "@/lib/veggie-data";
-import { auditOrderAccess } from "@/lib/order-audit.functions";
+
 import { PaymentTimeline } from "@/components/veggie/PaymentTimeline";
 import { PaymentDetailsCard } from "@/components/veggie/PaymentDetailsCard";
 import { PaymentSummaryHeader } from "@/components/veggie/PaymentSummaryHeader";
@@ -175,7 +175,7 @@ function AdminOrderDetail() {
   const cancelOrderFn = useServerFn(cancelOrder);
   const updateStatusFn = useServerFn(updateOrderStatus);
   const processRefundFn = useServerFn(submitRefundRequest);
-  const audit = useServerFn(auditOrderAccess);
+
   const [retryKey, setRetryKey] = useState(0);
 
   // Mark seen on load
@@ -227,11 +227,11 @@ function AdminOrderDetail() {
       if (productIds.length) {
         const { data: prods } = await supabase
           .from("products")
-          .select("id, image_url, category")
+          .select("id, image_url, categories!products_category_id_fkey(name)")
           .in("id", productIds);
         imageMap = Object.fromEntries((prods ?? []).flatMap((p: any) => [
           [p.id, p.image_url],
-          [`${p.id}_cat`, p.category]
+          [`${p.id}_cat`, p.categories?.name ?? null]
         ]));
       }
 
@@ -242,8 +242,7 @@ function AdminOrderDetail() {
         category: (it.product_id && (imageMap as any)[`${it.product_id}_cat`]) || null,
       }));
 
-      // Audit log on successful fetch
-      void audit({ data: { orderId: id, context: "admin_detail" } });
+      // The authenticated customer lookup already records the admin access.
 
       return {
         order: order as OrderRow,
@@ -261,6 +260,8 @@ function AdminOrderDetail() {
   const [otpInput, setOtpInput] = useState("");
   const [uploadingProof, setUploadingProof] = useState(false);
   const [resending, setResending] = useState(false);
+  const [notifying, setNotifying] = useState(false);
+  const [notificationMsg, setNotificationMsg] = useState("");
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
   const [refundModalOpen, setRefundModalOpen] = useState(false);
   const [actionReason, setActionReason] = useState("");
@@ -730,10 +731,6 @@ function AdminOrderDetail() {
       setResending(false);
     }
   }
-
-  const [notifying, setNotifying] = useState(false);
-  const [notificationMsg, setNotificationMsg] = useState("");
-
 
   async function handleNotifyCustomer() {
     const msg = prompt("Enter message for customer:", notificationMsg);

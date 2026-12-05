@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, useMatch, useNavigate, useSearch } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
@@ -52,7 +52,7 @@ export const Route = createFileRoute("/admin/orders")({
     payment_status: (search.payment_status as string) || "all",
     orderId: (search.orderId as string) || undefined,
   }),
-  component: AdminOrders,
+  component: AdminOrdersRoute,
   errorComponent: () => (
     <div className="flex min-h-[400px] flex-col items-center justify-center space-y-4 rounded-[2rem] border border-dashed border-border bg-card p-12 text-center">
       <h3 className="text-lg font-bold">Something went wrong</h3>
@@ -197,6 +197,11 @@ const DICTIONARY = {
   },
 };
 
+
+function AdminOrdersRoute() {
+  const detail = useMatch({ from: "/admin/orders/$id", shouldThrow: false });
+  return detail ? <Outlet /> : <AdminOrders />;
+}
 
 function AdminOrders() {
   const searchParams = useSearch({ from: "/admin/orders" });
