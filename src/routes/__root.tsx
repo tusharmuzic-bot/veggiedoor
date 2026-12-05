@@ -10,7 +10,7 @@ import {
   Scripts,
 } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { useEffect, type ReactNode } from "react";
+import { Fragment, useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -442,5 +442,6 @@ function PreferencesApplierMount() {
 function CatalogHydrator({ children }: { children: ReactNode }) {
   const { data: catalog } = useSuspenseQuery(catalogQueryOptions);
   hydrateCatalog(catalog);
-  return <>{children}</>;
+  const catalogVersion = JSON.stringify(catalog);
+  return <Fragment key={catalogVersion}>{children}</Fragment>;
 }
