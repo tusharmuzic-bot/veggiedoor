@@ -1,4 +1,5 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import { getPublicCatalog } from "@/lib/catalog.functions";
 import { getSiteBundle } from "@/lib/site-content.functions";
 import type { PublicCatalog } from "@/lib/catalog.functions";
@@ -17,11 +18,30 @@ const EMPTY_SITE_BUNDLE: SiteBundle = {
   announcements: [],
 };
 
+async function loadBrowserCatalog(): Promise<PublicCatalog> {
+  const [productsResult, categoriesResult] = await Promise.all([
+    supabase.from("products").select("*").eq("is_active", true).order("name"),
+    supabase.from("categories").select("*").eq("is_active", true).order("name"),
+  ]);
+
+  if (productsResult.error) throw productsResult.error;
+  if (categoriesResult.error) throw categoriesResult.error;
+
+  return {
+    products: productsResult.data ?? [],
+    categories: categoriesResult.data ?? [],
+  };
+}
+
 export const catalogQueryOptions = queryOptions({
   queryKey: ["public-catalog"],
   queryFn: async () => {
     try {
-      return await getPublicCatalog();
+      // Read the public catalog directly in the browser so the storefront does
+      // not depend on a server-function request succeeding at runtime.
+      return typeof window !== "undefined"
+        ? await loadBrowserCatalog()
+        : await getPublicCatalog();
     } catch (error) {
       if (import.meta.env.DEV) {
         const code = (error as { code?: string; name?: string } | null)?.code;
@@ -33,6 +53,7 @@ export const catalogQueryOptions = queryOptions({
     }
   },
   staleTime: 300_000,
+  refetchOnMount: "always",
 });
 
 export const siteBundleQueryOptions = queryOptions({
