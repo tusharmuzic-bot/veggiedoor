@@ -103,6 +103,31 @@ export const confirmOrderPayment = createServerFn({ method: "POST" })
       }
       const expectedAmount = Math.round(Number(owned.total) * 100);
       let payment = await fetchRazorpayPayment(data.razorpayPaymentId);
+      let razorpayOrder = await fetchRazorpayOrder(data.razorpayOrderId);
+      if (
+        payment.order_id !== data.razorpayOrderId ||
+        razorpayOrder.id !== data.razorpayOrderId ||
+        razorpayOrder.receipt !== owned.id ||
+        payment.amount !== expectedAmount ||
+        razorpayOrder.amount !== expectedAmount ||
+        payment.currency !== "INR" ||
+        razorpayOrder.currency !== "INR"
+      ) {
+        throw new Error("Razorpay payment does not match this order");
+      }
+      if (payment.status === "authorized") {
+        payment = await captureRazorpayPayment(data.razorpayPaymentId, expectedAmount);
+        // Read the gateway order again after capture before trusting settlement.
+        razorpayOrder = await fetchRazorpayOrder(data.razorpayOrderId);
+      }
+      if (
+        razorpayOrder.amount_paid !== expectedAmount ||
+        payment.status !== "captured"
+      ) {
+        throw new Error("Razorpay payment has not been captured");
+      }
+      // Claim only after gateway identity, amount, currency and capture are
+      // verified; invalid attempts must not reserve a payment ID.
       const claim = await claimCapture({
         orderId: owned.id as string,
         paymentId: data.razorpayPaymentId,
@@ -113,28 +138,6 @@ export const confirmOrderPayment = createServerFn({ method: "POST" })
       });
       if (claim.duplicate && claim.conflictOrderId && claim.conflictOrderId !== owned.id) {
         throw new Error("This payment belongs to a different order");
-      }
-      if (payment.status === "authorized" && !claim.duplicate) {
-        payment = await captureRazorpayPayment(data.razorpayPaymentId, expectedAmount);
-      } else if (payment.status === "authorized") {
-        // Another request is capturing/has captured — re-read the truth.
-        payment = await fetchRazorpayPayment(data.razorpayPaymentId);
-      }
-      const razorpayOrder = await fetchRazorpayOrder(data.razorpayOrderId);
-      if (
-        payment.order_id !== data.razorpayOrderId ||
-        razorpayOrder.id !== data.razorpayOrderId ||
-        razorpayOrder.receipt !== owned.id ||
-        payment.amount !== expectedAmount ||
-        razorpayOrder.amount !== expectedAmount ||
-        razorpayOrder.amount_paid !== expectedAmount ||
-        payment.currency !== "INR" ||
-        razorpayOrder.currency !== "INR"
-      ) {
-        throw new Error("Razorpay payment does not match this order");
-      }
-      if (payment.status !== "captured") {
-        throw new Error("Razorpay payment has not been captured");
       }
     }
 
