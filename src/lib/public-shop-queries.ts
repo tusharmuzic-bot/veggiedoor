@@ -22,7 +22,7 @@ async function loadBrowserCatalog(): Promise<PublicCatalog> {
     products: productsResult.data ?? [],
     categories: categoriesResult.data ?? [],
   };
-  console.info("[public-catalog] browser read", { products: catalog.products.length, categories: catalog.categories.length });
+  console.info(`[public-catalog] browser read products=${catalog.products.length} categories=${catalog.categories.length}`);
   return catalog;
 }
 
