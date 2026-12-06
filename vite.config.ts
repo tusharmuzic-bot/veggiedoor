@@ -10,11 +10,41 @@ import { loadEnv } from "vite";
 import path from "node:path";
 
 // Load ALL env vars into process.env for server routes (not just VITE_).
-// The base config already handles VITE_ vars for the client bundle.
+// Cloudflare's injected build variables must win over checked-in/local env files.
+const buildEnv = { ...process.env };
 const serverEnv = loadEnv(process.env.NODE_ENV ?? "development", process.cwd(), "");
-Object.assign(process.env, serverEnv);
+const localEnv = loadEnv("development", process.cwd(), "");
+Object.assign(process.env, serverEnv, buildEnv);
+
+const supabaseUrl =
+  buildEnv.SUPABASE_URL ||
+  localEnv.SUPABASE_URL ||
+  serverEnv.SUPABASE_URL ||
+  buildEnv.VITE_SUPABASE_URL ||
+  localEnv.VITE_SUPABASE_URL ||
+  serverEnv.VITE_SUPABASE_URL;
+const supabasePublishableKey =
+  buildEnv.SUPABASE_PUBLISHABLE_KEY ||
+  localEnv.SUPABASE_PUBLISHABLE_KEY ||
+  serverEnv.SUPABASE_PUBLISHABLE_KEY ||
+  buildEnv.VITE_SUPABASE_PUBLISHABLE_KEY ||
+  localEnv.VITE_SUPABASE_PUBLISHABLE_KEY ||
+  serverEnv.VITE_SUPABASE_PUBLISHABLE_KEY;
 
 export default defineConfig({
+  // Keep the public Supabase connection in the generated Wrangler config so
+  // Git-based Worker deployments retain the runtime bindings. These values
+  // come from Cloudflare's build environment and are intentionally public.
+  nitro: {
+    cloudflare: {
+      wrangler: {
+        vars: {
+          SUPABASE_URL: supabaseUrl ?? "",
+          SUPABASE_PUBLISHABLE_KEY: supabasePublishableKey ?? "",
+        },
+      },
+    },
+  },
   tanstackStart: {
     // Only the user-agnostic homepage is static; account, checkout and admin
     // routes must keep their request-time authentication and data boundaries.
