@@ -192,7 +192,7 @@ const NAV: readonly NavItem[] = [
   { to: "/admin/errors", label: "Error Tracking", icon: Bug, section: "errors" },
   { to: "/admin/security-audit", label: "Security Audit", icon: ShieldCheck, section: "security" },
   { to: "/admin/login-attempts", label: "Login Protection", icon: Lock, section: "security" },
-  { to: "/admin/security-content", label: "Security Content", icon: FileText, section: "security" },
+  { to: "/admin/security-content", label: "Security Content", icon: FileText, section: "security_content" },
 ];
 
 const SECTION_ORDER: AdminSection[] = NAV.map((n) => n.section);
@@ -239,7 +239,7 @@ function AdminLayout() {
   const path = loc.pathname;
   const gate = useAdminGateCtx();
   const roles = gate.roles;
-  const items = NAV.filter((t) => canAccess(roles, t.section));
+  const items = NAV.filter((t) => canAccess(roles, t.section)); const currentSection = sectionForPath(path); if (currentSection && !canAccess(roles, currentSection)) return <div role="alert" className="mx-auto max-w-xl rounded-2xl border border-destructive/30 bg-destructive/5 p-6 text-center"><h1 className="text-lg font-bold">Access restricted</h1><p className="mt-2 text-sm text-muted-foreground">Your role cannot access this admin page.</p><Link className="mt-4 inline-flex rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground" to={(items[0]?.to ?? "/admin") as never}>Open an available admin page</Link></div>;
   const label = roles.includes("super_admin")
     ? "Super Admin"
     : roles.includes("admin")
