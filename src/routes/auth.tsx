@@ -64,6 +64,7 @@ function AuthPage() {
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [busy, setBusy] = useState<null | "email" | "google">(null);
+  const [authFeedback, setAuthFeedback] = useState<{ kind: "success" | "error"; text: string } | null>(null);
   const [guard, setGuard] = useState<GuardState | null>(null);
   const [cooldown, setCooldown] = useState(0);
   const [challenge, setChallenge] = useState(() => makeFallbackChallenge());
@@ -129,36 +130,40 @@ function AuthPage() {
     setBusy("email");
     try {
       if (mode === "signup") {
-        await recordSignupEvent({ data: { email, event: "signup_attempt", success: true } });
-        
         const { error } = await supabase.auth.signUp({
           email,
           password,
           options: {
-            emailRedirectTo: `${window.location.origin}/auth`,
+            emailRedirectTo: window.location.origin + "/auth",
             data: { display_name: name || email.split("@")[0] },
           },
         });
-        
+
         if (error) {
-          console.warn("Signup attempt result (generic success shown):", error.message);
-          await recordSignupEvent({ 
-            data: { 
-              email, 
-              event: "signup_attempt", 
-              success: false, 
-              metadata: { error: error.message } 
-            } 
+          console.warn("Signup attempt failed", error.message);
+          void recordSignupEvent({
+            data: { email, event: "signup_attempt", success: false, metadata: { error: error.message } },
+          }).catch(() => undefined);
+          setAuthFeedback({
+            kind: "error",
+            text: "We couldn't complete sign-up. Check your email and password, then try again. If you already registered, choose Sign in.",
           });
-        } else {
-          await recordSignupEvent({ data: { email, event: "email_verification_sent", success: true } });
+          return;
         }
-        
+
+        // Authentication must not wait for optional audit logging to finish.
+        void recordSignupEvent({ data: { email, event: "signup_attempt", success: true } }).catch(() => undefined);
+        void recordSignupEvent({ data: { email, event: "email_verification_sent", success: true } }).catch(() => undefined);
+        setAuthFeedback({
+          kind: "success",
+          text: "If this email can be registered, a confirmation link will arrive shortly. Check your inbox and spam folder.",
+        });
         setEmail("");
         setPassword("");
         setName("");
         setChallengeInput("");
       } else {
+        setAuthFeedback(null);
         // Server-side gate: rate limit + lockout, evaluated per email and IP.
         const pre = (await checkLoginGuard({ data: { email } }).catch(() => null)) as
           | GuardState
@@ -191,13 +196,7 @@ function AuthPage() {
         }
         navigate({ to: destination as "/account", replace: true });
       }
-    } catch (err) {
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  async function handleGoogle() {
+    } catch (err) { console.warn("Authentication request failed", err); setAuthFeedback({ kind: "error", text: mode === "signup" ? "We could not reach account creation. Check your connection and try again." : "We could not sign you in. Check your details and try again." }); } finally { setBusy(null); } } async function handleGoogle() {
     if (busy) return;
     setBusy("google");
     try {
@@ -399,7 +398,21 @@ function AuthPage() {
               </button>
             </form>
 
+            {authFeedback && (
+              <div
+                role={authFeedback.kind === "error" ? "alert" : "status"}
+                aria-live="polite"
+                className={authFeedback.kind === "error"
+                  ? "mt-4 rounded-2xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-foreground"
+                  : "mt-4 rounded-2xl border border-primary/30 bg-primary/5 p-3 text-sm text-foreground"}
+              >
+                {authFeedback.text}
+              </div>
+            )}
+
             {mode === "signup" && (
+
+            
               <div className="mt-6 text-center">
                 <button
                   type="button"
