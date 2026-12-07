@@ -1,10 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 
-// Geocoding via the Lovable connector gateway. The browser key is
-// referrer-restricted to Maps JS + Places only; server-side geocoding must
-// route through the gateway with the connection key.
-
-const GATEWAY_URL = "https://connector-gateway.lovable.dev/google_maps";
+const GEOCODING_URL = "https://maps.googleapis.com/maps/api/geocode/json";
 
 type Component = { long_name: string; short_name: string; types: string[] };
 type GeocodeResult = {
@@ -51,44 +47,30 @@ function normalise(r: GeocodeResult): GeocodeHit {
   };
 }
 
-async function callGateway(qs: string): Promise<GeocodeHit | null> {
-  const lovableKey = process.env.LOVABLE_API_KEY;
-  const mapsKey = process.env.GOOGLE_MAPS_API_KEY;
-  if (!lovableKey || !mapsKey) {
-    console.warn("[geocode] gateway env missing", {
-      hasLovableKey: !!lovableKey,
-      hasMapsKey: !!mapsKey,
+async function callGeocodingApi(query: URLSearchParams): Promise<GeocodeHit | null> {
+  const key = process.env.GOOGLE_MAPS_API_KEY;
+  if (!key) return null;
+
+  query.set("key", key);
+  try {
+    const res = await fetch(`${GEOCODING_URL}?${query}`, {
+      signal: AbortSignal.timeout(8_000),
     });
+    if (!res.ok) {
+      console.warn("[geocode] Google Maps HTTP status", res.status);
+      return null;
+    }
+    const body = (await res.json()) as GeocodeResponse;
+    if (body.status !== "OK" || !body.results?.[0]) {
+      if (body.status !== "ZERO_RESULTS") console.warn("[geocode] Google Maps status", body.status);
+      return null;
+    }
+    return normalise(body.results[0]);
+  } catch {
+    // Fetch errors can contain the request URL, which includes the server key.
+    console.warn("[geocode] Google Maps request did not complete");
     return null;
   }
-  const t0 = Date.now();
-  const res = await fetch(`${GATEWAY_URL}/maps/api/geocode/json?${qs}`, {
-    headers: {
-      Authorization: `Bearer ${lovableKey}`,
-      "X-Connection-Api-Key": mapsKey,
-    },
-  });
-  const ms = Date.now() - t0;
-  if (!res.ok) {
-    const body = await res.text();
-    console.error("[geocode] gateway http error", {
-      status: res.status,
-      ms,
-      body: body.slice(0, 500),
-    });
-    return null;
-  }
-  const body = (await res.json()) as GeocodeResponse;
-  if (body.status !== "OK" || body.results.length === 0) {
-    console.warn("[geocode] gateway non-ok status", {
-      status: body.status,
-      ms,
-      resultCount: body.results.length,
-    });
-    return null;
-  }
-  console.info("[geocode] gateway ok", { ms, resultCount: body.results.length });
-  return normalise(body.results[0]);
 }
 
 /** Forward geocode a free-text address (e.g. "180004, Jammu"). */
@@ -100,15 +82,15 @@ export const geocodeAddress = createServerFn({ method: "POST" })
     return input;
   })
   .handler(async ({ data }) => {
-    return callGateway(`address=${encodeURIComponent(data.query)}&region=in`);
+    return callGeocodingApi(new URLSearchParams({ address: data.query, region: "in" }));
   });
 
 /** Reverse geocode a coordinate (map drag / current-location). */
 export const reverseGeocode = createServerFn({ method: "POST" })
   .inputValidator((input: { lat: number; lng: number }) => {
     if (
-      typeof input?.lat !== "number" ||
-      typeof input?.lng !== "number" ||
+      !Number.isFinite(input?.lat) ||
+      !Number.isFinite(input?.lng) ||
       Math.abs(input.lat) > 90 ||
       Math.abs(input.lng) > 180
     ) {
@@ -117,5 +99,5 @@ export const reverseGeocode = createServerFn({ method: "POST" })
     return input;
   })
   .handler(async ({ data }) => {
-    return callGateway(`latlng=${data.lat},${data.lng}`);
+    return callGeocodingApi(new URLSearchParams({ latlng: `${data.lat},${data.lng}` }));
   });

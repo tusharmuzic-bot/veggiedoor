@@ -20,8 +20,8 @@ const EMPTY_SITE_BUNDLE: SiteBundle = {
 
 async function loadBrowserCatalog(): Promise<PublicCatalog> {
   const [productsResult, categoriesResult] = await Promise.all([
-    supabase.from("products").select("*").eq("is_active", true).order("name"),
-    supabase.from("categories").select("*").eq("is_active", true).order("name"),
+    supabase.from("products").select("*").eq("is_active", true).eq("is_draft", false).order("name"),
+    supabase.from("categories").select("*").eq("is_active", true).eq("is_draft", false).order("name"),
   ]);
   if (productsResult.error) throw productsResult.error;
   if (categoriesResult.error) throw categoriesResult.error;

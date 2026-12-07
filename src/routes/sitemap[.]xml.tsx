@@ -1,10 +1,11 @@
+import { SITE_URL } from "@/lib/seo-head";
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { CATEGORIES, PRODUCTS } from "@/lib/veggie-data";
 import { AREAS } from "@/lib/delivery-areas";
 
-const BASE_URL = "https://www.veggiedoor.com";
+const BASE_URL = SITE_URL;
 
 interface SitemapEntry {
   path: string;

@@ -3,7 +3,6 @@ import { Mail, Lock, ArrowRight, Chrome, Loader2, ShieldAlert, RefreshCw } from 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Header } from "@/components/veggie/Header";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable";
 import { useAuth } from "@/hooks/use-auth";
 import { checkLoginGuard, recordLoginAttempt, recordSignupEvent, resendVerificationLink } from "@/lib/login-guard.functions";
 
@@ -54,6 +53,8 @@ export const Route = createFileRoute("/auth")({
     meta: [{ title: "Sign in · VeggieDoor" }, { name: "robots", content: "noindex" }],
   }),
 });
+
+const OAUTH_RETURN_PATH = "veggiedoor:oauth-return-path";
 
 function AuthPage() {
   const { redirect } = useSearch({ from: "/auth" });
@@ -110,7 +111,15 @@ function AuthPage() {
   // their intended destination instead of leaving them on /auth.
   useEffect(() => {
     if (!sessionLoading && user) {
-      navigate({ to: destination as "/account", replace: true });
+      let target = destination;
+      try {
+        const saved = window.sessionStorage.getItem(OAUTH_RETURN_PATH);
+        window.sessionStorage.removeItem(OAUTH_RETURN_PATH);
+        if (saved && target === "/account") target = sanitizeRedirect(saved);
+      } catch {
+        // Sign-in still works when the browser disables session storage.
+      }
+      navigate({ to: target as "/account", replace: true });
     }
   }, [sessionLoading, user, destination, navigate]);
 
@@ -196,29 +205,43 @@ function AuthPage() {
         }
         navigate({ to: destination as "/account", replace: true });
       }
-    } catch (err) { console.warn("Authentication request failed", err); setAuthFeedback({ kind: "error", text: mode === "signup" ? "We could not reach account creation. Check your connection and try again." : "We could not sign you in. Check your details and try again." }); } finally { setBusy(null); } } async function handleGoogle() {
-    if (busy) return;
-    setBusy("google");
-    try {
-      // Store the intended destination so the public callback can resume
-      // navigation after Supabase sets the session on the iframe/tab.
-      try {
-        window.sessionStorage.setItem("veggiedoor:post-auth", destination);
-      } catch {
-        /* storage disabled */
-      }
-      const result = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: window.location.origin,
+    } catch {
+      setAuthFeedback({
+        kind: "error",
+        text: mode === "signup"
+          ? "We could not complete account creation. Check your connection and try again."
+          : "We could not sign you in. Check your details and try again.",
       });
-      if (result?.error) throw result.error;
-      // In the in-app flow the wrapper sets the session directly; navigate now.
-      navigate({ to: destination as "/account", replace: true });
-    } catch (err) {
     } finally {
       setBusy(null);
     }
   }
 
+  async function handleGoogle() {
+    if (busy) return;
+    setAuthFeedback(null);
+    setBusy("google");
+    try {
+      const callback = new URL("/auth", window.location.origin);
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: callback.href, skipBrowserRedirect: true },
+      });
+      if (error || !data.url) throw error ?? new Error("Missing Google sign-in URL");
+      try {
+        window.sessionStorage.setItem(OAUTH_RETURN_PATH, destination);
+      } catch {
+        // Use the normal account page on return if storage is unavailable.
+      }
+      window.location.assign(data.url);
+    } catch {
+      setAuthFeedback({
+        kind: "error",
+        text: "Google sign-in could not start. Try again or use your email and password.",
+      });
+      setBusy(null);
+    }
+  }
 
   async function handleResendVerification() {
     if (!email || busy || cooldown > 0) return;

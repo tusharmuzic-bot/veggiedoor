@@ -1,8 +1,11 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 
 export const Route = createFileRoute("/qa/report")({
   ssr: false,
+  beforeLoad: () => {
+    if (!import.meta.env.DEV) throw notFound();
+  },
   head: () => ({
     meta: [
       { title: "QA run report · VeggieDoor" },
@@ -50,7 +53,8 @@ type QaReport = {
     pagesFailed: number;
     pagesFlaky: number;
     totalDurationMs: number;
-    status: "pass" | "fail";
+    status: "pass" | "fail" | "skip";
+    skipReason?: string;
   };
   pages: QaPage[];
 };
@@ -97,7 +101,7 @@ function QaReportPage() {
     <main className="mx-auto max-w-5xl px-6 py-16">
       <h1 className="text-3xl font-semibold">QA run report</h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        Latest account-centre matrix run, published by <code>npm run qa:report</code>.
+        Latest local account-centre matrix run from <code>npm run qa:report</code>.
       </p>
 
       {error && (
@@ -122,6 +126,9 @@ function QaReportPage() {
               </div>
             ))}
           </dl>
+          {report.summary.skipReason && (
+            <p className="mt-3 text-sm text-muted-foreground">{report.summary.skipReason}</p>
+          )}
           <p className="mt-3 text-xs text-muted-foreground">
             {new Date(report.generatedAt).toLocaleString()} · {report.baseUrl}
             {report.partial

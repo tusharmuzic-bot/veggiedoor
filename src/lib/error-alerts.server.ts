@@ -1,3 +1,6 @@
+import { SITE_URL } from "@/lib/seo-head";
+import { sendTransactionalEmail } from "@/lib/transactional-email.server";
+
 // Alerting for new high-severity error groups. Runs inside the error sink, so
 // it must never throw: a failing alert can't be allowed to break the request
 // that was already failing.
@@ -88,12 +91,6 @@ async function sendSlack(url: string, payload: AlertPayload): Promise<void> {
 }
 
 async function sendEmail(to: string, payload: AlertPayload): Promise<void> {
-  const apiKey = process.env.LOVABLE_API_KEY;
-  if (!apiKey) {
-    console.error("[error-alerts] LOVABLE_API_KEY missing — cannot send email alert");
-    return;
-  }
-  const { sendLovableEmail } = await import("@lovable.dev/email-js");
   const subject = `[${payload.severity.toUpperCase()}] VeggieDoor error: ${payload.message.slice(0, 90)}`;
   const text = [
     payload.message,
@@ -111,20 +108,13 @@ async function sendEmail(to: string, payload: AlertPayload): Promise<void> {
   ].join("\n");
 
   try {
-    await sendLovableEmail(
-      {
-        to,
-        from: "veggiedoor alerts <noreply@notify.veggiedoor.com>",
-        sender_domain: "notify.veggiedoor.com",
-        subject,
-        text,
-        html: `<pre style="font:13px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap">${escapeHtml(text)}</pre>`,
-        purpose: "transactional",
-        label: "error-alert",
-        idempotency_key: `err-${payload.fingerprint}-${Math.floor(Date.now() / REALERT_WINDOW_MS)}`,
-      },
-      { apiKey, sendUrl: process.env.LOVABLE_SEND_URL },
-    );
+    await sendTransactionalEmail({
+      to,
+      subject,
+      text,
+      html: `<pre style="font:13px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap">${escapeHtml(text)}</pre>`,
+      idempotencyKey: `err-${payload.fingerprint}-${Math.floor(Date.now() / REALERT_WINDOW_MS)}`,
+    });
   } catch (e) {
     console.error("[error-alerts] email send failed", e);
   }
@@ -171,7 +161,7 @@ export async function maybeAlert(
     const lastAlert = (previous as Array<{ alerted_at: string }> | null)?.[0]?.alerted_at;
     if (lastAlert && Date.now() - new Date(lastAlert).getTime() < REALERT_WINDOW_MS) return false;
 
-    const base = process.env.SITE_URL ?? "https://veggiedoor.com";
+    const base = process.env.SITE_URL ?? SITE_URL;
     const full: AlertPayload = { ...payload, triageUrl: `${base}/admin/errors` };
 
     await Promise.allSettled([

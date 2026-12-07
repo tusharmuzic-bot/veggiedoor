@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { absUrl } from "@/lib/seo-head";
+import { SITE_URL, absUrl } from "@/lib/seo-head";
 import { ShieldCheck, Share2, ExternalLink, RefreshCw, AlertCircle } from "lucide-react";
 import { GlassPanel } from "@/components/veggie/AccountShell";
 import { Header } from "@/components/veggie/Header";
@@ -16,7 +16,7 @@ export const Route = createFileRoute("/debug/social")({
 });
 
 function SocialDebugPage() {
-  const currentUrl = typeof window !== "undefined" ? window.location.origin : "https://www.veggiedoor.com";
+  const currentUrl = typeof window !== "undefined" ? window.location.origin : SITE_URL;
   const ogImage = absUrl("/og-image.png", "2026.1");
 
   const debugTools = [

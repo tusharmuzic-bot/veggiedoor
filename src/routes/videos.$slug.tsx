@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/seo-head";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
@@ -25,7 +26,7 @@ export const Route = createFileRoute("/videos/$slug")({
   },
   head: ({ loaderData, params }) => {
     const v = loaderData as DbVideo | undefined;
-    const url = `https://www.veggiedoor.com/videos/${params.slug}`;
+    const url = `${SITE_URL}/videos/${params.slug}`;
     if (!v) {
       return {
         meta: [{ title: "Video · VeggieDoor" }, { name: "robots", content: "noindex" }],
@@ -73,7 +74,7 @@ export const Route = createFileRoute("/videos/$slug")({
               name: "VeggieDoor",
               logo: {
                 "@type": "ImageObject",
-                url: "https://www.veggiedoor.com/favicon.png",
+                url: `${SITE_URL}/favicon.png`,
               },
             },
             ...(v.category ? { genre: v.category } : {}),

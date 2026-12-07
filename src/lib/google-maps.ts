@@ -1,12 +1,12 @@
 // Singleton loader for the Google Maps JavaScript API.
-// Uses the CMS-managed browser key (referrer-restricted to our domains).
+// Uses the deployment’s browser key (referrer-restricted to our domains).
 // Callers await loadGoogleMaps(); returns null if loading fails so features
 // can fall back gracefully to manual entry.
 
-const BROWSER_KEY = import.meta.env.VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_BROWSER_KEY as
+const BROWSER_KEY = import.meta.env.VITE_GOOGLE_MAPS_BROWSER_KEY as
   | string
   | undefined;
-const TRACKING_ID = import.meta.env.VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_TRACKING_ID as
+const TRACKING_ID = import.meta.env.VITE_GOOGLE_MAPS_CHANNEL as
   | string
   | undefined;
 

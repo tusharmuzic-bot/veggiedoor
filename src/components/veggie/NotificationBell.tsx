@@ -67,6 +67,25 @@ function timeAgo(iso: string): string {
   return `${Math.round(h / 24)}d ago`;
 }
 
+type ReadUpdate = { userId: string; openedAt: string } & (
+  | { type: "MARK_ALL_READ" }
+  | { type: "MARK_READ"; id: string }
+);
+
+function broadcastRead(update: ReadUpdate) {
+  if (typeof BroadcastChannel === "undefined") return;
+  try {
+    const channel = new BroadcastChannel("veggiedoor:notifications");
+    try {
+      channel.postMessage(update);
+    } finally {
+      channel.close();
+    }
+  } catch {
+    // The saved update still arrives through the realtime subscription.
+  }
+}
+
 export function NotificationBell({ className }: { className?: string }) {
   const { user } = useAuth();
   const nav = useNavigate();
@@ -318,12 +337,7 @@ export function NotificationBell({ className }: { className?: string }) {
     setItems((prev) => prev.map((i) => (i.opened_at || i.dismissed_at ? i : { ...i, opened_at: now })));
     setAnnouncement("All notifications marked as read");
 
-    if (typeof window !== "undefined" && typeof BroadcastChannel !== "undefined") {
-      const bc = new BroadcastChannel("veggiedoor:notifications");
-      bc.postMessage({ type: "MARK_ALL_READ", userId: user.id, openedAt: now });
-      bc.close();
-    }
-    
+
     let success = false;
     let attempts = 0;
     while (attempts < 3 && !success) {
@@ -339,6 +353,7 @@ export function NotificationBell({ className }: { className?: string }) {
     if (!success) {
       setItems(previousItems);
     } else {
+      broadcastRead({ type: "MARK_ALL_READ", userId: user.id, openedAt: now });
       void fetchNotifications(false, 0);
     }
     setIsMarkingAll(false);
@@ -357,11 +372,6 @@ export function NotificationBell({ className }: { className?: string }) {
     const previousItems = [...items];
     setItems((prev) => prev.map((i) => (i.id === n.id ? { ...i, opened_at: now } : i)));
 
-    if (typeof window !== "undefined" && typeof BroadcastChannel !== "undefined") {
-      const bc = new BroadcastChannel("veggiedoor:notifications");
-      bc.postMessage({ type: "MARK_READ", userId: user.id, id: n.id, openedAt: now });
-      bc.close();
-    }
 
     let success = false;
     try {
@@ -371,6 +381,8 @@ export function NotificationBell({ className }: { className?: string }) {
 
     if (!success) {
       setItems(previousItems);
+    } else {
+      broadcastRead({ type: "MARK_READ", userId: user.id, openedAt: now, id: n.id });
     }
 
     if (n.cta_link) {

@@ -16,9 +16,20 @@ dist-ssr
 .nitro
 *.local
 
+# Local environment
+.env
+.env.*
+!.env.example
+
 # Wrangler / Cloudflare
 .wrangler/
 .dev.vars
+
+# Private QA output
+/tests/e2e/qa-report/
+/public/qa-report/
+/test-results/
+/playwright-report/
 
 # Editor directories and files
 .vscode/*

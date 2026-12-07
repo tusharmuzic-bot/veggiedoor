@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/seo-head";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -29,10 +30,10 @@ export const Route = createFileRoute("/videos")({
           "Meet the farmers, watch harvest mornings, and follow the journey from field to doorstep in the VeggieDoor video gallery.",
       },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://www.veggiedoor.com/videos" },
+      { property: "og:url", content: `${SITE_URL}/videos` },
       { name: "twitter:card", content: "summary_large_image" },
     ],
-    links: [{ rel: "canonical", href: "https://www.veggiedoor.com/videos" }],
+    links: [{ rel: "canonical", href: `${SITE_URL}/videos` }],
     scripts: [
       {
         type: "application/ld+json",
@@ -40,7 +41,7 @@ export const Route = createFileRoute("/videos")({
           "@context": "https://schema.org",
           "@type": "CollectionPage",
           name: "VeggieDoor Videos",
-          url: "https://www.veggiedoor.com/videos",
+          url: `${SITE_URL}/videos`,
           description:
             "Curated videos showcasing VeggieDoor farms, harvests, packing standards, and delivery experience.",
         }),

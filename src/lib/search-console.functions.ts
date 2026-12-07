@@ -1,8 +1,4 @@
-// Google Search Console server functions. Routed through the Lovable
-// connector gateway using the workspace's `google_search_console`
-// connection. Every function is admin-gated — Search Console is a
-// workspace-owned integration, not per-user.
-//
+// Google Search Console server functions, gated to VeggieDoor admins.
 // Endpoints used:
 //   GET  /webmasters/v3/sites                              → list verified properties
 //   GET  /webmasters/v3/sites/{siteUrl}/sitemaps           → list submitted sitemaps
@@ -14,32 +10,22 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireAdmin } from "@/integrations/supabase/admin-auth-middleware";
 
-const GATEWAY_URL = "https://connector-gateway.lovable.dev/google_search_console";
-
-function creds() {
-  const lovableKey = process.env.LOVABLE_API_KEY;
-  const gscKey = process.env.GOOGLE_SEARCH_CONSOLE_API_KEY;
-  if (!lovableKey || !gscKey) {
-    throw new Error("Google Search Console connection is not linked to this project.");
-  }
-  return { lovableKey, gscKey };
-}
+const SEARCH_CONSOLE_URL = "https://searchconsole.googleapis.com";
 
 async function gscFetch(path: string, init: RequestInit = {}) {
-  const { lovableKey, gscKey } = creds();
-  const res = await fetch(`${GATEWAY_URL}${path}`, {
+  const { getSearchConsoleAccessToken } = await import("./search-console-auth.server");
+  const accessToken = await getSearchConsoleAccessToken();
+  const res = await fetch(`${SEARCH_CONSOLE_URL}${path}`, {
     ...init,
     headers: {
-      Authorization: `Bearer ${lovableKey}`,
-      "X-Connection-Api-Key": gscKey,
+      Authorization: `Bearer ${accessToken}`,
       ...(init.body ? { "Content-Type": "application/json" } : {}),
-      ...(init.headers ?? {}),
     },
+    signal: AbortSignal.timeout(15_000),
   });
   const text = await res.text();
   if (!res.ok) {
-    console.error(`[gsc] ${init.method ?? "GET"} ${path} → ${res.status} ${text.slice(0, 400)}`);
-    throw new Error(`Search Console request failed (${res.status}): ${text.slice(0, 200)}`);
+    throw new Error(`Search Console request failed (${res.status}).`);
   }
   return text ? JSON.parse(text) : {};
 }

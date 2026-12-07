@@ -6,17 +6,27 @@ const db = vi.hoisted(() => ({
   version: 1,
   error: null as unknown,
   lookupFailure: null as unknown,
+  clientFailure: null as unknown,
   insert: vi.fn(),
 }));
 vi.mock("@/integrations/supabase/client.server", () => ({
   supabaseAdmin: {
-    from: (table: string) => table === "perf_samples" ? {
-      insert: (row: unknown) => { db.insert(row); return Promise.resolve({ error: null }); },
-    } : {
-      select: () => ({ eq: () => ({ maybeSingle: async () => {
-        if (db.lookupFailure) throw db.lookupFailure;
-        return { data: { version: db.version }, error: db.error };
-      } }) }),
+    from: (table: string) => {
+      if (db.clientFailure) throw db.clientFailure;
+      if (table === "perf_samples") {
+        return {
+          insert: (row: unknown) => {
+            db.insert(row);
+            return Promise.resolve({ error: null });
+          },
+        };
+      }
+      return {
+        select: () => ({ eq: () => ({ maybeSingle: async () => {
+          if (db.lookupFailure) throw db.lookupFailure;
+          return { data: { version: db.version }, error: db.error };
+        } }) }),
+      };
     },
   },
 }));
@@ -26,7 +36,11 @@ let stored: Map<string, Response>;
 let put: ReturnType<typeof vi.fn>;
 beforeEach(() => {
   vi.resetModules();
-  db.version = 1; db.error = null; db.lookupFailure = null; db.insert.mockClear();
+  db.version = 1;
+  db.error = null;
+  db.lookupFailure = null;
+  db.clientFailure = null;
+  db.insert.mockClear();
   stored = new Map();
   put = vi.fn(async (key: string, response: Response) => { stored.set(key, response.clone()); });
   vi.stubGlobal("caches", { default: {
@@ -108,5 +122,15 @@ describe("public server cache", () => {
     const { versionedCache } = await import("./public-cache");
     expect(await versionedCache("site", client, async () => ({ title: "VeggieDoor" })))
       .toEqual({ title: "VeggieDoor" });
+  });
+
+  it("loads public data when the privileged Supabase binding is missing", async () => {
+    db.clientFailure = new Error("Missing server credential");
+    const { versionedCache } = await import("./public-cache");
+    const load = vi.fn(async () => ["public catalog item"]);
+    await expect(versionedCache("catalog", client, load)).resolves.toEqual(["public catalog item"]);
+    expect(load).toHaveBeenCalledOnce();
+    expect(db.insert).not.toHaveBeenCalled();
+    expect(put).not.toHaveBeenCalled();
   });
 });

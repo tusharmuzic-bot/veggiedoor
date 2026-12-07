@@ -1,4 +1,4 @@
-import { breadcrumbLd } from "@/lib/seo-head";
+import { SITE_URL, breadcrumbLd } from "@/lib/seo-head";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import {
   ArrowLeft,
@@ -54,7 +54,7 @@ export const Route = createFileRoute("/category/$slug")({
           },
           {
             property: "og:url",
-            content: `https://www.veggiedoor.com/category/${loaderData.category.slug}`,
+            content: `${SITE_URL}/category/${loaderData.category.slug}`,
           },
           { property: "og:type", content: "website" },
           { name: "twitter:card", content: "summary_large_image" },
@@ -69,7 +69,7 @@ export const Route = createFileRoute("/category/$slug")({
       ? [
           {
             rel: "canonical",
-            href: `https://www.veggiedoor.com/category/${loaderData.category.slug}`,
+            href: `${SITE_URL}/category/${loaderData.category.slug}`,
           },
         ]
       : [],
@@ -86,7 +86,7 @@ export const Route = createFileRoute("/category/$slug")({
               "@context": "https://schema.org",
               "@type": "CollectionPage",
               name: loaderData.category.name,
-              url: `https://www.veggiedoor.com/category/${loaderData.category.slug}`,
+              url: `${SITE_URL}/category/${loaderData.category.slug}`,
               description: loaderData.category.short,
             }),
           },

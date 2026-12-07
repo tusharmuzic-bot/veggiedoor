@@ -579,7 +579,7 @@ function CheckoutPage() {
 
     let paymentReference: string | null = null;
 
-    // Persist to Lovable Cloud so the order shows up in the admin CMS and
+    // Persist to Supabase so the order shows up in the admin CMS and
     // customer inbox. Falls back to a client-only order if the DB write fails.
     let dbOrderId: string | null = null;
     let confirmedStatus: "confirmed" | "pending" = "confirmed";

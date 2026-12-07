@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import basketAsset from "@/assets/veggiedoor-basket.png.asset.json";
+import basketAsset from "@/assets/veggiedoor-logo-cropped.webp";
 
 /**
  * First-paint splash screen. Holds the storefront behind an animated
@@ -88,8 +88,8 @@ export function SplashLoader() {
           <span className="splash-seed splash-seed-3" />
         </div>
         <img
-          src={basketAsset.url}
-          alt="VeggieDoor basket of fresh vegetables"
+          src={basketAsset}
+          alt="VeggieDoor"
           className="splash-basket"
           width={480}
           height={480}

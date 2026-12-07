@@ -1,3 +1,4 @@
+import { absUrl } from "@/lib/seo-head";
 // src/lib/receipt-db.ts
 // PDF invoice generator for orders stored in Supabase. Uses server-authoritative
 // totals from the `orders` row and `order_items` rows.
@@ -74,7 +75,7 @@ export async function generateDbInvoice(
 
   // jsPDF can only embed already-decoded images, so resolve every remote asset
   // to a data URL up-front.
-  const trackingLink = `https://veggiedoor.com/track/${order.id}`;
+  const trackingLink = absUrl(`/track/${order.id}`);
   const [imageMap, qrImage] = await Promise.all([
     preloadImages(items.map((i) => i.product_image)),
     qrDataUrl(trackingLink),

@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/seo-head";
 // Admin alerting for suspicious sign-in activity.
 //
 // Fires when the login guard escalates a caller to a CAPTCHA/challenge, a rate
@@ -7,6 +8,7 @@
 //      `error_alerts` site_settings config used by error alerting.
 //
 // Never throws — alerting must not break the sign-in request.
+import { sendTransactionalEmail } from "@/lib/transactional-email.server";
 import type { LoginGuardStatus } from "./login-guard.server";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -88,7 +90,7 @@ async function forward(admin: AdminClient, title: string, body: string): Promise
   if (!cfg.enabled) return;
 
   const text = `*SECURITY* — ${title}\n${body}\nReview: ${
-    process.env.SITE_URL ?? "https://veggiedoor.com"
+    process.env.SITE_URL ?? SITE_URL
   }/admin/security-audit`;
 
   if (cfg.slack_webhook_url) {
@@ -103,23 +105,14 @@ async function forward(admin: AdminClient, title: string, body: string): Promise
     }
   }
 
-  const apiKey = process.env.LOVABLE_API_KEY;
-  if (cfg.email_to && apiKey) {
+  if (cfg.email_to) {
     try {
-      const { sendLovableEmail } = await import("@lovable.dev/email-js");
-      await sendLovableEmail(
-        {
-          to: cfg.email_to,
-          from: "veggiedoor alerts <noreply@notify.veggiedoor.com>",
-          sender_domain: "notify.veggiedoor.com",
-          subject: `[SECURITY] ${title}`,
-          text,
-          html: `<pre style="font:13px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap">${text.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c] as string)}</pre>`,
-          purpose: "transactional",
-          label: "security-alert",
-        },
-        { apiKey, sendUrl: process.env.LOVABLE_SEND_URL },
-      );
+      await sendTransactionalEmail({
+        to: cfg.email_to,
+        subject: `[SECURITY] ${title}`,
+        text,
+        html: `<pre style="font:13px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap">${text.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c] as string)}</pre>`,
+      });
     } catch (e) {
       console.error("[login-alerts] email failed", e);
     }

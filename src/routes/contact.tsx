@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/seo-head";
 import { createFileRoute } from "@tanstack/react-router";
 import { Mail, MapPin, Phone, Send } from "lucide-react";
 import { useState } from "react";
@@ -27,9 +28,9 @@ export const Route = createFileRoute("/contact")({
         property: "og:description",
         content: "Reach the VeggieDoor team for support, partnerships or press queries.",
       },
-      { property: "og:url", content: "https://www.veggiedoor.com/contact" },
+      { property: "og:url", content: `${SITE_URL}/contact` },
     ],
-    links: [{ rel: "canonical", href: "https://www.veggiedoor.com/contact" }],
+    links: [{ rel: "canonical", href: `${SITE_URL}/contact` }],
     scripts: [
       {
         type: "application/ld+json",
@@ -37,7 +38,7 @@ export const Route = createFileRoute("/contact")({
           "@context": "https://schema.org",
           "@type": "LocalBusiness",
           name: "VeggieDoor",
-          url: "https://www.veggiedoor.com",
+          url: SITE_URL,
           email: "help@veggiedoor.com",
           telephone: "+91 191 000 0000",
           address: {
