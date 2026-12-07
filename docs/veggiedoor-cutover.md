@@ -15,6 +15,8 @@ The Cloudflare Worker `veggiedoor` deploys from `codex/supabase-catalog-fix` in 
 
 Cloudflare builds other branches with independent bindings. A preview uses placeholder Supabase values until you configure `PREVIEW_SUPABASE_URL`, `PREVIEW_SUPABASE_PUBLISHABLE_KEY` and `PREVIEW_SUPABASE_PROJECT_ID` as build variables against a separate test project. Set `PREVIEW_GOOGLE_MAPS_BROWSER_KEY` to a preview-specific, restricted key if needed. Do not attach the production Supabase service credential to previews. If the Worker’s production branch is renamed, set `VEGGIEDOOR_PRODUCTION_BRANCH` to the branch Cloudflare deploys. [Cloudflare preview configuration](https://developers.cloudflare.com/workers/previews/configuration/)
 
+Use dedicated test credentials for Account Center QA. Its report says **SKIP** if no session is configured. View reports through the local development server or the private CI artifacts. Keep reports, screenshots, and traces out of public assets.
+
 ## 2. Move the domain after verification
 
 1. In Hostinger, confirm the registered hostname. Capture the whole current DNS zone, including mail records, subdomains, verification TXT records and the old Lovable site records. Save the export for rollback.

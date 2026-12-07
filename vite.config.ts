@@ -1,10 +1,11 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import react from "@vitejs/plugin-react";
 import { nitro } from "nitro/vite";
-import { defineConfig, loadEnv } from "vite";
+import { defineConfig, loadEnv, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 import tsconfigPaths from "vite-tsconfig-paths";
 
@@ -20,7 +21,7 @@ export const startOptions = {
 
 // Nitro emits the Worker and TanStack Start expects a Node preview entry.
 // The adapter is generated in dist, outside the deployed Worker and assets.
-function prerenderWorker(publicVars: Record<string, string>): import("vite").Plugin {
+function prerenderWorker(publicVars: Record<string, string>): Plugin {
   return {
     name: "veggiedoor:prerender-worker",
     apply: "build",
@@ -47,7 +48,47 @@ export default {
   };
 }
 
+function privateQaReports(): Plugin {
+  return {
+    name: "veggiedoor:private-qa-reports",
+    configureServer(server) {
+      const reportDir = path.resolve(server.config.root, "tests/e2e/qa-report");
+      server.middlewares.use("/qa-report", (req, res) => {
+        const remote = req.socket.remoteAddress;
+        const route = req.url?.split("?", 1)[0];
+        const isJson = route === "/qa-report.json";
+        const isScreenshot = /^\/screenshots\/[\w-]+\.png$/.test(route ?? "");
+        if (
+          req.method !== "GET" ||
+          !["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(remote ?? "") ||
+          !(isJson || isScreenshot) ||
+          !route
+        ) {
+          res.statusCode = 404;
+          res.end("Not found");
+          return;
+        }
+        res.setHeader("Cache-Control", "no-store");
+        res.setHeader("X-Content-Type-Options", "nosniff");
+        void readFile(path.join(reportDir, route.slice(1))).then(
+          (body) => {
+            res.setHeader("Content-Type", isJson ? "application/json" : "image/png");
+            res.end(body);
+          },
+          () => {
+            res.statusCode = 404;
+            res.end("Not found");
+          },
+        );
+      });
+    },
+  };
+}
+
 export default defineConfig(({ command, mode }) => {
+  if (command === "build" && existsSync(path.resolve("public/qa-report"))) {
+    throw new Error("Move private QA artifacts out of public/qa-report before building.");
+  }
   const local = loadEnv(mode, process.cwd(), "");
   const productionBranch = process.env.VEGGIEDOOR_PRODUCTION_BRANCH || "codex/supabase-catalog-fix";
   const isCloudflarePreview = process.env.WORKERS_CI === "1" &&
@@ -75,13 +116,28 @@ export default defineConfig(({ command, mode }) => {
   return {
     define: { __BUILD_TIMESTAMP__: JSON.stringify(new Date().toISOString()) },
     build: { sourcemap: "hidden" },
-    server: { port: 8080, strictPort: true },
+    server: {
+      port: 8080,
+      strictPort: true,
+      fs: {
+        deny: [
+          ".env",
+          ".env.*",
+          "*.{crt,pem}",
+          "**/.git/**",
+          "**/tests/e2e/qa-report/**",
+          "**/test-results/**",
+          "**/playwright-report/**",
+        ],
+      },
+    },
     css: { transformer: "lightningcss" },
     resolve: {
       alias: { "@": path.resolve("src") },
       dedupe: ["react", "react-dom", "@tanstack/react-query", "@tanstack/query-core"],
     },
     plugins: [
+      privateQaReports(),
       tailwindcss(),
       tsconfigPaths({ projects: ["./tsconfig.json"] }),
       tanstackStart(startOptions),

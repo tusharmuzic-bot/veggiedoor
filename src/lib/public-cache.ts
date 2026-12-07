@@ -36,12 +36,6 @@ export async function versionedCache<T>(
     // The version table is locked to the server role; read it with the
     // privileged client (server-only module, dynamically imported).
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    recordLoadSample = (durationMs) => {
-      void supabaseAdmin
-        .from("perf_samples")
-        .insert({ kind: "query", path: scope, duration_ms: durationMs })
-        .then(() => undefined, () => undefined);
-    };
     const { data, error } = await supabaseAdmin
       .from("public_cache_version")
       .select("version")
@@ -50,6 +44,17 @@ export async function versionedCache<T>(
     const rawVersion = error ? undefined : (data as { version?: number } | null)?.version;
     if (typeof rawVersion === "number" && Number.isSafeInteger(rawVersion) && rawVersion >= 0) {
       version = rawVersion;
+    }
+    if (!error) {
+      recordLoadSample = (durationMs) => {
+        void Promise.resolve()
+          .then(() =>
+            supabaseAdmin
+              .from("perf_samples")
+              .insert({ kind: "query", path: scope, duration_ms: durationMs }),
+          )
+          .catch(() => undefined);
+      };
     }
   } catch {
     // A transient version-check failure must not take down the storefront.

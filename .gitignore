@@ -25,6 +25,12 @@ dist-ssr
 .wrangler/
 .dev.vars
 
+# Private QA output
+/tests/e2e/qa-report/
+/public/qa-report/
+/test-results/
+/playwright-report/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

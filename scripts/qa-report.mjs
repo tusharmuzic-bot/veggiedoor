@@ -4,28 +4,45 @@
  *   - report.md              human-readable matrix + per-page detail
  *   - qa-report.json         machine-readable export for CI dashboards
  *   - per-page/<slug>.md     one report file per tested page
- *   - public/qa-report/*     data + screenshots served to the in-app viewer
+ *
+ * The local development server reads these artifacts directly. Avoid copying
+ * authenticated account reports or screenshots into the public assets tree.
  */
 import fs from "node:fs";
 import path from "node:path";
 
 const OUT_DIR = path.join(process.cwd(), "tests", "e2e", "qa-report");
 const RESULTS = path.join(OUT_DIR, "results.json");
-const PUBLIC_DIR = path.join(process.cwd(), "public", "qa-report");
+const hasQaSession = Boolean(
+  (process.env.LOVABLE_BROWSER_SUPABASE_STORAGE_KEY &&
+    process.env.LOVABLE_BROWSER_SUPABASE_SESSION_JSON) ||
+    (process.env.QA_EMAIL && process.env.QA_PASSWORD),
+);
 
-if (!fs.existsSync(RESULTS)) {
-  console.error("No results.json found. Run `npm run qa:matrix` first.");
-  process.exit(1);
+function readResults() {
+  if (fs.existsSync(RESULTS)) return JSON.parse(fs.readFileSync(RESULTS, "utf8"));
+  if (hasQaSession) {
+    console.error("No results.json found. The configured QA matrix did not produce a report.");
+    process.exit(1);
+  }
+  return {
+    generatedAt: new Date().toISOString(),
+    baseUrl: process.env.E2E_BASE_URL ?? "http://localhost:8080",
+    results: [],
+    skipReason: "No QA session is configured. Authenticated account checks did not run.",
+  };
 }
 
-const raw = JSON.parse(fs.readFileSync(RESULTS, "utf8"));
+const raw = readResults();
 const { generatedAt, baseUrl, results, routeFilter = [], partial = false, maxAttempts = 1 } = raw;
+const skipReason = results.length === 0 ? raw.skipReason ?? "No account pages ran." : undefined;
 const icon = (v) => (v === "pass" ? "✅" : v === "fail" ? "❌" : v === "skip" ? "➖" : "·");
 const COLUMNS = ["load", "save", "persistence", "sync", "api", "console"];
 const slug = (route) => route.replace(/^\/+|\/+$/g, "").replace(/\W+/g, "-") || "root";
 
 const failedPages = results.filter((r) => Object.values(r.checks).includes("fail"));
 const flakyPages = results.filter((r) => (r.flaky ?? []).length > 0);
+const summaryStatus = skipReason ? "skip" : failedPages.length === 0 ? "pass" : "fail";
 
 function pageDetail(r) {
   const lines = [`### ${r.label} (\`${r.route}\`)`, ""];
@@ -52,6 +69,8 @@ const lines = [
   "",
   `- Generated: ${generatedAt}`,
   `- Target: ${baseUrl}`,
+  `- Status: ${summaryStatus.toUpperCase()}`,
+  ...(skipReason ? [`- Reason: ${skipReason}`] : []),
   partial ? `- Scope: partial run (filter: ${routeFilter.join(", ")})` : "- Scope: full matrix",
   `- Pages tested: ${results.length}`,
   `- Pages with failures: ${failedPages.length}`,
@@ -75,6 +94,7 @@ lines.push("", "## Details", "");
 for (const r of results) lines.push(...pageDetail(r));
 
 const markdown = lines.join("\n");
+fs.mkdirSync(OUT_DIR, { recursive: true });
 fs.writeFileSync(path.join(OUT_DIR, "report.md"), markdown);
 console.log(`Wrote ${path.join(OUT_DIR, "report.md")}`);
 
@@ -120,7 +140,8 @@ const machine = {
       return acc;
     }, {}),
     totalDurationMs: results.reduce((sum, r) => sum + (r.durationMs ?? 0), 0),
-    status: failedPages.length === 0 ? "pass" : "fail",
+    status: summaryStatus,
+    ...(skipReason ? { skipReason } : {}),
   },
   pages: results.map((r) => ({
     route: r.route,
@@ -133,30 +154,8 @@ const machine = {
     notes: r.notes ?? [],
     apiErrors: r.apiErrors ?? [],
     consoleErrors: r.consoleErrors ?? [],
-    screenshot: r.screenshot ?? null,
+    screenshot: r.screenshot?.replaceAll("\\", "/") ?? null,
   })),
 };
 fs.writeFileSync(path.join(OUT_DIR, "qa-report.json"), JSON.stringify(machine, null, 2));
 console.log(`Wrote ${path.join(OUT_DIR, "qa-report.json")}`);
-
-// Publish for the in-app viewer at /qa/report
-fs.rmSync(PUBLIC_DIR, { recursive: true, force: true });
-fs.mkdirSync(path.join(PUBLIC_DIR, "screenshots"), { recursive: true });
-fs.writeFileSync(path.join(PUBLIC_DIR, "qa-report.json"), JSON.stringify(machine, null, 2));
-fs.writeFileSync(path.join(PUBLIC_DIR, "report.md"), markdown);
-const shots = path.join(OUT_DIR, "screenshots");
-if (fs.existsSync(shots)) {
-  for (const file of fs.readdirSync(shots)) {
-    fs.copyFileSync(path.join(shots, file), path.join(PUBLIC_DIR, "screenshots", file));
-  }
-}
-console.log(`Published viewer data to ${PUBLIC_DIR}`);
-
-const docs = "/mnt/documents";
-if (fs.existsSync(docs)) {
-  fs.writeFileSync(path.join(docs, "veggiedoor-qa-report.md"), markdown);
-  fs.writeFileSync(path.join(docs, "veggiedoor-qa-report.json"), JSON.stringify(machine, null, 2));
-  console.log("Copied report to /mnt/documents");
-}
-
-if (failedPages.length) process.exitCode = 0; // reporting only; the matrix run owns pass/fail
