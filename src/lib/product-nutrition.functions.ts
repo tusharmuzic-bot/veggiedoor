@@ -1,8 +1,5 @@
 // Admin-only AI generation of nutrition facts / benefits / cooking tips for a product.
 //
-// The gateway's OpenAI models are served on the Responses API and must stream
-// (see knowledge: ai-responses-api) — we consume the stream server-side and
-// return the parsed object, so callers keep plain request/response semantics.
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
@@ -61,15 +58,13 @@ const PROMPT_RULES = [
   "Never invent medical claims. Use standard reference values for the produce.",
 ].join("\n");
 
-/** Calls the Lovable AI Gateway and returns validated nutrition facts. */
+/** Generates and validates an editable draft. */
 async function generateFacts(input: {
   name: string;
   category?: string | null;
   description?: string | null;
   origin?: string | null;
 }): Promise<GeneratedNutritionFacts> {
-  const apiKey = process.env["LOVABLE_API_KEY"];
-  if (!apiKey) throw new Error("Missing LOVABLE_API_KEY");
 
   const userPrompt = [
     `Product: ${input.name}`,
@@ -80,72 +75,23 @@ async function generateFacts(input: {
     .filter(Boolean)
     .join("\n");
 
-  const res = await fetch("https://ai.gateway.lovable.dev/v1/responses", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "Lovable-API-Key": apiKey,
-      "X-Lovable-AIG-SDK": "fetch",
+  const { callNutritionAi } = await import("@/lib/nutrition-ai.server");
+  const result = await callNutritionAi<{
+    output?: Array<{ type: string; content?: Array<{ type: string; text?: string }> }>;
+  }>("responses", {
+    instructions: PROMPT_RULES,
+    input: userPrompt,
+    text: {
+      format: { type: "json_schema", name: "nutrition_facts", strict: true, schema: NUTRITION_JSON_SCHEMA },
     },
-    body: JSON.stringify({
-      model: "openai/gpt-6-astra",
-      stream: true,
-      reasoning: { effort: "low", summary: "auto" },
-      instructions: PROMPT_RULES,
-      input: userPrompt,
-      text: {
-        format: {
-          type: "json_schema",
-          name: "nutrition_facts",
-          strict: true,
-          schema: NUTRITION_JSON_SCHEMA,
-        },
-      },
-    }),
   });
-
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    if (res.status === 429) throw new Error("AI rate limit reached — try again in a moment.");
-    if (res.status === 402)
-      throw new Error("AI credits exhausted. Add credits to the workspace to continue.");
-    throw new Error(`AI request failed: ${res.status} ${text.slice(0, 200)}`);
-  }
-
-  // Accumulate the SSE output_text deltas — only the final JSON matters here.
-  const reader = res.body?.getReader();
-  if (!reader) throw new Error("AI returned an empty response");
-  const decoder = new TextDecoder();
-  let buffer = "";
-  let out = "";
-  while (true) {
-    const chunk = await reader.read();
-    if (chunk.done) break;
-    buffer += decoder.decode(chunk.value, { stream: true });
-    const lines = buffer.split("\n");
-    buffer = lines.pop() ?? "";
-    for (const line of lines) {
-      if (!line.startsWith("data:")) continue;
-      const payload = line.slice(5).trim();
-      if (!payload || payload === "[DONE]") continue;
-      try {
-        const event = JSON.parse(payload) as {
-          type?: string;
-          delta?: string;
-          response?: { output_text?: string };
-        };
-        if (event.type === "response.output_text.delta" && typeof event.delta === "string") {
-          out += event.delta;
-        } else if (event.type === "response.completed" && event.response?.output_text) {
-          if (!out) out = event.response.output_text;
-        }
-      } catch {
-        /* ignore partial/non-JSON keepalives */
-      }
-    }
-  }
-
-  if (!out.trim()) throw new Error("AI did not return nutrition data — please retry.");
+  const out = result.output
+    ?.filter((item) => item.type === "message")
+    .flatMap((item) => item.content ?? [])
+    .filter((item) => item.type === "output_text")
+    .map((item) => item.text ?? "")
+    .join("");
+  if (!out?.trim()) throw new Error("AI did not return nutrition data. Please try again.");
   return factsSchema.parse(JSON.parse(out));
 }
 

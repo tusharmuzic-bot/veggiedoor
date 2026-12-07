@@ -1,4 +1,4 @@
-import { seoHead, breadcrumbLd } from "@/lib/seo-head";
+import { SITE_URL, seoHead, breadcrumbLd } from "@/lib/seo-head";
 import { createFileRoute, useSearch } from "@tanstack/react-router";
 import { useDeferredValue, useMemo, useState } from "react";
 import { Search, SlidersHorizontal, Sparkles, X } from "lucide-react";
@@ -35,7 +35,7 @@ export const Route = createFileRoute("/shop")({
           "@context": "https://schema.org",
           "@type": "CollectionPage",
           name: "Shop fresh vegetables & fruits",
-          url: "https://www.veggiedoor.com/shop",
+          url: `${SITE_URL}/shop`,
           description:
             "VeggieDoor's full catalogue of farm-fresh vegetables, fruits, herbs and kitchen essentials.",
         }),

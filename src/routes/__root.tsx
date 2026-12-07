@@ -13,7 +13,6 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Fragment, useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-import { reportLovableError } from "../lib/lovable-error-reporting";
 import { captureClientError, installClientErrorReporting } from "../lib/client-error-reporting";
 import { initPerfMonitoring } from "../lib/perf";
 import { MobileBottomNav } from "@/components/veggie/MobileBottomNav";
@@ -31,7 +30,7 @@ import { hydrateCatalog } from "@/lib/veggie-data";
 import { subscribeRealtimeCache } from "@/lib/realtime-cache";
 import { initPrefsSync } from "@/lib/prefs-sync";
 import { loadHapticSettings } from "@/lib/haptics";
-import { absUrl } from "@/lib/seo-head";
+import { SITE_URL, absUrl } from "@/lib/seo-head";
 import { clearUserRoleCache, fetchCachedUserRoles } from "@/lib/admin-permissions";
 
 export { siteBundleQueryOptions } from "@/lib/public-shop-queries";
@@ -63,7 +62,6 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
   console.error(normalizedError);
   const router = useRouter();
   useEffect(() => {
-    reportLovableError(normalizedError, { boundary: "tanstack_root_error_component" });
     void captureClientError(normalizedError, {
       mechanism: "react_error_boundary",
       context: { boundary: "tanstack_root_error_component" },
@@ -143,7 +141,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
             "@context": "https://schema.org",
             "@type": "Organization",
             name: "VeggieDoor",
-            url: "https://www.veggiedoor.com",
+            url: SITE_URL,
             description:
               "Premium farm-to-home vegetables, fruits and herbs with same-day delivery and an AI nutrition assistant.",
           }),
@@ -154,7 +152,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
             "@context": "https://schema.org",
             "@type": "WebSite",
             name: "VeggieDoor",
-            url: "https://www.veggiedoor.com",
+            url: SITE_URL,
           }),
         },
       ],

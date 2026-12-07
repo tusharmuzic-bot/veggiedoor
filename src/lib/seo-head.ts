@@ -1,7 +1,7 @@
 // Shared head-metadata builder so every public route emits a consistent set of
 // title / description / Open Graph / Twitter tags plus a self-referencing
 // canonical URL.
-export const SITE_URL = "https://www.veggiedoor.com";
+export const SITE_URL = (import.meta.env.VITE_SITE_URL || "https://www.veggiedoor.com").replace(/\/+$/, "");
 
 export type SeoHeadInput = {
   /** Route path beginning with "/" (no domain). */

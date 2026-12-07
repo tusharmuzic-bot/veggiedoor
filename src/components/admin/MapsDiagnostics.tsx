@@ -199,7 +199,7 @@ export function MapsDiagnostics() {
               won&apos;t affect the rest of the admin panel.
             </p>
             <ol className="mt-3 list-inside list-decimal space-y-1 text-xs text-muted-foreground">
-              <li>Open Lovable Cloud → Integrations and connect Google Maps Platform.</li>
+              <li>Configure the restricted Google Maps browser key and Geocoding API server key in Cloudflare.</li>
               <li>Wait for the deploy to finish, then reload this page.</li>
               <li>Re-run these checks — the six steps should turn green.</li>
             </ol>

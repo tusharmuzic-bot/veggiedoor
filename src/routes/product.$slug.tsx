@@ -1,4 +1,4 @@
-import { breadcrumbLd } from "@/lib/seo-head";
+import { SITE_URL, absUrl, breadcrumbLd } from "@/lib/seo-head";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useRef, useState, useEffect } from "react";
@@ -64,12 +64,12 @@ export const Route = createFileRoute("/product/$slug")({
           },
           {
             property: "og:url",
-            content: `https://www.veggiedoor.com/product/${loaderData.product.slug}`,
+            content: `${SITE_URL}/product/${loaderData.product.slug}`,
           },
           { property: "og:type", content: "product" },
           {
             property: "og:image",
-            content: `https://www.veggiedoor.com${loaderData.product.image}`,
+            content: absUrl(loaderData.product.image),
           },
           { name: "twitter:card", content: "summary_large_image" },
           { name: "twitter:title", content: `${loaderData.product.name} — VeggieDoor` },
@@ -82,7 +82,7 @@ export const Route = createFileRoute("/product/$slug")({
           },
           {
             name: "twitter:image",
-            content: `https://www.veggiedoor.com${loaderData.product.image}`,
+            content: absUrl(loaderData.product.image),
           },
         ]
       : [],
@@ -90,7 +90,7 @@ export const Route = createFileRoute("/product/$slug")({
       ? [
           {
             rel: "canonical",
-            href: `https://www.veggiedoor.com/product/${loaderData.product.slug}`,
+            href: `${SITE_URL}/product/${loaderData.product.slug}`,
           },
         ]
       : [],
@@ -108,7 +108,7 @@ export const Route = createFileRoute("/product/$slug")({
               "@type": "Product",
               name: loaderData.product.name,
               description: loaderData.product.description,
-              image: `https://www.veggiedoor.com${loaderData.product.image}`,
+              image: absUrl(loaderData.product.image),
               category: loaderData.product.category,
               aggregateRating: {
                 "@type": "AggregateRating",
@@ -120,7 +120,7 @@ export const Route = createFileRoute("/product/$slug")({
                 price: basePriceINR(loaderData.product),
                 priceCurrency: "INR",
                 availability: "https://schema.org/InStock",
-                url: `https://www.veggiedoor.com/product/${loaderData.product.slug}`,
+                url: `${SITE_URL}/product/${loaderData.product.slug}`,
               },
             }),
           },

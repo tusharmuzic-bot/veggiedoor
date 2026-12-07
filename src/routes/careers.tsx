@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/seo-head";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Briefcase, MapPin, Heart, Zap, Users, Leaf, Truck, ArrowRight, Loader2, CheckCircle2, Upload, IndianRupee, Wallet } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -36,9 +37,9 @@ export const Route = createFileRoute("/careers")({
         content:
           "Help modernise farm-to-home delivery across Jammu. Open roles across engineering, ops and design.",
       },
-      { property: "og:url", content: "https://www.veggiedoor.com/careers" },
+      { property: "og:url", content: `${SITE_URL}/careers` },
     ],
-    links: [{ rel: "canonical", href: "https://www.veggiedoor.com/careers" }],
+    links: [{ rel: "canonical", href: `${SITE_URL}/careers` }],
   }),
   component: CareersPage,
 });

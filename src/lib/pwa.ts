@@ -1,7 +1,7 @@
 /**
  * Guarded service-worker registration.
  *
- * Refuses to register in any Lovable preview / dev / iframe context, and
+ * Refuses to register in development or iframe contexts, and
  * supports a `?sw=off` kill switch. Everywhere else it uses the
  * `virtual:pwa-register` module from vite-plugin-pwa with autoUpdate.
  */
@@ -25,12 +25,7 @@ function isPreviewOrDev(): boolean {
   return (
     host.startsWith("id-preview--") ||
     host.startsWith("preview--") ||
-    host === "lovableproject.com" ||
-    host.endsWith(".lovableproject.com") ||
-    host === "lovableproject-dev.com" ||
-    host.endsWith(".lovableproject-dev.com") ||
-    host === "beta.lovable.dev" ||
-    host.endsWith(".beta.lovable.dev")
+    /^[a-f0-9]{8}-/.test(host) && host.endsWith(".workers.dev")
   );
 }
 

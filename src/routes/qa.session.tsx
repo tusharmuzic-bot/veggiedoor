@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
@@ -6,6 +6,11 @@ import { setQaEnabled } from "@/lib/qa-debug";
 
 export const Route = createFileRoute("/qa/session")({
   ssr: false,
+  beforeLoad: () => {
+    if (!import.meta.env.DEV) {
+      throw notFound();
+    }
+  },
   head: () => ({
     meta: [
       { title: "QA session injector · VeggieDoor" },

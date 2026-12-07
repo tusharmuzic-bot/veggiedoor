@@ -1,89 +1,90 @@
-// @lovable.dev/vite-tanstack-config already includes the following — do NOT add them manually
-// or the app will break with duplicate plugins:
-//   - TanStack devtools (dev-only, first), tanstackStart, viteReact, tailwindcss, tsConfigPaths,
-//     nitro (build-only using cloudflare as a default target), VITE_* env injection, @ path alias,
-//     React/TanStack dedupe, error logger plugins, and sandbox detection (port/host/strictPort).
-// You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
-import { defineConfig } from "@lovable.dev/vite-tanstack-config";
-import { VitePWA } from "vite-plugin-pwa";
-import { loadEnv } from "vite";
+import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+import tailwindcss from "@tailwindcss/vite";
+import { tanstackStart } from "@tanstack/react-start/plugin/vite";
+import react from "@vitejs/plugin-react";
+import { nitro } from "nitro/vite";
+import { defineConfig, loadEnv } from "vite";
+import { VitePWA } from "vite-plugin-pwa";
+import tsconfigPaths from "vite-tsconfig-paths";
 
-// Load ALL env vars into process.env for server routes (not just VITE_).
-// Cloudflare's injected build variables must win over checked-in/local env files.
-const buildEnv = { ...process.env };
-const serverEnv = loadEnv(process.env.NODE_ENV ?? "development", process.cwd(), "");
-const localEnv = loadEnv("development", process.cwd(), "");
-Object.assign(process.env, serverEnv, buildEnv);
+export const startOptions = {
+  pages: [{ path: "/" }],
+  prerender: { enabled: true, autoStaticPathsDiscovery: false, crawlLinks: false },
+  server: { entry: "server" },
+  importProtection: {
+    behavior: "error" as const,
+    client: { files: ["**/server/**"], specifiers: ["server-only"] },
+  },
+};
 
-const supabaseUrl =
-  buildEnv.SUPABASE_URL ||
-  localEnv.SUPABASE_URL ||
-  serverEnv.SUPABASE_URL ||
-  buildEnv.VITE_SUPABASE_URL ||
-  localEnv.VITE_SUPABASE_URL ||
-  serverEnv.VITE_SUPABASE_URL;
-const supabasePublishableKey =
-  buildEnv.SUPABASE_PUBLISHABLE_KEY ||
-  localEnv.SUPABASE_PUBLISHABLE_KEY ||
-  serverEnv.SUPABASE_PUBLISHABLE_KEY ||
-  buildEnv.VITE_SUPABASE_PUBLISHABLE_KEY ||
-  localEnv.VITE_SUPABASE_PUBLISHABLE_KEY ||
-  serverEnv.VITE_SUPABASE_PUBLISHABLE_KEY;
+// Nitro emits the Worker and TanStack Start expects a Node preview entry.
+// The adapter is generated in dist, outside the deployed Worker and assets.
+function prerenderWorker(publicVars: Record<string, string>): import("vite").Plugin {
+  return {
+    name: "veggiedoor:prerender-worker",
+    apply: "build",
+    buildApp: {
+      order: "post",
+      async handler() {
+        const workerEntry = "../../.output/server/index.mjs";
+        await mkdir("dist/server", { recursive: true });
+        await writeFile("dist/server/server.js", `
+import worker from ${JSON.stringify(workerEntry)};
 
-export default defineConfig({
-  // Keep the public Supabase connection in the generated Wrangler config so
-  // Git-based Worker deployments retain the runtime bindings. These values
-  // come from Cloudflare's build environment and are intentionally public.
-  nitro: {
-    cloudflare: {
-      wrangler: {
-        vars: {
-          SUPABASE_URL: supabaseUrl ?? "",
-          SUPABASE_PUBLISHABLE_KEY: supabasePublishableKey ?? "",
-        },
+export default {
+  fetch(request) {
+    // The Node preview request has a read-only ip accessor. Nitro assigns to it.
+    Object.defineProperty(request, "ip", { value: undefined, writable: true, configurable: true });
+    const env = ${JSON.stringify(publicVars)};
+    const context = { waitUntil() {}, passThroughOnException() {}, props: {} };
+    return worker.fetch(request, env, context);
+  },
+};
+`);
       },
     },
-  },
-  tanstackStart: {
-    // Only the user-agnostic homepage is static; account, checkout and admin
-    // routes must keep their request-time authentication and data boundaries.
-    pages: [{ path: "/" }],
-    prerender: { enabled: true, autoStaticPathsDiscovery: false, crawlLinks: false },
-    // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
-    // nitro/vite builds from this
-    server: { entry: "server" },
-  },
-  vite: {
-    define: {
-      '__BUILD_TIMESTAMP__': JSON.stringify(new Date().toISOString()),
-    },
-    build: {
-      // Emit source maps so client + SSR stack traces from error reporting
-      // resolve back to original TypeScript. `hidden` keeps the
-      // //# sourceMappingURL comment out of shipped bundles so the maps are
-      // not advertised to end users, while CI still archives the .map files.
-      sourcemap: "hidden",
-    },
+  };
+}
+
+export default defineConfig(({ command, mode }) => {
+  const local = loadEnv(mode, process.cwd(), "");
+  const publicUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || local.SUPABASE_URL || local.VITE_SUPABASE_URL || "";
+  const publicKey = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY || local.SUPABASE_PUBLISHABLE_KEY || local.VITE_SUPABASE_PUBLISHABLE_KEY || "";
+  // Only the public connection is needed when generating the homepage.
+  // Admin and integration credentials are configured as Worker runtime secrets.
+  if (publicUrl) process.env.SUPABASE_URL = publicUrl;
+  if (publicKey) process.env.SUPABASE_PUBLISHABLE_KEY = publicKey;
+
+  return {
+    define: { __BUILD_TIMESTAMP__: JSON.stringify(new Date().toISOString()) },
+    build: { sourcemap: "hidden" },
+    server: { port: 8080, strictPort: true },
+    css: { transformer: "lightningcss" },
     resolve: {
-      alias: {
-        // React Email's htmlparser2 needs entities v4.5.0 — force it over any nested newer copy.
-        "entities/lib/decode.js": path.resolve(
-          process.cwd(),
-          "node_modules/entities/lib/decode.js",
-        ),
-        "entities/lib/encode.js": path.resolve(
-          process.cwd(),
-          "node_modules/entities/lib/encode.js",
-        ),
-        entities: path.resolve(process.cwd(), "node_modules/entities"),
-      },
+      alias: { "@": path.resolve("src") },
+      dedupe: ["react", "react-dom", "@tanstack/react-query", "@tanstack/query-core"],
     },
-  },
-  plugins: [
+    plugins: [
+      tailwindcss(),
+      tsconfigPaths({ projects: ["./tsconfig.json"] }),
+      tanstackStart(startOptions),
+      ...(command === "build" ? [nitro({
+        preset: "cloudflare-module",
+        cloudflare: {
+          nodeCompat: true,
+          deployConfig: true,
+          wrangler: {
+            name: "veggiedoor",
+            keep_vars: true,
+            vars: { SUPABASE_URL: publicUrl, SUPABASE_PUBLISHABLE_KEY: publicKey },
+          },
+        },
+      }), prerenderWorker({ SUPABASE_URL: publicUrl, SUPABASE_PUBLISHABLE_KEY: publicKey })] : []),
+      react(),
     VitePWA({
       // Generated service worker with autoUpdate flow. Registration itself is
-      // guarded in src/lib/pwa.ts so we never install a SW in Lovable preview.
+      // guarded in src/lib/pwa.ts so preview and iframe pages stay uncached.
       registerType: "autoUpdate",
       outDir: ".output/public",
       injectRegister: null,
@@ -132,5 +133,6 @@ export default defineConfig({
         ],
       },
     }),
-  ],
+    ],
+  };
 });

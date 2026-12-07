@@ -58,6 +58,10 @@ function isH3SwallowedErrorBody(body: string): boolean {
 
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
+    const url = new URL(request.url);
+    if (/^\/qa\/session\/?$/.test(url.pathname) && !import.meta.env.DEV) {
+      return new Response("Not found", { status: 404 });
+    }
     const startedAt = performance.now();
     try {
       const handler = await getServerEntry();

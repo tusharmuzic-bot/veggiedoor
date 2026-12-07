@@ -3,7 +3,7 @@
  * Modern agrarian aesthetic with high-fidelity components.
  */
 
-import { absUrl, seoHead, localBusinessLd } from "@/lib/seo-head";
+import { SITE_URL, absUrl, seoHead, localBusinessLd } from "@/lib/seo-head";
 import { AREAS } from "@/lib/delivery-areas";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 
@@ -153,10 +153,10 @@ export const Route = createFileRoute("/")({
             "@context": "https://schema.org",
             "@type": "WebSite",
             name: "VeggieDoor",
-            url: "https://www.veggiedoor.com",
+            url: SITE_URL,
             potentialAction: {
               "@type": "SearchAction",
-              target: "https://www.veggiedoor.com/shop?q={search_term_string}",
+              target: `${SITE_URL}/shop?q={search_term_string}`,
               "query-input": "required name=search_term_string",
             },
           }),

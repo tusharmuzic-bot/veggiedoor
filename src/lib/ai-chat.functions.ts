@@ -20,8 +20,6 @@ export const nutritionChat = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => ChatInput.parse(input))
   .handler(async ({ data }) => {
-    const apiKey = process.env.LOVABLE_API_KEY;
-    if (!apiKey) throw new Error("Missing LOVABLE_API_KEY");
 
     const system = [
       "You are the VeggieDoor AI Nutrition Assistant — an expert, warm, concise nutrition and cooking coach.",
@@ -37,27 +35,14 @@ export const nutritionChat = createServerFn({ method: "POST" })
       `Context:\n${data.productContext}`,
     ].join("\n");
 
-    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        model: "google/gemini-2.5-flash",
+    const { callNutritionAi } = await import("@/lib/nutrition-ai.server");
+    const json = await callNutritionAi<{ choices?: Array<{ message?: { content?: string } }> }>(
+      "chat/completions",
+      {
         messages: [{ role: "system", content: system }, ...data.messages],
-      }),
-    });
-
-    if (!response.ok) {
-      const text = await response.text().catch(() => "");
-      if (response.status === 429)
-        throw new Error("Rate limit reached — please try again in a moment.");
-      if (response.status === 402)
-        throw new Error("AI credits exhausted. Please add credits in your workspace.");
-      throw new Error(`AI request failed: ${response.status} ${text.slice(0, 200)}`);
-    }
-    const json = await response.json();
+        max_completion_tokens: 350,
+      },
+    );
     const reply: string = json?.choices?.[0]?.message?.content ?? "";
     return { reply };
   });
