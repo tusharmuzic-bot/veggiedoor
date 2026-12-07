@@ -49,8 +49,24 @@ export default {
 
 export default defineConfig(({ command, mode }) => {
   const local = loadEnv(mode, process.cwd(), "");
-  const publicUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || local.SUPABASE_URL || local.VITE_SUPABASE_URL || "";
-  const publicKey = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY || local.SUPABASE_PUBLISHABLE_KEY || local.VITE_SUPABASE_PUBLISHABLE_KEY || "";
+  const productionBranch = process.env.VEGGIEDOOR_PRODUCTION_BRANCH || "codex/supabase-catalog-fix";
+  const isCloudflarePreview = process.env.WORKERS_CI === "1" &&
+    process.env.WORKERS_CI_BRANCH !== productionBranch;
+  const previewVars = {
+    SUPABASE_URL: process.env.PREVIEW_SUPABASE_URL || "https://preview-supabase.example.invalid",
+    SUPABASE_PUBLISHABLE_KEY: process.env.PREVIEW_SUPABASE_PUBLISHABLE_KEY || "preview-placeholder",
+  };
+  const publicUrl = isCloudflarePreview ? previewVars.SUPABASE_URL :
+    process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || local.SUPABASE_URL || local.VITE_SUPABASE_URL || "";
+  const publicKey = isCloudflarePreview ? previewVars.SUPABASE_PUBLISHABLE_KEY :
+    process.env.SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY || local.SUPABASE_PUBLISHABLE_KEY || local.VITE_SUPABASE_PUBLISHABLE_KEY || "";
+  if (isCloudflarePreview) {
+    // Explicitly prevent the browser bundle from using production build values in a preview.
+    process.env.VITE_SUPABASE_URL = publicUrl;
+    process.env.VITE_SUPABASE_PUBLISHABLE_KEY = publicKey;
+    process.env.VITE_SUPABASE_PROJECT_ID = process.env.PREVIEW_SUPABASE_PROJECT_ID || "preview";
+    process.env.VITE_GOOGLE_MAPS_BROWSER_KEY = process.env.PREVIEW_GOOGLE_MAPS_BROWSER_KEY || "";
+  }
   // Only the public connection is needed when generating the homepage.
   // Admin and integration credentials are configured as Worker runtime secrets.
   if (publicUrl) process.env.SUPABASE_URL = publicUrl;
@@ -78,6 +94,7 @@ export default defineConfig(({ command, mode }) => {
             name: "veggiedoor",
             keep_vars: true,
             vars: { SUPABASE_URL: publicUrl, SUPABASE_PUBLISHABLE_KEY: publicKey },
+            previews: { vars: previewVars },
           },
         },
       }), prerenderWorker({ SUPABASE_URL: publicUrl, SUPABASE_PUBLISHABLE_KEY: publicKey })] : []),

@@ -1,106 +1,70 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { NotificationBell } from './NotificationBell';
-import { supabase } from '@/integrations/supabase/client';
+import type { ComponentPropsWithoutRef } from "react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { NotificationBell } from "./NotificationBell";
 
-// Mock dependencies
-vi.mock('@/integrations/supabase/client', () => ({
+const mocks = vi.hoisted(() => ({
+  user: { id: "test-user-id" },
+  getNotifications: vi.fn(),
+  markAll: vi.fn(),
+  markOne: vi.fn(),
+  navigate: vi.fn(),
+}));
+
+vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
     from: vi.fn(() => ({
       select: vi.fn().mockReturnThis(),
-      order: vi.fn().mockReturnThis(),
-      limit: vi.fn().mockReturnThis(),
-      update: vi.fn().mockReturnThis(),
       eq: vi.fn().mockReturnThis(),
-      is: vi.fn().mockReturnThis(),
-      gt: vi.fn().mockReturnThis(),
-      maybeSingle: vi.fn().mockReturnThis(),
-      then: vi.fn((cb) => Promise.resolve(cb({ data: [], error: null }))),
+      gt: vi.fn(async () => ({ data: [] })),
+      maybeSingle: vi.fn(async () => ({ data: null, error: null })),
     })),
-    channel: vi.fn(() => ({
-      on: vi.fn().mockReturnThis(),
-      subscribe: vi.fn().mockReturnThis(),
-    })),
+    channel: vi.fn(() => ({ on: vi.fn().mockReturnThis(), subscribe: vi.fn().mockReturnThis() })),
     removeChannel: vi.fn(),
   },
 }));
-
-vi.mock('@/hooks/use-auth', () => ({
-  useAuth: () => ({
-    user: { id: 'test-user-id' },
-  }),
+vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ user: mocks.user }) }));
+vi.mock("@/lib/notification-monitor", () => ({ checkNotificationDesync: vi.fn(async () => undefined) }));
+vi.mock("@/lib/notifications.server.functions", () => ({
+  getNotificationsServer: mocks.getNotifications,
+  markAllNotificationsReadServer: mocks.markAll,
+  markNotificationReadServer: mocks.markOne,
 }));
-
-vi.mock('@tanstack/react-router', () => ({
-  useNavigate: () => vi.fn(),
-  Link: ({ children, to, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { to: string }) => (
-    <a href={to} {...props}>{children}</a>
+vi.mock("@tanstack/react-start", () => ({ useServerFn: <T,>(fn: T) => fn }));
+vi.mock("@tanstack/react-router", () => ({
+  useNavigate: () => mocks.navigate,
+  Link: ({ to, ...props }: ComponentPropsWithoutRef<"a"> & { to: string }) => (
+    <a href={to} {...props} />
   ),
 }));
 
-describe('NotificationBell - Mark All Read', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  it('performs optimistic update and rolls back on failure', async () => {
-    // Setup initial unread notifications
-    const mockNotifications = [
-      { id: '1', title: 'Notif 1', opened_at: null, dismissed_at: null, category: 'system' },
-    ];
-    
-    (supabase.from as any).mockImplementation((table: string) => ({
-      select: vi.fn().mockReturnThis(),
-      order: vi.fn().mockReturnThis(),
-      limit: vi.fn().mockReturnThis(),
-      update: vi.fn().mockReturnThis(),
-      eq: vi.fn().mockReturnThis(),
-      is: vi.fn().mockReturnThis(),
-      gt: vi.fn().mockReturnThis(),
-      maybeSingle: vi.fn().mockReturnThis(),
-      then: vi.fn((cb) => {
-          if (table === 'notification_deliveries') {
-              return Promise.resolve(cb({ data: mockNotifications, error: null }));
-          }
-          return Promise.resolve(cb({ data: null, error: null }));
-      }),
-    }));
+describe("NotificationBell", () => {
+  it("marks all read optimistically and restores the unread count when the server rejects it", async () => {
+    mocks.getNotifications.mockResolvedValue({
+      notifications: [{
+        id: "notification-1",
+        title: "Test notification",
+        opened_at: null,
+        dismissed_at: null,
+        category: "system",
+        sent_at: "2026-01-01T00:00:00Z",
+      }],
+      hasMore: false,
+    });
+    let finishFirstAttempt!: (value: { success: boolean }) => void;
+    mocks.markAll.mockResolvedValue({ success: false }).mockReturnValueOnce(
+      new Promise((resolve) => { finishFirstAttempt = resolve; }),
+    );
 
     render(<NotificationBell />);
+    fireEvent.click(await screen.findByRole("button", { name: /Notifications, 1 unread/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /Mark all as read/i }));
+    expect(screen.getByRole("button", { name: "Notifications" })).toBeInTheDocument();
 
-    // Open the bell
-    const bell = await screen.findByRole('button', { name: /Notifications, 1 unread/i });
-    fireEvent.click(bell);
-
-    // Click Mark All Read
-    const markAllBtn = await screen.findByRole('button', { name: /Mark all read/i });
-    
-    // Mock update to fail
-    (supabase.from as any).mockImplementation((table: string) => ({
-      update: vi.fn().mockReturnThis(),
-      eq: vi.fn().mockReturnThis(),
-      is: vi.fn().mockReturnThis(),
-      select: vi.fn().mockReturnThis(),
-      order: vi.fn().mockReturnThis(),
-      limit: vi.fn().mockReturnThis(),
-      gt: vi.fn().mockReturnThis(),
-      maybeSingle: vi.fn().mockReturnThis(),
-      then: vi.fn((cb) => Promise.resolve(cb({ error: new Error('DB Error') }))),
-    }));
-
-    fireEvent.click(markAllBtn);
-
-    // Verify optimistic UI change (badge should update)
-    // In our case, the unread count in useMemo should become 0
+    await act(async () => finishFirstAttempt({ success: false }));
     await waitFor(() => {
-        expect(screen.queryByText('1')).toBeNull();
+      expect(screen.getByRole("button", { name: /Notifications, 1 unread/i })).toBeInTheDocument();
     });
-
-    // Verify rollback after failure and retries
-    await waitFor(() => {
-      expect(screen.getByText(/notifications/i)).toBeTruthy();
-      // Badge should reappear
-      expect(screen.getByText('1')).toBeDefined();
-    }, { timeout: 10000 });
+    expect(mocks.markAll).toHaveBeenCalledTimes(3);
   });
 });

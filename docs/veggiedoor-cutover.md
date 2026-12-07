@@ -11,6 +11,10 @@ The Cloudflare Worker `veggiedoor` deploys from `codex/supabase-catalog-fix` in 
 5. Configure **Admin → Payment config** for the merchant’s Razorpay test account and verify checkout, webhook delivery, order status, and admin visibility. Use `/api/public/razorpay-webhook` on the Worker for the webhook. Switch to validated Live-mode credentials and set up the corresponding Live webhook only when the merchant account and site are ready. Keep gateway secrets out of source and chat. Verify cash on delivery separately if enabled.
 6. Before production cutover, verify the public catalog on a clean browser load, product details, cart, email signup and sign-in, Google callback, order creation, delivery address selection, a failed/abandoned payment, and a test payment. In admin, verify order detail, status controls, catalog uploads, and super-admin tools. Use a separate customer account to verify admin pages are denied and other customers’ orders remain inaccessible. Do not report the site ready if any required checks fail or could not run.
 
+### Preview environment
+
+Cloudflare builds other branches with independent bindings. A preview uses placeholder Supabase values until you configure `PREVIEW_SUPABASE_URL`, `PREVIEW_SUPABASE_PUBLISHABLE_KEY` and `PREVIEW_SUPABASE_PROJECT_ID` as build variables against a separate test project. Set `PREVIEW_GOOGLE_MAPS_BROWSER_KEY` to a preview-specific, restricted key if needed. Do not attach the production Supabase service credential to previews. If the Worker’s production branch is renamed, set `VEGGIEDOOR_PRODUCTION_BRANCH` to the branch Cloudflare deploys. [Cloudflare preview configuration](https://developers.cloudflare.com/workers/previews/configuration/)
+
 ## 2. Move the domain after verification
 
 1. In Hostinger, confirm the registered hostname. Capture the whole current DNS zone, including mail records, subdomains, verification TXT records and the old Lovable site records. Save the export for rollback.

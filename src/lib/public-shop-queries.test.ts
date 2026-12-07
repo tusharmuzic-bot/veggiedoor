@@ -3,7 +3,10 @@ import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/catalog.functions", () => ({
-  getPublicCatalog: vi.fn(async () => ({ products: [{ price: 120 }] })),
+  getPublicCatalog: vi.fn(async () => ({
+    products: [{ price: 120 }, { price: 1, category_id: "staging" }],
+    categories: [{ id: "staging", name: "Staging Test Produce" }],
+  })),
 }));
 vi.mock("@/lib/site-content.functions", () => ({
   getSiteBundle: vi.fn(async () => ({ content: { headline: "Current CMS content" } })),
@@ -23,7 +26,7 @@ describe("static homepage freshness", () => {
 
     expect(getPublicCatalog).toHaveBeenCalledTimes(1);
     expect(getSiteBundle).toHaveBeenCalledTimes(1);
-    expect(client.getQueryData(["public-catalog"])).toEqual({ products: [{ price: 120 }] });
+    expect(client.getQueryData(["public-catalog"])).toEqual({ products: [{ price: 120 }], categories: [] });
     expect(client.getQueryData(["site-bundle"])).toEqual({ content: { headline: "Current CMS content" } });
     expect(client.getQueryCache().getAll().map((query) => query.queryKey)).toEqual([
       ["public-catalog"], ["site-bundle"],
